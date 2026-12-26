@@ -18,6 +18,7 @@
 #include <numbers>
 #include <optional>
 
+#include "figure/clear_arms.h"
 #include "figure/irons.h"
 #include "figure/worn.h"
 
@@ -491,6 +492,28 @@ Skin skin_of(const Part &part, const PlacedBone &bone, const Mesh &mesh)
     return {corners_of(all, part, bone, fine.around), fine.around, all};
 }
 
+/* Where a shoulder piece is when the arm is raised: a shoulder tilts with it only so far, then it rises and moves in.
+   Turned with the arm all the way, a piece would come out below, at the armpit. */
+constexpr double SHOULDER_TILTS = 40;                /* degrees from hanging down */
+constexpr double SHOULDER_IN = 2.5, SHOULDER_UP = 1; /* pixels, once the arm is level */
+
+PlacedBone on_shoulder(PlacedBone arm, const PlacedBone &torso)
+{
+    const Vec3 down = torso.along * -1;
+    const double raised = degrees(std::acos(std::clamp(dot(arm.along, down), -1.0, 1.0)));
+
+    if (raised > SHOULDER_TILTS) {
+        const Vec3 back = unit(cross(arm.along, down));
+        const double lifted = std::min(1.0, (raised - SHOULDER_TILTS) / (90 - SHOULDER_TILTS));
+
+        for (Vec3 *v : {&arm.along, &arm.front, &arm.out}) {
+            *v = turned(*v, back, raised - SHOULDER_TILTS);
+        }
+        arm.from += torso.out * (-SHOULDER_IN * lifted) + torso.along * (SHOULDER_UP * lifted);
+    }
+    return arm;
+}
+
 } // namespace
 
 Ring outline_at(const std::vector<Ring> &rings, double at)
@@ -529,14 +552,17 @@ void add_part(Surface &surface, const Part &part, const PlacedBone &bone, const 
 
 Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh)
 {
+    const bool person = whole.kind == BodyKind::Person;
     Figure figure = as_seen(pose.in_irons ? disarmed(whole) : whole);
-    const Skeleton skeleton =
-            figure.kind == BodyKind::Spider ? place_spider(figure.spider, pose) : place_bones(figure.body, pose);
+    Skeleton skeleton = person ? place_bones(figure.body, pose) : place_spider(figure.spider, pose);
     std::vector<Edge> under;
     Surface s;
 
     if (pose.in_irons) {
         put_in_irons(figure);
+    }
+    if (person) {
+        clear_arms(skeleton, figure);
     }
     s.materials = figure.materials;
 
@@ -551,7 +577,10 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh)
                 (p.bone == Bone::Spit && skeleton.bone(p.bone, side).length <= 0)) {
                 continue;
             }
-            const PlacedBone &bone = skeleton.bone(p.bone, side);
+            const bool shoulder = p.worn_at == Place::Shoulders && p.bone == Bone::UpperArm;
+            const PlacedBone bone = shoulder
+                                            ? on_shoulder(skeleton.bone(p.bone, side), skeleton.bone(Bone::Torso, side))
+                                            : skeleton.bone(p.bone, side);
             const Skin skin = skin_of(p, bone, mesh);
 
             add_skin(s, skin, bone, p, side);

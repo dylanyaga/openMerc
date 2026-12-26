@@ -11,7 +11,8 @@
 
  **************************************************************************/
 
-/* What the pose alone does not say: irons on who hangs in chains. */
+/* What the pose alone does not say: irons on who hangs in chains, arms that stay out of the body, and where a shoulder
+   piece is on a raised arm. */
 #include "figures_test.h"
 
 #include <algorithm>
@@ -19,9 +20,11 @@
 #include "draw/character_set.h"
 #include "edit/pictures.h"
 #include "edit/stage.h"
+#include "figure/clear_arms.h"
 #include "figure/extent.h"
 #include "figure/figure_text.h"
 #include "figure/irons.h"
+#include "figure/skeleton.h"
 #include "figure/surface.h"
 
 namespace {
@@ -61,6 +64,36 @@ Pose hanging()
     p.right_arm_out = p.left_arm_out = 120;
     p.in_irons = true;
     return p;
+}
+
+/* a trunk 10 pixels thick and forearms */
+Figure stout()
+{
+    return plain_figure({tube("Trunk", Bone::Torso, Side::Middle, -10, 100, 5),
+                         tube("Forearm", Bone::Forearm, Side::Both, 0, 100, 1),
+                         tube("Hand", Bone::Hand, Side::Both, 0, 100, 1)});
+}
+
+/* one arm across his belly, too near to it */
+Pose folded(Side side)
+{
+    Pose p;
+
+    (side == Side::Right ? p.right_arm : p.left_arm) = 20;
+    (side == Side::Right ? p.right_arm_turn : p.left_arm_turn) = -80;
+    (side == Side::Right ? p.right_elbow : p.left_elbow) = 100;
+    return p;
+}
+
+Vec3 middle_of(const Surface &s)
+{
+    Vec3 sum;
+
+    REQUIRE_FALSE(s.corners.empty());
+    for (const Surface::Corner &c : s.corners) {
+        sum += c.at;
+    }
+    return sum * (1.0 / (double)s.corners.size());
 }
 
 } // namespace
@@ -209,6 +242,118 @@ TEST_CASE("the stage shows somebody in chains from the nearer of the two sides")
     }
     CHECK(ways == 2);
     CHECK(std::string(STAGE_MOTIONS[STAGE_IN_CHAINS]) == "In chains");
+}
+
+TEST_CASE("an arm in front of the body goes around it, not through it")
+{
+    const Figure he = stout();
+
+    for (const Side side : {Side::Right, Side::Left}) {
+        const Skeleton before = place_bones(he.body, folded(side));
+        const Side other = side == Side::Right ? Side::Left : Side::Right;
+        Skeleton after = before;
+
+        CAPTURE((int)side);
+        CHECK(arm_in_body(he, before, side) > 2);
+        CHECK(arm_in_body(he, before, other) == 0);
+        clear_arms(after, he);
+        CHECK(arm_in_body(he, after, side) < 0.5);
+        /* it is turned at the shoulder, as it is */
+        CHECK(length(after.bone(Bone::UpperArm, side).from - before.bone(Bone::UpperArm, side).from) < 1e-9);
+        CHECK(dot(after.bone(Bone::UpperArm, side).along, after.bone(Bone::Forearm, side).along) ==
+              doctest::Approx(dot(before.bone(Bone::UpperArm, side).along, before.bone(Bone::Forearm, side).along)));
+        CHECK(length(after.bone(Bone::UpperArm, side).point(100) - after.bone(Bone::Forearm, side).from) < 1e-9);
+        CHECK(length(after.bone(Bone::Forearm, side).from - before.bone(Bone::Forearm, side).from) > 1);
+        /* the other one stays where it is */
+        CHECK(length(after.bone(Bone::Hand, other).from - before.bone(Bone::Hand, other).from) == 0);
+    }
+}
+
+TEST_CASE("what he holds goes with the arm and points where it did")
+{
+    const Figure he = stout();
+    const Skeleton before = place_bones(he.body, folded(Side::Right));
+    Skeleton after = before;
+    const auto in_hand = [](const Skeleton &s) {
+        return length(s.bone(Bone::Weapon, Side::Right).from - s.bone(Bone::Hand, Side::Right).from);
+    };
+
+    clear_arms(after, he);
+    CHECK(length(after.bone(Bone::Weapon, Side::Right).from - before.bone(Bone::Weapon, Side::Right).from) > 1);
+    CHECK(in_hand(after) == doctest::Approx(in_hand(before)));
+    CHECK(length(after.bone(Bone::Weapon, Side::Right).along - before.bone(Bone::Weapon, Side::Right).along) == 0);
+}
+
+TEST_CASE("an arm that is beside the body stays, and so does one before a cloak only")
+{
+    Figure he = stout();
+    Skeleton beside = place_bones(he.body, {}), before_cloak = place_bones(he.body, folded(Side::Right));
+    const Skeleton was = beside, folded_was = before_cloak;
+    const auto moved = [](const Skeleton &a, const Skeleton &b) {
+        return length(a.bone(Bone::Hand, Side::Right).from - b.bone(Bone::Hand, Side::Right).from) > 0;
+    };
+
+    clear_arms(beside, he);
+    CHECK_FALSE(moved(beside, was));
+    he.parts[0].worn_at = Place::Back;
+    clear_arms(before_cloak, he);
+    CHECK_FALSE(moved(before_cloak, folded_was));
+    he.parts[0].worn_at = Place::Top;
+    clear_arms(before_cloak, he);
+    CHECK(moved(before_cloak, folded_was));
+}
+
+TEST_CASE("he is drawn with his arms out of his body")
+{
+    const Figure he = stout();
+    const Skeleton skeleton = [&he] {
+        Skeleton s = place_bones(he.body, folded(Side::Right));
+
+        clear_arms(s, he);
+        return s;
+    }();
+    Figure hand = he;
+
+    std::erase_if(hand.parts, [](const Part &p) { return p.name != "Hand"; });
+    /* without a trunk nothing is in its way */
+    CHECK(length(middle_of(figure_surface(hand, folded(Side::Right), {})) -
+                 (skeleton.bone(Bone::Hand, Side::Right).point(50) + skeleton.bone(Bone::Hand, Side::Left).point(50)) *
+                         0.5) > 0.5);
+    const Surface all = figure_surface(he, folded(Side::Right), {});
+    double nearest = 1000;
+
+    for (const Surface::Corner &c : all.corners) {
+        nearest = std::min(nearest, length(c.at - skeleton.bone(Bone::Hand, Side::Right).point(100)));
+    }
+    CHECK(nearest < 1.5);
+}
+
+TEST_CASE("a shoulder piece stays on the shoulder when the arm is raised")
+{
+    Figure f = plain_figure({tube("Pad", Bone::UpperArm, Side::Right, -5, 5, 1)});
+    Pose raised, level;
+
+    raised.right_arm_out = 150;
+    level.right_arm_out = 90;
+    f.parts[0].shift_out = -2; /* towards the neck */
+    f.parts[0].place = Place::Shoulders;
+    f.worn = {{Place::Shoulders, "Pad", {}, {}}};
+    Figure sleeve = f;
+
+    sleeve.parts[0].place = Place::Body;
+    sleeve.worn.clear();
+    const Vec3 joint = place_bones(f.body, {}).bone(Bone::UpperArm, Side::Right).from; /* his right is at y below 0 */
+
+    CHECK(length(middle_of(figure_surface(f, {}, {})) - middle_of(figure_surface(sleeve, {}, {}))) < 1e-9);
+    CHECK(middle_of(figure_surface(f, {}, {})).y == doctest::Approx(joint.y + 2));
+    CHECK(middle_of(figure_surface(sleeve, raised, {})).y <
+          joint.y - 1); /* what goes with the arm comes out below it */
+    for (const Pose &p : {raised, level}) {
+        const Vec3 pad = middle_of(figure_surface(f, p, {}));
+
+        CHECK(pad.y > joint.y + 2);
+        CHECK(pad.z > joint.z - 1);
+    }
 }
 
 TEST_CASE("the pictures being worked on have those in chains too")

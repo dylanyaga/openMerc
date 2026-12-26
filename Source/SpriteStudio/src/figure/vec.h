@@ -81,6 +81,10 @@ inline double radians(double degrees)
 {
     return degrees * std::numbers::pi / 180;
 }
+inline double degrees(double radians)
+{
+    return radians * 180 / std::numbers::pi;
+}
 
 /* about x: his left side rises */
 inline Turn about_x(double degrees)
@@ -104,6 +108,14 @@ inline Turn about_z(double degrees)
     const double c = std::cos(radians(degrees)), s = std::sin(radians(degrees));
 
     return {{c, s, 0}, {-s, c, 0}, {0, 0, 1}};
+}
+
+/* v turned about an axis of length 1 */
+inline Vec3 turned(const Vec3 &v, const Vec3 &axis, double degrees)
+{
+    const double c = std::cos(radians(degrees)), s = std::sin(radians(degrees));
+
+    return v * c + cross(axis, v) * s + axis * (dot(axis, v) * (1 - c));
 }
 
 #endif

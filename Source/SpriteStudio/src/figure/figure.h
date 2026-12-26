@@ -318,6 +318,7 @@ struct Part {
        in tongues if its lower end is loose, and the more, the more holes there are in it. */
     double torn = 0;
     bool loose = false;
+    Place worn_at = Place::Body; /* this too: where he wears what it is of, as `place` is his body for all of them */
     std::vector<size_t> emblems; /* and this: which of his emblems lie on it, by their order */
     std::vector<Ring> rings;     /* at least two, `at` rising */
 

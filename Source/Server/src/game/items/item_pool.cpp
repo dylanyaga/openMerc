@@ -17,44 +17,34 @@
 #include "core/server.h"
 #include "core/entity.h"
 
-void ItemPool::init(void)
+/* the free places in the table, from its start, as many as fit; the last one found */
+Item ItemPool::fill()
 {
-    int n, m;
+    int count = 0;
+    Item last;
 
-    bzero(free_, sizeof(free_));
-
-    for (m = 0, n = 1; n < MAXITEM; n++) {
-        if (Item(n)->used == USE_EMPTY) {
-            free_[m++] = n;
-            if (m >= MAXFREE) {
-                break;
-            }
+    for (int n = 1; n < MAXITEM && count < MAXFREE; n++) {
+        if (const Item it(n); it->used == USE_EMPTY) {
+            free_[count++] = n;
+            last = it;
         }
     }
+    return last;
+}
+
+void ItemPool::init(void)
+{
+    bzero(free_, sizeof(free_));
+    fill();
 }
 
 Item ItemPool::take(void)
 {
-    int n, in, m;
-
-    for (n = 0; n < MAXFREE; n++) {
-        if ((in = free_[n]) && Item(in)->used == USE_EMPTY) {
-            break;
+    for (int n = 0; n < MAXFREE; n++) {
+        if (const Item it(free_[n]); it && it->used == USE_EMPTY) {
+            free_[n] = 0;
+            return it;
         }
     }
-    if (n < MAXFREE) {
-        free_[n] = 0;
-        return Item(in);
-    }
-
-    for (m = in = 0, n = 1; n < MAXITEM; n++) {
-        if (Item(n)->used == USE_EMPTY) {
-            in = free_[m++] = n;
-            if (m >= MAXFREE) {
-                break;
-            }
-        }
-    }
-
-    return Item(in);
+    return fill();
 }

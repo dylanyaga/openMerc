@@ -33,7 +33,7 @@
 /* what may not come into the Labyrinth is gone, and so is a recall under way */
 static void leave_for_labyrinth(Character c)
 {
-    c.lose_items([](Item it) { return is_nolab_item(it.nr()) != 0; }, false);
+    c.lose_items(is_nolab_item, false);
     for (auto [slot, item] : c.spells()) {
         if (item->temp == SK_RECALL) {
             c->spell[slot] = 0;

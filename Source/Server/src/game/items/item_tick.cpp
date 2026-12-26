@@ -335,7 +335,7 @@ void run_by_itself(Item it)
 {
     // legacy drivers, replace by IF_EXPIREPROC!
     if (it->driver == IDR_PENTAGRAM) {
-        pentagram(it.nr());
+        pentagram(it);
     }
     if (it->driver == IDR_SPIDERWEB) {
         spider_web.tick(it);

@@ -45,7 +45,7 @@ static void call_guards(Item pentagram)
 {
     for (int n = 1; n < 4; n++) {
         if (guard_missing(pentagram, n)) {
-            pentagram.set_data(n, spawn_penta_enemy(pentagram.nr()));
+            pentagram.set_data(n, spawn_penta_enemy(pentagram).nr());
         }
     }
 }
@@ -132,7 +132,7 @@ int PentagramKind::use(Character c, Item it) const
     chlog(c.nr(), "Activated pentagram %d (%d of %d)", number, active, game().pentagrams.needed());
 
     if (active >= game().pentagrams.needed()) {
-        solved_pentagram(c, it.nr());
+        solved_pentagram(c, it);
         return 0;
     }
     call_guards(it);

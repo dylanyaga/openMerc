@@ -72,7 +72,7 @@ class FloorKind final : public ItemKind {
 /* what UserKinds share: made is given to c (false: no room, c is told) */
 bool hand_over(Character c, Item it, Item made, const char *full);
 /* 1: item in is a scroll that doesn't go into the labyrinth */
-int is_nolab_item(int in);
+bool is_nolab_item(Item it);
 
 extern const ItemKind &amulet_part_kind;
 extern const ItemKind &arena_gate_kind;

@@ -53,13 +53,12 @@ void Character::finish_labyrinth(int nr, int exp) const
 int Character::use_labtransfer(int nr, int exp) const
 {
     Character cn = *this;
-    int x, y, co;
 
-    for (y = 159; y < 179; y++) {
-        for (x = 164; x <= 184; x++) {
-            if ((co = Tile::at(x, y)->ch) && Character(co).has(CF_PLAYER | CF_LABKEEPER)) {
-                cn.log(0, "Sorry, the area is still busy. %s is there.\n", Character(co)->name);
-                chlog(cn.nr(), "Sorry, the area is still busy. %s is there", Character(co)->name);
+    for (int y = 159; y < 179; y++) {
+        for (int x = 164; x <= 184; x++) {
+            if (const Character there = Tile::at(x, y).character(); there && there.has(CF_PLAYER | CF_LABKEEPER)) {
+                cn.log(0, "Sorry, the area is still busy. %s is there.\n", there->name);
+                chlog(cn.nr(), "Sorry, the area is still busy. %s is there", there->name);
                 return 0;
             }
         }
@@ -72,40 +71,40 @@ int Character::use_labtransfer(int nr, int exp) const
         chlog(cn.nr(), "Sorry, could not determine which enemy to send you");
         return 0;
     }
-    co = Npc::spawn(parts[(size_t)nr - 1].keeper, 0).nr();
+    const Character co = Npc::spawn(parts[(size_t)nr - 1].keeper, 0);
     if (!co) {
         cn.log(0, "Sorry, could not create your enemy.\n");
         chlog(cn.nr(), "Sorry, could not create your enemy");
         return 0;
     }
 
-    if (!Character(co).place_at(174, 172)) {
+    if (!co.place_at(174, 172)) {
         cn.log(0, "Sorry, could not place your enemy.\n");
         chlog(cn.nr(), "Sorry, could not place your enemy");
-        Character(co).discard();
+        co.discard();
         return 0;
     }
 
-    Character(co)->npc.die_at = globals()->ticker + minutes(5); // die in two minutes if not otherwise
-    Character(co)->npc.fight_mode = 0;                          // do not interfere in fights
-    Character(co)->npc_state.frustration = 0;                   // no walking around
-    Character(co)->npc.attack_groups[0] = 0;                    // don't attack anyone
-    Character(co)->npc_state.enemies[0] = 0;                    // no enemies
+    co->npc.die_at = globals()->ticker + minutes(5); // die in two minutes if not otherwise
+    co->npc.fight_mode = 0;                          // do not interfere in fights
+    co->npc_state.frustration = 0;                   // no walking around
+    co->npc.attack_groups[0] = 0;                    // don't attack anyone
+    co->npc_state.enemies[0] = 0;                    // no enemies
 
-    Character(co)->npc_state.lab_player = cn.nr(); // person to make solve
-    Character(co)->npc_state.lab_number = nr;      // labnr
-    Character(co)->npc_state.lab_exp = exp;        // exp plr is supposed to get
-    Character(co)->flags |= CF_LABKEEPER | CF_NOSLEEP;
-    Character(co)->flags &= ~CF_RESPAWN;
+    co->npc_state.lab_player = cn.nr(); // person to make solve
+    co->npc_state.lab_number = nr;      // labnr
+    co->npc_state.lab_exp = exp;        // exp plr is supposed to get
+    co->flags |= CF_LABKEEPER | CF_NOSLEEP;
+    co->flags &= ~CF_RESPAWN;
 
-    if (Npc keeper = Character(co).as_npc()) { /* just made from its template: an NPC */
-        keeper.make_enemy(cn, 1);              // make him attack the solver
+    if (Npc keeper = co.as_npc()) { /* just made from its template: an NPC */
+        keeper.make_enemy(cn, 1);   // make him attack the solver
     }
 
     if (!cn.transfer_to(174, 166)) {
         cn.log(0, "Sorry, could not transfer you to your enemy.\n");
         chlog(cn.nr(), "Sorry, could not transfer you to your enemy");
-        Character(co).discard();
+        co.discard();
         return 0;
     }
     chlog(cn.nr(), "Entered Labkeeper room");
@@ -116,13 +115,14 @@ int Character::use_labtransfer(int nr, int exp) const
 void Character::use_labtransfer2(Character co) const
 {
     Character cn = *this;
-    int cc;
 
-    if (cn.is_companion() && (cc = cn->npc_state.master) == co->npc_state.lab_player) {
-        Character(cc).log(0, "Your Companion killed your enemy.\n");
-        Character(cc).finish_labyrinth(co->npc_state.lab_number, co->npc_state.lab_exp);
+    if (cn.is_companion() && cn->npc_state.master == co->npc_state.lab_player) {
+        const Character master(cn->npc_state.master);
+
+        master.log(0, "Your Companion killed your enemy.\n");
+        master.finish_labyrinth(co->npc_state.lab_number, co->npc_state.lab_exp);
         cn.transfer_to(TEMPLE_OF_SKUA.x, TEMPLE_OF_SKUA.y);
-        chlog(cc, "Labkeeper room solved by GC");
+        chlog(master.nr(), "Labkeeper room solved by GC");
         return;
     }
     if (co->npc_state.lab_player != cn.nr()) {
@@ -133,9 +133,8 @@ void Character::use_labtransfer2(Character co) const
     cn.finish_labyrinth(co->npc_state.lab_number, co->npc_state.lab_exp);
     chlog(cn.nr(), "Solved Labkeeper Room");
 
-    if ((cc = cn->player.companion) && (Character(cc).sane() && !Character(cc).is_player()) &&
-        Character(cc).is_companion()) // transfer GC as well
-    {
-        Character(cc).transfer_to(TEMPLE_OF_SKUA.x, TEMPLE_OF_SKUA.y);
+    if (const Character companion = cn.companion();
+        companion && companion.sane() && !companion.is_player() && companion.is_companion()) {
+        companion.transfer_to(TEMPLE_OF_SKUA.x, TEMPLE_OF_SKUA.y);
     }
 }

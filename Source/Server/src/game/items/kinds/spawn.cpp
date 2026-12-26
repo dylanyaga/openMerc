@@ -45,10 +45,10 @@ int chosen_spawn_template(Item it)
     const int last = nest ? IDD_NEST_CHOICE_LAST : IDD_CHOICE_LAST;
 
     for (int n = IDD_CHOICE1ST; n <= last; n++) {
-        const int t = (int)it->data[n];
+        const CharTemplate t((int)it->data[n]);
 
-        if (t > 0 && t < MAXTCHARS && CharTemplate(t)->used != USE_EMPTY) {
-            picks[count++] = t;
+        if (t.sane() && t->used != USE_EMPTY) {
+            picks[count++] = t.nr();
         }
     }
     return count ? picks[RANDOM(count)] : 0;
@@ -56,25 +56,25 @@ int chosen_spawn_template(Item it)
 
 int SpawnKind::use(Character c, Item it) const
 {
-    int in2, temp;
-
     if (it->active) {
         return 0;
     }
 
     if (c.nr() && SpawnData(it).needs()) {
-        if (!(in2 = c.hand().item().nr())) {
+        const Item in2 = c.hand().item();
+
+        if (!in2) {
             return 0;
         }
-        if (Item(in2)->temp != SpawnData(it).needs()) {
+        if (in2->temp != SpawnData(it).needs()) {
             return 0;
         }
-        Item(in2)->used = USE_EMPTY;
+        in2->used = USE_EMPTY;
         c.hand().clear();
     }
 
-    if ((temp = SpawnData(it).template_nr()) != 0) {
-        fx_add_effect(FX_RESPAWNTIMER, seconds(10), CharTemplate(temp)->x, CharTemplate(temp)->y, temp);
+    if (const CharTemplate temp(SpawnData(it).template_nr()); temp) {
+        fx_add_effect(FX_RESPAWNTIMER, seconds(10), temp->x, temp->y, temp.nr());
     }
 
     return 1;
@@ -92,35 +92,31 @@ class SkullKind final : public ItemKind {
 
 int SkullKind::use(Character c, Item it) const
 {
-    int group, n, cnt, m, tmp, in2, maxcnt;
+    for (int n = 3; n < 10; n++) { /* the mine walls that must stand */
+        const int m = it.data(n);
 
-    group = SkullData(it).group();
-    tmp = SkullData(it).template_nr();
-    maxcnt = SkullData(it).max();
-
-    for (n = 3; n < 10; n++) {
-        if ((m = it.data(n)) == 0) {
+        if (m == 0) {
             break;
         }
-        if ((in2 = Tile(m)->it) == 0) {
-            return 0;
-        }
-        if (Item(in2)->driver != IDR_MINEWALLFAST) {
+        if (const Item wall = Tile(m).item(); !wall || wall->driver != IDR_MINEWALLFAST) {
             return 0;
         }
     }
 
-    for (n = 1, cnt = 0; n < MAXCHARS; n++) {
-        if (Character(n)->used == USE_ACTIVE && !Character(n).is_body() && Character(n)->any.group == group) {
-            cnt++;
+    const int group = SkullData(it).group();
+    int alive = 0;
+
+    for (Character co : Character::all()) {
+        if (co->used == USE_ACTIVE && !co.is_body() && co->any.group == group) {
+            alive++;
         }
     }
 
-    if (cnt > maxcnt) {
+    if (alive > (int)SkullData(it).max()) {
         return 0;
     }
 
-    Character monster = Npc::spawn(tmp, 0);
+    Character monster = Npc::spawn(SkullData(it).template_nr(), 0);
     if (!monster.place_or_discard(it->x, it->y)) {
         xlog("mine_respawn (%d,%d): drop_char failed", it->x, it->y);
         return 0;
@@ -143,24 +139,22 @@ class GraveKind final : public ItemKind {
 
 int GraveKind::use(Character c, Item it) const
 {
-    int cc;
-
     // get previously spawned character
-    cc = GraveData(it).spawned();
+    Character cc(GraveData(it).spawned());
     // still alive? then don't spawn new one
-    if (Character(cc)->npc_state.spawned_by == it.nr() && !Character(cc).is_body() && Character(cc)->used) {
+    if (cc->npc_state.spawned_by == it.nr() && !cc.is_body() && cc->used) {
         return 1;
     }
 
     const int chosen = chosen_spawn_template(it);
-    cc = Npc::spawn(chosen ? chosen : CT_UNDEAD, 0).nr();
-    if (!Character(cc).place_or_discard(it->x, it->y)) {
+    cc = Npc::spawn(chosen ? chosen : CT_UNDEAD, 0);
+    if (!cc.place_or_discard(it->x, it->y)) {
         return 1;
     }
 
     // create link between item and character
-    Character(cc)->npc_state.spawned_by = it.nr();
-    GraveData(it).set_spawned(cc);
+    cc->npc_state.spawned_by = it.nr();
+    GraveData(it).set_spawned(cc.nr());
 
     return 1;
 }
@@ -186,17 +180,23 @@ namespace {
 /* where the pieces of an ArmorTier are worn */
 const int armor_slots[ARMOR_PIECES] = {WN_HEAD, WN_BODY, WN_ARMS, WN_LEGS, WN_FEET, WN_CLOAK};
 
+/* a new item of the template, worn in the slot */
+void wear_new(Character monster, int slot, int temp)
+{
+    const Item it = Item::create_for(temp, monster);
+
+    monster->worn[slot] = it.nr();
+    it->carried = monster.nr();
+}
+
 /* the armour and the weapon it is strong and skilled enough for */
 void equip_with_armor_and_weapon(Character monster)
 {
-    int tmp;
-
     for (const ArmorTier &t : game().tables.armor) {
         if (monster->attrib[AT_AGIL][ST_BARE] >= t.agility_and_strength &&
             monster->attrib[AT_STREN][ST_BARE] >= t.agility_and_strength) {
             for (int i = 0; i < ARMOR_PIECES; i++) {
-                tmp = monster->worn[armor_slots[i]] = Item::create_for(t.piece[i], monster).nr();
-                Item(tmp)->carried = monster.nr();
+                wear_new(monster, armor_slots[i], t.piece[i]);
             }
             break;
         }
@@ -205,8 +205,7 @@ void equip_with_armor_and_weapon(Character monster)
     for (const WeaponTier &t : game().tables.weapons) {
         if (monster->skill[t.skill][ST_BARE] >= t.least_skill && monster->attrib[AT_AGIL][ST_BARE] >= t.agility &&
             monster->attrib[AT_STREN][ST_BARE] >= t.strength) {
-            tmp = monster->worn[WN_RHAND] = Item::create_for(t.weapon, monster).nr();
-            Item(tmp)->carried = monster.nr();
+            wear_new(monster, WN_RHAND, t.weapon);
             break;
         }
     }
@@ -256,20 +255,16 @@ void maybe_carry_loot(Character monster, int base)
 
 static int use_crystal_sub(Item it)
 {
-    int group, n, cnt, base, m, tmp, sbase, miss = 0;
+    int n, cnt = 0, base, m, tmp, sbase, miss = 0;
     static int temps[6] = {CT_MERCENARY_M, CT_HARAKIM_M,     CT_MERCENARY_F,
                            CT_HARAKIM_F,   CT_SKELETON_RACE, CT_GHOST_RACE}; // (sic: not templars)
     int baseg[20] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-    group = CrystalData(it).group();
+    const int group = CrystalData(it).group();
 
-    for (n = 1, cnt = 0; n < MAXCHARS; n++) {
-        if (Character(n)->used == USE_ACTIVE && !Character(n).is_body() && Character(n)->any.group == group) {
-            base = Character(n)->npc_state.spawned_by;
-            if (base > 99) {
-                base = 99;
-            }
-            baseg[base / 5]++;
+    for (Character c : Character::all()) {
+        if (c->used == USE_ACTIVE && !c.is_body() && c->any.group == group) {
+            baseg[min((int)c->npc_state.spawned_by, 99) / 5]++;
             cnt++;
         }
     }

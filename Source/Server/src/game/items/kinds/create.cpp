@@ -87,7 +87,9 @@ static int gold_chest_use(Character c, Item it)
 
 static int treasure_chest_use(Character c, Item it)
 {
-    int in2, n;
+    Item found;
+    int n;
+
     if (it->active) {
         return 0;
     }
@@ -121,15 +123,14 @@ static int treasure_chest_use(Character c, Item it)
     case IT_TITANIUM_ARMOR:
     case IT_EMERALD_HELMET:
     case IT_EMERALD_ARMOR:
-        in2 = create_special_item(n);
+        found = create_special_item(n);
         break;
 
     default:
-        in2 = Item::create(n).nr();
+        found = Item::create(n);
         break;
     }
 
-    Item found(in2);
     if (!found) {
         c.log(1, "It's empty...\n");
         return 1;
@@ -145,7 +146,7 @@ static int treasure_chest_use(Character c, Item it)
 static int tomb_use(Character c, Item it)
 {
     Character body(TombData(it).body());
-    int owner = body->corpse.owner;
+    Character owner(body->corpse.owner);
     const Shop grave(body);
 
     // prevent graverobbing by the unauthorized (who fetches a quest's thing sees no other)
@@ -153,12 +154,12 @@ static int tomb_use(Character c, Item it)
         c.log(0,
               "This is %s's grave, not yours. "
               "You may only search it with %s permission.\n",
-              Character(owner)->name, Character(owner).his_her());
-        if (body.active() && Character(owner)->x) {
-            Character(owner).log(0,
-                                 "%s just tried to search your grave. "
-                                 "You must #ALLOW %s if you want %s to.\n",
-                                 c->name, c->name, c.him_her());
+              owner->name, owner.his_her());
+        if (body.active() && owner->x) {
+            owner.log(0,
+                      "%s just tried to search your grave. "
+                      "You must #ALLOW %s if you want %s to.\n",
+                      c->name, c->name, c.him_her());
         }
         return 0;
     }
@@ -170,7 +171,8 @@ static int tomb_use(Character c, Item it)
 
 static int trash_can_use(Character c, Item it)
 {
-    int in2, val;
+    int val;
+
     /* if no character, do nothing */
 
     if (c.hand().empty()) {
@@ -183,12 +185,13 @@ static int trash_can_use(Character c, Item it)
 
         c.log(1, "You disposed of %u gold and %u silver.\n", val / 100, val % 100);
     } else {
-        in2 = c.hand().item().nr();
+        const Item held = c.hand().item();
+
         c.hand().clear();
-        Item(in2)->used = USE_EMPTY;
+        held->used = USE_EMPTY;
         /* JC, 000615: set item in hand to nothing, effectively destroying it */
 
-        c.log(1, "You disposed of the %s.\n", Item(in2)->reference);
+        c.log(1, "You disposed of the %s.\n", held->reference);
     }
 
     return 1;

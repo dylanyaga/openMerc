@@ -25,22 +25,22 @@
 #include "core/helper.h"
 #include "game/effects/effect_kind.h"
 
-int create_special_item(int temp)
+Item create_special_item(int temp)
 {
-    int in, mul = 1, spr;
+    int mul = 1, spr;
     const char *pref, *suffix;
 
-    in = Item::create(temp).nr();
+    const Item in = Item::create(temp);
     if (!in) {
-        return 0;
+        return in;
     }
 
-    Item(in)->temp = 0;
+    in->temp = 0;
 
     switch (RANDOM(8)) {
     case 0:
         pref = "Shining ";
-        Item(in)->light[0] += 10;
+        in->light[0] += 10;
         break;
     case 1:
         pref = "Godly ";
@@ -54,35 +54,35 @@ int create_special_item(int temp)
     {                  //        switch(RANDOM(7)) {
     case 0:
         suffix = " of the Lion";
-        Item(in)->attrib[AT_BRAVE][IB_WORN] += 4 * mul;
+        in->attrib[AT_BRAVE][IB_WORN] += 4 * mul;
         break;
     case 1:
         suffix = " of the Snake";
-        Item(in)->attrib[AT_WILL][IB_WORN] += 4 * mul;
+        in->attrib[AT_WILL][IB_WORN] += 4 * mul;
         break;
     case 2:
         suffix = " of the Owl";
-        Item(in)->attrib[AT_INT][IB_WORN] += 4 * mul;
+        in->attrib[AT_INT][IB_WORN] += 4 * mul;
         break;
     case 3:
         suffix = " of the Weasel";
-        Item(in)->attrib[AT_AGIL][IB_WORN] += 4 * mul;
+        in->attrib[AT_AGIL][IB_WORN] += 4 * mul;
         break;
     case 4:
         suffix = " of the Bear";
-        Item(in)->attrib[AT_STREN][IB_WORN] += 4 * mul;
+        in->attrib[AT_STREN][IB_WORN] += 4 * mul;
         break;
     case 5:
         suffix = " of Magic";
-        Item(in)->mana[IB_WORN] += 10 * mul;
+        in->mana[IB_WORN] += 10 * mul;
         break;
     case 6:
         suffix = " of Life";
-        Item(in)->hp[IB_WORN] += 10 * mul;
+        in->hp[IB_WORN] += 10 * mul;
         break;
     case 7:
         suffix = " of Defence";
-        Item(in)->armor[0] += 2 * mul;
+        in->armor[0] += 2 * mul;
         break;
     default:
         suffix = "";
@@ -127,20 +127,19 @@ int create_special_item(int temp)
         spr = 16865;
         break; // DY - Special Emerald Armor
     default:
-        spr = Item(in)->sprite[0];
+        spr = in->sprite[0];
         break;
     }
 
-    Item(in)->sprite[0] = spr;
-    Item(in)->max_damage = 0;
+    in->sprite[0] = spr;
+    in->max_damage = 0;
 
-    const std::string name = Item(in)->name;
+    const std::string name = in->name;
     /* cut to the fields (a prefix, a long template name and a suffix can be more than 39 characters) */
-    Item it(in);
-    snprintf(it->name, sizeof(it->name), "%s%s%s", pref, name.c_str(), suffix);
-    snprintf(it->reference, sizeof(it->reference), "%s%s%s", pref, name.c_str(), suffix);
-    snprintf(it->description, sizeof(it->description), "A %s%s%s.", pref, name.c_str(), suffix);
-    Item(in)->name[0] = toupper((unsigned char)Item(in)->name[0]);
+    snprintf(in->name, sizeof(in->name), "%s%s%s", pref, name.c_str(), suffix);
+    snprintf(in->reference, sizeof(in->reference), "%s%s%s", pref, name.c_str(), suffix);
+    snprintf(in->description, sizeof(in->description), "A %s%s%s.", pref, name.c_str(), suffix);
+    in->name[0] = toupper((unsigned char)in->name[0]);
 
     return in;
 }

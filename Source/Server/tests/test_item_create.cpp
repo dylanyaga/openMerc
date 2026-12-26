@@ -491,11 +491,10 @@ TEST_CASE("special items: every kind of armour piece gets its own sprite, a name
         BlankWorld w;
 
         define_item_template(r.temp, {.name = "plate", .flags = IF_TAKE, .sprite = 7});
-        const int in = create_special_item(r.temp);
+        const Item it = create_special_item(r.temp);
 
         INFO(r.temp);
-        REQUIRE(in != 0);
-        Item it(in);
+        REQUIRE(it);
 
         CHECK(it->temp == 0);
         CHECK(it->sprite[0] == r.sprite);
@@ -508,8 +507,8 @@ TEST_CASE("special items: every kind of armour piece gets its own sprite, a name
     BlankWorld w;
 
     define_item_template(GOODS, {.name = "plain", .flags = IF_TAKE, .sprite = 7});
-    CHECK(Item(create_special_item(GOODS))->sprite[0] == 7);
-    CHECK(create_special_item(GOODS - 1) == 0); /* no such template */
+    CHECK(create_special_item(GOODS)->sprite[0] == 7);
+    CHECK_FALSE(create_special_item(GOODS - 1)); /* no such template */
 }
 
 TEST_CASE("special items: the prefix and suffix each come with their own bonus, doubled by Godly")
@@ -530,7 +529,7 @@ TEST_CASE("special items: the prefix and suffix each come with their own bonus, 
 
     define_item_template(IT_STEEL_ARMOR, {.name = "plate", .flags = IF_TAKE});
     for (int n = 0; n < 400; n++) {
-        Item it(create_special_item(IT_STEEL_ARMOR));
+        const Item it = create_special_item(IT_STEEL_ARMOR);
 
         REQUIRE(it);
         const std::string name = it->name;

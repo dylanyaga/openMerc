@@ -33,12 +33,12 @@
 
 static int arena_gate_step(Character c, Item it)
 {
-    int nr, in2, flag = 0;
+    int nr, flag = 0;
     int xs, ys, xe, ye, x, y;
 
-    if ((in2 = c.hand().item().nr()) && Item(in2)->temp == IT_ARENANOTE) {
+    if (const Item in2 = c.hand().item(); in2 && in2->temp == IT_ARENANOTE) {
         c.hand().clear();
-        Item(in2)->used = USE_EMPTY;
+        in2->used = USE_EMPTY;
         flag = 1;
     }
 
@@ -258,8 +258,6 @@ static bool gatekeeper_ready()
 
 static int lab13_gate2_step(Character c, Item it)
 {
-    int in2;
-
     if (!c.is_player()) {
         return -1;
     }
@@ -291,35 +289,33 @@ static int lab13_gate2_step(Character c, Item it)
             item->used = USE_EMPTY;
         }
     }
-    if ((in2 = c.hand().item().nr()) && Item(in2)->temp == IT_GORGE13KEY) {
+    if (const Item in2 = c.hand().item(); in2 && in2->temp == IT_GORGE13KEY) {
         c.hand().clear();
-        Item(in2)->used = USE_EMPTY;
+        in2->used = USE_EMPTY;
     }
     c.update();
 
     return 1;
 }
 
-static void trap1(Character cn, int in)
+static void trap1(Character cn, Item it)
 {
-    int n;
+    if (const int m = TrapData(it).link()) {
+        const Item linked = Tile(m).item();
 
-    if ((n = TrapData(Item(in)).link())) {
-        in = Tile(n)->it;
-        if (!in || Item(in)->active || Item(in)->data[0]) {
+        if (!linked || linked->active || linked->data[0]) {
             cn.log(0, "You stepped on a trap, but nothing happened!\n");
             return;
         }
     }
 
-    n = RANDOM(12);
-    in = cn->worn[n];
+    const int slot = RANDOM(12);
 
-    if (in) {
-        cn.log(0, "You triggered an acid attack. Your %s desintegrated.\n", Item(in)->name);
-        chlog(cn.nr(), "Stepped on Acid Trap, %s (t=%d) vanished", Item(in)->name, Item(in)->temp);
-        Item(in)->used = USE_EMPTY;
-        cn->worn[n] = 0;
+    if (const Item worn(cn->worn[slot]); worn) {
+        cn.log(0, "You triggered an acid attack. Your %s desintegrated.\n", worn->name);
+        chlog(cn.nr(), "Stepped on Acid Trap, %s (t=%d) vanished", worn->name, worn->temp);
+        worn->used = USE_EMPTY;
+        cn->worn[slot] = 0;
         cn.update();
     } else {
         cn.log(0, "You triggered an acid attack, but it hit only your skin.\n");
@@ -330,24 +326,22 @@ static void trap1(Character cn, int in)
 
 static void trap2(Character cn, int tmp)
 {
-    int cc;
-
-    cc = Npc::spawn(tmp, 0).nr();
-    if (!Character(cc).place_or_discard(cn->x, cn->y)) {
+    const Character cc = Npc::spawn(tmp, 0);
+    if (!cc.place_or_discard(cn->x, cn->y)) {
         xlog("drop failed");
         return;
     }
-    Character(cc).update();
-    Character(cc)->attack_cn = cn.nr();
+    cc.update();
+    cc->attack_cn = cn.nr();
 }
 
-static void start_trap(Character cn, int in)
+static void start_trap(Character cn, Item it)
 {
-    if (Item(in)->duration) {
-        Item(in).switch_to(Item(in)->duration);
+    if (it->duration) {
+        it.switch_to(it->duration);
     }
 
-    switch (TrapData(Item(in)).type()) {
+    switch (TrapData(it).type()) {
     case 0:
         chlog(cn.nr(), "Stepped on Arrow Trap");
         cn.log(0, "You feel a sudden pain!\n");
@@ -357,11 +351,11 @@ static void start_trap(Character cn, int in)
     case 1:
         chlog(cn.nr(), "Stepped on Attack Trigger Trap");
         cn.log(0, "You hear a loud croaking noise!\n");
-        game().map.notice_hit_me(cn, Item(in)->x, Item(in)->y);
+        game().map.notice_hit_me(cn, it->x, it->y);
         break;
 
     case 2:
-        trap1(cn, in);
+        trap1(cn, it);
         break;
     case 3:
         trap2(cn, 323);
@@ -378,7 +372,7 @@ static void start_trap(Character cn, int in)
 static int trap_step(Character c, Item it)
 {
     if (c.is_player()) {
-        start_trap(c, it.nr());
+        start_trap(c, it);
     } else {
         c.log(0, "You stepped on a trap. Fortunately, nothing happened.\n");
     }

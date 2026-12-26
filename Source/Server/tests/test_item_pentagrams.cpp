@@ -308,13 +308,13 @@ TEST_CASE("pentagram guards: the level sets which creature template is called up
 
         INFO(r.level);
         for (int n = 0; n < 40; n++) {
-            const int guard = spawn_penta_enemy(p.nr());
+            const Character guard = spawn_penta_enemy(p);
 
-            REQUIRE(guard != 0);
-            CHECK(r.temps.count(Character(guard)->temp) == 1);
-            seen.insert(Character(guard)->temp);
-            Character(guard)->used = USE_EMPTY;
-            Tile::at(Character(guard)->x, Character(guard)->y)->ch = 0;
+            REQUIRE(guard);
+            CHECK(r.temps.count(guard->temp) == 1);
+            seen.insert(guard->temp);
+            guard->used = USE_EMPTY;
+            Tile::at(guard->x, guard->y)->ch = 0;
         }
         CHECK(seen.size() == r.temps.size());
     }
@@ -331,10 +331,9 @@ TEST_CASE("pentagram guards: each is bound to its pentagram and wanders near it,
     int strong = 0, normal = 0, most = 0;
 
     for (int n = 0; n < 200; n++) {
-        const int guard = spawn_penta_enemy(p.nr());
+        const Character g = spawn_penta_enemy(p);
 
-        REQUIRE(guard != 0);
-        Character g(guard);
+        REQUIRE(g);
 
         CHECK_FALSE(g.has(CF_RESPAWN));
         CHECK(g->npc_state.spawned_by == p.nr());
@@ -379,7 +378,7 @@ TEST_CASE("pentagram guards: a guard that cannot be placed is thrown away")
             Tile::at(x, y)->flags |= MF_MOVEBLOCK;
         }
     }
-    CHECK(spawn_penta_enemy(p.nr()) == 0);
+    CHECK_FALSE(spawn_penta_enemy(p));
     for (Character c : Character::all()) {
         CHECK(c->used != USE_ACTIVE);
     }
@@ -394,7 +393,7 @@ TEST_CASE("the pentagram ticker: now and then an idle pentagram calls up a guard
     int filled = 0;
 
     for (int n = 0; n < 400 && p->data[1] == 0; n++) {
-        ::pentagram(p.nr());
+        ::pentagram(p);
     }
     filled = p->data[1] != 0u;
     CHECK(filled);
@@ -404,7 +403,7 @@ TEST_CASE("the pentagram ticker: now and then an idle pentagram calls up a guard
 
     q->active = 10;
     for (int n = 0; n < 400; n++) {
-        ::pentagram(q.nr());
+        ::pentagram(q);
     }
     CHECK(q->data[1] == 0u);
 }
@@ -471,7 +470,7 @@ TEST_CASE("pentagrams: solving the quest lights only pentagrams, and pays only t
     Item last = make_pentagram(7, 0, 0);
     CHECK(use(s.c, last) != 0); /* one of the 54 it needs; the lamp is none of them */
     CHECK(has(s.heard(), "Pentagram   7"));
-    logged([&] { solved_pentagram(s.c, last.nr()); });
+    logged([&] { solved_pentagram(s.c, last); });
     CHECK(npc->points_tot == 0);
     CHECK(npc->player.pent_exp == 50);
     CHECK(away->points_tot == 50); /* he is paid though he is away */

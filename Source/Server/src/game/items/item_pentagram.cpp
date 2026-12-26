@@ -64,28 +64,30 @@ void report_lost_guards(Item spawner)
     }
 }
 
-int spawn_penta_enemy(int in)
+Character spawn_penta_enemy(Item it)
 {
-    int cn, tmp;
+    const int level = PentagramData(it).level();
+    int tmp;
+    Character cn;
 
-    report_lost_guards(Item(in));
+    report_lost_guards(it);
 
-    if (PentagramData(Item(in)).level() == 10) {
+    if (level == 10) {
         tmp = RANDOM(2) + 9;
-    } else if (PentagramData(Item(in)).level() == 11) {
+    } else if (level == 11) {
         tmp = RANDOM(2) + 11;
-    } else if (PentagramData(Item(in)).level() == 17) {
+    } else if (level == 17) {
         tmp = RANDOM(2) + 17;
-    } else if (PentagramData(Item(in)).level() == 18) {
+    } else if (level == 18) {
         tmp = RANDOM(2) + 18;
-    } else if (PentagramData(Item(in)).level() == 21) {
+    } else if (level == 21) {
         tmp = 22;
-    } else if (PentagramData(Item(in)).level() == 22) {
+    } else if (level == 22) {
         tmp = 23;
-    } else if (PentagramData(Item(in)).level() == 23) {
+    } else if (level == 23) {
         tmp = 24;
     } else {
-        tmp = RANDOM(3) - 1 + PentagramData(Item(in)).level();
+        tmp = RANDOM(3) - 1 + level;
     }
 
     if (tmp < 0) {
@@ -97,24 +99,24 @@ int spawn_penta_enemy(int in)
         if (tmp > 3) {
             tmp = 3;
         }
-        cn = Npc::spawn(CT_PENTATOP1ST + tmp, 0).nr();
+        cn = Npc::spawn(CT_PENTATOP1ST + tmp, 0);
     } else if (tmp > 17) {
         tmp -= 17;
         if (tmp > 4) {
             tmp = 4;
         }
-        cn = Npc::spawn(CT_PENTAICE1ST + tmp, 0).nr();
+        cn = Npc::spawn(CT_PENTAICE1ST + tmp, 0);
     } else {
-        cn = Npc::spawn(CT_PENTA1ST + tmp, 0).nr();
+        cn = Npc::spawn(CT_PENTA1ST + tmp, 0);
     }
 
     if (!cn) {
-        return 0;
+        return cn;
     }
     if (!RANDOM(25)) {
-        boost_char(Character(cn), 5);
+        boost_char(cn, 5);
     }
-    return post_guard(Character(cn), Item(in)) ? cn : 0;
+    return post_guard(cn, it) ? cn : Character();
 }
 
 bool guard_missing(Item spawner, int slot)
@@ -145,11 +147,10 @@ void PentagramQuest::new_round(int players_online)
     xlog("New solve will be at %d (%d online)", needed_, players_online);
 }
 
-void solved_pentagram(Character cn, int in)
+void solved_pentagram(Character cn, Item it)
 {
-    int bonus;
+    const int number = PentagramData(it).number(), bonus = (number * number * 3) / 7 + 1;
 
-    bonus = (PentagramData(Item(in)).number() * PentagramData(Item(in)).number() * 3) / 7 + 1;
     cn->player.pent_exp += bonus;
 
     cn.log(0, "You solved the pentagram quest. Congratulations! You will get %d bonus experience points.\n", bonus);
@@ -172,30 +173,28 @@ void solved_pentagram(Character cn, int in)
         }
     }
 
-    for (Item it : Item::all()) {
-        if (it->driver != IDR_PENTAGRAM) {
+    for (Item star : Item::all()) {
+        if (star->driver != IDR_PENTAGRAM) {
             continue;
         }
-        it->duration = TICKS * (10 + RANDOM(20));
-        it.switch_to(it->duration);
+        star->duration = TICKS * (10 + RANDOM(20));
+        star.switch_to(star->duration);
     }
     game().pentagrams.new_round(globals()->players_online);
 }
 
-void pentagram(int in)
+void pentagram(Item it)
 {
-    int n;
-
-    if (Item(in)->active) {
+    if (it->active) {
         return;
     }
     if (RANDOM(18)) {
         return;
     }
 
-    for (n = 1; n < 4; n++) {
-        if (guard_missing(Item(in), n)) {
-            Item(in)->data[n] = spawn_penta_enemy(in);
+    for (int n = 1; n < 4; n++) {
+        if (guard_missing(it, n)) {
+            it->data[n] = spawn_penta_enemy(it).nr();
             break;
         }
     }

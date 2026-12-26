@@ -44,13 +44,13 @@ bool hand_over(Character c, Item it, Item made, const char *full)
     return true;
 }
 
-int is_nolab_item(int in)
+bool is_nolab_item(Item it)
 {
-    if (!Item(in).sane()) {
-        return 0;
+    if (!it.sane()) {
+        return false;
     }
 
-    switch (Item(in)->temp) {
+    switch (it->temp) {
     case IT_TAVERNSCROLL:   // tavern scroll
     case IT_LAGSCROLL:      // lag scroll
     case IT_GORNSCROLL:     // gorn scroll
@@ -58,9 +58,9 @@ int is_nolab_item(int in)
     case IT_STAFFERSSCROLL: // staffers corner scroll
     case IT_INNSCROLL:      // inn scroll
     case IT_ARENASCROLL:    // arena scroll
-        return 1;
+        return true;
     default:
-        return 0;
+        return false;
     }
 }
 

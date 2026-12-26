@@ -24,33 +24,21 @@
 #include "app/game.h"
 #include "game/effects/effect_kind.h"
 
-static int mine_wall(int in, int x, int y)
+static int mine_wall(Item wall)
 {
-    int temp, carried;
-
-    if (!in) {
-        in = Tile::at(x, y)->it;
-    }
-    if (!in) {
-        return 0;
-    }
-    Item wall(in);
-
     if (MineWallData(wall).rebuild()) // add rebuild wall effect
     {
         fx_add_effect(FX_RESPAWNITEM, minutes(15), wall->x, wall->y, wall->temp);
     }
 
-    temp = MineWallData(wall).next();
-    x = wall->x;
-    y = wall->y;
-    carried = wall->carried;
+    const ItemTemplate temp(MineWallData(wall).next());
+    const int x = wall->x, y = wall->y, carried = wall->carried;
 
-    wall.rec() = ItemTemplate(temp).rec();
+    wall.rec() = temp.rec();
     wall->x = x;
     wall->y = y;
     wall->carried = carried;
-    wall->temp = temp;
+    wall->temp = temp.nr();
     if (carried) {
         wall->flags |= IF_UPDATE;
     }
@@ -60,7 +48,7 @@ static int mine_wall(int in, int x, int y)
 
 static int mine_wall_use(Character c, Item it)
 {
-    int tmp, in2, str;
+    int tmp, str;
 
     str = c->attrib[AT_STREN][ST_TOTAL];
 
@@ -74,8 +62,8 @@ static int mine_wall_use(Character c, Item it)
     c->a_end -= 1000;
 
     // check for proper tools!
-    if ((in2 = c->worn[WN_RHAND]) != 0) {
-        if (Item(in2)->temp == IT_PICKAXE) {
+    if (const Item tool(c->worn[WN_RHAND]); tool) {
+        if (tool->temp == IT_PICKAXE) {
             c.damage_weapon(str / 10);
             str *= 2;
         } else {
@@ -96,7 +84,7 @@ static int mine_wall_use(Character c, Item it)
 
     tmp = MineWallData(it).hp() - str;
     if (tmp <= 0) {
-        game().map.reshape(it->x, it->y, [&] { tmp = mine_wall(it.nr(), 0, 0) + 1; });
+        game().map.reshape(it->x, it->y, [&] { tmp = mine_wall(it) + 1; });
     } else {
         MineWallData(it).set_hp(tmp);
     }

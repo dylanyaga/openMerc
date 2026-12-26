@@ -37,6 +37,8 @@ class ItemPool {
   private:
     static constexpr int MAXFREE = 32;
 
+    Item fill();
+
     int free_[MAXFREE] = {}; /* free item numbers, 0 = no entry */
 };
 

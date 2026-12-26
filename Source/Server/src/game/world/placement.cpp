@@ -44,18 +44,18 @@ constexpr Offset AROUND[] = {{0, 0},  {1, 0},  {-1, 0}, {0, 1}, {0, -1},  {1, 1}
 bool Item::drop_at(int x, int y) const
 {
     Item nr = *this;
-    int m;
 
     if (!SANEXY(x, y)) {
         return false;
     }
-    m = XY2M(x, y);
-    if (Tile(m)->ch || Tile(m)->to_ch || Tile(m)->it || (Tile(m)->flags & (MF_MOVEBLOCK | MF_DEATHTRAP)) ||
-        Tile(m)->fsprite) {
+
+    const Tile tile = Tile::at(x, y);
+
+    if (tile->ch || tile->to_ch || tile->it || tile.has(MF_MOVEBLOCK | MF_DEATHTRAP) || tile->fsprite) {
         return false;
     }
 
-    Tile(m)->it = nr.nr();
+    tile->it = nr.nr();
 
     nr->x = (short)x;
     nr->y = (short)y;
@@ -114,15 +114,15 @@ bool Item::drop_near(int x, int y) const
 bool Character::place_at(int x, int y) const
 {
     Character cn = *this;
-    int m, in;
-
     if (x < 1 || x > MAPX - 2 || y < 1 || y > MAPY - 2) {
         return false;
     }
 
-    m = XY2M(x, y);
-    if (Tile(m)->ch || Tile(m)->to_ch || ((in = Tile(m)->it) != 0 && (Item(in)->flags & IF_MOVEBLOCK)) ||
-        (Tile(m)->flags & MF_MOVEBLOCK) || (Tile(m)->flags & MF_TAVERN) || (Tile(m)->flags & MF_DEATHTRAP)) {
+    const Tile tile = Tile::at(x, y);
+    const Item in = tile.item();
+
+    if (tile->ch || tile->to_ch || (in && (in->flags & IF_MOVEBLOCK)) ||
+        tile.has(MF_MOVEBLOCK | MF_TAVERN | MF_DEATHTRAP)) {
         return false;
     }
 

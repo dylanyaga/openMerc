@@ -282,7 +282,7 @@ TEST_CASE("web API: the effects under way")
     BlankWorld w;
 
     CHECK(page("effects") == R"({"effects":[]})");
-    const int fx = fx_add_effect(FX_TELEPORTMIST, 12, 34, 56, 0);
+    const int fx = fx_add_effect(FX_TELEPORTMIST, 12, 34, 56, 0).nr();
     CHECK(page("effects") == "{\"effects\":[{\"nr\":" + std::to_string(fx) + ",\"type\":" +
                                      std::to_string(FX_TELEPORTMIST) + ",\"duration\":12,\"data\":[34,56,0]}]}");
 }

@@ -214,9 +214,9 @@ struct Races {
 
 void define_belt()
 {
-    define_item_template(1106, {.name = "belt", .flags = IF_TAKE});
-    world.item_templates[1106].power = 10;
-    world.item_templates[1106].value = 100;
+    define_item_template(IT_BELT, {.name = "belt", .flags = IF_TAKE});
+    world.item_templates[IT_BELT].power = 10;
+    world.item_templates[IT_BELT].value = 100;
 }
 
 } // namespace
@@ -533,7 +533,7 @@ TEST_CASE("resetting a character template: its points are what its attributes, p
     world.char_templates[WOLF].skill[SK_PERCEPT][ST_BARE] = 90; /* these three cost nothing */
     world.char_templates[WOLF].skill[SK_STEALTH][ST_BARE] = 90;
     world.char_templates[WOLF].skill[SK_LOCK][ST_BARE] = 90;
-    game().populator.reset_char(WOLF);
+    game().populator.reset_char(CharTemplate(WOLF));
 
     int expected = 0;
 
@@ -571,7 +571,7 @@ TEST_CASE("resetting a character template: the mist one of them is about to come
     Effect mist(fx_add_effect(FX_RESPAWNMIST, 3, ARENA_X + 7, ARENA_Y, WOLF));
     Effect late(fx_add_effect(FX_RESPAWNMIST, 9, ARENA_X + 9, ARENA_Y, WOLF)); /* its wolf stands there already */
 
-    game().populator.reset_char(WOLF);
+    game().populator.reset_char(CharTemplate(WOLF));
     const bool still_mist = mist->used == USE_ACTIVE && mist->type == FX_RESPAWNMIST;
     CHECK_FALSE(still_mist);
     CHECK(late->used == USE_ACTIVE);
@@ -588,7 +588,7 @@ TEST_CASE("resetting a character template: numbers out of range, empty templates
     Character wolf = spawn(WOLF, 0), bear = spawn(BEAR, 1);
 
     for (int n : {0, -1, MAXTCHARS, MAXTCHARS + 5, BEAR, FIXTURE_CHAR_TEMPLATE - 3 /* an empty one */}) {
-        game().populator.reset_char(n);
+        game().populator.reset_char(CharTemplate(n));
     }
     CHECK(wolf->used == USE_ACTIVE);
     CHECK(bear->used == USE_ACTIVE);
@@ -607,7 +607,7 @@ TEST_CASE("resetting a character template: its live instances go with their thin
     Character wolf1 = spawn(WOLF, 0), wolf2 = spawn(WOLF, 1), bear = spawn(BEAR, 2);
     Item loot = carry_item(wolf1, Carried::pack, 4, {.name = "pelt"});
 
-    game().populator.reset_char(WOLF);
+    game().populator.reset_char(CharTemplate(WOLF));
     CHECK(wolf1->used == USE_EMPTY);
     CHECK(wolf2->used == USE_EMPTY);
     CHECK(loot->used == USE_EMPTY); /* what they carried is gone too */
@@ -635,7 +635,7 @@ TEST_CASE("resetting a character template: waiting respawn timers of it are repl
     fx_add_effect(FX_RESPAWNTIMER, TICKS * 100, 210, 200, WOLF);
     fx_add_effect(FX_RESPAWNTIMER, TICKS * 100, 220, 200, BEAR);
     CHECK(timers(WOLF) == 2);
-    game().populator.reset_char(WOLF);
+    game().populator.reset_char(CharTemplate(WOLF));
     CHECK(timers(WOLF) == 1); /* both replaced by the one new */
     CHECK(timers(BEAR) == 1);
 }
@@ -654,7 +654,7 @@ TEST_CASE("resetting a character template: its graves are emptied, the body goes
     bear_body->flags |= CF_BODY;
     TombData(wolf_grave).set_body((unsigned)wolf_body.nr());
     TombData(bear_grave).set_body((unsigned)bear_body.nr());
-    game().populator.reset_char(WOLF);
+    game().populator.reset_char(CharTemplate(WOLF));
     CHECK(wolf_body->used == USE_EMPTY);
     CHECK(TombData(wolf_grave).body() == 0u);
     CHECK(bear_body->used == USE_ACTIVE);
@@ -669,7 +669,7 @@ TEST_CASE("resetting a character template: one that is not active is cleared awa
     Character wolf = spawn(WOLF, 0);
 
     world.char_templates[WOLF].used = USE_NONACTIVE;
-    game().populator.reset_char(WOLF);
+    game().populator.reset_char(CharTemplate(WOLF));
     CHECK(wolf->used == USE_EMPTY);
     CHECK(timers(WOLF) == 0);
 }
@@ -706,7 +706,7 @@ TEST_CASE("resetting an item template: an instance that can be taken, used or lo
     it->value = 9999;
     carried->value = 8888;
     copy_text(it->name, "changed");
-    game().populator.reset_item(SIGN);
+    game().populator.reset_item(ItemTemplate(SIGN));
     CHECK(it->value == 50u);
     CHECK(std::string(it->name) == "sign");
     CHECK(it->temp == SIGN);
@@ -733,7 +733,7 @@ TEST_CASE("resetting an item template: a placed item keeps the values that are i
     it->data[3] = 33;
     it->value = 9999;
     it->own = OWN_NAME | OWN_REFERENCE | OWN_DESCRIPTION | OWN_SPRITE | OWN_ACTIVE | own_slot(2);
-    game().populator.reset_item(SIGN);
+    game().populator.reset_item(ItemTemplate(SIGN));
     CHECK(std::string(it->name) == "bank");
     CHECK(std::string(it->reference) == "board");
     CHECK(std::string(it->description) == "Money.");
@@ -744,12 +744,12 @@ TEST_CASE("resetting an item template: a placed item keeps the values that are i
     CHECK(it->value == 50u);
     CHECK(it->x == ARENA_X + 3);
     const uint32_t own = it->own;
-    game().populator.reset_item(SIGN); /* and it still is its own the next time */
+    game().populator.reset_item(ItemTemplate(SIGN)); /* and it still is its own the next time */
     CHECK(it->own == own);
     CHECK(std::string(it->name) == "bank");
 
     it->own = OWN_NAME; /* the others go back to the template's */
-    game().populator.reset_item(SIGN);
+    game().populator.reset_item(ItemTemplate(SIGN));
     CHECK(std::string(it->name) == "bank");
     CHECK(std::string(it->reference) != "board");
     CHECK(it->sprite[0] == 10);
@@ -768,8 +768,8 @@ TEST_CASE("resetting an item template: a door that is open on the map stays open
     open->active = 1;
     open->own = OWN_ACTIVE;
     star->data[1] = 77; /* a guard it made */
-    game().populator.reset_item(DOOR);
-    game().populator.reset_item(SIGN);
+    game().populator.reset_item(ItemTemplate(DOOR));
+    game().populator.reset_item(ItemTemplate(SIGN));
     CHECK_FALSE(open.has(IF_MOVEBLOCK));
     CHECK(closed.has(IF_MOVEBLOCK));
     CHECK(star->data[1] == 77u);
@@ -784,7 +784,7 @@ TEST_CASE("resetting an item template: a thing nobody can take, look at or use s
     Tile tile = Tile::at(ARENA_X + 3, ARENA_Y);
 
     it->sprite[0] = 1;
-    game().populator.reset_item(DOOR);
+    game().populator.reset_item(ItemTemplate(DOOR));
     CHECK(it->used == USE_ACTIVE);
     CHECK(it->sprite[0] == 4321);
     CHECK(tile->it == (unsigned)it.nr());
@@ -808,10 +808,10 @@ TEST_CASE("resetting an item template: a carried instance is set anew too; spell
     spell->value = 777;
     other->value = 555;
     held->value = 321;
-    game().populator.reset_item(DOOR);
+    game().populator.reset_item(ItemTemplate(DOOR));
     CHECK(held->used == USE_ACTIVE); /* not erased: it is carried */
     CHECK(held->value == 0u);
-    game().populator.reset_item(SIGN);
+    game().populator.reset_item(ItemTemplate(SIGN));
     CHECK(spell->value == 777u); /* a spell made from the template keeps its own values */
     CHECK(other->value == 50u);
 }
@@ -825,7 +825,7 @@ TEST_CASE("resetting an item template: numbers below two (the blank item) and ou
 
     it->value = 9999;
     for (int n : {-1, 0, 1, MAXTITEM, MAXTITEM + 4}) {
-        game().populator.reset_item(n);
+        game().populator.reset_item(ItemTemplate(n));
     }
     CHECK(it->value == 9999u);
 }
@@ -1028,7 +1028,7 @@ TEST_CASE("removing: the respawn timers go, the effects of characters that are g
     fx_add_effect(FX_TOMB, 3, 304, 310, MAXCHARS + 5);
     fx_add_effect(FX_UNQUEUESPELL, 3, player.nr(), 0, 0);
     fx_add_effect(FX_UNQUEUESPELL, 3, wolf.nr(), 0, 0);
-    int anim = fx_add_effect(FX_ITEMANIM, 3, 0, 55, 0);
+    int anim = fx_add_effect(FX_ITEMANIM, 3, 0, 55, 0).nr();
     Effect(anim)->data[FXD_ANIM_MONSTER] = 7;
     fx_add_effect(FX_RESPAWNMIST, 4, 306, 310, 0);
     fx_add_effect(FX_RESPAWNMIST, 12, 308, 310, 0);

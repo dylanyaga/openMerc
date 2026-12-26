@@ -142,6 +142,7 @@
 #define IT_BSCOIN_EMPTY              763  /* Black Stronghold Coin, Empty Part */
 #define IT_ANKHAMULET                768  /* Amulet of Ankh */
 #define IT_GREENLINGESSENCE          833  /* Greenling Eye Essence */
+#define IT_BELT                      1106 /* Belt (what a rainbow belt is made from) */
 #define IT_SOULSTONE                 1146 /* Generic Soulstone */
 
 /* character template ranges: base + offset */

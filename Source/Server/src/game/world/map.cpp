@@ -76,7 +76,7 @@ void Map::add_light(int xc, int yc, int stren)
 
 void Map::compute_daylight(int xc, int yc)
 {
-    int xs, ys, xe, ye, x, y, v, d, best = 0, m;
+    int xs, ys, xe, ye, x, y, v, d, best = 0;
     unsigned long long prof;
 
     prof = game().profiler.start();
@@ -87,12 +87,11 @@ void Map::compute_daylight(int xc, int yc)
     ye = min(MAPY - 1, yc + 1 + LIGHTDIST);
 
     for (y = ys; y < ye; y++) {
-        m = y * MAPX + xs;
-        for (x = xs; x < xe; x++, m++) {
+        for (x = xs; x < xe; x++) {
             if ((xc - x) * (xc - x) + (yc - y) * (yc - y) > (LIGHTDIST * LIGHTDIST + 1)) {
                 continue;
             }
-            if (!Tile(m).has(MF_INDOORS)) {
+            if (!Tile::at(x, y).has(MF_INDOORS)) {
                 if ((v = game().visibility.can_see_from(xc, yc, x, y, LIGHTDIST)) == 0) {
                     continue;
                 }

@@ -22,6 +22,16 @@
 #include "core/server.h"
 #include "core/entity.h"
 
+Character Character::living_one(int temp)
+{
+    for (Character c : all()) {
+        if (c->used == USE_ACTIVE && !c.is_body() && c->temp == temp) {
+            return c;
+        }
+    }
+    return Character();
+}
+
 /* CS, 991204: Match on partial names */
 Character Character::find(const char *name)
 {

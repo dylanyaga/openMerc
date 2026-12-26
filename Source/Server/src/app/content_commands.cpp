@@ -52,10 +52,10 @@ int bring_in_content(const char *dir, WorldIs world, std::string &msg)
     }
     if (world != WorldIs::refilled) {
         for (const int nr : n.npcs_gone) {
-            game().populator.remove_char(nr);
+            game().populator.remove_char(CharTemplate(nr));
         }
         for (const int nr : n.npcs_changed) {
-            game().populator.reset_char(nr);
+            game().populator.reset_char(CharTemplate(nr));
         }
     }
     if (n.items_changed || n.items_removed || n.chunks_changed) {

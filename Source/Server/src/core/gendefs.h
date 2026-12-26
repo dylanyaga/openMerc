@@ -21,8 +21,7 @@
 /* min/max of two numbers. Functions, not macros (macros named min and max
    break the standard headers); each argument is evaluated once, and the
    result has the type ?: gives (the usual arithmetic conversions, so
-   max(int, unsigned) is unsigned). Arguments by value, so packed record
-   fields can be passed. */
+   max(int, unsigned) is unsigned). */
 template <typename A, typename B> constexpr auto max(A a, B b)
 {
     return a > b ? a : b;

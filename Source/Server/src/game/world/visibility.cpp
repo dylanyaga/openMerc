@@ -67,24 +67,22 @@ inline void Visibility::add_vis(int x, int y, int v)
 
 bool Visibility::Sight::passes(int x, int y) const
 {
-    int m;
-
     if (x <= 0 || x >= MAPX || y <= 0 || y >= MAPY) {
         return false;
     }
 
-    m = XY2M(x, y);
+    const Tile tile = Tile::at(x, y);
 
     if (monster_) {
-        if (Tile(m)->flags & (MF_SIGHTBLOCK | MF_NOMONST)) {
+        if (tile->flags & (MF_SIGHTBLOCK | MF_NOMONST)) {
             return false;
         }
     } else {
-        if (Tile(m)->flags & MF_SIGHTBLOCK) {
+        if (tile->flags & MF_SIGHTBLOCK) {
             return false;
         }
     }
-    if (Tile(m)->it && (Item(Tile(m)->it)->flags & IF_SIGHTBLOCK)) {
+    if (tile->it && (tile.item()->flags & IF_SIGHTBLOCK)) {
         return false;
     }
 
@@ -93,19 +91,17 @@ bool Visibility::Sight::passes(int x, int y) const
 
 bool Visibility::Walk::passes(int x, int y) const
 {
-    int m;
-
     if (x <= 0 || x >= MAPX || y <= 0 || y >= MAPY) {
         return false;
     }
 
-    m = XY2M(x, y);
+    const Tile tile = Tile::at(x, y);
 
-    if (Tile(m)->flags & MF_MOVEBLOCK) {
+    if (tile->flags & MF_MOVEBLOCK) {
         return false;
     }
 
-    if (Tile(m)->it && (Item(Tile(m)->it)->flags & IF_MOVEBLOCK)) {
+    if (tile->it && (tile.item()->flags & IF_MOVEBLOCK)) {
         return false;
     }
 

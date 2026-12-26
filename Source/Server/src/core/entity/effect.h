@@ -22,6 +22,7 @@
 #include "core/data.h"
 #include "core/entity/ids.h"
 #include "core/entity/handle.h"
+#include "core/entity/ranges.h"
 
 using EffectId = EntityId<struct EffectTag, MAXEFFECT>;
 
@@ -31,6 +32,11 @@ class Effect : public Handle<Effect, EffectId, struct effect> {
     static auto &table()
     {
         return game_world().effects;
+    }
+    /* every one in use, from 1 in index order (core/entity/ranges.h) */
+    static UsedRange<Effect, MAXEFFECT> all()
+    {
+        return {};
     }
 
     int type() const

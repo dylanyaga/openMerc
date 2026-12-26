@@ -145,7 +145,7 @@ void tick_death_mist(Effect fx)
         const Tile grave(m + spot->dx + spot->dy * MAPX);
 
         grave->flags |= MF_MOVEBLOCK;
-        Effect tomb(fx_add_effect(FX_TOMB, 0, grave.x(), grave.y(), dead.nr()));
+        Effect tomb = fx_add_effect(FX_TOMB, 0, grave.x(), grave.y(), dead.nr());
         tomb.set_data(FXD_KILLER, fx.data(FXD_KILLER));
     } else {
         make_way(dead, minutes(4), minutes(1));

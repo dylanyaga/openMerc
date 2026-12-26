@@ -23,6 +23,7 @@
 #include "core/data.h"
 #include "core/entity/ids.h"
 #include "core/entity/handle.h"
+#include "core/entity/ranges.h"
 
 using CharTemplateId = EntityId<struct CharTemplateTag, MAXTCHARS>;
 
@@ -34,6 +35,11 @@ class CharTemplate : public Handle<CharTemplate, CharTemplateId, struct characte
     static auto &table()
     {
         return game_world().char_templates;
+    }
+    /* every one in use, from 1 in index order (core/entity/ranges.h) */
+    static UsedRange<CharTemplate, MAXTCHARS> all()
+    {
+        return {};
     }
 
     bool has(unsigned long long flag) const

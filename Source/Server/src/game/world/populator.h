@@ -50,11 +50,11 @@ class Populator {
     /* the players' skills brought in line with their templates (the skills job) */
     void update_skills(void);
 
-    /* template n (0 or out of range: nothing) */
-    void reset_char(int n);
-    void reset_item(int n);
-    /* the living NPCs of template n, their graves and the timers that would bring them back go; how many that were */
-    int remove_char(int n);
+    /* the template's (no such template: nothing) */
+    void reset_char(CharTemplate x);
+    void reset_item(ItemTemplate x);
+    /* the template's living NPCs, their graves and the timers that would bring them back go; how many that were */
+    int remove_char(CharTemplate x);
 
     /* a new bonus item for an NPC with c's experience (Character::create
        rolls the chance first) */

@@ -422,6 +422,8 @@ class Character : public Handle<Character, CharId, struct character> {
 	   online before one logged out before an NPC; none if no one (was
 	   do_lookup_char) */
     static Character find(const char *name);
+    /* the first living character made from the template; none when there is none */
+    static Character living_one(int temp);
     /* the same, and "self" is this character (was do_lookup_char_self) */
     Character find_named(const char *name) const;
 

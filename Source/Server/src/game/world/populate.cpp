@@ -35,37 +35,42 @@
 
 void Populator::init_lights(bool show)
 {
-    int x, y, in, m, cnt1 = 0, cnt2 = 0;
+    int cnt1 = 0, cnt2 = 0;
 
-    for (y = m = 0; y < MAPY; y++) {
-        for (x = 0; x < MAPX; x++, m++) {
-            Tile(m)->light = 0;
-            Tile(m)->dlight = 0;
-        }
+    for (int m = 0; m < MAPX * MAPY; m++) {
+        const Tile tile(m);
+
+        tile->light = 0;
+        tile->dlight = 0;
     }
 
     const bool progress = show && isatty(STDOUT_FILENO); /* not into logs and pipes */
 
-    for (y = m = 0; y < MAPY; y++) {
+    for (int y = 0; y < MAPY; y++) {
         if (progress) {
             printf("%4d/%4d (%d,%d)\r", y, MAPY, cnt1, cnt2);
             fflush(stdout);
         }
-        for (x = 0; x < MAPX; x++, m++) {
-            if (Tile(m)->flags & MF_INDOORS) {
+        for (int x = 0; x < MAPX; x++) {
+            const Tile tile = Tile::at(x, y);
+
+            if (tile.has(MF_INDOORS)) {
                 cnt2++;
                 game().map.compute_daylight(x, y);
             }
             /* who stands here and shines: an NPC that never moves would stay dark, its light is added only when it
                is placed */
-            if (const Character who((int)Tile(m)->ch); who && who->used == USE_ACTIVE && !who.is_body() && who->light) {
+            if (const Character who = tile.character();
+                who && who->used == USE_ACTIVE && !who.is_body() && who->light) {
                 game().map.add_light(x, y, who->light);
             }
-            if ((in = Tile(m)->it) == 0) {
+            const Item in = tile.item();
+
+            if (!in) {
                 continue;
             }
-            if (Item(in).light_now()) {
-                game().map.add_light(x, y, Item(in).light_now());
+            if (in.light_now()) {
+                game().map.add_light(x, y, in.light_now());
                 cnt1++;
             }
         }
@@ -268,112 +273,77 @@ int Populator::belt_race(int rank)
 
 Item Populator::bonus_belt(Character c)
 {
-    int cn = c.nr();
-    int n = 1106; // value to store id-number of created belt
-                  // at start it contains template of 'rainbow_belt'
-    int i, j;
-    int rank, skill_value, skill_number;
+    /* one time in ten thousand; the caller rolls that, before it calls */
+    const int rank = c.rank();
 
-    //	item will be created with chance 1 from 10000
-    //	if (RANDOM(10000)) return 0;
-    //      it is moved outside the function cause item is rarely created
-    //      but function is called each time when NPC respawning.
-    //	so it will be much faster if it will check for chances before
-    //	the function call
-
-    // MAX_POWER = rank
-    // MAX_SKILLS = rank
-    rank = Character(cn).rank(); // private wont get this belt
-    if (!rank) {
-        return Item(); //
-    }
-    if (n) {
-        n = Item::create(n).nr(); // creating belt from template
-        if (!n) {
-            return Item(); // return if failed
-        }
-        // problem is if we keep template for newly created and
-        // then changed item, it sometimes doesnt keep changes
-        // we need template number for is_belt() function
-        // but seems there is some checks by template so we reset it
-        // and people wont notice belt :)
-        Item(n)->temp = 0; // clearing template
-        Item(n)->sprite[0] = 16964;
-        copy_text(Item(n)->name, "Rainbow Belt");
-        copy_text(Item(n)->description, "An ancient belt. It seems to be highly magical");
-        copy_text(Item(n)->reference, "rainbow belt");
-        // putting message about created belt into log-file
-        chlog(cn, ", with rank %d, got %s (t=%d)", rank, Item(n)->name, Item(n)->temp);
+    if (!rank) { /* a private gets none */
+        return Item();
     }
 
-    // a belt is made for one race: it only gets skills that race can have, and asks no more than it can reach
-    CharTemplate race(belt_race(rank));
+    const Item belt = Item::create(IT_BELT);
 
-    j = RANDOM(rank); // how many skills will be in belt?
-    if (j == 0) {
-        j = 1; //
+    if (!belt) {
+        return belt;
     }
-    Item(n)->power += 5 * j;     // counting power of item, *remind* power = 10 in template
-    Item(n)->value += 10000 * j; // counting price value, value = 100 in template
-    // here we decide which skills will be in belt, not more than rank
-    for (i = 0; i < j; i++) {
-        int tries = 0;
+    belt->temp = 0; /* of no template: a reset would give it the plain belt's values */
+    belt->sprite[0] = 16964;
+    copy_text(belt->name, "Rainbow Belt");
+    copy_text(belt->description, "An ancient belt. It seems to be highly magical");
+    copy_text(belt->reference, "rainbow belt");
+    chlog(c.nr(), ", with rank %d, got %s (t=%d)", rank, belt->name, belt->temp);
+
+    /* a belt is made for one race: it only gets skills that race can have, and asks no more than it can reach */
+    const CharTemplate race(belt_race(rank));
+    const int skills = max((int)RANDOM(rank), 1);
+
+    belt->power += 5 * skills;
+    belt->value += 10000 * skills;
+    for (int i = 0; i < skills; i++) {
+        int number, tries = 0;
+
         do {
-            skill_number = RANDOM((int)ARRAYSIZE(belt_bonuses)); // which skill it will be
-        } while (!race_can_have(race, belt_bonuses[skill_number]) && ++tries < 200);
-        if (!race_can_have(race, belt_bonuses[skill_number])) {
-            continue; // (a race that can have nothing it rolls: no more skills)
+            number = RANDOM((int)ARRAYSIZE(belt_bonuses));
+        } while (!race_can_have(race, belt_bonuses[number]) && ++tries < 200);
+        if (!race_can_have(race, belt_bonuses[number])) {
+            continue; /* a race that can have nothing it rolls: no more skills */
         }
-        skill_value = RANDOM(rank);     // with that value of skill
-        skill_value = skill_value >> 1; // divide it by 2, cause it cant be more than 12 (max_rank/2)
-        if (skill_value == 0) {
-            skill_value = 1; // and cant be zero
-        }
-        // the following code put all these skills in belt
-        // sometimes requirements are zeroed, cause if we have, in example,
-        // dagger and sword skills in belt, this belt can be used only by
-        // templar/seyan, but i dont want this
-        add_belt_bonus(Item(n), race, belt_bonuses[skill_number], skill_value);
+        /* up to half the rank, 12 at the most. Some of them require nothing: a belt with dagger and sword would else be
+           for templars and Seyan'Du alone */
+        add_belt_bonus(belt, race, belt_bonuses[number], max((int)RANDOM(rank) >> 1, 1));
     }
 
-    return Item(n);
+    return belt;
 }
 
-void Populator::reset_char(int n)
+void Populator::reset_char(CharTemplate x)
 {
-    if (n < 1 || n >= MAXTCHARS) {
-        return;
-    }
-    if (!CharTemplate(n)->used) {
-        return;
-    }
-    if (!(CharTemplate(n)->flags & CF_RESPAWN)) {
+    if (!x.sane() || !x->used || !x.has(CF_RESPAWN)) {
         return;
     }
 
-    xlog("Resetting char %d (%s)", n, CharTemplate(n)->name);
+    xlog("Resetting char %d (%s)", x.nr(), x->name);
 
-    CharTemplate(n)->points_tot = placed_npc_worth(CharTemplate(n).rec());
+    x->points_tot = placed_npc_worth(x.rec());
 
-    if (const int cnt = remove_char(n); cnt != 1) {
-        xlog("AUTO-RESPAWN: Found %d instances of %s (%d)", cnt, CharTemplate(n)->name, n);
+    if (const int cnt = remove_char(x); cnt != 1) {
+        xlog("AUTO-RESPAWN: Found %d instances of %s (%d)", cnt, x->name, x.nr());
     }
 
-    if (CharTemplate(n)->used == USE_ACTIVE) // schedule respawn
+    if (x->used == USE_ACTIVE) // schedule respawn
     {
-        fx_add_effect(FX_RESPAWNTIMER, seconds(10), CharTemplate(n)->x, CharTemplate(n)->y, n);
+        fx_add_effect(FX_RESPAWNTIMER, seconds(10), x->x, x->y, x.nr());
     }
 }
 
-int Populator::remove_char(int n)
+int Populator::remove_char(CharTemplate x)
 {
-    int cn, m, cnt = 0;
+    int cnt = 0;
 
     for (Character co : Character::all()) {
         if (co->used != USE_ACTIVE) {
             continue;
         }
-        if (co->temp == n) {
+        if (co->temp == x.nr()) {
             xlog(" --> %s (%d) (%d,%d).", co->name, co.nr(), co->x, co->y);
             if (co.is_usurp() && co->any.usurped_by) {
                 god_exit_usurp(co); /* who plays it goes back to their own body */
@@ -385,36 +355,33 @@ int Populator::remove_char(int n)
         }
     }
 
-    for (m = 0; m < MAXEFFECT; m++) {
-        if (Effect(m)->used != USE_ACTIVE) {
+    for (Effect fx : Effect::all()) {
+        if (fx->used != USE_ACTIVE) {
             continue;
         }
-        if (Effect(m)->type == FX_RESPAWNTIMER && Effect(m)->data[FXD_TEMPLATE] == (unsigned int)n) {
-            xlog(" --> effect %d", m);
-            Effect(m)->used = USE_EMPTY;
+        if (fx->type == FX_RESPAWNTIMER && fx->data[FXD_TEMPLATE] == (unsigned int)x.nr()) {
+            xlog(" --> effect %d", fx.nr());
+            fx->used = USE_EMPTY;
             cnt++;
         }
         /* the mist it comes out of, as long as it has not yet (tick_respawn_mist) */
-        if (Effect(m)->type == FX_RESPAWNMIST && Effect(m)->data[FXD_TEMPLATE] == (unsigned int)n &&
-            Effect(m)->duration < 9) {
-            xlog(" --> mist %d", m);
-            Tile::at((int)Effect(m)->data[FXD_X], (int)Effect(m)->data[FXD_Y])->flags &= ~(MF_GFX_DEATH | MF_MOVEBLOCK);
-            Effect(m)->used = USE_EMPTY;
+        if (fx->type == FX_RESPAWNMIST && fx->data[FXD_TEMPLATE] == (unsigned int)x.nr() && fx->duration < 9) {
+            xlog(" --> mist %d", fx.nr());
+            Tile::at((int)fx->data[FXD_X], (int)fx->data[FXD_Y])->flags &= ~(MF_GFX_DEATH | MF_MOVEBLOCK);
+            fx->used = USE_EMPTY;
             cnt++;
         }
     }
 
-    for (m = 0; m < MAXITEM; m++) {
-        if (Item(m)->used != USE_ACTIVE) {
+    for (Item it : Item::all()) {
+        if (it->used != USE_ACTIVE || it->driver != IDR_TOMB) {
             continue;
         }
-        if (Item(m)->driver == IDR_TOMB && (cn = TombData(Item(m)).body()) != 0) {
-            if (Character(cn)->temp == n) {
-                xlog(" --> grave %d", m);
-                Character(cn).discard();
-                TombData(Item(m)).set_body(0);
-                cnt++;
-            }
+        if (const Character body(TombData(it).body()); body && body->temp == x.nr()) {
+            xlog(" --> grave %d", it.nr());
+            body.discard();
+            TombData(it).set_body(0);
+            cnt++;
         }
     }
 
@@ -434,40 +401,38 @@ static int skillcost(int val, int dif, int start)
 
 void Populator::update_skills(void)
 {
-    int cn, n, t, p;
-
-    for (cn = 1; cn < MAXCHARS; cn++) {
-        if (!Character(cn).is_player()) {
+    for (Character c : Character::all()) {
+        if (!c.is_player()) {
             continue;
         }
-        t = Character(cn)->temp;
 
-        for (n = 0; n < MAXSKILL; n++) {
-            if (Character(cn)->skill[n][ST_BARE] == 0 && CharTemplate(t)->skill[n][ST_BARE]) {
-                Character(cn)->skill[n][ST_BARE] = CharTemplate(t)->skill[n][ST_BARE];
-                xlog("added %s to %s", skill_table[n].name, Character(cn)->name);
+        const CharTemplate t(c->temp);
+
+        for (int n = 0; n < MAXSKILL; n++) {
+            if (c->skill[n][ST_BARE] == 0 && t->skill[n][ST_BARE]) {
+                c->skill[n][ST_BARE] = t->skill[n][ST_BARE];
+                xlog("added %s to %s", skill_table[n].name, c->name);
             }
-            if (CharTemplate(t)->skill[n][ST_MAX] < Character(cn)->skill[n][ST_BARE]) {
-                p = skillcost(Character(cn)->skill[n][ST_BARE], Character(cn)->skill[n][ST_DIFFICULTY],
-                              CharTemplate(t)->skill[n][ST_MAX]);
-                xlog("reduced %s on %s from %d to %d, added %d exp", skill_table[n].name, Character(cn)->name,
-                     Character(cn)->skill[n][ST_BARE], CharTemplate(t)->skill[n][ST_MAX], p);
-                Character(cn)->skill[n][ST_BARE] = CharTemplate(t)->skill[n][ST_MAX];
-                Character(cn)->points += p;
+            if (t->skill[n][ST_MAX] < c->skill[n][ST_BARE]) {
+                const int p = skillcost(c->skill[n][ST_BARE], c->skill[n][ST_DIFFICULTY], t->skill[n][ST_MAX]);
+                xlog("reduced %s on %s from %d to %d, added %d exp", skill_table[n].name, c->name, c->skill[n][ST_BARE],
+                     t->skill[n][ST_MAX], p);
+                c->skill[n][ST_BARE] = t->skill[n][ST_MAX];
+                c->points += p;
             }
 
-            Character(cn)->skill[n][ST_PRESET] = CharTemplate(t)->skill[n][ST_PRESET];
-            Character(cn)->skill[n][ST_MAX] = CharTemplate(t)->skill[n][ST_MAX];
-            Character(cn)->skill[n][ST_DIFFICULTY] = CharTemplate(t)->skill[n][ST_DIFFICULTY];
+            c->skill[n][ST_PRESET] = t->skill[n][ST_PRESET];
+            c->skill[n][ST_MAX] = t->skill[n][ST_MAX];
+            c->skill[n][ST_DIFFICULTY] = t->skill[n][ST_DIFFICULTY];
         }
     }
     xlog("Changed Skills.");
 }
 
 /* The template's record for a placed item, with the values that are the item's own: a sign keeps its text. */
-static struct item reset_record(int n, const struct item &now)
+static struct item reset_record(ItemTemplate x, const struct item &now)
 {
-    struct item fresh = ItemTemplate(n).rec();
+    struct item fresh = x.rec();
     const auto keep = [&now](uint32_t bit, auto &to, const auto &from) {
         if (now.own & bit) {
             memcpy(&to, &from, sizeof(to));
@@ -487,14 +452,14 @@ static struct item reset_record(int n, const struct item &now)
     return fresh;
 }
 
-void Populator::reset_item(int n)
+void Populator::reset_item(ItemTemplate x)
 {
     struct item tmp;
 
-    if (n < 2 || n >= MAXTITEM) {
+    if (!x.sane() || x.nr() == IT_BLANK) {
         return; // never reset blank template (1) stuff
     }
-    xlog("Resetting item %d (%s)", n, ItemTemplate(n)->name);
+    xlog("Resetting item %d (%s)", x.nr(), x->name);
 
     for (Item it : Item::all()) {
         if (it->used != USE_ACTIVE) {
@@ -506,15 +471,15 @@ void Populator::reset_item(int n)
         if (it->driver == IDR_PENTAGRAM) {
             continue; /* it holds the characters it made, and who used it */
         }
-        if (it->temp == n) {
+        if (it->temp == x.nr()) {
             xlog(" --> %s (%d) (%d, %d,%d).", it->name, it.nr(), it->carried, it->x, it->y);
             // make light calculations and update characters!!!
 
-            tmp = reset_record(n, it.rec());
+            tmp = reset_record(x, it.rec());
             tmp.x = it->x;
             tmp.y = it->y;
             tmp.carried = it->carried;
-            tmp.temp = n;
+            tmp.temp = x.nr();
             // do we need to copy more ? !!!
             it.rec() = tmp;
         }
@@ -525,32 +490,24 @@ void Populator::reset_item(int n)
 
 void Populator::tick(void)
 {
-    int nr;
-
     if (globals()->ticker - last_reset >= RESETTICKER) // reset one character per minute
     {
-        nr = (globals()->ticker / RESETTICKER) % MAXTCHARS;
-        if (nr > 0 && nr < MAXTCHARS) // yes, we're paranoid :)
-        {
-            reset_char(nr);
-        }
+        reset_char(CharTemplate((globals()->ticker / RESETTICKER) % MAXTCHARS));
         last_reset = globals()->ticker;
     }
 
     if (globals()->reset_char) {
-        reset_char(globals()->reset_char);
+        reset_char(CharTemplate(globals()->reset_char));
         globals()->reset_char = 0;
     }
     if (globals()->reset_item) {
-        reset_item(globals()->reset_item);
+        reset_item(ItemTemplate(globals()->reset_item));
         globals()->reset_item = 0;
     }
 }
 
 void Populator::wipe(void)
 {
-    int n;
-
     for (Character co : Character::all()) {
         co.destroy_items();
         if (co->used == USE_ACTIVE) {
@@ -570,11 +527,8 @@ void Populator::wipe(void)
         it->used = USE_EMPTY;
     }
 
-    for (n = 1; n < MAXEFFECT; n++) {
-        if (Effect(n)->used == USE_EMPTY) {
-            continue;
-        }
-        Effect(n)->used = USE_EMPTY;
+    for (Effect fx : Effect::all()) {
+        fx->used = USE_EMPTY;
     }
 
     globals()->reset_char = 0;
@@ -611,7 +565,7 @@ static unsigned short remove_unlink(unsigned short cn, const std::vector<bool> &
 void Populator::remove(void)
 {
     std::vector<bool> char_gone(MAXCHARS), item_keep(MAXITEM);
-    int n, m, chars = 0, items = 0, effects = 0;
+    int chars = 0, items = 0, effects = 0;
     const auto keep = [&](Item it) {
         if (it.sane()) {
             item_keep[it.nr()] = true;
@@ -636,53 +590,48 @@ void Populator::remove(void)
     }
 
     /* the effects first: some still point at characters that go */
-    for (n = 1; n < MAXEFFECT; n++) {
-        struct effect &fx = Effect(n).rec();
+    for (Effect fx : Effect::all()) {
         bool go = false;
 
-        if (fx.used == USE_EMPTY) {
-            continue;
-        }
-        switch (fx.type) {
+        switch (fx->type) {
         case FX_RESPAWNTIMER:
         case FX_RESPAWNMIST:
             go = true;
             break;
         case FX_DEATHMIST:
         case FX_TOMB:
-            go = fx.data[FXD_CHAR] >= MAXCHARS || char_gone[fx.data[FXD_CHAR]];
+            go = fx->data[FXD_CHAR] >= MAXCHARS || char_gone[fx->data[FXD_CHAR]];
             break;
         case FX_UNQUEUESPELL:
-            go = fx.data[FXD_SPELL_CHAR] >= MAXCHARS || char_gone[fx.data[FXD_SPELL_CHAR]];
+            go = fx->data[FXD_SPELL_CHAR] >= MAXCHARS || char_gone[fx->data[FXD_SPELL_CHAR]];
             break;
         case FX_ITEMANIM:
-            fx.data[FXD_ANIM_MONSTER] = 0; // the animation runs out, no monster comes
+            fx->data[FXD_ANIM_MONSTER] = 0; // the animation runs out, no monster comes
             break;
         }
         if (!go) {
             continue;
         }
         /* what the effect drew on its tile (or blocked) goes with it */
-        m = XY2M(fx.data[FXD_X], fx.data[FXD_Y]);
-        if (m >= 0 && m < MAPX * MAPY) {
-            if (fx.type == FX_TOMB || (fx.type == FX_RESPAWNMIST && fx.duration < 9)) {
-                Tile(m)->flags &= ~MF_MOVEBLOCK;
+        if (const Tile tile(XY2M(fx->data[FXD_X], fx->data[FXD_Y])); tile.sane()) {
+            if (fx->type == FX_TOMB || (fx->type == FX_RESPAWNMIST && fx->duration < 9)) {
+                tile->flags &= ~MF_MOVEBLOCK;
             }
-            Tile(m)->flags &= ~(MF_GFX_DEATH | MF_GFX_TOMB);
+            tile->flags &= ~(MF_GFX_DEATH | MF_GFX_TOMB);
         }
-        fx.used = USE_EMPTY;
+        fx->used = USE_EMPTY;
         effects++;
     }
 
-    for (n = 1; n < MAXCHARS; n++) {
-        if (!char_gone[n]) {
+    for (Character c : Character::all()) {
+        if (!char_gone[c.nr()]) {
             continue;
         }
-        Character(n).destroy_items();
-        if (Character(n)->used == USE_ACTIVE && !Character(n).is_body()) {
-            game().map.remove(Character(n));
+        c.destroy_items();
+        if (c->used == USE_ACTIVE && !c.is_body()) {
+            game().map.remove(c);
         }
-        Character(n)->used = USE_EMPTY;
+        c->used = USE_EMPTY;
         chars++;
     }
 
@@ -691,20 +640,20 @@ void Populator::remove(void)
             continue;
         }
         if (it->driver == IDR_TOMB) {
-            unsigned int body = TombData(it).body();
-            if (body > 0 && body < MAXCHARS && !char_gone[body] && Character(body)->used != USE_EMPTY) {
+            const Character body(TombData(it).body());
+
+            if (body.sane_used() && !char_gone[body.nr()]) {
                 continue; // a player's grave
             }
         } else if (!(it->flags & IF_TAKE) && !it->carried) {
             continue; // part of the built world
         }
         if (it->used == USE_ACTIVE && !it->carried && it->x > 0 && it->x < MAPX && it->y > 0 && it->y < MAPY) {
-            m = XY2M(it->x, it->y);
-            if (Tile(m)->it == (unsigned int)it.nr()) {
+            if (const Tile tile = Tile::at(it->x, it->y); tile.item() == it) {
                 if (it.light_now()) {
                     game().map.add_light(it->x, it->y, -it.light_now());
                 }
-                Tile(m)->it = 0;
+                tile->it = 0;
             }
         }
         it->used = USE_EMPTY;
@@ -716,7 +665,7 @@ void Populator::remove(void)
         c->attack_cn = remove_unlink(c->attack_cn, char_gone);
         c->skill_target1 = remove_unlink(c->skill_target1, char_gone);
         c->current_enemy = remove_unlink(c->current_enemy, char_gone);
-        for (m = 0; m < 4; m++) {
+        for (int m = 0; m < 4; m++) {
             c->enemy[m] = remove_unlink(c->enemy[m], char_gone);
         }
         if (c->player.companion > 0 && c->player.companion < MAXCHARS && char_gone[c->player.companion]) {
@@ -731,28 +680,13 @@ void Populator::remove(void)
 
 void Populator::populate(void)
 {
-    int n, m;
-
     xlog("Started Populate");
 
     xlog("Creating NPCs from Templates");
 
-    for (n = 1; n < MAXTCHARS; n++) {
-        if (CharTemplate(n)->used != USE_EMPTY) {
-            for (m = 1; m < MAXCHARS; m++) {
-                if (Character(m)->used != USE_ACTIVE) {
-                    continue;
-                }
-                if (Character(m).is_body()) {
-                    continue;
-                }
-                if (Character(m)->temp == n) {
-                    break;
-                }
-            }
-            if (m == MAXCHARS) {
-                reset_char(n);
-            }
+    for (CharTemplate x : CharTemplate::all()) {
+        if (!Character::living_one(x.nr())) {
+            reset_char(x);
         }
     }
 }

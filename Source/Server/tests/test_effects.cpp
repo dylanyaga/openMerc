@@ -145,17 +145,17 @@ TEST_CASE("effects: a new one takes the first free number; with none free there 
 {
     BlankWorld w;
 
-    CHECK(fx_add_effect(FX_INJURED, 1, 2, 3, 4) == 1);
-    CHECK(fx_add_effect(FX_INJURED, 1, 2, 3, 4) == 2);
+    CHECK(fx_add_effect(FX_INJURED, 1, 2, 3, 4).nr() == 1);
+    CHECK(fx_add_effect(FX_INJURED, 1, 2, 3, 4).nr() == 2);
     CHECK(Effect(2)->data[0] == 2u);
     CHECK(Effect(2)->data[1] == 3u);
     CHECK(Effect(2)->data[2] == 4u);
     Effect(1)->used = USE_EMPTY;
-    CHECK(fx_add_effect(FX_INJURED, 1, 2, 3, 4) == 1);
+    CHECK(fx_add_effect(FX_INJURED, 1, 2, 3, 4).nr() == 1);
     for (int n = 1; n < MAXEFFECT; n++) {
         Effect(n)->used = USE_ACTIVE;
     }
-    CHECK(fx_add_effect(FX_INJURED, 1, 2, 3, 4) == 0);
+    CHECK(fx_add_effect(FX_INJURED, 1, 2, 3, 4).nr() == 0);
 }
 
 TEST_CASE("effects: #effect lists every effect in use by its type's name")
@@ -338,7 +338,7 @@ struct Dead {
         c = make_npc({.name = "Rat"});
         c->temp = MONSTER;
         c->flags |= CF_BODY | CF_RESPAWN;
-        mist = fx_add_effect(FX_DEATHMIST, 0, X, Y, c.nr());
+        mist = fx_add_effect(FX_DEATHMIST, 0, X, Y, c.nr()).nr();
     }
 };
 

@@ -48,47 +48,45 @@ void Character::play_sound(int sound, int vol, int pan) const
 void Character::stone_companion(int mode) const
 {
     Character cn = *this;
-    int co;
 
     if (!cn.is_player()) {
         return;
     }
-    if (!(co = cn->player.companion)) {
+    const Character co(cn->player.companion);
+
+    if (!co) {
         return;
     }
-    if (!Character(co).active()) {
+    if (!co.active()) {
         return;
     }
-    if (Character(co)->npc_state.master != cn.nr()) {
+    if (co->npc_state.master != cn.nr()) {
         return;
     }
     if (mode) {
-        Character(co)->flags |= CF_STONED;
+        co->flags |= CF_STONED;
     } else {
-        Character(co)->flags &= ~CF_STONED;
+        co->flags &= ~CF_STONED;
     }
 }
 
 /* a playing (or leaving) connection's tick: its counter, and stone for lag */
 static void connection_tick(Connection &c)
 {
-    int cn;
-
     c.ltick++;
 
     if (c.state == LoginState::normal) {
-        cn = c.usnr;
+        const Character cn(c.usnr);
 
-        if (cn && Character(cn)->player.lag_threshold && Character(cn).is_player()) {
-            if (c.ltick > c.rtick + Character(cn)->player.lag_threshold && !Character(cn).has(CF_STONED)) {
-                chlog(cn, "Turned to stone due to lag (%.2fs)", (c.ltick - c.rtick) / 18.0);
-                Character(cn)->flags |= CF_STONED;
-                Character(cn).stone_companion(1);
-            } else if (c.ltick < c.rtick + Character(cn)->player.lag_threshold - TICKS &&
-                       Character(cn).has(CF_STONED)) {
-                chlog(cn, "Unstoned, lag is gone");
-                Character(cn)->flags &= ~CF_STONED;
-                Character(cn).stone_companion(0);
+        if (cn && cn->player.lag_threshold && cn.is_player()) {
+            if (c.ltick > c.rtick + cn->player.lag_threshold && !cn.has(CF_STONED)) {
+                chlog(cn.nr(), "Turned to stone due to lag (%.2fs)", (c.ltick - c.rtick) / 18.0);
+                cn->flags |= CF_STONED;
+                cn.stone_companion(1);
+            } else if (c.ltick < c.rtick + cn->player.lag_threshold - TICKS && cn.has(CF_STONED)) {
+                chlog(cn.nr(), "Unstoned, lag is gone");
+                cn->flags &= ~CF_STONED;
+                cn.stone_companion(0);
             }
         }
     }
@@ -97,7 +95,7 @@ static void connection_tick(Connection &c)
 int Character::check_sanity() const
 {
     Character cn = *this;
-    int n, in;
+    int n;
 
     if (cn->x < 1 || cn->y < 1 || cn->x > MAPX - 2 || cn->y > MAPY - 2) {
         chlog(cn.nr(), "Killed character %s (%d) for invalid data", cn->name, cn.nr());
@@ -105,13 +103,12 @@ int Character::check_sanity() const
         return 0;
     }
 
-    n = XY2M(cn->x, cn->y);
-    if (Tile(n)->ch != (unsigned int)cn.nr()) {
-        chlog(cn.nr(), "Not on map (%d)!", Tile(n)->ch);
-        if (Tile(n)->ch) {
+    if (const Tile tile = Tile::at(cn->x, cn->y); tile.character() != cn) {
+        chlog(cn.nr(), "Not on map (%d)!", tile->ch);
+        if (tile->ch) {
             chlog(cn.nr(), "drop=%d", cn.place_near(900, 900, 900, 900));
         } else {
-            Tile(n)->ch = cn.nr();
+            tile->ch = cn.nr();
         }
     }
 
@@ -123,36 +120,34 @@ int Character::check_sanity() const
     }
 
     for (n = 0; n < MAXDEPOT; n++) {
-        if ((in = cn->depot[n]) != 0) {
-            if (Item(in)->carried != cn.nr() || Item(in)->used != USE_ACTIVE) {
-                xlog("Reset depot item %d (%s,%d) from char %d (%s)", in, Item(in)->name, Item(in)->used, cn.nr(),
-                     cn->name);
+        if (const Item in(cn->depot[n]); in) {
+            if (in->carried != cn.nr() || in->used != USE_ACTIVE) {
+                xlog("Reset depot item %d (%s,%d) from char %d (%s)", in.nr(), in->name, in->used, cn.nr(), cn->name);
                 cn->depot[n] = 0;
             }
         }
     }
 
     for (n = 0; n < MAXWORN; n++) {
-        if ((in = cn->worn[n]) != 0) {
-            if (Item(in)->carried != cn.nr() || Item(in)->used != USE_ACTIVE) {
-                xlog("Reset worn item %d (%s,%d) from char %d (%s)", in, Item(in)->name, Item(in)->used, cn.nr(),
-                     cn->name);
+        if (const Item in(cn->worn[n]); in) {
+            if (in->carried != cn.nr() || in->used != USE_ACTIVE) {
+                xlog("Reset worn item %d (%s,%d) from char %d (%s)", in.nr(), in->name, in->used, cn.nr(), cn->name);
                 cn->worn[n] = 0;
             }
         }
-        if ((in = cn->spell[n]) != 0) {
-            if (Item(in)->carried != cn.nr() || Item(in)->used != USE_ACTIVE) {
-                xlog("Reset spell item %d (%s,%d,%d) from char %d (%s)", in, Item(in)->name, Item(in)->carried,
-                     Item(in)->used, cn.nr(), cn->name);
+        if (const Item in(cn->spell[n]); in) {
+            if (in->carried != cn.nr() || in->used != USE_ACTIVE) {
+                xlog("Reset spell item %d (%s,%d,%d) from char %d (%s)", in.nr(), in->name, in->carried, in->used,
+                     cn.nr(), cn->name);
                 cn->spell[n] = 0;
             }
         }
     }
 
     if (cn.has(CF_STONED) && !cn.is_player()) {
-        int co;
+        const Character co(cn->npc_state.master);
 
-        if (!(co = cn->npc_state.master) || !Character(co).active()) {
+        if (!co || !co.active()) {
             cn->flags &= ~CF_STONED;
             chlog(cn.nr(), "oops, stoned removed");
         }

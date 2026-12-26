@@ -43,7 +43,7 @@ TEST_CASE("#effect: each effect is listed with its number and kind")
 {
     BlankWorld w;
     Speaker god({.name = "Zeus", .flags = CF_GOD});
-    const int fx = fx_add_effect(FX_TELEPORTMIST, 0, ARENA_X, ARENA_Y, 0);
+    const int fx = fx_add_effect(FX_TELEPORTMIST, 0, ARENA_X, ARENA_Y, 0).nr();
 
     REQUIRE(fx != 0);
     const std::string text = god.say("effect");

@@ -16,6 +16,7 @@
  *
  *   for (Character co : Character::all())        every character in use
  *   for (Item it : Item::all())                  every item in use
+ *                                                (Effect, CharTemplate and ItemTemplate too)
  *   for (auto [slot, it] : c.inventory())        c's filled inventory slots
  *   for (auto [slot, it] : c.worn())             ... worn slots
  *   for (auto [slot, it] : c.spells())           ... spell slots

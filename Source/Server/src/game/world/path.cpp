@@ -142,10 +142,11 @@ int Pathfinder::add_node(int x, int y, int dir, int ccost, int cdir)
 
 bool Pathfinder::check_target(int m) const
 {
-    int in;
+    const Tile tile(m);
+    const Item in = tile.item();
 
-    if (((unsigned int)Tile(m)->flags & mapblock_) || Tile(m)->ch || Tile(m)->to_ch ||
-        ((in = Tile(m)->it) && (Item(in)->flags & IF_MOVEBLOCK) && Item(in)->driver != IDR_DOOR)) {
+    if (((unsigned int)tile->flags & mapblock_) || tile->ch || tile->to_ch ||
+        (in && (in->flags & IF_MOVEBLOCK) && in->driver != IDR_DOOR)) {
         return false;
     }
 

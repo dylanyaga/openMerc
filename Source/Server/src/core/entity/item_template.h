@@ -22,6 +22,7 @@
 #include "core/data.h"
 #include "core/entity/ids.h"
 #include "core/entity/handle.h"
+#include "core/entity/ranges.h"
 
 using ItemTemplateId = EntityId<struct ItemTemplateTag, MAXTITEM>;
 
@@ -33,6 +34,11 @@ class ItemTemplate : public Handle<ItemTemplate, ItemTemplateId, struct item> {
     static auto &table()
     {
         return game_world().item_templates;
+    }
+    /* every one in use, from 1 in index order (core/entity/ranges.h) */
+    static UsedRange<ItemTemplate, MAXTITEM> all()
+    {
+        return {};
     }
 
     bool has(unsigned long long flag) const

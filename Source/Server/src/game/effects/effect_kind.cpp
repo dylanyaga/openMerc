@@ -60,13 +60,9 @@ void EffectKind::list_details(Effect fx, char *buf, int size) const
 
 void EffectTicker::tick(void)
 {
-    int n, cnt = 0, i;
+    int cnt = 0, i;
 
-    for (n = 1; n < MAXEFFECT; n++) {
-        Effect fx(n);
-        if (fx->used == USE_EMPTY) {
-            continue;
-        }
+    for (Effect fx : Effect::all()) {
         cnt++;
         if (fx->used != USE_ACTIVE) {
             continue;
@@ -84,30 +80,22 @@ void EffectTicker::tick(void)
     globals()->effect_cnt = cnt;
 }
 
-int fx_add_effect(int type, int duration, int d1, int d2, int d3)
+Effect fx_add_effect(int type, int duration, int d1, int d2, int d3)
 {
-    int n;
+    for (int n = 1; n < MAXEFFECT; n++) {
+        const Effect fx(n);
 
-    for (n = 1; n < MAXEFFECT; n++) {
-        if (!Effect(n).used()) {
-            break;
+        if (fx.used()) {
+            continue;
         }
+        fx->used = USE_ACTIVE;
+        fx->type = type;
+        fx->duration = duration;
+        fx->flags = 0;
+        fx.set_data(0, d1);
+        fx.set_data(1, d2);
+        fx.set_data(2, d3);
+        return fx;
     }
-    if (n == MAXEFFECT) {
-        return 0;
-    }
-
-    Effect fx(n);
-    fx->used = USE_ACTIVE;
-
-    fx->type = type;
-    fx->duration = duration;
-
-    fx->flags = 0;
-
-    fx.set_data(0, d1);
-    fx.set_data(1, d2);
-    fx.set_data(2, d3);
-
-    return n;
+    return Effect();
 }

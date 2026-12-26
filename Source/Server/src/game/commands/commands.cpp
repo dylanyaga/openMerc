@@ -60,17 +60,14 @@ void Character::effectlist() const
 {
     Character cn = *this;
 
-    for (int n = 1; n < MAXEFFECT; n++) {
-        if (!Effect(n)->used) {
-            continue;
-        }
-        if (const EffectKind *kind = effect_kind(Effect(n)->type)) {
+    for (Effect fx : Effect::all()) {
+        if (const EffectKind *kind = effect_kind(fx->type)) {
             char details[64];
 
-            kind->list_details(Effect(n), details, sizeof(details));
-            cn.log(0, "%3d: %s %s\n", n, kind->name, details);
+            kind->list_details(fx, details, sizeof(details));
+            cn.log(0, "%3d: %s %s\n", fx.nr(), kind->name, details);
         } else {
-            cn.log(0, "%3d: ?????? \n", n);
+            cn.log(0, "%3d: ?????? \n", fx.nr());
         }
     }
 }

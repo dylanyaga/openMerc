@@ -238,8 +238,9 @@ void Character::die(Character cn) const
         quest_loot(cn, co, body);
     }
     // show death and tomb animations and schedule respawn
-    const Effect fn(fx_add_effect(FX_DEATHMIST, 0, body->x, body->y, body.nr()));
-    fn->data[FXD_KILLER] = cn.nr();
+    const Effect mist = fx_add_effect(FX_DEATHMIST, 0, body->x, body->y, body.nr());
+
+    mist->data[FXD_KILLER] = cn.nr();
 }
 
 bool Character::can_flee() const
@@ -798,17 +799,6 @@ bool Character::may_attack(Character co, bool msg) const
     return 1;
 }
 
-/* the first living character made from the template; none when there is none */
-static Character first_active_of(int temp)
-{
-    for (Character c : Character::all()) {
-        if (c->used == USE_ACTIVE && !c.is_body() && c->temp == temp) {
-            return c;
-        }
-    }
-    return Character();
-}
-
 void Character::check_new_level() const
 {
     Character cn = *this;
@@ -853,7 +843,7 @@ void Character::check_new_level() const
         /* CS, 991203: Announce the player's new rank */
         temp = (cn->kindred & KIN_PURPLE) ? CT_PRIEST : CT_LGUARD;
         // Find a character with appropriate template
-        const Character crier = first_active_of(temp);
+        const Character crier = living_one(temp);
         // Have him yell it out
         if (crier) {
             char message[100];

@@ -246,14 +246,9 @@ static bool in_final_test(const std::function<bool(Tile)> &asked)
 /* the first Gatekeeper there is, rested enough to fight */
 static bool gatekeeper_ready()
 {
-    for (int n = 0; n < MAXCHARS; n++) {
-        const Character keeper(n);
+    const Character keeper = Character::living_one(CT_GATEKEEPER);
 
-        if (keeper->used == USE_ACTIVE && !keeper.is_body() && keeper->temp == CT_GATEKEEPER) {
-            return keeper->a_hp > keeper->hp[ST_TOTAL] * 900 && keeper->a_mana > keeper->mana[ST_TOTAL] * 900;
-        }
-    }
-    return false;
+    return keeper && keeper->a_hp > keeper->hp[ST_TOTAL] * 900 && keeper->a_mana > keeper->mana[ST_TOTAL] * 900;
 }
 
 static int lab13_gate2_step(Character c, Item it)

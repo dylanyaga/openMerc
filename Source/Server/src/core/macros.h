@@ -24,8 +24,7 @@
 // Convert (x,y) coordinates to absolute position
 #define XY2M(x, y) ((x) + (y) * MAPX)
 
-/* (The IS_*, HE_SHE..., CHPOSM wrappers are gone: use the entity handles,
-   core/entity.h: Character(cn).is_player(), Item(in).sane(), ...) */
+/* what is asked of a character, an item or a tile is a method of its handle: c.is_player(), it.sane(), ... */
 #include "core/entity.h"
 
 /* *** SKILLS *** */

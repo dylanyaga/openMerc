@@ -45,6 +45,31 @@ instead = "a Character; left are the int interfaces kept on purpose"
 "src/web/web_api.cpp" = 4
 
 [[rule]]
+name = "rewrap"
+files = ["src/**/*.cpp", "src/**/*.h"]
+pattern = '(?:^|[^A-Za-z0-9_:])(?:Character|Item|Tile|Effect|CharTemplate|ItemTemplate)\([a-z][A-Za-z0-9_]*\)(?:->|\.)'
+instead = "the handle from where the number is declared: const Character co(npc->attack_cn); then co->f; left are numbers wrapped once and the int interfaces kept on purpose"
+[rule.allowed]
+"src/game/characters/creation.cpp" = 2
+"src/game/commands/command_parser.cpp" = 1
+"src/game/god/god.cpp" = 1
+"src/game/items/kinds/crafting.cpp" = 1
+"src/game/items/kinds/floor.cpp" = 1
+"src/game/items/kinds/spawn.cpp" = 2
+"src/game/session/messages.cpp" = 1
+"src/storage/content.cpp" = 8
+"src/web/web_api.cpp" = 9
+
+[[rule]]
+name = "unwrap"
+files = ["src/**/*.cpp", "src/**/*.h"]
+pattern = '\bint [a-z][a-z0-9_]* = [^;]*\.nr\(\);'
+instead = "the handle itself; .nr() where a number is stored, logged or sent; left are tile numbers that are counted with, and a template's kind"
+[rule.allowed]
+"src/game/effects/effects.cpp" = 2
+"src/game/quests/quest_goals.cpp" = 1
+
+[[rule]]
 name = "global"
 files = ["src/**/*.cpp", "src/**/*.h"]
 pattern = '^(?!.*\b(?:const|constexpr)\b)(?:static )?(?:volatile )?(?:unsigned |signed )?(?:int|char|long|short|unsigned|long long|unsigned long long|double|float|time_t|bool|struct [a-zA-Z_]+)[ *]+[a-zA-Z_][a-zA-Z_0-9]*(?:\[[^]]*\])*(?: *=[^;(]*)?;'

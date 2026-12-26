@@ -332,7 +332,7 @@ int Npc::try_spell(Character co, int spell) const
     if (n == MAXSPELL) {
         const Spell *s = ::spell(spell);
         tmp = s ? s->queue_flag() : 0;
-        if (mana >= Character(cn).spell_cost(spell) && !(co->any.queued_spells & tmp)) {
+        if (mana >= cn.spell_cost(spell) && !(co->any.queued_spells & tmp)) {
             cn->skill_nr = spell;
             cn->skill_target1 = co.nr();
             co->any.queued_spells |= tmp;

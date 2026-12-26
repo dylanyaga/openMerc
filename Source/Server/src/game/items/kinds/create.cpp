@@ -232,7 +232,7 @@ static int water_pot_use(Character c, Item it)
 
 static int stone_pile_use(Character c, Item it)
 {
-    int x, y, m, level, tmp, chance;
+    int x, y, level, tmp, chance;
 
     if (it->active) {
         return 0;
@@ -242,9 +242,8 @@ static int stone_pile_use(Character c, Item it)
     it->used = USE_EMPTY;
     x = it->x;
     y = it->y;
-    m = XY2M(x, y);
     level = StonePileData(it).level();
-    Tile(m)->it = 0;
+    Tile::at(x, y)->it = 0;
 
     // decide what the player's gonna find
     chance = 6;

@@ -185,10 +185,12 @@ static int floor_portal_step(Character c, Item it)
     c->skill_nr = 0;
     c->goto_x = 0;
 
-    Tile(m3)->ch = c.nr();
-    Tile(m3)->to_ch = 0;
-    c->x = m3 % MAPX;
-    c->y = m3 / MAPX;
+    const Tile there(m3);
+
+    there->ch = c.nr();
+    there->to_ch = 0;
+    c->x = there.x();
+    c->y = there.y();
     game().map.notice_see(c);
 
     c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);

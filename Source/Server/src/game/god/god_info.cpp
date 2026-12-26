@@ -188,7 +188,10 @@ void god_unique(Character cn)
         }
     }
     for (const auto &[temp, owner] : owners) {
-        cn.log(2, "%-25.25s: %.10s (%d)\n", ItemTemplate(temp)->name, Character((int)owner)->name, (int)owner);
+        const ItemTemplate x(temp);
+        const Character who(owner);
+
+        cn.log(2, "%-25.25s: %.10s (%d)\n", x->name, who->name, who.nr());
     }
 }
 

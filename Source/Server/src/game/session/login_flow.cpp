@@ -801,22 +801,21 @@ void LoginFlow::set_limit(Character who, int limit) const
 
 int LoginFlow::queue_place(Character who, Connection &c) const
 {
-    int cn = who.nr();
     int n, place, qsize = 0;
 
     if (!(globals()->flags & GF_CAP)) {
         return 0; // no cap if feature is turned off
     }
-    if (cn && who.is_god()) {
+    if (who && who.is_god()) {
         return 0; // always allow gods to come in all the time
     }
-    if (cn) {
+    if (who) {
         for (Character co : Character::all()) { // find body for possible grave retrieval
             if (!co.is_body()) {
                 continue;
             }
 
-            if (co->corpse.owner == cn) {
+            if (co->corpse.owner == who.nr()) {
                 return 0; // always allow corpse retrieval
             }
         }
@@ -824,18 +823,18 @@ int LoginFlow::queue_place(Character who, Connection &c) const
 
     c.prio += 10;
 
-    if (cn && who.is_imp()) {
+    if (who && who.is_imp()) {
         c.prio += 25;
     }; // imps are preferred a lot
 
-    if (cn && who.is_staff()) {
+    if (who && who.is_staff()) {
         c.prio += 10;
     }; // staff is preferred
 
-    if (cn && who.has(CF_GOLDEN)) {
+    if (who && who.has(CF_GOLDEN)) {
         c.prio += 10; // golden list players are preferred
     }
-    if (cn && who.has(CF_BLACK)) {
+    if (who && who.has(CF_BLACK)) {
         c.prio -= 5; // not blacklisted player get disadvantage
     }
     for (n = place = 1; n < MAXPLAYER; n++) {

@@ -58,7 +58,6 @@ int Depot::rent() const
 bool Depot::add(Item it) const
 {
     Character cn = owner_;
-    int in = it.nr();
     int n;
 
     for (n = 0; n < MAXDEPOT; n++) {
@@ -71,7 +70,7 @@ bool Depot::add(Item it) const
         return 0;
     }
 
-    cn->depot[n] = in;
+    cn->depot[n] = it.nr();
     cn.update();
 
     return 1;

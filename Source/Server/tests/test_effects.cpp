@@ -631,7 +631,11 @@ TEST_CASE(
 {
     DeadPlayer d(3);
     const OldGrave players(1, 0, 100, true), full(2, 6), empty(3, 0, 700);
+    const Tile where = Tile::at(empty.stone->x, empty.stone->y);
+    const int dark = where->light;
 
+    empty.stone->light[0] = 40;
+    game().map.add_light(where.x(), where.y(), 40);
     run(8);
     CHECK(empty.stands());
     srandom(9);
@@ -643,6 +647,7 @@ TEST_CASE(
     CHECK(the_effect(FX_TOMB)->data[FXD_Y] == (unsigned)(Y + near_tiles[3].dy));
     CHECK(empty.stone->used == USE_EMPTY);
     CHECK(empty.body->used == USE_EMPTY);
+    CHECK(where->light == dark);
     CHECK(the_effect(FX_RESPAWNTIMER)->duration == 700 + minutes(1) + roll - 1); /* its first tick was this one */
     CHECK(players.stands());
     CHECK(full.stands());
@@ -652,7 +657,8 @@ TEST_CASE("making room for a player's grave: of the nearly empty ones the first 
           "money")
 {
     DeadPlayer d(4);
-    const OldGrave full(1, 6, 10), last(2, 5, 900), first(3, 5, 200), other(4, 1, 300);
+    const OldGrave full(1, 6, 10), last(2, 5, 900), first(3, 4, 200), other(4, 1, 300);
+    const Item held = carry_item(first.body, Carried::hand);
 
     first.body->gold = 70;
     last.body->gold = 5;
@@ -663,6 +669,7 @@ TEST_CASE("making room for a player's grave: of the nearly empty ones the first 
     CHECK(first.stone->used == USE_EMPTY);
     CHECK(last.stands());
     CHECK(last.things() == 10);
+    CHECK(held->used == USE_ACTIVE);
     CHECK(last.body->gold == 75);
     for (auto [slot, it] : last.body.inventory()) {
         CHECK(it->used == USE_ACTIVE);

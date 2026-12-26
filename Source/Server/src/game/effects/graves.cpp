@@ -108,13 +108,13 @@ std::vector<Grave> graves_of_monsters(Tile at)
     return graves;
 }
 
-/* all that is in the one goes into the other, which has room for it (both are nearly empty) */
+/* all that is in the one, which is taken away after this, goes into the other, which has room for it (both are nearly
+   empty) */
 void put_together(const Grave &from, const Grave &into)
 {
     const std::vector<Item> things = from.things();
 
     into.body->gold += from.body->gold + from.body.hand().money();
-    from.body->gold = 0;
     std::ranges::fill(from.body->worn, 0);
     std::ranges::fill(from.body->item, 0);
     from.body.hand().clear();

@@ -3507,6 +3507,32 @@ TEST_CASE("Grolmy: she runs from enemies near her, away from them, in the direct
     CHECK(g->mode == 2); /* flight is a run when she is rested, a fast walk when not */
 }
 
+TEST_CASE("Grolmy: with her pace her speed changes at once, and nothing is worked out again while it stays the same")
+{
+    BlankWorld w;
+    Character g = grolmy({}, {.x = ARENA_X + 10, .y = ARENA_Y + 10});
+    const auto turn = [&](int end) { /* returns her speed after it: the lower, the faster */
+                                     g->a_end = end;
+                                     g->flags &= ~CF_UPDATE;
+                                     stunrun_high(g);
+                                     if (g.has(CF_UPDATE)) {
+                                         g.recompute();
+                                     }
+                                     return (int)g->speed;
+    };
+
+    const int walks = turn(20000);
+    CHECK(turn(1000) == walks + 2); /* tired */
+    CHECK(turn(20000) == walks);
+
+    make_player({.name = "Foe", .x = ARENA_X + 12, .y = ARENA_Y + 10}); /* she sees them, and flees */
+    CHECK(turn(20000) == walks - 2);
+    REQUIRE(g->mode == 2);
+    g->flags &= ~CF_UPDATE;
+    stunrun_high(g);
+    CHECK_FALSE(g.has(CF_UPDATE));
+}
+
 TEST_CASE("Grolmy: with no direction preferred she runs up first, the first of her four ways")
 {
     BlankWorld w;

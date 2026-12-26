@@ -66,6 +66,8 @@ class Npc : public Character {
 	   help_code when the code is 3, else to all of them (was
 	   do_npc_shout; costly: it looks at every character) */
     void call_for_help() const;
+    /* it goes slowly (0), at the normal pace (1) or fast (2) from now on, with the speed that gives */
+    void change_pace(int pace) const;
     /* an NPC hears speaker say text and may answer (game/npc/conversation.cpp,
        class Conversation; was npc_hear) */
     void hear(Character speaker, const char *text) const;

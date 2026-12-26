@@ -573,12 +573,7 @@ void dispose_garbage(Npc npc)
 /* walk, run or sprint by how important the job is */
 void set_pace(Npc npc)
 {
-    const int pace = npc->a_end > 10000 ? std::clamp((int)npc->npc_state.job_priority, 0, 2) : 0;
-
-    if (npc->mode != pace) {
-        npc->mode = pace;
-        npc.update();
-    }
+    npc.change_pace(npc->a_end > 10000 ? std::clamp((int)npc->npc_state.job_priority, 0, 2) : 0);
 }
 
 /* light up the dark */

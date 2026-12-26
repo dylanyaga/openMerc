@@ -46,6 +46,8 @@
   seen standing on it, and the place stayed darker when they had a light with them.
 * Whoever has stood in a campfire heals again as soon as they are out of it. Until something else changed about them,
   their hitpoints did not come back.
+* Grolmy runs as fast as he can from the moment he flees, and is slower as soon as he is tired. His speed used to
+  change only when something else about him did, a spell for example.
 * At new and full moon the spells of Seyan'Du and Arch-Templars are as strong as in the old game again. Some were one
   point weaker.
 

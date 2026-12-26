@@ -338,12 +338,6 @@ int run_away(Npc npc, const Situation &s)
     int n, tmp, done = 0;
     int up = 0, down = 0, left = 0, right = 0; // directions to move in
 
-    if (npc->a_end > 15000) {
-        npc->mode = 2;
-    } else {
-        npc->mode = 1;
-    }
-
     for (n = 0; n < s.count; n++) {
         if (!s.seen[n].is_friend) {
             if (s.seen[n].dist < 6) {
@@ -612,13 +606,12 @@ int StunrunBrain::high(Npc npc) const
         done = npc.try_spell(npc, SK_HEAL);
     }
 
-    if (npc->a_end > 15000) {
-        npc->mode = 1;
-    } else {
-        npc->mode = 0;
-    }
+    /* one pace faster in flight, one slower when tired: settled once a turn, as each change has its values worked out */
+    const bool flees = !done && s.flee > 1 && s.flee >= s.help && s.flee >= s.stun;
 
-    if (!done && s.flee > 1 && s.flee >= s.help && s.flee >= s.stun) {
+    npc.change_pace((npc->a_end > 15000 ? 1 : 0) + (flees ? 1 : 0));
+
+    if (flees) {
         done = run_away(npc, s);
     }
 

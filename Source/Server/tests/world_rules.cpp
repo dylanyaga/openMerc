@@ -318,9 +318,6 @@ Broken values(const Census &all)
         struct character before = c;
 
         Character(cn).recompute();
-        if (c.temp == CT_GROLMY) { /* he runs and walks without being worked out again (stunrun_brain.cpp) */
-            before.speed = c.speed;
-        }
         if (const std::string names = differing(before, c); !names.empty()) {
             out.push_back(who(cn) + ": worked out again, these differ: " + names);
             if (before.light != c.light && Tile::at(c.x, c.y).character() == Character(cn)) {

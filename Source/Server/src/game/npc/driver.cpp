@@ -344,6 +344,14 @@ int Npc::try_spell(Character co, int spell) const
     return 0;
 }
 
+void Npc::change_pace(int pace) const
+{
+    if (rec().mode != pace) {
+        rec().mode = (unsigned char)pace;
+        update();
+    }
+}
+
 void Npc::die_as_companion() const
 {
     Character cn = *this;

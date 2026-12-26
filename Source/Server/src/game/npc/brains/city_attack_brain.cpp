@@ -65,20 +65,7 @@ int CityAttackBrain::high(Npc npc) const
     }
 
     // generic endurance management
-    if (npc->attack_cn && npc->a_end > 10000) {
-        if (npc->mode != 2) {
-            npc->mode = 2;
-            npc.update();
-        }
-    } else if (npc->a_end > 10000) {
-        if (npc->mode != 1) {
-            npc->mode = 1;
-            npc.update();
-        }
-    } else if (npc->mode != 0) {
-        npc->mode = 0;
-        npc.update();
-    }
+    npc.change_pace(npc->a_end <= 10000 ? 0 : npc->attack_cn ? 2 : 1);
 
     // fight management
     if (const Character co(npc->attack_cn); co) // we're fighting

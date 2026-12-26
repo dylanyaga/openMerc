@@ -52,7 +52,9 @@ static void boost_char(Character cn, int divi)
 void report_lost_guards(Item spawner)
 {
     for (Character c : Character::all()) {
-        if (c->npc_state.spawned_by != spawner.nr() || c.is_body()) {
+        if (c->npc_state.spawned_by != spawner.nr() || c.is_body() ||
+            c->npc.rest_pos != XY2M(spawner->x, spawner->y)) { /* (a creature of the Random Dungeon has its strength
+                                                                  in spawned_by, and rests nowhere) */
             continue;
         }
         const Character guards[] = {Character((int)spawner->data[1]), Character((int)spawner->data[2]),

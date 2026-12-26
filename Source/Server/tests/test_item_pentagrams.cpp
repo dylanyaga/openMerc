@@ -418,13 +418,18 @@ TEST_CASE("pentagram guards: a guard of its own that is in none of the slots is 
     Character kept = make_npc({.name = "Kept", .x = ARENA_X + 5});
     Character lost = make_npc({.name = "Lost", .x = ARENA_X + 6});
 
+    Character dweller = make_npc({.name = "Dweller", .x = ARENA_X + 7});
+
     kept->npc_state.spawned_by = p.nr();
     lost->npc_state.spawned_by = p.nr();
+    kept->npc.rest_pos = lost->npc.rest_pos = XY2M(p->x, p->y); /* as post_guard() leaves them */
+    dweller->npc_state.spawned_by = p.nr(); /* the strength of one in the Random Dungeon: the same number by chance */
     p->data[1] = (unsigned)kept.nr();
     const std::string log = logged([&] { report_lost_guards(p); });
 
     CHECK(has(log, "lost guard: Lost (" + num(lost)));
     CHECK_FALSE(has(log, "lost guard: Kept"));
+    CHECK_FALSE(has(log, "lost guard: Dweller"));
     /* it only logs: neither is changed */
     CHECK(kept->used == USE_ACTIVE);
     CHECK(lost->used == USE_ACTIVE);

@@ -351,7 +351,7 @@ check-proto:
 ifeq ($(PLATFORM),linux)
 check-bans: package
 	@tests/bans.sh
-	@python3 -I ../tools/bans.py tests/bans.toml
+	@python3 -I ../tools/bans.py ../tools/bans.toml tests/bans.toml
 else
 check-bans:
 	$(MAKE) PLATFORM=linux $@

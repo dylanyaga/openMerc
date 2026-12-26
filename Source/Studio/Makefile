@@ -150,7 +150,7 @@ coverage:
 	python3 -I ../tools/coverage.py $(COV)/report.txt $(COV)/unrun.txt tests=$(COV)/obj -- $(STUDIO_SRCS)
 
 test: WERROR = -Werror
-test: $(TESTBIN) check-format
+test: $(TESTBIN) check-format check-bans
 	$(TESTBIN)
 
 # ---- the deep tests (Linux): sanitizer builds in folders of their own, never in build/linux ----
@@ -180,10 +180,13 @@ format:
 	@../tools/clang-format -i $(FORMAT_FILES)
 check-format:
 	@../tools/clang-format --dry-run -Werror $(FORMAT_FILES) && echo "check-format: OK"
+# what the code may not contain (../tools/bans.toml)
+check-bans:
+	@python3 -I ../tools/bans.py ../tools/bans.toml
 
 clean:
 	rm -rf build
 
 -include $(shell find $(BUILD) -name '*.d' 2>/dev/null)
 
-.PHONY: all deps run install-desktop test test-deep format check-format clean
+.PHONY: all deps run install-desktop test test-deep format check-format check-bans clean

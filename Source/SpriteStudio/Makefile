@@ -131,7 +131,7 @@ coverage:
 	python3 -I ../tools/coverage.py $(COV)/report.txt $(COV)/unrun.txt tests=$(COV)/obj -- $(FIGURES_SRCS)
 
 test: WERROR = -Werror
-test: $(TESTBIN) check-format
+test: $(TESTBIN) check-format check-bans
 	$(TESTBIN)
 
 # the sanitizer build, in a folder of its own
@@ -148,10 +148,13 @@ format:
 	@../tools/clang-format -i $(FORMAT_FILES)
 check-format:
 	@../tools/clang-format --dry-run -Werror $(FORMAT_FILES) && echo "check-format: OK"
+# what the code may not contain (../tools/bans.toml)
+check-bans:
+	@python3 -I ../tools/bans.py ../tools/bans.toml
 
 clean:
 	rm -rf build
 
 -include $(shell find $(BUILD) -name '*.d' 2>/dev/null)
 
-.PHONY: all deps run test test-deep coverage format check-format clean
+.PHONY: all deps run test test-deep coverage format check-format check-bans clean

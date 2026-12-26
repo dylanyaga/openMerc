@@ -10,9 +10,9 @@
 
 """What the code of a program may not contain, and what to use instead.
 
-    bans.py RULES.toml        (from the program's folder; the files are relative to it)
+    bans.py RULES.toml...     (from the program's folder; the files are relative to it)
 
-RULES.toml is a list of rules:
+Each RULES.toml is a list of rules (../tools/bans.toml: those of every program):
 
     [[rule]]
     name    = "milli"
@@ -35,12 +35,12 @@ def count(pattern, path):
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) < 2:
         sys.exit(__doc__)
-    rules = tomllib.loads(pathlib.Path(sys.argv[1]).read_text())["rule"]
+    rules = [(book, rule) for book in sys.argv[1:] for rule in tomllib.loads(pathlib.Path(book).read_text())["rule"]]
     wrong = 0
 
-    for rule in rules:
+    for book, rule in rules:
         pattern, allowed = re.compile(rule["pattern"]), dict(rule.get("allowed", {}))
         files = sorted({f for glob in rule["files"] for f in pathlib.Path().glob(glob)}
                        - {f for glob in rule.get("home", []) for f in pathlib.Path().glob(glob)})
@@ -53,14 +53,14 @@ def main():
                 print(f"bans: {name}: {rule['name']}: {found}, allowed {most}; use {rule['instead']}")
                 wrong += 1
             elif found < most:
-                print(f"bans: {name}: {rule['name']}: only {found} left: lower it in {sys.argv[1]}")
+                print(f"bans: {name}: {rule['name']}: only {found} left: lower it in {book}")
                 wrong += 1
         for name in allowed:
-            print(f"bans: {name}: {rule['name']}: no such file: take it out of {sys.argv[1]}")
+            print(f"bans: {name}: {rule['name']}: no such file: take it out of {book}")
             wrong += 1
     if wrong:
         return 1
-    print(f"bans: OK ({len(rules)} rules)")
+    print(f"bans: OK ({len(rules)} rule{'s' if len(rules) != 1 else ''})")
     return 0
 
 

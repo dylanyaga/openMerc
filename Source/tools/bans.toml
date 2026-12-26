@@ -1,0 +1,8 @@
+# What the code of none of the four programs may contain, and what to use instead (bans.py; each program's make
+# check-bans, from the program's folder). The server and the client have rules of their own in their tests/bans.toml.
+
+[[rule]]
+name = "goto"
+files = ["src/**/*.cpp", "src/**/*.h", "tests/**/*.cpp", "tests/**/*.h", "../Common/*.h", "../Common/*.cpp", "../Common/proto/*.h", "../Common/tests/*.h", "../Common/tests/*.cpp"]
+pattern = '(?<![#"\w])goto\s+\*?\w+\s*;'
+instead = "a function that returns early, or a loop's own condition"

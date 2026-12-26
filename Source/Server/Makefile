@@ -288,7 +288,7 @@ check-shake-after: check-unit
 
 # what the code may not contain (tests/bans.toml)
 check-bans:
-	python3 -I ../tools/bans.py tests/bans.toml
+	python3 -I ../tools/bans.py ../tools/bans.toml tests/bans.toml
 
 # what the unit tests reach (tests/coverage.sh)
 coverage:

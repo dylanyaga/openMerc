@@ -662,6 +662,19 @@ TEST_CASE("an item comes back: with somebody in the way it is tried again after 
     CHECK(Item(Tile::at(X, Y)->it)->temp == THING);
 }
 
+TEST_CASE("an item comes back: when it cannot be made what lay there stays, and it is tried again after a minute")
+{
+    BlankWorld w;
+    const Item old = make_item({.name = "old", .x = X, .y = Y});
+    const Effect fx(fx_add_effect(FX_RESPAWNITEM, 0, X, Y, 900)); /* there is no template 900 */
+
+    run();
+    CHECK(old->used == USE_ACTIVE);
+    CHECK(Tile::at(X, Y)->it == (unsigned)old.nr());
+    CHECK(fx->used == USE_ACTIVE);
+    CHECK(fx->duration == minutes(1));
+}
+
 TEST_CASE("an item comes back: not while a support beam is up within two tiles; it is tried again in fifteen minutes")
 {
     BlankWorld w;

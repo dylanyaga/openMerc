@@ -108,6 +108,9 @@ void define_item_template(int temp, const ItemSpec &spec);
 void define_rare_weapon(int temp); /* one there is only one of (Item::is_rare_weapon) */
 void define_char_template(int temp, const CharSpec &spec);
 
+/* everything c has in the hand, the pack and on the body says so itself: in use, carried by c, and on no tile */
+[[nodiscard]] bool holds_well(Character c);
+
 /* n ticks of the game (Game::step) */
 void tick(int n = 1);
 
@@ -127,6 +130,10 @@ std::string all_told(Listener &l);
 
 /* a character's number, as a command takes it */
 std::string num(Character c);
+
+/* the spell pictures (SPELL_VISUAL_*) shown on this tile, or where c stands */
+std::vector<int> pictures_at(int x, int y);
+std::vector<int> pictures(Character c);
 
 /* how many effects of this type (FX_*) there are */
 int effects_of(int type);

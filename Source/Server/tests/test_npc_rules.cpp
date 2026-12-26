@@ -52,10 +52,13 @@
 #include "game/npc/sights/city_guard_sight.h"
 #include "game/items/item_data.h"
 
+#include "Common/spell_visuals.h"
 #include "fixture.h"
 #include "knowledge_fixture.h"
 
 namespace {
+
+using Ints = std::vector<int>;
 
 /* one run of the generic brain's high driver; true when a step chose something */
 bool high(Character c)
@@ -157,7 +160,9 @@ TEST_CASE("high driver: a summoned NPC vanishes at its time, saying Free; a smal
     BlankWorld w;
     Character c = caster({});
     Character other = caster({}, {.name = "Other", .x = ARENA_X + 5});
+    Listener ear(MAXPLAYER - 1);
 
+    ear.attach(make_player({.name = "Bystander", .x = ARENA_X + 2}).nr());
     globals()->ticker = 20000;
     c->npc.die_at = 20100;
     CHECK_FALSE(high(c));
@@ -166,6 +171,7 @@ TEST_CASE("high driver: a summoned NPC vanishes at its time, saying Free; a smal
     CHECK(high(c));
     CHECK(c->used == USE_EMPTY);
     CHECK(Tile::at(ARENA_X, ARENA_Y)->ch == 0u);
+    CHECK(has(all_told(ear), "Free!"));
 
     /* a value under fifteen minutes is a delay set by the administration: it counts from the moment it is seen */
     globals()->ticker = 50000;
@@ -1050,6 +1056,7 @@ TEST_CASE("high driver: a garbage collector puts a red flower on a grave when th
     CHECK(c->misc_target2 == ARENA_Y);
     CHECK(c.hand().item());
     CHECK(c.hand().item()->temp == IT_REDFLOWER);
+    CHECK(holds_well(c));
     CHECK(c->npc_state.job_priority == 1);
     REQUIRE(grave);
 
@@ -1090,6 +1097,27 @@ TEST_CASE("orders: using a slot with nothing in it fails the action and clears t
     c.follow_orders();
     CHECK(c->use_nr == 0);
     CHECK(c->last_action == ERR_FAILED);
+}
+
+TEST_CASE("orders: using a slot uses the thing there, worn or in the pack")
+{
+    BlankWorld w;
+    Character c = caster({});
+    const ItemSpec lamp = {.name = "lamp", .flags = IF_TAKE | IF_USE | IF_USEACTIVATE};
+    Item worn = carry_item(c, Carried::worn, WN_LHAND, lamp), packed = carry_item(c, Carried::pack, 3, lamp);
+
+    for (Item it : {worn, packed}) {
+        it->duration = 100;
+    }
+    c->use_nr = WN_LHAND;
+    c.follow_orders();
+    CHECK(worn->active == 100u);
+    CHECK(packed->active == 0u);
+    CHECK(c->use_nr == 0);
+    c->use_nr = MAXWORN + 3;
+    c.follow_orders();
+    CHECK(packed->active == 100u);
+    CHECK(c->use_nr == 0);
 }
 
 TEST_CASE("low driver: a success resets the frustration, a failure adds to it, anything else leaves it")
@@ -1605,6 +1633,10 @@ TEST_CASE("Shiva: an unlit candle brings a monster of hers for each, near her ro
     for (int k : {0, 2, 4}) {
         make_item({.name = "candle", .flags = 0, .x = candle_tiles[k][0], .y = candle_tiles[k][1]});
     }
+    Listener ear(MAXPLAYER - 1);
+
+    ear.attach(make_player({.name = "Bystander", .x = c->x + 2, .y = c->y}).nr());
+    told(ear);
     const int before = c->a_mana;
 
     low(c);
@@ -1616,10 +1648,13 @@ TEST_CASE("Shiva: an unlit candle brings a monster of hers for each, near her ro
             summons++;
             CHECK(abs(m->x - 452) <= 4);
             CHECK(abs(m->y - 345) <= 4);
+            CHECK(pictures(m) == Ints{SPELL_VISUAL_GHOST}); /* it appears as a ghost companion does */
         }
     }
     CHECK(summons == 3);
     CHECK(c->a_mana == before - 3 * 100000 - 100000);
+    CHECK(pictures(c) == Ints{SPELL_VISUAL_GHOST | SPELL_VISUAL_CASTER});
+    CHECK(has(all_told(ear), "Khuzak gurawin duskar!"));
 }
 
 TEST_CASE("Shiva: no more monsters when fifteen of her group are about already")
@@ -1682,10 +1717,17 @@ TEST_CASE("Shiva: a candle that is lit is relit by her in the early hours once i
     globals()->mdday = MD_YEAR - 5;
     const int today = 3 * MD_YEAR + MD_YEAR - 5;
     c->npc_state.candle_day = today - 1;
+    Listener ear(MAXPLAYER - 1);
+
+    ear.attach(make_player({.name = "Bystander", .x = c->x + 2, .y = c->y}).nr());
+    told(ear);
     const int before = c->a_mana;
 
     low(c);
     CHECK(candle->active == 0);
+    CHECK(pictures(c) == Ints{SPELL_VISUAL_PROTECT | SPELL_VISUAL_CASTER});
+    CHECK(pictures_at(candle->x, candle->y) == Ints{SPELL_VISUAL_CANDLE});
+    CHECK(has(all_told(ear), "Shirak ishagur gorweran dulak!"));
     CHECK(c->npc_state.candle_day == today + 9);
     CHECK(c->a_mana == before - 800000);
 
@@ -1837,10 +1879,13 @@ TEST_CASE("grave looting: an empty right hand takes a looted two-handed weapon a
 
     g.wear(g.npc, WN_LHAND, torch);
     g.wear(g.body, WN_RHAND, twohander);
+    g.npc->flags &= ~CF_UPDATE;
     g.loot();
     CHECK(g.npc->worn[WN_RHAND] == (unsigned)twohander.nr());
     CHECK(g.npc->worn[WN_LHAND] == 0u);
     CHECK(g.in_backpack(torch));
+    CHECK(holds_well(g.npc));
+    CHECK(g.npc.has(CF_UPDATE)); /* its values are worked out with the new weapon */
 }
 
 TEST_CASE("grave looting: a looted two-handed weapon needs backpack room for both hands' items")
@@ -2166,6 +2211,7 @@ TEST_CASE("grave looting: it takes the essences of the greenlings and the ratlin
     CHECK(g.in_backpack(green));
     g.loot();
     CHECK(g.in_backpack(rat));
+    CHECK(holds_well(g.npc));
     CHECK_FALSE(g.in_backpack(junk));
     CHECK(g.body->item[0] == (unsigned)junk.nr());
 }
@@ -2304,9 +2350,14 @@ TEST_CASE("got hit: a peaceful NPC attacked by a player calls a Peacekeeper that
     ear.attach(foe.nr());
     npc->flags |= CF_INNOCENT;
     globals()->ticker = 5000;
+    /* what a Peacekeeper is made with: it goes for others and walks about */
+    world.char_templates[CT_PEACEKEEPER].npc.fight_mode = 1;
+    world.char_templates[CT_PEACEKEEPER].npc_state.frustration = 9;
+    world.char_templates[CT_PEACEKEEPER].npc.attack_groups[0] = 5;
     npc_brain(NSP_NONE).on_got_hit(npc.as_npc(), foe, 5);
     CHECK(npc->npc_state.god_call_time == 5000 + minutes(1));
     CHECK(count_named("Shadow of Peace") == 1);
+    CHECK(pictures(npc) == Ints{SPELL_VISUAL_SKUA_GRACE});
 
     Character keeper;
 
@@ -2321,6 +2372,10 @@ TEST_CASE("got hit: a peaceful NPC attacked by a player calls a Peacekeeper that
     CHECK(keeper->npc.help_group == npc.own_group());
     CHECK(keeper->npc.fight_mode == 0);
     CHECK(keeper->npc.attack_groups[0] == 0);
+    CHECK(keeper->npc_state.frustration == 0);
+    CHECK(std::string(keeper->reference) == "Shadow of Peace");
+    CHECK(std::string(keeper->description) == "You see a Shadow of Peace.");
+    CHECK(pictures(keeper) == Ints{SPELL_VISUAL_SKUA_SUMMON});
     CHECK(keeper->npc_state.enemies[0] == (int)(foe.nr() | (foe.identity() << 16)));
     CHECK(keeper->npc_state.master == npc.nr());
     CHECK(keeper->npc.die_at == 5000 + minutes(2));
@@ -2394,6 +2449,11 @@ TEST_CASE("got hit: a guard below two thirds of its health shouts for help once 
 
     npc->any.group = 5;
     npc->npc.shout_code = 5;
+    npc->npc_state.shout_pos = 77; /* where it was going to help somebody itself */
+    copy_text(npc->npc.say_guard_shout, "Help me against %s!");
+    Listener ear(MAXPLAYER - 1);
+
+    ear.attach(foe.nr());
     helper->npc.help_code = 5;
     globals()->ticker = 9000;
     npc->npc_state.shout_time = 0;
@@ -2403,6 +2463,8 @@ TEST_CASE("got hit: a guard below two thirds of its health shouts for help once 
     npc->a_hp = npc->hp[ST_TOTAL] * 666 - 1;
     npc_brain(NSP_NONE).on_got_hit(npc.as_npc(), foe, 1);
     CHECK(npc->npc_state.shout_time == 9000);
+    CHECK(npc->npc_state.shout_pos == 0);
+    CHECK(has(all_told(ear), "Help me against Foe!"));
     CHECK(helper->npc_state.shout_time == 9000); /* the helper heard it */
     CHECK(helper->npc_state.shout_pos == (ARENA_Y)*MAPX + ARENA_X);
 
@@ -2429,6 +2491,17 @@ struct Fight {
         watcher->any.group = 3; /* none of the others is in its group */
         attacker->any.group = 4;
         victim->any.group = 5;
+        copy_text(watcher->npc.say_enemy, "Die, %s!");
+    }
+    /* what somebody who stands by hears of it */
+    std::string heard_attack()
+    {
+        Listener ear(MAXPLAYER - 1);
+
+        ear.attach(make_player({.name = "Bystander", .x = ARENA_X + 1, .y = ARENA_Y + 3}).nr());
+        told(ear);
+        see_attack();
+        return all_told(ear);
     }
     int see_attack()
     {
@@ -2482,6 +2555,10 @@ TEST_CASE("seeing a fight: one that stops fights takes the side of the better, b
         CHECK(f.see_attack());
         CHECK(is_enemy(f.watcher, f.attacker) == r.attacker_enemy);
         CHECK(is_enemy(f.watcher, f.victim) == !r.attacker_enemy);
+        for (int &e : f.watcher->npc_state.enemies) {
+            e = 0;
+        }
+        CHECK(has(f.heard_attack(), r.attacker_enemy ? "Die, Attacker!" : "Die, Victim!"));
     }
 }
 
@@ -2495,6 +2572,10 @@ TEST_CASE("seeing a fight: one set to protect a template takes the side of its p
     CHECK_FALSE(f.see_attack());
     CHECK(is_enemy(f.watcher, f.attacker));
     CHECK(f.watcher->npc_state.friend_hurt == f.victim.nr());
+    for (int &e : f.watcher->npc_state.enemies) {
+        e = 0;
+    }
+    CHECK(has(f.heard_attack(), "Die, Attacker!"));
 
     /* and the other way: the protege attacking */
     Fight g;
@@ -2619,8 +2700,14 @@ TEST_CASE("shouts: an NPC with the same help code runs to the call, forgetting w
     npc->npc.help_code = 9;
     npc->goto_x = 4;
     npc->misc_action = DR_USE;
+    copy_text(npc->npc.say_rescue, "I am coming, %s!");
+    Listener ear(MAXPLAYER - 1);
+
+    ear.attach(make_player({.name = "Bystander", .x = ARENA_X + 2}).nr());
+    told(ear);
     globals()->ticker = 777;
     CHECK(npc_brain(NSP_NONE).on_shout(npc.as_npc(), caller, 9, ARENA_X + 6, ARENA_Y + 1));
+    CHECK(has(all_told(ear), "I am coming, Caller!"));
     CHECK(npc->npc_state.shout_pos == (ARENA_Y + 1) * MAPX + ARENA_X + 6);
     CHECK(npc->npc_state.shout_time == 777);
     CHECK(npc->goto_x == 0);
@@ -4606,6 +4693,7 @@ TEST_CASE("fighting with potions: an NPC with a greenling or ratling essence dri
     ear.attach(foe.nr());
     define_item_template(IT_GREENLINGESSENCE, {.name = "green essence", .flags = IF_TAKE | IF_USE});
     define_item_template(IT_RATLINGESSENCE, {.name = "rat essence", .flags = IF_TAKE | IF_USE});
+    ItemTemplate(IT_GREENLINGESSENCE)->flags |= IF_USEDESTROY;
     Item green = Item::create(IT_GREENLINGESSENCE), rat = Item::create(IT_RATLINGESSENCE);
 
     c->item[5] = (unsigned)green.nr();
@@ -4613,6 +4701,8 @@ TEST_CASE("fighting with potions: an NPC with a greenling or ratling essence dri
     c->attack_cn = (unsigned short)foe.nr();
     CHECK(high(c));
     CHECK(all_told(ear).find("The Drinker uses a green essence.") != std::string::npos);
+    CHECK(green->used == USE_EMPTY); /* and it is drunk */
+    CHECK(c->item[5] == 0u);
 
     /* the same effect already on it: it does not drink another */
     c->item[5] = 0;

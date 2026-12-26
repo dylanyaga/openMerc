@@ -29,6 +29,7 @@ Non-commercial use only, as the original licence asks.
 #include "net/connection.h"
 #include "app/game.h"
 #include "game/quests/quests.h"
+#include "core/helper.h"
 #include "game/session/view_sync.h"
 #include "game/actions/action.h"
 #include "game/motions/motion.h"
@@ -250,6 +251,96 @@ TEST_CASE("view sync: backpack slots: the picture and where the item fits, the l
     told_now = slots_of(rig.step(), merc_Slots_Kind_BACKPACK);
     REQUIRE(told_now.count(slot));
     CHECK(told_now[slot].sprite == 0);
+}
+
+TEST_CASE("view sync: worn slots: the picture and where the item fits, once, again when asked to, and when it is gone")
+{
+    Rig rig;
+    Item helmet = carry_item(rig.me, Carried::worn, WN_HEAD, {.name = "helmet", .placement = PL_HEAD, .sprite = 300});
+    std::map<int, merc_Slot> told_now = slots_of(rig.step(), merc_Slots_Kind_WORN);
+
+    REQUIRE(told_now.size() == 1);
+    REQUIRE(told_now.count(WN_HEAD));
+    CHECK(told_now[WN_HEAD].sprite == 300);
+    CHECK(told_now[WN_HEAD].placement == PL_HEAD);
+    CHECK(slots_of(rig.step(), merc_Slots_Kind_WORN).empty()); /* nothing changed: not told again */
+
+    helmet->sprite[0] = 302;
+    helmet->flags |= IF_UPDATE;
+    told_now = slots_of(rig.step(), merc_Slots_Kind_WORN);
+    REQUIRE(told_now.count(WN_HEAD));
+    CHECK(told_now[WN_HEAD].sprite == 302);
+    CHECK_FALSE(helmet.has(IF_UPDATE)); /* the flag is used up */
+    CHECK(slots_of(rig.step(), merc_Slots_Kind_WORN).empty());
+
+    rig.me->worn[WN_HEAD] = 0;
+    told_now = slots_of(rig.step(), merc_Slots_Kind_WORN);
+    REQUIRE(told_now.count(WN_HEAD));
+    CHECK(told_now[WN_HEAD].sprite == 0);
+    CHECK(slots_of(rig.step(), merc_Slots_Kind_WORN).empty());
+}
+
+TEST_CASE("view sync: a spell and what is in the hand are told again when asked to, once")
+{
+    Rig rig;
+    Item held = carry_item(rig.me, Carried::hand, 0, {.name = "stick", .sprite = 40});
+    Item spell = carry_item(rig.me, Carried::pack, 0, {.name = "bless"});
+
+    rig.me->item[0] = 0;
+    rig.me->spell[3] = (unsigned)spell.nr();
+    spell->sprite[1] = 88;
+    spell->active = spell->duration = 1000;
+    rig.step();
+    for (Item it : {held, spell}) {
+        it->flags |= IF_UPDATE;
+    }
+    Messages m = rig.step();
+    CHECK(body(m, merc_Envelope_hand_tag).has_value());
+    CHECK(slots_of(m, merc_Slots_Kind_SPELL).count(3) == 1);
+    CHECK_FALSE(held.has(IF_UPDATE));
+    CHECK_FALSE(spell.has(IF_UPDATE));
+}
+
+TEST_CASE("view sync: a quest taken on is told with the next changes")
+{
+    Rig rig;
+    Quest q;
+
+    q.number = 1;
+    q.title = "Rats";
+    q.objectives = {{.goal = QuestGoal::kill, .text = "Rats", .count = 2, .kinds = {5}}};
+    game().quests->book = QuestBook({q});
+    CHECK_FALSE(body(rig.step(), merc_Envelope_quest_log_entry_tag).has_value());
+    game().quests->log.entry(rig.me, 1).underway = true;
+    CHECK(body(rig.step(), merc_Envelope_quest_log_entry_tag).has_value());
+    CHECK_FALSE(body(rig.step(), merc_Envelope_quest_log_entry_tag).has_value());
+}
+
+TEST_CASE("view sync: the name, an attribute, a skill and the pools are told once each time they change")
+{
+    Rig rig;
+    const auto news = [&rig] {
+        const Messages m = rig.step();
+
+        return count(m, merc_Envelope_char_name_tag) + count(m, merc_Envelope_stats_tag);
+    };
+
+    rig.step();
+    CHECK(news() == 0);
+    copy_text(rig.me->name, "Anna");
+    CHECK(news() == 1);
+    CHECK(news() == 0);
+    rig.me->attrib[AT_AGIL][ST_MAX]++;
+    CHECK(news() == 1);
+    CHECK(news() == 0);
+    rig.me->skill[SK_SWORD][ST_MAX]++;
+    CHECK(news() == 1);
+    CHECK(news() == 0);
+    for (auto *pool : {rig.me->hp, rig.me->end, rig.me->mana}) {
+        pool[ST_MAX]++;
+        CHECK(news() == 1);
+        CHECK(news() == 0);
+    }
 }
 
 TEST_CASE("view sync: the cursor: a picture for how much money is held, or the item's")

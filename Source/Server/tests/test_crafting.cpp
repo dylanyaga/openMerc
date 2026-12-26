@@ -188,6 +188,11 @@ TEST_CASE("crafting: a soulstone spends at most its user's rank and keeps the re
     k.be_of_rank(5);
     k.enhance(20, IT_BRONZE_ARMOR);
     CHECK(k.held->min_rank == 5);
+    CHECK(k.held->temp == 0); /* no Bronze Armor any more, for a shop or a recipe */
+    CHECK(k.held->max_damage == 60000);
+    CHECK((k.held->flags & (IF_UPDATE | IF_IDENTIFIED | IF_NOREPAIR | IF_SOULSTONE)) ==
+          (IF_UPDATE | IF_IDENTIFIED | IF_NOREPAIR | IF_SOULSTONE));
+    CHECK(k.stone.has(IF_UPDATE));
     CHECK(std::string(k.held->description) == "A Bronze Armor enhanced by a rank 5 soulstone.");
     REQUIRE(k.stone.used());
     /* pays what a rank 5 stone holds: a fresh rank 20 stone falls just below rank 20 */
@@ -222,6 +227,82 @@ TEST_CASE("crafting: a soulstone spends at most its user's rank and keeps the re
         CHECK((int)SoulstoneData(k.stone).exp() == mid - Ranks::start[user - 1]);
         CHECK((int)SoulstoneData(k.stone).rank() == after);
     }
+}
+
+TEST_CASE("crafting: each bonus a soulstone gives comes with the requirement that belongs to it")
+{
+    Crafting k;
+    struct Gained {
+        int required, worn;
+    };
+    const auto gain = [](const auto &after, const auto &before) {
+        return Gained{after[IB_REQUIRED] - before[IB_REQUIRED], after[IB_WORN] - before[IB_WORN]};
+    };
+    int pools[3] = {}, attribs[MAXATTRIB] = {}, skills = 0;
+
+    /* he can use anything but the top */
+    k.c->hp[ST_BARE] = k.c->end[ST_BARE] = k.c->mana[ST_BARE] = 900;
+    for (auto &a : k.c->attrib) {
+        a[ST_BARE] = 100;
+    }
+    for (auto &s : k.c->skill) {
+        s[ST_BARE] = 100;
+    }
+    k.be_of_rank(20);
+    for (int roll = 0; roll < 200; roll++) {
+        INFO("roll ", roll);
+        k.enhance(20, IT_BRONZE_ARMOR);
+        const Gained pool[3] = {gain(k.held->hp, k.before.hp), gain(k.held->end, k.before.end),
+                                gain(k.held->mana, k.before.mana)};
+
+        for (int n = 0; n < 3; n++) {
+            INFO("pool ", n);
+            CHECK(pool[n].required == pool[n].worn * 5); /* 25 and 5 for each point of the stone's strength */
+            CHECK(pool[n].worn % 5 == 0);
+            pools[n] += pool[n].worn;
+        }
+        for (int n = 0; n < MAXATTRIB; n++) {
+            const Gained a = gain(k.held->attrib[n], k.before.attrib[n]);
+
+            INFO("attribute ", n);
+            CHECK(a.required % 3 == 0);
+            CHECK(a.worn <= a.required / 3 / 2); /* half the strength, rounded down for each of the rolls */
+            CHECK(a.worn >= a.required / 3 / 2 - 5);
+            attribs[n] += a.worn;
+        }
+        for (int s : {SK_SWORD, SK_STEALTH, SK_BLESS, SK_CONCEN}) {
+            const Gained a = gain(k.held->skill[s], k.before.skill[s]);
+
+            INFO("skill ", s);
+            CHECK(a.required == a.worn * 5);
+            skills += a.worn;
+        }
+        k.held->used = USE_EMPTY;
+    }
+    for (int gained : pools) {
+        CHECK(gained > 0);
+    }
+    for (int gained : attribs) {
+        CHECK(gained > 0);
+    }
+    CHECK(skills > 0);
+}
+
+TEST_CASE("crafting: a soulstone's bonus asks for no more endurance than its user has")
+{
+    Crafting k;
+
+    k.be_of_rank(20);
+    k.c->end[ST_BARE] = 60; /* room for two points of strength */
+    int most = 0;
+
+    for (int roll = 0; roll < 200; roll++) {
+        k.enhance(20, IT_BRONZE_ARMOR);
+        CHECK(k.held->end[IB_REQUIRED] <= 60);
+        most = std::max(most, (int)k.held->end[IB_REQUIRED]);
+        k.held->used = USE_EMPTY;
+    }
+    CHECK(most == 50);
 }
 
 TEST_CASE("crafting: a soulstone adds armor only to armor and weapon value only to weapons, and may raise endurance")

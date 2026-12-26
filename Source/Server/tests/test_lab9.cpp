@@ -104,6 +104,7 @@ TEST_CASE("riddles: each has its solutions, small or capital, anywhere in what i
                     CHECK(r.ann.c->player.riddler == r.riddler.nr());
                     CHECK_FALSE(r.right("is it a teapot, or " + word + "ish?"));
                     CHECK(r.right(said));
+                    CHECK(has(r.reply, "That's absolutely correct, Ann!"));
                     CHECK(r.ann.c->player.riddler == 0);
                     CHECK_FALSE(game().riddles.guesser(r.riddler));
                     CHECK(std::abs(r.ann.c->x - knows.x) + std::abs(r.ann.c->y - knows.y) == 0);
@@ -111,6 +112,19 @@ TEST_CASE("riddles: each has its solutions, small or capital, anywhere in what i
             }
         }
     }
+}
+
+TEST_CASE("riddles: the answer is simply said aloud")
+{
+    Riddled r(0);
+    const Riddler &knows = game().knowledge.riddlers[0];
+
+    r.asks(0);
+    std::string answer = knows.riddles[0].solutions[0];
+    r.ann.c.say(answer.data());
+    CHECK(r.ann.c->player.riddler == 0);
+    CHECK(r.ann.c->x == knows.x);
+    CHECK(r.ann.c->y == knows.y);
 }
 
 TEST_CASE("riddles: a riddler without any says so and asks nobody")

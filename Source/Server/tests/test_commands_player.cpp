@@ -196,7 +196,10 @@ TEST_CASE("#group: adding, a two-way group, removing, and who cannot be grouped"
     CHECK(has(a.say("group Ann"), "You're automatically part of your own group."));
     CHECK(has(a.say("group Nobody"), "Sorry, I cannot find \"Nobody\"."));
     CHECK(has(a.say("group Bob"), "Bob added to your group."));
-    CHECK(has(all_told(b.ear), "You are now part of Ann's group."));
+    const std::string invited = all_told(b.ear);
+
+    CHECK(has(invited, "You are now part of Ann's group."));
+    CHECK(has(invited, "Use \"#group Ann\" to add her/him to your group."));
     CHECK(has(a.say("group"), "(not acknowledged)"));
     CHECK(has(b.say("group Ann"), "Two way group established."));
     CHECK(has(all_told(a.ear), "Two way group established."));

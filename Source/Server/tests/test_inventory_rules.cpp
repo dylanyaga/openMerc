@@ -551,7 +551,9 @@ TEST_CASE("sorting: items before empty slots, then by the letters given, by valu
     clear();
     const int cheap = put(0, 0, 10, 5), rich = put(3, 0, 900, 5), twin_low = put(5, 0, 50, 2),
               twin_high = put(7, 0, 50, 9);
+    c->flags &= ~CF_UPDATE;
     c.sort_inventory("");
+    CHECK(c.has(CF_UPDATE)); /* the player sees it */
     CHECK(order()[0] == rich);
     CHECK(order()[1] == twin_low);
     CHECK(order()[2] == twin_high);
@@ -733,6 +735,12 @@ TEST_CASE("shop: money cannot be sold, and a merchant without the gold says he c
     CHECK(has(all_told(s.ear), "You want to sell money? Weird!"));
     CHECK(s.shopper.hand().money() == 300);
 
+    s.shopper.hand().clear();
+    Item tail = carry_item(s.shopper, Carried::hand, 0, {.driver = IDR_QUESTITEM, .value = 1000});
+
+    s.trade(0);
+    CHECK(has(all_told(s.ear), "You still need that for a quest."));
+    CHECK(s.shopper.hand().holds(tail));
     s.shopper.hand().clear();
     Item sword = carry_item(s.shopper, Carried::hand, 0, {.flags = IF_TAKE | IF_WEAPON, .value = 1000});
 

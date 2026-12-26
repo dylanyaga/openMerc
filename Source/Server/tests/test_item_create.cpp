@@ -263,6 +263,7 @@ TEST_CASE("treasure chests: armour and helmets come out as made-up special items
     Finder v;
 
     define_item_template(IT_BRONZE_HELMET, {.name = "bronze helmet", .flags = IF_TAKE});
+    ItemTemplate(IT_BRONZE_HELMET)->max_damage = 5000;
     Item chest = fixture_at(IDR_TREASURECHEST, 10, 10);
 
     chest->data[0] = IT_BRONZE_HELMET;
@@ -274,6 +275,7 @@ TEST_CASE("treasure chests: armour and helmets come out as made-up special items
     }
     REQUIRE(made);
     CHECK(made->temp == 0);
+    CHECK(made->max_damage == 0); /* it does not wear */
 }
 
 TEST_CASE(

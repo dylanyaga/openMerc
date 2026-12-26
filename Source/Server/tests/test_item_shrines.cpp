@@ -22,6 +22,7 @@
 #include <string>
 
 #include "core/server.h"
+#include "Common/spell_visuals.h"
 #include "app/game.h"
 #include "core/helper.h"
 #include "game/items/item_data.h"
@@ -407,6 +408,7 @@ TEST_CASE("the shrine of change: the new class brings its limits, looks and skil
         arch.mana[part] = (unsigned short)(120 + part);
         arch.attrib[AT_BRAVE][part] = (unsigned char)(130 + part);
     }
+    arch.kindred = KIN_ARCHTEMPLAR | KIN_MALE;
     arch.sprite = 777;
     arch.weapon_bonus = 3;
     arch.armor_bonus = 4;
@@ -414,6 +416,7 @@ TEST_CASE("the shrine of change: the new class brings its limits, looks and skil
     arch.skill[SK_REST][ST_BARE] = arch.skill[SK_REGEN][ST_BARE] = 1;
     arch.skill[SK_REST][ST_MAX] = 90;
     arch.skill[SK_REST][ST_PRESET] = 2;
+    arch.skill[SK_REST][ST_DIFFICULTY] = 7;
 
     Worshipper v({.kindred = KIN_TEMPLAR | KIN_MALE | KIN_PURPLE});
     v.c->attrib[AT_AGIL][ST_BARE] = v.c->attrib[AT_STREN][ST_BARE] = 90;
@@ -436,11 +439,20 @@ TEST_CASE("the shrine of change: the new class brings its limits, looks and skil
     CHECK(v.c->weapon_bonus == 3);
     CHECK(v.c->armor_bonus == 4);
     CHECK(v.c->gethit_bonus == 5);
-    CHECK((v.c->kindred & KIN_PURPLE) != 0u);
+    CHECK(v.c->kindred == (KIN_ARCHTEMPLAR | KIN_MALE | KIN_PURPLE)); /* the new class, and still of the Purple One */
+    CHECK(v.c->skill[SK_REST][ST_DIFFICULTY] == 7);
     CHECK(v.c->skill[SK_REST][ST_BARE] == 1); /* a skill he lacked */
     CHECK(v.c->skill[SK_REST][ST_MAX] == 90);
     CHECK(v.c->skill[SK_REST][ST_PRESET] == 2);
     CHECK(v.c->skill[SK_REGEN][ST_BARE] == 33);
+
+    /* one who is not the Purple One's does not become his */
+    Worshipper u({.name = "Una", .kindred = KIN_TEMPLAR | KIN_MALE, .x = ARENA_X + 5});
+    u.c->attrib[AT_AGIL][ST_BARE] = u.c->attrib[AT_STREN][ST_BARE] = 90;
+    potion(u.c, IT_LIFEPOTION);
+    use(u.c, shrine_item(IDR_SHRINEOFCHANGE));
+    REQUIRE(u.c->temp == CT_ARCHTEMPLAR_M);
+    CHECK(u.c->kindred == (KIN_ARCHTEMPLAR | KIN_MALE));
 }
 
 TEST_CASE("the shrine of change: a greater potion makes a mercenary a warrior or a sorcerer at 60, and others are "
@@ -596,6 +608,7 @@ TEST_CASE("Seyan'Du shrines: a new shrine is counted once, gives luck once and s
     SeyanShrineData(second).set_bit(2);
     SeyanShrineData(third).set_bit(4);
     sword->temp = IT_SEYANSWORD;
+    sword->flags &= ~IF_UPDATE;
     use(v.c, first);
     CHECK(has(v.heard(), "You found a new shrine of Kwai!"));
     CHECK(v.c->luck == 10);
@@ -603,6 +616,8 @@ TEST_CASE("Seyan'Du shrines: a new shrine is counted once, gives luck once and s
     CHECK(sword->temp == 0);
     CHECK(std::string(sword->description) ==
           "A huge, two-handed sword, engraved with runes and magic symbols. It bears the name Seyan.");
+
+    CHECK(sword.has(IF_UPDATE)); /* the player sees it */
 
     use(v.c, first); /* the same shrine: nothing new */
     CHECK(has(v.heard(), "You have visited 1 of the 3 shrines of Kwai."));
@@ -760,6 +775,9 @@ TEST_CASE("the staff of kill undead: it works only in the right hand, hurts the 
     staff->carried = (unsigned)v.c.nr();
     CHECK(use(v.c, staff) == 1);
     CHECK(near_undead->a_hp < 5000 * 1000);
+    CHECK(pictures(near_undead) == std::vector<int>{SPELL_VISUAL_UNDEAD_HIT});
+    CHECK(pictures(v.c) == std::vector<int>{SPELL_VISUAL_UNDEAD_CAST});
+    CHECK(pictures(far_undead).empty());
     CHECK(far_undead->a_hp == 5000 * 1000);
     CHECK(living->a_hp == 5000 * 1000);
 }
@@ -773,6 +791,7 @@ TEST_CASE("the staff of kill undead: an undead that dies of it is left as a body
     weak->a_hp = 1000;
     use(v.c, staff);
     CHECK(weak.is_body());
+    CHECK(pictures_at(ARENA_X + 2, ARENA_Y) == std::vector<int>{SPELL_VISUAL_UNDEAD_KILL});
 }
 
 TEST_CASE("shrines: the gods' stance changes exactly at ten thousand below, zero, a hundred and a thousand")

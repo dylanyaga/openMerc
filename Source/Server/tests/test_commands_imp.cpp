@@ -278,6 +278,8 @@ TEST_CASE("#write: makes a note with the text in the first free backpack slot, a
     REQUIRE(in != 0u);
     CHECK(std::string(Item(in)->description) == "remember the milk");
     CHECK((Item(in)->flags & IF_NOEXPIRE) != 0u);
+    CHECK(Item(in)->temp == 0); /* made from no template any more: it is no parchment for a recipe */
+    CHECK(holds_well(imp.c));
     imp.say("write " + std::string(199, 'z'));
     CHECK(imp.c->item[1] == 0u); /* too long: no note */
     for (int k = 1; k < MAXINV; k++) {

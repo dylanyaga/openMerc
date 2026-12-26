@@ -25,6 +25,7 @@ Non-commercial use only, as the original licence asks.
 #include <string>
 
 #include "core/server.h"
+#include "Common/spell_visuals.h"
 #include "app/game.h"
 #include "game/npc/sights/npc_sight.h"
 #include "game/npc/brains/npc_brain.h"
@@ -263,7 +264,9 @@ TEST_CASE("destroying a character's items: everything it carries, wears, casts a
         world.map[held->x + held->y * MAPX].it = 0;
         c->citem = (unsigned)held.nr();
 
+        c->flags &= ~CF_UPDATE;
         c.destroy_items();
+        CHECK(c.has(CF_UPDATE));
         CHECK(c->item[0] == 0);
         CHECK(c->item[39] == 0);
         CHECK(c->worn[WN_LHAND] == 0);
@@ -294,7 +297,7 @@ TEST_CASE("creating items for a character: an evil one's weapon is sometimes a u
     Character evil = make_npc({.name = "Evil", .alignment = -50}),
               good = make_npc({.name = "Good", .alignment = 0, .x = ARENA_X + 3});
     std::set<int> got;
-    int plain_count = 0;
+    int plain_count = 0, worn_once = 0, most_damage = 0;
 
     srandom(5);
     for (int n = 0; n < 4000; n++) {
@@ -304,6 +307,9 @@ TEST_CASE("creating items for a character: an evil one's weapon is sometimes a u
         plain_count += it->temp == plain;
         if (it->temp == plain) {
             CHECK(it->current_damage < it->max_damage); /* a worn weapon of a random condition */
+            CHECK(it->damage_state <= 1);
+            most_damage = max(most_damage, (int)it->current_damage);
+            worn_once += it->damage_state == 1;
         }
     }
     for (int u : uniques) {
@@ -311,6 +317,9 @@ TEST_CASE("creating items for a character: an evil one's weapon is sometimes a u
         CHECK(got.count(u) == 1); /* each set gets its own roll, one in 150 */
     }
     CHECK(plain_count > 3800);
+    CHECK(worn_once > plain_count / 3); /* half of them are worn one step already */
+    CHECK(worn_once < plain_count * 2 / 3);
+    CHECK(most_damage > 90); /* of a hundred */
     for (int n = 0; n < 1000; n++) {
         CHECK(Item::create_for(plain, good)->temp == plain);
     }
@@ -389,6 +398,7 @@ TEST_CASE("spawning NPCs: an evil one that has items sometimes finds a bonus ite
 
         REQUIRE(thug);
         bonus += thug->item[1] != 0;
+        CHECK(holds_well(thug));
         thug.destroy_items();
         thug->used = USE_EMPTY;
     }
@@ -659,6 +669,55 @@ TEST_CASE("giving items to characters: into the first free slot, not to the dead
     CHECK_FALSE(c.take(e)); /* nobody to take it */
 }
 
+TEST_CASE("receiving an item: into the pack, else the hand, else beside him; with no room anywhere it is gone")
+{
+    BlankWorld w;
+    Listener ear(MAXPLAYER - 1);
+    Character c = make_player({.name = "P"});
+    const auto thing = [] {
+        return make_item({.name = "thing", .x = ARENA_X + 20, .y = ARENA_Y});
+    };
+    const auto lifted = [&thing] {
+        Item it = thing();
+
+        Tile::at(it->x, it->y)->it = 0;
+        return it;
+    };
+
+    ear.attach(c.nr());
+    const Item first = lifted();
+    CHECK(c.receive(first));
+    CHECK(c->item[0] == (unsigned)first.nr());
+    for (int slot = 1; slot < MAXINV; slot++) {
+        carry_item(c, Carried::pack, slot);
+    }
+
+    const Item second = lifted();
+    c->flags &= ~CF_UPDATE;
+    CHECK(c.receive(second));
+    CHECK(c.hand().holds(second));
+    CHECK(holds_well(c));
+    CHECK(c.has(CF_UPDATE));
+    CHECK(all_told(ear).empty());
+
+    const Item third = lifted();
+    CHECK(c.receive(third));
+    CHECK(c.hand().holds(second));
+    CHECK(third->carried == 0u);
+    CHECK(Tile::at(third->x, third->y)->it == (unsigned)third.nr());
+    CHECK(abs(third->x - c->x) <= 3);
+    CHECK(has(all_told(ear), "Your backpack is full: the thing lies beside you."));
+
+    const Item fourth = lifted();
+    for (int y = c->y - 10; y <= c->y + 10; y++) {
+        for (int x = c->x - 10; x <= c->x + 10; x++) {
+            Tile::at(x, y)->flags |= MF_MOVEBLOCK;
+        }
+    }
+    CHECK_FALSE(c.receive(fourth));
+    CHECK(fourth->used == USE_EMPTY);
+}
+
 TEST_CASE("taking items from characters: from the hand, the backpack or the worn ones, or not at all")
 {
     BlankWorld w;
@@ -675,7 +734,9 @@ TEST_CASE("taking items from characters: from the hand, the backpack or the worn
         it->carried = (unsigned)c.nr();
     }
 
+    c->flags &= ~CF_UPDATE;
     REQUIRE(c.release(hand));
+    CHECK(c.has(CF_UPDATE));
     CHECK(c->citem == 0);
     REQUIRE(c.release(pack));
     CHECK(c->item[4] == 0);
@@ -918,6 +979,18 @@ TEST_CASE("taking and releasing: items in the first slots, and what they remembe
     CHECK(c->worn[0] == 0);
     CHECK(b->x == 0);
     CHECK(b->y == 0);
+}
+
+TEST_CASE("teleporting characters: they are seen to leave and to arrive")
+{
+    BlankWorld w;
+    Character c = make_player({.name = "P"});
+
+    CHECK(c.teleport_to(ARENA_X + 30, ARENA_Y));
+    CHECK(c->x == ARENA_X + 30);
+    CHECK(c->y == ARENA_Y);
+    CHECK(pictures_at(ARENA_X, ARENA_Y) == std::vector<int>{SPELL_VISUAL_TELEPORT_LEAVE});
+    CHECK(pictures(c) == std::vector<int>{SPELL_VISUAL_RECALL_ARRIVE});
 }
 
 TEST_CASE("transferring characters: not for a number that is no place, and what it was doing is forgotten")

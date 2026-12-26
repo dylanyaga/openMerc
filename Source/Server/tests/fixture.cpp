@@ -154,6 +154,29 @@ Item make_item(const ItemSpec &spec)
     return it;
 }
 
+bool holds_well(Character c)
+{
+    const auto well = [c](Item it) {
+        return it->used == USE_ACTIVE && it->carried == (unsigned)c.nr() && it->x == 0 && it->y == 0;
+    };
+    const Item held = c.hand().item();
+
+    if (held && !well(held)) {
+        return false;
+    }
+    for (auto [slot, it] : c.inventory()) {
+        if (!well(it)) {
+            return false;
+        }
+    }
+    for (auto [slot, it] : c.worn()) {
+        if (!well(it)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 Item carry_item(Character c, Carried where, int slot, const ItemSpec &spec)
 {
     define_item_template(FIXTURE_ITEM_TEMPLATE, spec);
@@ -259,6 +282,25 @@ bool has(const std::string &text, const std::string &part)
 std::string num(Character c)
 {
     return std::to_string(c.nr());
+}
+
+std::vector<int> pictures_at(int x, int y)
+{
+    std::vector<int> out;
+
+    for (int n = 1; n < MAXEFFECT; n++) {
+        const struct effect &fx = world.effects[n];
+
+        if (fx.used && fx.type == FX_SPELLVISUAL && fx.data[FXD_X] == (unsigned)x && fx.data[FXD_Y] == (unsigned)y) {
+            out.push_back((int)fx.data[FXD_VISUAL]);
+        }
+    }
+    return out;
+}
+
+std::vector<int> pictures(Character c)
+{
+    return pictures_at(c->x, c->y);
 }
 
 int effects_of(int type)

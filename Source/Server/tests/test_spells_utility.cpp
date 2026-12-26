@@ -720,6 +720,7 @@ void define_companion(int attrib_max = 200, int skill_max = 200, int hp_max = 99
     t.gold = 100;
     t.mana[ST_BARE] = 77;
     t.npc.talkative = 3;
+    t.npc.rest_pos = 77;
 }
 
 /* a caster of this skill, and the ghost he makes */
@@ -897,6 +898,7 @@ TEST_CASE("ghost companion: against a target it is his enemy from the start, and
     REQUIRE(ghost);
     CHECK(ghost->attack_cn == s.t.co.nr());
     CHECK(ghost->npc_state.enemies[0] == (s.t.co.nr() | (s.t.co.identity() << 16)));
+    CHECK(ghost->npc.rest_pos == 0);
     CHECK(is_enemy(s.t.co, s.t.c));
     CHECK(s.t.other.hear().has("Yahoo! An enemy! Prepare to die, Other!"));
     banish(ghost);

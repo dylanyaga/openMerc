@@ -91,6 +91,21 @@ TEST_CASE("#enemy: makes a monster an enemy of a character, lists its enemies, a
     CHECK_FALSE(rat.as_npc().has_enemy(pat));
 }
 
+TEST_CASE("#enemy: the monster says its words for a new enemy")
+{
+    BlankWorld w;
+    Speaker imp({.name = "Ivy", .flags = CF_IMP});
+    Character rat = make_npc({.name = "Rat", .x = ARENA_X + 2});
+    Character pat = make_player({.name = "Pat", .x = ARENA_X + 4});
+
+    rat->any.group = 1;
+    copy_text(rat->npc.say_enemy, "I will bite you, %s!");
+    const std::string text = imp.say("enemy " + num(rat) + " " + num(pat));
+
+    CHECK(has(text, "I will bite you, Pat!"));
+    CHECK(has(text, "Pat is now an enemy of Rat."));
+}
+
 TEST_CASE("#enemy: a number nobody uses is refused")
 {
     BlankWorld w;
@@ -123,4 +138,8 @@ TEST_CASE("#usurp and #exit: an imp plays a monster, and gets back to his own bo
     CHECK_FALSE(rat.has(CF_USURP));
     CHECK_FALSE(imp.c.has(CF_CCP));
     CHECK(imp.c->connection == rat->connection);
+    CHECK(imp.ear.c.usnr == imp.c.nr());
+    CHECK(imp.c->player.afk == 0);
+    CHECK(abs(imp.c->x - TEMPLE_OF_SKUA.x) <= 2); /* back at the temple */
+    CHECK(abs(imp.c->y - TEMPLE_OF_SKUA.y) <= 2);
 }

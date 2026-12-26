@@ -29,6 +29,7 @@
 
 #include "Common/challenge.h"
 #include "core/server.h"
+#include "game/quests/quests.h"
 #include "game/god/god.h"
 #include "game/session/passwords.h"
 #include "core/helper.h"
@@ -413,6 +414,25 @@ TEST_CASE("a new character: it is made from the race's template, stands at home 
     }
 }
 
+TEST_CASE("a new character: the quests of whoever had its number before are not its own")
+{
+    Lobby w;
+    int next = 1; /* the number it will get: the lowest free one */
+    Guest g;
+
+    while (Character(next)->used) {
+        next++;
+    }
+    game().quests->log.entry(Character(next), 7).times_done = 2;
+    const Item tail = make_item({.name = "tail", .driver = IDR_QUESTITEM, .x = HX + 5, .y = HY});
+
+    QuestItemData(tail).set_owner(next);
+    g.comes_in(new_one(CT_MERCENARY_M));
+    REQUIRE((int)g.c.usnr == next);
+    CHECK(game().quests->log.find(Character(next), 7) == nullptr);
+    CHECK(tail->used == USE_EMPTY); /* nor what he was to bring */
+}
+
 TEST_CASE("a new character: with home crowded it stands beside it; with no room there, it is not made")
 {
     const struct {
@@ -749,6 +769,22 @@ TEST_CASE("an old character: who became a Seyan'Du keeps the password they had")
     }
 }
 
+TEST_CASE("becoming a Seyan'Du: home is the temple of Skua, or the Purple One's for one who is his")
+{
+    for (bool purple : {false, true}) {
+        INFO("of the Purple One ", purple);
+        BlankWorld w;
+        Character ch = make_player({.kindred = KIN_MERCENARY | KIN_MALE | (purple ? KIN_PURPLE : 0)});
+        const Place home = purple ? TEMPLE_OF_THE_PURPLE_ONE : TEMPLE_OF_SKUA;
+
+        define_char_template(CT_SEYANDU_M, {.name = "Seyan'Du", .kindred = KIN_SEYAN_DU | KIN_MALE});
+        god_racechange(ch, CT_SEYANDU_M);
+        CHECK(ch->kindred == (KIN_SEYAN_DU | KIN_MALE | (purple ? KIN_PURPLE : 0)));
+        CHECK(ch->temple_x == home.x);
+        CHECK(ch->temple_y == home.y);
+    }
+}
+
 TEST_CASE("passwords: a hash has a salt of its own, and no hash fits nothing")
 {
     BlankWorld w;
@@ -1022,6 +1058,19 @@ TEST_CASE("a new character: with every character slot taken the client hears the
     CHECK(refused(g, LO_NOROOM));
     CHECK(world.chars[0].used == USE_EMPTY);
     CHECK(world.chars[0].connection == 0);
+}
+
+TEST_CASE("leaving: a character whose client is gone has no connection, one who came in on another keeps it")
+{
+    BlankWorld w;
+    ClientPlayer me;
+
+    game().login.leave(me.ear.nr);
+    CHECK(me.ear.c.state == LoginState::exit);
+    CHECK(me.c->connection == 0);
+    me.c->connection = MAXPLAYER - 3; /* he is back already, on another connection */
+    game().login.leave(me.ear.nr);
+    CHECK(me.c->connection == MAXPLAYER - 3);
 }
 
 TEST_CASE("leaving: a lag scroll goes into the hand when the backpack is full, and nowhere when that is taken too")

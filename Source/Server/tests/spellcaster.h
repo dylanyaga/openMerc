@@ -258,22 +258,6 @@ inline void clear_effects()
     }
 }
 
-/* the pictures shown on c's tile (SPELL_VISUAL_*) since clear_effects() */
-inline std::vector<int> pictures(Character c)
-{
-    std::vector<int> out;
-
-    for (int n = 1; n < MAXEFFECT; n++) {
-        const struct effect &fx = world.effects[n];
-
-        if (fx.used && fx.type == FX_SPELLVISUAL && fx.data[FXD_X] == (unsigned)c->x &&
-            fx.data[FXD_Y] == (unsigned)c->y) {
-            out.push_back((int)fx.data[FXD_VISUAL]);
-        }
-    }
-    return out;
-}
-
 /* how long c is exhausted (0: not at all) */
 inline int exhausted_for(Character c)
 {

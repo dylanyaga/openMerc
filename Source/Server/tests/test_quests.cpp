@@ -400,6 +400,9 @@ TEST_CASE("quests: looking at an NPC opens its one quest, or a list of several, 
     REQUIRE(e);
     REQUIRE(e->body.quest_list.row_count == 2);
     CHECK(e->body.quest_list.cn == (unsigned)r.giver.nr());
+    CHECK(std::string(e->body.quest_list.npc) == "Jamil");
+    CHECK(std::string(e->body.quest_list.row[0].title) == "Rats");
+    CHECK(e->body.quest_list.row[0].rank == 2);
     CHECK(e->body.quest_list.row[1].quest == 2);
     CHECK(e->body.quest_list.row[1].mark == merc_QuestMark_QUEST_OFFERED);
 
@@ -696,7 +699,9 @@ TEST_CASE("quests: giving the NPC what it wants opens the quest, and the player 
         }
     }
     it = r.cheese(Carried::hand);
+    r.me.c->misc_action = DR_GIVE;
     r.me.c.give_held_to(r.giver);
+    CHECK(r.me.c->misc_action == DR_IDLE); /* he does not go on giving */
     CHECK(r.me.c.hand().holds(it));
     CHECK(it->carried == r.me.c.nr());
 }
@@ -723,6 +728,88 @@ TEST_CASE("quests: every reward is given, and of those to choose from the one ch
     CHECK(carried_of(r.me.c, CHEESE) == 0);
     r.complete(1, 0); /* not twice */
     CHECK(r.me.c->points_tot == had + 60);
+}
+
+TEST_CASE("quests: the player is told what he took on, did, got and gave up, and sees his things change")
+{
+    QuestWorldRig r;
+    Quest q = kill_rats(1, 1), points = kill_rats(2, 1), skill = kill_rats(3, 1);
+
+    q.rewards = {{QuestGift::gold, 0, 250}, {QuestGift::item, HAT, 1}};
+    points.rewards = {{QuestGift::points, 0, 1}};
+    skill.rewards = {{QuestGift::skill, SK_STUN, SK_IMMUN}};
+    r.quests({q, points, skill});
+    CHECK(has(text_of(r.accept(1)), "Quest accepted: Rats"));
+    r.kill(RAT_KIND);
+    r.me.c->flags &= ~CF_UPDATE;
+    const std::string text = text_of(r.complete(1));
+
+    CHECK(has(text, "Quest completed: Rats"));
+    CHECK(has(text, "You get 2G 50S."));
+    CHECK(has(text, "You get a Hat."));
+    CHECK(holds_well(r.me.c));
+    CHECK(r.state(1)->counts.empty());
+
+    r.accept(2);
+    r.kill(RAT_KIND);
+    CHECK(has(text_of(r.complete(2)), "You earned 1 point with the Cityguard."));
+
+    r.me.c->skill[SK_STUN][ST_BARE] = 0;
+    r.accept(3);
+    CHECK(has(text_of(r.me.answers(ask_quest(merc_QuestAct_Action_ABANDON, 3, r.giver.nr()))), "Quest given up: Rats"));
+    r.accept(3);
+    r.kill(RAT_KIND);
+    CHECK(has(text_of(r.complete(3)), "You learned Stun!"));
+}
+
+TEST_CASE("quests: each reward shows the new value at once, by itself")
+{
+    BlankWorld w;
+    const Character c = make_player({.name = "Ann"});
+    const struct {
+        const char *what;
+        QuestReward reward;
+    } rows[] = {{"gold", {QuestGift::gold, 0, 250}}, {"a skill", {QuestGift::skill, SK_STUN, SK_IMMUN}}};
+
+    c->skill[SK_STUN][ST_BARE] = 0;
+    for (const auto &row : rows) {
+        INFO("reward: ", row.what);
+        c->flags &= ~CF_UPDATE;
+        gift_rules(row.reward.gift).give(c, row.reward);
+        CHECK(c.has(CF_UPDATE));
+    }
+}
+
+TEST_CASE("quests: every reward is shown to the client as what it is")
+{
+    BlankWorld w;
+    const Character c = make_player({.name = "Ann"});
+
+    define_item_template(HAT, {.name = "Hat", .sprite = 77});
+    c->skill[SK_STUN][ST_BARE] = 0;
+    const auto shown = [c](const QuestReward &r) {
+        merc_QuestGift out = merc_QuestGift_init_zero;
+
+        gift_rules(r.gift).show(c, r, out);
+        return out;
+    };
+    const merc_QuestGift exp = shown({QuestGift::exp, 0, 60}), gold = shown({QuestGift::gold, 0, 250}),
+                         hats = shown({QuestGift::item, HAT, 2}), stun = shown({QuestGift::skill, SK_STUN, SK_IMMUN}),
+                         points = shown({QuestGift::points, 0, 3}), lesson = shown({QuestGift::lesson, 0, 3});
+
+    CHECK(exp.kind == merc_QuestGift_Kind_EXPERIENCE);
+    CHECK(exp.amount == 60);
+    CHECK(gold.kind == merc_QuestGift_Kind_GOLD);
+    CHECK(gold.amount == 250);
+    CHECK(hats.kind == merc_QuestGift_Kind_ITEM);
+    CHECK(hats.amount == 2);
+    CHECK(hats.sprite == 77);
+    CHECK(std::string(hats.name) == "Hat");
+    CHECK(stun.kind == merc_QuestGift_Kind_SKILL);
+    CHECK(std::string(stun.name) == "Stun");
+    CHECK(points.kind == merc_QuestGift_Kind_OTHER);
+    CHECK(std::string(points.name) == "3 points with the Cityguard");
+    CHECK(lesson.kind == merc_QuestGift_Kind_EXPERIENCE);
 }
 
 TEST_CASE("quests: without room for the reward nothing is taken; what is handed in makes room")
@@ -910,6 +997,7 @@ TEST_CASE("quests: the client is told of the log when it changes and only then")
     Quest q = kill_rats(1, 2);
 
     q.objectives.push_back({.goal = QuestGoal::bring, .text = "Cheese", .count = 1, .item = CHEESE});
+    q.rank = 3;
     r.quests({q});
     const auto told = [&r] {
         messages(r.me.ear);
@@ -928,9 +1016,14 @@ TEST_CASE("quests: the client is told of the log when it changes and only then")
     CHECK_FALSE(e.ready);
     REQUIRE(e.line_count == 2);
     CHECK(e.line[0].need == 2);
+    CHECK(e.rank == 3);
     CHECK(told().empty());
 
-    r.kill(RAT_KIND);
+    r.kill(RAT_KIND); /* one of two is news as well */
+    got = told();
+    REQUIRE(got.size() == 1);
+    CHECK(got[0].body.quest_log_entry.line[0].have == 1);
+    CHECK(told().empty());
     r.kill(RAT_KIND);
     r.cheese();
     got = told();
@@ -965,6 +1058,56 @@ TEST_CASE("quests: the window closes when the player walks away from the NPC")
     CHECK(got[0].body.quest_list.row_count == 0);
     sync_quests(r.me.ear.c);
     CHECK(messages(r.me.ear).empty()); /* told once */
+}
+
+TEST_CASE("quests: the window closes too when it asked about the shop, or a quest of a list is read in it")
+{
+    for (bool shop : {true, false}) {
+        INFO("shop ", shop);
+        QuestWorldRig r;
+
+        r.quests({kill_rats()});
+        if (shop) {
+            r.giver->flags |= CF_MERCHANT;
+            r.me.answers(ask_look(r.giver.nr()));
+        } else {
+            r.me.answers(ask_quest(merc_QuestAct_Action_READ, 1, r.giver.nr()));
+        }
+        CHECK(r.me.ear.c.quest_npc == r.giver.nr());
+        r.me.c.transfer_to(ARENA_X + 2 + TALK_RANGE, ARENA_Y);
+        messages(r.me.ear);
+        sync_quests(r.me.ear.c);
+        CHECK(find_message(messages(r.me.ear), merc_Envelope_quest_list_tag));
+        CHECK(r.me.ear.c.quest_npc == 0);
+    }
+}
+
+TEST_CASE("quests: once the shop is open instead, walking away closes no quest window")
+{
+    QuestWorldRig r;
+
+    r.giver->flags |= CF_MERCHANT;
+    r.quests({kill_rats()});
+    r.me.answers(ask_look(r.giver.nr()));
+    r.me.answers(ask_quest(merc_QuestAct_Action_SHOP, 0, r.giver.nr()));
+    CHECK(r.me.ear.c.quest_npc == 0);
+}
+
+TEST_CASE("quests: one that got more to do while a player was on it goes on counting")
+{
+    QuestWorldRig r;
+    const Item lever = make_item({.name = "lever", .flags = IF_USE, .x = ARENA_X, .y = ARENA_Y + 1});
+    Quest q = kill_rats(1, 2);
+
+    q.objectives.push_back({.goal = QuestGoal::use, .text = "Levers", .count = 1, .things = {lever.nr()}});
+    r.quests({q});
+    game().quests->log.entry(r.me.c, 1).underway = true; /* nothing counted yet: neither goal was there */
+    r.kill(RAT_KIND);
+    REQUIRE(r.state(1)->counts.size() == 2);
+    CHECK(r.state(1)->counts[0] == 1);
+    game().quests->log.entry(r.me.c, 1).counts.clear();
+    CHECK(PlayerQuest(r.me.c, *game().quests->book.find(1)).count_use(lever));
+    CHECK(r.state(1)->counts.size() == 2);
 }
 
 TEST_CASE("quest items: who has one leaves it for a player on the quest, as long as he lacks it")
@@ -1155,12 +1298,17 @@ TEST_CASE("quest items: when the body has no room he gets it at once, and with a
     quest_loot(r.me.c, rat, rat);
     CHECK(has(all_told(r.me.ear), "your backpack is full"));
     CHECK(tails_of(r.me.c, r.me.c).empty());
+    for (Item it : Item::all()) {
+        CHECK(it->temp != TAIL); /* nor does it lie about anywhere */
+    }
     const Item out(r.me.c->item[7]);
     r.me.c.release(out);
     out->used = USE_EMPTY;
     quest_loot(r.me.c, rat, rat);
     CHECK(tails_of(r.me.c, r.me.c).size() == 1);
-    CHECK(has(all_told(r.me.ear), "Tails: 1/1"));
+    const std::string got = all_told(r.me.ear);
+    CHECK(has(got, "You got a Tail."));
+    CHECK(has(got, "Tails: 1/1"));
 }
 
 TEST_CASE("quest items: a chest has one for each who is on the quest, open or not, and what it holds besides")

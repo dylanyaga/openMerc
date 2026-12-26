@@ -574,6 +574,34 @@ TEST_CASE("crystals: a weak creature wears cloth")
     CHECK(m->npc_state.spawned_by < 5);
     CHECK(Item(m->worn[WN_BODY])->temp == IT_CLOTH_ARMOR);
     CHECK(Item(m->worn[WN_HEAD])->temp == IT_CLOTH_HELMET);
+    CHECK(holds_well(m));
+}
+
+TEST_CASE("crystals: a creature above a find's base carries one of its things, by the find's chance")
+{
+    constexpr int GEM = 910, PEARL = 911, NEVER = 912;
+    BlankWorld w;
+    Character c = make_player({});
+
+    define_dungeon_monster();
+    for (int temp : {GEM, PEARL, NEVER}) {
+        define_item_template(temp, {.name = "find"});
+    }
+    game().tables.crystal_finds = {{.once_in = 1, .base_over = -1, .items = {GEM, PEARL}},
+                                   {.once_in = 1, .base_over = 1000, .items = {NEVER}}};
+    CHECK(use(c, crystal(9, 1)) == 1);
+    const Character m = newest(9, c.nr());
+    int found = 0;
+
+    REQUIRE(m);
+    for (auto [slot, it] : m.inventory()) {
+        const bool of_the_find = it->temp == GEM || it->temp == PEARL;
+
+        CHECK(of_the_find);
+        found++;
+    }
+    CHECK(found == 1);
+    CHECK(holds_well(m));
 }
 
 namespace {

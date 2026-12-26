@@ -459,8 +459,16 @@ TEST_CASE("traps: an arrow trap hurts, a croaking trap makes watchers notice, an
 
     Item croak = trap(1);
 
+    Npc guard = make_npc({.name = "Guard", .x = ARENA_X + 2}).as_npc();
+
+    guard->any.group = 4;
+    guard->npc.special_sub = NSS_FLAME;
+    croak->x = ARENA_X + 1; /* beside them */
+    croak->y = ARENA_Y;
     step(v.c, croak);
+    tick(2);
     CHECK(has(v.heard(), "You hear a loud croaking noise!"));
+    CHECK(guard.has_enemy(v.c)); /* one who watches over the trap hears it */
 
     Item lucky = trap(9);
     const int hp2 = v.c->a_hp;

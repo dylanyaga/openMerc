@@ -326,6 +326,7 @@ TEST_CASE("pentagram guards: each is bound to its pentagram and wanders near it,
     define_guards();
     for (int n = 0; n < 23; n++) {
         define_char_template(CT_PENTA1ST + n, {.name = "Penta", .attrib = 40, .skill = 5});
+        CharTemplate(CT_PENTA1ST + n)->flags |= CF_RESPAWN; /* the pentagram calls a new one, he does not come back */
     }
     Item p = make_pentagram(1, 4, 0);
     int strong = 0, normal = 0, most = 0;
@@ -349,6 +350,7 @@ TEST_CASE("pentagram guards: each is bound to its pentagram and wanders near it,
                 soulstone = soulstone || it->driver == IDR_SOULSTONE;
             }
             CHECK(soulstone);
+            CHECK(std::string(g->reference) == g->name);
             for (const auto &attrib : g->attrib) { /* up to a fifth more */
                 CHECK(attrib[ST_BARE] >= 40);
                 CHECK(attrib[ST_BARE] < 40 + 40 / 5);

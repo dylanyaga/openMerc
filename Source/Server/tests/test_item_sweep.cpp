@@ -106,12 +106,118 @@ TEST_CASE("the item sweep: a Seyan'Du sword with no owner becomes the void sword
     Item sword = carry_item(c, Carried::worn, WN_RHAND, {.name = "sword", .driver = IDR_SEYANSWORD});
     Item owned = carry_item(c, Carried::pack, 4, {.name = "owned", .driver = IDR_SEYANSWORD});
 
+    Item lying = make_item({.name = "sword", .driver = IDR_SEYANSWORD, .x = 30, .y = 31});
+
     SeyanSwordData(owned).set_owner(c.nr());
+    sword->flags &= ~IF_UPDATE;
+    c->flags &= ~CF_UPDATE;
     sweep_all();
+    CHECK(c.has(CF_UPDATE)); /* he fights with another sword now, and sees it */
+    CHECK(sword.has(IF_UPDATE));
+    CHECK(lying->temp == IT_SEYANSWORD_VOID);
+    CHECK(lying->x == 30);
+    CHECK(lying->y == 31);
     CHECK(sword->temp == IT_SEYANSWORD_VOID);
     CHECK(sword->driver != IDR_SEYANSWORD);
     CHECK(sword->carried == (unsigned)c.nr());
     CHECK(owned->driver == IDR_SEYANSWORD);
+}
+
+/* every row of the map visited once, four a tick: things on the ground change with time then */
+static void visit_all()
+{
+    for (int row = 0; row < MAPY; row += 4) {
+        game().item_ticker.tick();
+    }
+}
+
+TEST_CASE("things on the ground: a lamp goes off when its time is over, but not under somebody who stands there")
+{
+    BlankWorld w;
+    const ItemSpec lamp = {.name = "lamp", .flags = IF_USE, .x = ARENA_X, .y = ARENA_Y};
+    const Item free = make_item(lamp);
+    const Item stood_on = make_item({.name = "lamp", .flags = IF_USE, .x = ARENA_X + 5, .y = ARENA_Y});
+    const Item forever = make_item({.name = "lamp", .flags = IF_USE, .x = ARENA_X + 8, .y = ARENA_Y});
+
+    free->active = stood_on->active = 1;
+    forever->active = 0xffffffff;
+    make_player({.name = "Ann", .x = ARENA_X + 5, .y = ARENA_Y});
+    visit_all();
+    CHECK(free->active == 0u);
+    CHECK(stood_on->active == 1u);
+    CHECK(forever->active == 0xffffffff);
+}
+
+TEST_CASE("things on the ground: an open door shuts when its time is over, and blood wiped off comes back")
+{
+    BlankWorld w;
+    const Item door = make_item(
+            {.name = "door", .flags = IF_USE | IF_USESPECIAL, .driver = IDR_DOOR, .x = ARENA_X, .y = ARENA_Y});
+    const Item blood = make_item({.name = "blood",
+                                  .flags = IF_USE | IF_EXPIREPROC,
+                                  .driver = IDR_BLOODPENTA,
+                                  .x = ARENA_X + 5,
+                                  .y = ARENA_Y});
+
+    door->active = 1;
+    BloodPentagramData(blood).set_sprite(5000);
+    BloodPentagramData(blood).set_state(1);
+    visit_all();
+    CHECK(door->active == 0u);
+    CHECK(door.has(IF_MOVEBLOCK));
+    CHECK(BloodPentagramData(blood).state() == 2u);
+    CHECK(blood->sprite[0] == 5002);
+}
+
+TEST_CASE("things on the ground: what wears by the light lying there wears faster in the light")
+{
+    BlankWorld w;
+    const auto thing = [](int x, int light) {
+        const Item it = make_item({.name = "ice", .flags = IF_TAKE | IF_LIGHTAGE, .x = x, .y = ARENA_Y});
+
+        it->max_age[0] = 1000000;
+        Tile::at(x, ARENA_Y)->light = (unsigned char)light;
+        return it;
+    };
+    const Item dark = thing(ARENA_X, 0), lit = thing(ARENA_X + 5, 100);
+
+    globals()->dlight = 0;
+    visit_all();
+    CHECK(dark->current_age[0] > 0u);
+    CHECK(lit->current_age[0] == dark->current_age[0] * (1 + 100 * 2));
+}
+
+TEST_CASE("things on the ground: what is taken away at the end of its age leaves its tile free")
+{
+    BlankWorld w;
+    const Item old = make_item({.name = "bread", .x = ARENA_X, .y = ARENA_Y});
+
+    old->max_age[0] = 1;
+    old->damage_state = 4; /* the last state before it is gone */
+    visit_all();
+    CHECK(old->used == USE_EMPTY);
+    CHECK(Tile::at(ARENA_X, ARENA_Y)->it == 0u);
+}
+
+TEST_CASE("things on the ground: a pentagram nobody has touched makes its guards by itself")
+{
+    BlankWorld w;
+    const Item penta =
+            make_item({.name = "pentagram", .flags = IF_USE, .driver = IDR_PENTAGRAM, .x = ARENA_X, .y = ARENA_Y});
+
+    for (int n = 0; n < 23; n++) {
+        define_char_template(CT_PENTA1ST + n, {.name = "Penta"});
+    }
+    PentagramData(penta).set_number(1);
+    int guards = 0;
+
+    for (int round = 0; round < 400 && !guards; round++) { /* one visit in 18 makes one */
+        visit_all();
+        for (Character c : Character::all()) {
+            guards += (int)c->npc_state.spawned_by == penta.nr();
+        }
+    }
+    CHECK(guards == 1);
 }
 
 TEST_CASE("the item sweep: a whole round counts the items in use")

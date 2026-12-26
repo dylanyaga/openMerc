@@ -426,6 +426,10 @@ TEST_CASE("hurting: an immortal or a body takes nothing; a blow leaves its mark 
         Tile(m)->flags &= ~all;
         p.co.hurt(p.cn, k.dam, k.blow);
         CHECK((Tile(m)->flags & all) == k.want);
+        CHECK(effects_of(FX_INJURED) == (k.want != 0)); /* what takes the mark off again */
+        for (Effect fx : Effect::all()) {
+            fx->used = USE_EMPTY;
+        }
     }
 }
 
@@ -482,9 +486,12 @@ TEST_CASE("hurting: a magic shield takes the blow first, and goes when it is spe
     CHECK(shield->armor[1] == (int)shield->active / 1024 + 1);
     CHECK(shield->power == (int)shield->active / 256);
     CHECK(p.co->spell[0] == (unsigned)shield.nr());
+    CHECK(p.co.has(CF_UPDATE)); /* his armor is worked out with what is left of it */
 
     shield->active = 300; /* nearly spent: the blow takes it away */
+    p.co->flags &= ~CF_UPDATE;
     p.co.hurt(p.cn, 100, Blow::plain);
+    CHECK(p.co.has(CF_UPDATE));
     CHECK(p.co->spell[0] == 0);
     CHECK(shield->used == USE_EMPTY);
 }
@@ -803,6 +810,7 @@ TEST_CASE("a player's death: what he carried goes into a body, the player is bac
     pl->enemy[2] = p.cn.nr();
     pl->stunned = 4;
     pl->goto_x = 7;
+    pl->status = 160; /* in the middle of a blow */
     pl->hp[ST_BARE] = 200;
     pl->mana[ST_BARE] = 100;
     pl.update();
@@ -822,6 +830,20 @@ TEST_CASE("a player's death: what he carried goes into a body, the player is bac
     CHECK(body->a_hp == 0);
     CHECK(body.has(CF_BODY));
     CHECK(body->corpse.was_player == 1);
+    CHECK(body->corpse.owner == pl.nr());
+    CHECK(body->corpse.age == 0);
+    CHECK(body->connection == 0); /* he plays on, the body does not */
+    CHECK(pl->connection == ear.nr);
+    CHECK(body->attack_cn == 0);
+    CHECK(body->enemy[2] == 0);
+    CHECK(body->status < 8); /* standing, not in the middle of the blow */
+    CHECK(body->stunned == 0);
+    CHECK(body->goto_x == 0);
+    CHECK(body.has(CF_UPDATE));
+    CHECK(Tile::at(body->x, body->y)->ch == (unsigned)body.nr()); /* it lies where he stood */
+    CHECK(holds_well(body));
+    CHECK(pl->status < 8);
+    CHECK(Tile::at(pl->x, pl->y)->ch == (unsigned)pl.nr());
     CHECK(pl->item[0] == 0);
     CHECK(pl->item[MAXINV - 1] == 0);
     CHECK(pl->worn[0] == 0);
@@ -1018,6 +1040,24 @@ TEST_CASE("an NPC's death: it becomes its own body, forgets what it was doing an
     q.co.die(q.cn); /* without the respawn flag, the body has none either */
     CHECK(q.co.has(CF_BODY));
     CHECK_FALSE(q.co.has(CF_RESPAWN));
+}
+
+TEST_CASE("an NPC's death: an imp who played it is back in his own body")
+{
+    BlankWorld w;
+    Pair p;
+    const Character imp = make_player({.name = "Ivy", .flags = CF_IMP, .x = ARENA_X + 20});
+    Listener ear(MAXPLAYER - 1);
+
+    ear.attach(p.co.nr());
+    p.co->flags |= CF_USURP;
+    p.co->any.usurped_by = imp.nr();
+    imp->flags |= CF_CCP;
+    p.co.die(p.cn);
+    CHECK(p.co.is_body());
+    CHECK(imp->connection == ear.nr);
+    CHECK(ear.c.usnr == imp.nr());
+    CHECK_FALSE(imp.has(CF_CCP));
 }
 
 TEST_CASE("an NPC's death: a killer who senses magic is told of rare weapons, scrolls and potions in the grave")
@@ -1852,6 +1892,12 @@ TEST_CASE("a follower's kill: a shopkeeper's death by a player's follower angers
     ear.attach(master.nr());
     pet->npc_state.master = master.nr();
     master->luck = 0;
+    const Character by = make_npc({.name = "By", .x = ARENA_X, .y = ARENA_Y + 3}); /* hates whoever strikes his kind */
+
+    by->any.group = 9;
+    by->any.awake = minutes(1);
+    by->npc.protect_template = 4711;
+    shop->temp = 4711;
     shop->flags |= CF_INNOCENT;
     plain.die(pet);
     CHECK(master->luck == 0);
@@ -1860,6 +1906,9 @@ TEST_CASE("a follower's kill: a shopkeeper's death by a player's follower angers
     CHECK(has(all_told(ear), "turn your follower into a frog"));
     CHECK(master->player.shop_kills == 1);
     CHECK(master->luck == -100);
+    CHECK(shop->corpse.owner == master.nr()); /* the body is the player's */
+    tick(2);
+    CHECK(by.as_npc().has_enemy(master));
 
     master->player.shop_kills = 49;
     Character shop2 = make_npc({.name = "Shopkeeper", .x = ARENA_X + 10, .y = ARENA_Y});

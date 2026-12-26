@@ -364,6 +364,7 @@ TEST_CASE("the gods' weapons: a follower of the god is protected and given a com
             REQUIRE(r.c->worn[WN_RHAND] != 0u);
             CHECK(Item(r.c->worn[WN_RHAND])->temp == common);
             CHECK(Item(r.c->worn[WN_RHAND])->carried == (unsigned)r.c.nr());
+            CHECK(Item(r.c->worn[WN_RHAND]).has(IF_UPDATE));
         } else {
             CHECK(has(text, "Your weapon vanished."));
             CHECK(r.c->worn[WN_RHAND] == 0u);

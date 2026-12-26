@@ -152,6 +152,12 @@ TEST_CASE("#create: a god makes a take-able item from a template into the backpa
         god.c->item[k] = first;
     }
     CHECK(has(god.say("create " + std::to_string(GEM)), "Your inventory is full!"));
+    int gems = 0;
+
+    for (Item it : Item::all()) {
+        gems += it->temp == GEM;
+    }
+    CHECK(gems == 1); /* the one there was no room for is gone */
 }
 
 TEST_CASE("#erase and #perase: monsters die by #erase, players go by #perase, each refuses the other kind")

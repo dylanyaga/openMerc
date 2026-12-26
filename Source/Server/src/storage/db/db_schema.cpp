@@ -973,17 +973,15 @@ static bool split_slots_of_both_tables(Db &db)
 
 bool db_migrate(Db &db, std::string &msg)
 {
-    int have = db.user_version(), want = db_schema_version();
-    char buf[160];
+    const int have = db.user_version(), want = db_schema_version();
+    const std::string from = std::to_string(have), to = std::to_string(want);
 
     if (have < 0) {
         msg = "cannot read the schema version: " + db.error();
         return false;
     }
     if (have > want) {
-        snprintf(buf, sizeof(buf), "%s is at schema version %d; this merc-server knows only up to %d",
-                 db.path().c_str(), have, want);
-        msg = buf;
+        msg = db.path() + " is at schema version " + from + "; this merc-server knows only up to " + to;
         return false;
     }
     for (int v = have; v < want; v++) {
@@ -992,18 +990,16 @@ bool db_migrate(Db &db, std::string &msg)
         if (!tx.ok() || !db.exec(migrations[v]) || (v == 21 && !split_slots_of_both_tables(db)) ||
             (v == 28 && !drop_teaching_columns(db)) || (v == 30 && !drop_unread_columns(db)) ||
             (v == 33 && !add_respawn_columns(db)) || !db.set_user_version(v + 1) || !tx.commit()) {
-            snprintf(buf, sizeof(buf), "migration %d failed: ", v + 1);
-            msg = buf + db.error();
+            msg = "migration " + std::to_string(v + 1) + " failed: " + db.error();
             return false;
         }
         xlog("Database %s: migrated to schema version %d", db.path().c_str(), v + 1);
     }
     if (have == want) {
-        snprintf(buf, sizeof(buf), "%s is at schema version %d (up to date)", db.path().c_str(), want);
+        msg = db.path() + " is at schema version " + to + " (up to date)";
     } else {
-        snprintf(buf, sizeof(buf), "%s migrated from schema version %d to %d", db.path().c_str(), have, want);
+        msg = db.path() + " migrated from schema version " + from + " to " + to;
     }
-    msg = buf;
     return true;
 }
 

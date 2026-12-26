@@ -99,10 +99,12 @@ TEST_CASE("db: open, statements, transactions")
 TEST_CASE("db: migrations bring a new database to the current version, once")
 {
     TempDir d;
-    std::string path = (d.path / "world.db").string();
+    const auto folder = d.path / std::string(200, 'x'); /* what is said has room for a long path */
+    std::string path = (folder / "world.db").string();
     std::string msg;
     Db db;
 
+    std::filesystem::create_directory(folder);
     REQUIRE(db.open(path.c_str(), true));
     CHECK(db.user_version() == 0);
     REQUIRE(db_migrate(db, msg));
@@ -123,7 +125,7 @@ TEST_CASE("db: migrations bring a new database to the current version, once")
     /* a database from a newer merc-server is refused, untouched */
     REQUIRE(db.set_user_version(db_schema_version() + 1));
     CHECK_FALSE(db_migrate(db, msg));
-    CHECK(msg.find("knows only up to") != std::string::npos);
+    CHECK(msg.find("knows only up to " + std::to_string(db_schema_version())) != std::string::npos);
     CHECK(db.user_version() == db_schema_version() + 1);
 }
 

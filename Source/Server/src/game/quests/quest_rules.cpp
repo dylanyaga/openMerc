@@ -323,6 +323,22 @@ bool PlayerQuest::count_use(Item thing) const
     return counted;
 }
 
+int handed_in(Character player, int item_template)
+{
+    int n = 0;
+
+    for (const QuestState &s : game().quests->log.of(player)) {
+        const Quest *q = game().quests->book.find(s.quest);
+
+        for (const QuestObjective &o : q ? q->objectives : std::vector<QuestObjective>{}) {
+            if (goal_rules(o.goal).hand_in && o.item == item_template) {
+                n += s.times_done * o.count;
+            }
+        }
+    }
+    return n;
+}
+
 /* does it for each quest he has under way */
 static void each_underway(Character player, const std::function<void(const PlayerQuest &)> &what)
 {

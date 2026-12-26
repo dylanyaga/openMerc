@@ -297,7 +297,7 @@ int Conversation::stronghold_points(Character c)
     return c->player.bskills_below / 25 +    // kills below rank
            c->player.bskills_at +            // kills at rank
            c->player.bskills_above * 2 +     // kills above rank
-           c->player.candles_returned * 25 - // candles
+           c->player.candles_returned * 25 - // candles, before handing them in was a trade (that lowers bs_points)
            c->player.bs_points;
 }
 

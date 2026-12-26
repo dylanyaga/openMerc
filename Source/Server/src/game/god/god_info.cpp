@@ -20,6 +20,7 @@
 #include "game/npc/driver.h"
 #include "game/characters/do.h"
 #include "game/god/god.h"
+#include "game/quests/quest_rules.h"
 
 /* where it is, for the lists: "Aston, Temple of Skua" */
 static std::string area_names(Character co)
@@ -116,7 +117,7 @@ void god_info(Character cn, Character co)
                    co->player.shop_kills);
             cn.log(3, "BS: Killed %d NPCs below rank, %d NPCs at rank, %d NPCs above rank, %d candles returned.\n",
                    co->player.bskills_below, co->player.bskills_at, co->player.bskills_above,
-                   co->player.candles_returned);
+                   handed_in(co, IT_BLACKCANDLE));
         }
         cn.log(3, "Armor=%d, Weapon=%d. Alignment=%d.\n", co->armor, co->weapon, co->alignment);
         cn.log(3, "Group=%d (%d), Single Awake=%d, Spells=%d.\n", co->any.group, co.group_active(), co->any.awake,

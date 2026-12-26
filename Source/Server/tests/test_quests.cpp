@@ -1586,6 +1586,32 @@ TEST_CASE("trades: settled on the spot as often as the player can pay, with noth
     CHECK(r.mark() == merc_QuestMark_QUEST_OFFERED_AGAIN);
 }
 
+TEST_CASE("handed_in: what a player gave for quests and trades already done, by item")
+{
+    QuestWorldRig r;
+    const Character ann = r.me.c;
+    Quest trade = bring_cheese(1, 1), dear = bring_cheese(2, 3), hat = bring_cheese(3, 1);
+
+    trade.repeat = QuestRepeat::trade;
+    hat.objectives[0].item = HAT;
+    r.quests({trade, dear, hat, kill_rats(4)});
+    CHECK(handed_in(ann, CHEESE) == 0);
+    for (int given : {1, 2}) {
+        r.cheese();
+        r.complete(1);
+        CHECK(handed_in(ann, CHEESE) == given);
+    }
+    r.accept(2);
+    for (int slot = 0; slot < 3; slot++) {
+        r.cheese(Carried::pack, slot);
+    }
+    CHECK(handed_in(ann, CHEESE) == 2); /* still in his backpack */
+    r.complete(2);
+    CHECK(handed_in(ann, CHEESE) == 5);
+    CHECK(handed_in(ann, HAT) == 0);
+    CHECK(handed_in(r.other, CHEESE) == 0);
+}
+
 TEST_CASE("trades: points make no room in a full backpack, and nothing is spent")
 {
     QuestWorldRig r;

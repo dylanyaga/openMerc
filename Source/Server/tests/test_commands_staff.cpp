@@ -23,6 +23,7 @@
 #include "core/server.h"
 #include "app/game.h"
 #include "game/commands/chat_command.h"
+#include "game/quests/quests.h"
 
 #include "fixture.h"
 #include "command_speaker.h"
@@ -172,6 +173,21 @@ TEST_CASE("#info: an imp also sees kill counts, the character number and a monst
     CHECK(has(text, "(" + std::to_string(pat.nr()) + ")"));
     CHECK(has(text, "Online Time"));
     CHECK(has(imp.say("info " + std::to_string(rat.nr())), " Temp="));
+}
+
+TEST_CASE("#info: an imp sees how many black candles a player has handed in")
+{
+    BlankWorld w;
+    Speaker imp({.name = "Ivy", .flags = CF_IMP});
+    const Character pat = make_player({.name = "Pat", .x = ARENA_X + 3});
+    Quest candles;
+
+    candles.number = 1;
+    candles.objectives = {{.goal = QuestGoal::bring, .text = "Black Candle", .count = 1, .item = IT_BLACKCANDLE}};
+    game().quests->book = QuestBook({candles});
+    CHECK(has(imp.say("info " + std::to_string(pat.nr())), " 0 candles returned."));
+    game().quests->log.entry(pat, 1).times_done = 3;
+    CHECK(has(imp.say("info " + std::to_string(pat.nr())), " 3 candles returned."));
 }
 
 TEST_CASE("#who (staff): lists players with their numbers and hides what the speaker may not see")

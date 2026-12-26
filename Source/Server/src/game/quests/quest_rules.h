@@ -71,6 +71,9 @@ class PlayerQuest {
     void count(bool (*GoalRules::*counts)(const QuestObjective &, Character), Character who) const;
 };
 
+/* how many of an item he has handed in so far, for all quests and trades he has done */
+int handed_in(Character player, int item_template);
+
 /* the mark over an NPC's head for this player */
 merc_QuestMark quest_mark(Character player, Character npc);
 /* an NPC he can talk to from where he stands */

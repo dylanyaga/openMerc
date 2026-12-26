@@ -51,6 +51,15 @@ static void malte_wait(Character malte, int seconds)
     MalteData(malte).set_timer(globals()->ticker + TICKS * seconds);
 }
 
+/* what he was given lies beside him: he has no use for it (gone if there is no room) */
+static void malte_lays_down(Character malte, Item it)
+{
+    malte.release(it);
+    if (!it.drop_near(malte->x, malte->y)) {
+        it->used = USE_EMPTY;
+    }
+}
+
 bool MalteBrain::ready(Npc npc) const
 {
     return globals()->ticker >= MalteData(npc).timer();
@@ -87,6 +96,9 @@ bool MalteBrain::step(Npc npc, int state) const
                   "'Black Stronghold Coin'.");
         malte_wait(malte, 5);
         if (const Item in = Item::create_or_log(IT_BSCOIN_EMPTY, "Malte's coin")) {
+            if (const Item given = malte.hand().item()) {
+                malte_lays_down(malte, given);
+            }
             malte.hand().hold(in);
             in->carried = npc.nr();
             malte->misc_action = DR_GIVE;
@@ -109,6 +121,12 @@ bool MalteBrain::step(Npc npc, int state) const
     case 6:
         npc.speak("Good luck my friend. And thank you for freeing me!");
         game().map.remove(npc);
+        for (auto [slot, given] : malte.inventory()) {
+            malte_lays_down(malte, given);
+        }
+        if (const Item given = malte.hand().item()) { /* or his coin, if he could not give it to them */
+            malte_lays_down(malte, given);
+        }
         npc.destroy_items();
         malte->used = USE_EMPTY;
         return false;

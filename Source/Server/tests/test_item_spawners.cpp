@@ -316,6 +316,62 @@ TEST_CASE("prisoners: Malte thanks the player who freed him by name and gives th
     CHECK(has_coin);
 }
 
+TEST_CASE("prisoners: what Malte is given while he says his thanks he leaves behind when he recalls")
+{
+    BlankWorld w;
+    Character saver = make_player({.name = "Saver", .x = ARENA_X + 20}); /* too far to be given the coin */
+
+    define_item_template(IT_BSCOIN_EMPTY, {.name = "coin", .flags = IF_TAKE});
+    Character malte = make_npc({.name = "Malte"});
+    malte->npc.special = NSP_MALTE;
+    MalteData(malte).set_saver(saver.nr());
+    const Item before = carry_item(malte, Carried::hand, 0, {.name = "key", .flags = IF_TAKE});
+    const auto lies_there = [](Item it) {
+        return it->used == USE_ACTIVE && !it->carried && Tile::at(it->x, it->y).item() == it &&
+               abs(it->x - ARENA_X) <= 3 && abs(it->y - ARENA_Y) <= 3;
+    };
+
+    for (int t = 0; t < TICKS * 25 && malte.hand().holds(before); t++) { /* until he takes his coin into the hand */
+        tick();
+    }
+    REQUIRE(malte.hand().item());
+    CHECK(malte.hand().item()->temp == IT_BSCOIN_EMPTY);
+    CHECK(lies_there(before));
+    const Item coin = malte.hand().item();
+    const Item later = carry_item(malte, Carried::pack, 0, {.name = "ring", .flags = IF_TAKE});
+    const Item cloak = carry_item(malte, Carried::worn, WN_CLOAK, {.name = "cloak", .flags = IF_TAKE});
+
+    tick(TICKS * 40);
+    CHECK(malte->used == USE_EMPTY);
+    CHECK(lies_there(before));
+    CHECK(lies_there(later));
+    CHECK(lies_there(coin));
+    CHECK(cloak->used == USE_EMPTY); /* his own clothes go with him */
+}
+
+TEST_CASE("prisoners: with no room around him what Malte was given is gone, and its record free")
+{
+    BlankWorld w;
+    Character saver = make_player({.name = "Saver", .x = ARENA_X + 20});
+
+    define_item_template(IT_BSCOIN_EMPTY, {.name = "coin", .flags = IF_TAKE});
+    Character malte = make_npc({.name = "Malte"});
+    malte->npc.special = NSP_MALTE;
+    MalteData(malte).set_saver(saver.nr());
+    const Item key = carry_item(malte, Carried::hand, 0, {.name = "key", .flags = IF_TAKE});
+    for (int y = ARENA_Y - 6; y <= ARENA_Y + 6; y++) {
+        for (int x = ARENA_X - 6; x <= ARENA_X + 6; x++) {
+            world.map[XY2M(x, y)].flags |= MF_MOVEBLOCK;
+        }
+    }
+    for (int t = 0; t < TICKS * 25 && malte.hand().holds(key); t++) {
+        tick();
+    }
+    REQUIRE(malte.hand().item());
+    CHECK(malte.hand().item()->temp == IT_BSCOIN_EMPTY);
+    CHECK(key->used == USE_EMPTY);
+}
+
 TEST_CASE("statuettes: a carried one calls up a guard that follows its owner for fifteen minutes, and is used up")
 {
     struct Row {

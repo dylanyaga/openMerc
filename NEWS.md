@@ -47,6 +47,8 @@
 * If you die where there is no room for a grave, the mist over you goes on until there is some. Everything you had with
   you used to be destroyed. Room is made as well: an empty grave of a monster close by goes at once, and when several
   hold only a few things, what is in one of them is put into another.
+* What you give Malte while he thanks you for freeing him he leaves behind when he recalls, and his coin too if he could
+  not hand it over. It used to be lost.
 * Beside a dead body two people could end up on the same spot, and only one of them could be seen. That is over.
 * Whoever has stood in a campfire heals again as soon as they are out of it. Until something else changed about them,
   their hitpoints did not come back.

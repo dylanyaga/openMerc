@@ -202,9 +202,8 @@ Character Character::create(int temp, int withitems)
     copy_text(c->reference, c->name);
 
     const Race *race = race_of(c->kindred);
-    format_text(c->description, "%s is %s. %s%s%s looks somewhat nondescript.", c->name,
-                race ? race->a_name : "a Monster", (c->kindred & KIN_MALE) ? "He" : "",
-                (c->kindred & KIN_FEMALE) ? "She" : "", (c->kindred & KIN_MONSTER) ? "It" : "");
+    format_text(c->description, "%s is %s. %s looks somewhat nondescript.", c->name, race ? race->a_name : "a Monster",
+                (c->kindred & (KIN_MALE | KIN_FEMALE)) ? c.he_she_capital() : "It");
 
     /* the numbers start at 0; the texts (what an NPC says) stay as the template has them */
     {

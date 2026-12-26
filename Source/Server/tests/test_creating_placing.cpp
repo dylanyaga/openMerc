@@ -142,7 +142,10 @@ TEST_CASE("creating characters: the description says what the character is, by r
                                      {KIN_HARAKIM | KIN_FEMALE, "Harakim", "She"},
                                      {KIN_MERCENARY | KIN_MALE, "Mercenary", "He"},
                                      {KIN_SEYAN_DU | KIN_FEMALE, "Seyan'Du", "She"},
-                                     {KIN_MONSTER, "Monster", "It"}};
+                                     {KIN_MONSTER, "Monster", "It"},
+                                     {KIN_MONSTER | KIN_MALE, "Monster", "He"},
+                                     {KIN_MONSTER | KIN_FEMALE, "Monster", "She"},
+                                     {0, "Monster", "It"}}; /* a ghost companion */
 
     for (const NameKind &k : kinds) {
         BlankWorld w;
@@ -154,7 +157,7 @@ TEST_CASE("creating characters: the description says what the character is, by r
         INFO(k.race);
         REQUIRE(c);
         CHECK(d.find(std::string("is a ") + k.race) != std::string::npos);
-        CHECK(d.find(std::string(k.pronoun) + " looks somewhat nondescript.") != std::string::npos);
+        CHECK(d.find(std::string(". ") + k.pronoun + " looks somewhat nondescript.") != std::string::npos);
     }
 }
 

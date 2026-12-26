@@ -27,6 +27,8 @@
   near the city gate.
 * Traps tell you what they did, as before, but no longer add nonsense: "You killed ." when you wore the armor of Fire
   or Ice, and " killed you..." without a name when the trap was deadly.
+* Looking at a ghost companion says "It looks somewhat nondescript." The "It" was missing, and some monsters were
+  described as "HeIt".
 
 ## 2026.12.23
 * Fog, rain, snow, cloud shadows, embers and ice crystals stay behind the walls, trees and people that stand

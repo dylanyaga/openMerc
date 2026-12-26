@@ -16,6 +16,7 @@
 #define FIGURES_SURFACE_H
 
 #include <array>
+#include <string>
 #include <vector>
 
 #include "figure/figure.h"
@@ -33,6 +34,15 @@ struct Surface {
         std::array<int, 3> corners;
         int material;
         int emblem = -1; /* the one on it */
+        int piece = 0;   /* what it is of */
+    };
+    /* a part on one of his two sides, for who asks what is seen where */
+    struct Piece {
+        std::string name;
+        Bone bone;
+        Side side;
+        Place worn_at;
+        Hang hang;
     };
     struct Emblem {
         Place place;
@@ -47,6 +57,7 @@ struct Surface {
     std::vector<Triangle> triangles;
     std::vector<Emblem> emblems;
     std::vector<Material> materials;
+    std::vector<Piece> pieces;
 };
 
 /* how finely a part is made of triangles */

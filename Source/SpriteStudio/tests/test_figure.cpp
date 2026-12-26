@@ -432,6 +432,35 @@ TEST_CASE("a figure is read with the pose set beside it")
     CHECK(err == s.file("nowhere/a.toml") + ": can't be written");
 }
 
+TEST_CASE("each triangle knows which part of him it is of, and on which side")
+{
+    Part arm = ball(Bone::Forearm, Side::Both, 50, 1), hat = ball(Bone::Head, Side::Middle, 90, 2);
+
+    arm.name = "Arm";
+    hat.name = "Hat";
+    hat.place = Place::Hat;
+    Figure f = plain_figure({arm, hat});
+
+    f.worn = {{Place::Hat, "Hat", {}, {}}};
+    const Surface s = figure_surface(f, {});
+    std::vector<int> of(s.pieces.size());
+
+    REQUIRE(s.pieces.size() == 3);
+    for (const Surface::Triangle &t : s.triangles) {
+        const Surface::Piece &p = s.pieces.at((size_t)t.piece);
+        const Vec3 at = s.corners[(size_t)t.corners[0]].at;
+
+        of[(size_t)t.piece]++;
+        CHECK(p.side == (p.name == "Hat" ? Side::Middle
+                         : at.y < 0      ? Side::Right
+                                         : Side::Left)); /* his right: under 0 */
+    }
+    CHECK(std::ranges::find(of, 0) == of.end());
+    CHECK(s.pieces[2].name == "Hat");
+    CHECK(s.pieces[2].worn_at == Place::Hat);
+    CHECK(s.pieces[2].bone == Bone::Head);
+}
+
 TEST_CASE("a spider is measured by names no person is, is written and read back, and has bones of its own")
 {
     for (const SpiderMeasure &s : SPIDER_MEASURES) {

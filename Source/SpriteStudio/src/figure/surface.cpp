@@ -247,6 +247,7 @@ void add_skin(Surface &surface, const Skin &skin, const PlacedBone &bone, const 
 {
     const Corners &all = skin.corners;
     const int corners = skin.around, material = (int)part.material, first = (int)surface.corners.size();
+    const int piece = (int)surface.pieces.size();
     const std::optional<Tatters> tatters =
             part.torn > 0 ? std::optional<Tatters>(std::in_place, part, side, bone.length) : std::nullopt;
     /* the corners go around from the front to `out`: seen from outside that is one way on his left, the other on his
@@ -256,6 +257,8 @@ void add_skin(Surface &surface, const Skin &skin, const PlacedBone &bone, const 
     const std::vector<Around> around = around_ring(part.square, corners);
     const bool paired = is_paired(part.bone);
 
+    surface.pieces.push_back(
+            {part.name, part.bone, part.side == Side::Middle ? part.side : side, part.worn_at, part.hang});
     for (size_t i = 0; i < all.size(); i++) {
         const Slice &s = skin.slices[i / (size_t)corners];
         const Around &a = around[i % (size_t)corners];
@@ -283,10 +286,10 @@ void add_skin(Surface &surface, const Skin &skin, const PlacedBone &bone, const 
                 surface.corners[(size_t)k].normal += n;
             }
             if (!gone) {
-                surface.triangles.push_back({{a, b, c}, material, emblem});
+                surface.triangles.push_back({{a, b, c}, material, emblem, piece});
             }
             if (!gone && tatters) { /* its inside, which is dark: the normals point away */
-                surface.triangles.push_back({{a, c, b}, material});
+                surface.triangles.push_back({{a, c, b}, material, -1, piece});
             }
         }
     };

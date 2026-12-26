@@ -14,6 +14,8 @@ Changes the code under test one small way at a time (a comparison, && and
 ||, += and -=, a return value, a number) and runs the program's tests on
 each mutant: a mutant the tests don't notice ("MISSED") shows a gap in the
 tests, unless it is equivalent (changes nothing a test could see).
+remove_statements.py beside this file takes out whole statements instead,
+all with one build: quicker for the many lines a big change touched.
 
 One tool for all programs (--program):
   server  the doctest cases named by --tc (Source/Server)
@@ -182,7 +184,8 @@ def local_changes(prog):
 WORKTREE_LOCK = threading.Lock()
 
 
-def setup_tree(prog, base, k, changed, deleted, build):
+def make_tree(prog, base, k, changed, deleted):
+    """a worktree of HEAD with the uncommitted changes in it: (its folder, the program's folder in it)"""
     wt = os.path.join(base, 'wt%d' % k)
     with WORKTREE_LOCK:  # git's worktree bookkeeping is not safe for parallel adds
         run(['git', 'worktree', 'add', '-q', '--detach', wt, 'HEAD'], prog.root, check=True)
@@ -197,6 +200,11 @@ def setup_tree(prog, base, k, changed, deleted, build):
     for rel in prog.link:
         os.makedirs(os.path.dirname(os.path.join(root, rel)), exist_ok=True)
         os.symlink(os.path.join(prog.root, rel), os.path.join(root, rel))
+    return wt, root
+
+
+def setup_tree(prog, base, k, changed, deleted, build):
+    wt, root = make_tree(prog, base, k, changed, deleted)
     r = run(build, root, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
     if r.returncode:
         sys.exit('mutate: the worktree %s does not build:\n%s' % (root, r.stderr[-2000:]))
@@ -206,8 +214,9 @@ def setup_tree(prog, base, k, changed, deleted, build):
 def run_tests(prog, args, root):
     """'caught', 'caught (hang)' or 'MISSED'"""
     # a crashed or hung mutant leaves its files behind: give each run its own
-    # TMPDIR inside the worktree and empty it afterwards
-    tmp = os.path.join(root, '.mutate-tmp')
+    # TMPDIR and empty it afterwards; beside the worktree, not in it: Studio's
+    # tests look for a project in the folders above
+    tmp = root[:-len(os.path.relpath(prog.root, toplevel(prog))) - 1] + '-tmp'
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp)
     res = 'MISSED'

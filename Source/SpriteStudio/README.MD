@@ -63,8 +63,8 @@ character's file to open that one: `build/linux/openmerc-sprite-studio ../../Res
 
 ## Your first character
 
-1. **File > Open...** and choose the mercenary, the female mercenary, the skeleton, the Templar, the Seyan'Du or the
-   Lizardman: whoever comes closest.
+1. **File > Open...** and choose the mercenary, the Templar, the Seyan'Du, the Harakim, the Warrior, the Sorcerer, the
+   Arch-Templar or the Arch-Harakim (each as a man or a woman), the skeleton or the Lizardman: whoever comes closest.
 2. **File > New from this one...** and give it a name, so the original stays as it is.
 3. Try the presets, then change what you like on the other pages. The buttons below him show every motion, the small
    pictures every side; a click on one turns him there. **Ctrl+Z** undoes, **Ctrl+Y** redoes.

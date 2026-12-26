@@ -225,61 +225,68 @@ void Map::remove(Character c) // remove character from map
     }
 }
 
-/* after a step action moved c: no action left, its light on its new tile */
-static void stopped_by_step(Character c)
-{
-    c.drop_orders();
+namespace {
 
-    if (c->light) {
-        game().map.add_light(c->x, c->y, c->light);
+void stand_on(Character c, Tile t)
+{
+    t->ch = c.nr();
+    if (c->light) { /* a body too: remove() takes it away again */
+        game().map.add_light(t.x(), t.y(), c->light);
     }
 }
 
+/* What c stepped on acts. A gate lets it through to the tile behind (1) or turns it back (-1); a trap can kill it, or a
+   god take it away from there, and a portal moves it (2). Returns whether that was the end of its step */
+bool moved_by(Item it, Character c, Tile t)
+{
+    const int ret = it.step_on(c);
+
+    if (Tile(c.pos()).nr() != t.nr()) {
+        if (ret == 2) { /* CS, 991127: Support for step_teleport() */
+            stand_on(c, Tile(c.pos()));
+        }
+        return true;
+    }
+
+    const int dx = c->x - c->frx, dy = c->y - c->fry;
+
+    if ((ret != 1 && ret != -1) || abs(dx) > 1 || abs(dy) > 1) { /* (who did not walk there stays on the gate) */
+        return false;
+    }
+
+    const auto is_free = [](Tile to) {
+        return !to->ch && !to->to_ch;
+    };
+    const Tile behind = Tile::at(c->x + dx, c->y + dy), back = Tile::at(c->frx, c->fry);
+    const Tile to = ret == 1 && is_free(behind) ? behind : back;
+
+    if (!is_free(to)) {
+        return false;
+    }
+    t->ch = 0;
+    if (c->light) {
+        game().map.add_light(c->x, c->y, -c->light);
+    }
+    c->x = to.x();
+    c->y = to.y();
+    stand_on(c, to);
+    c.drop_orders();
+    return true;
+}
+
+} // namespace
+
 void Map::place(Character c) // set character to map and remove target character
 {
-    Tile t = Tile(c.pos());
-    Item it;
-    int ret, x, y;
+    const Tile t(c.pos());
+
+    /* it stands there before anything happens to it: what takes it away again finds it there, and its light */
+    t->to_ch = 0;
+    stand_on(c, t);
 
     if (!c.is_body()) {
-        if ((it = t.item()) && it.has(IF_STEPACTION)) {
-            ret = it.step_on(c);
-            if (ret == 1) {
-                t->to_ch = 0;
-
-                x = c->x + (c->x - c->frx);
-                y = c->y + (c->y - c->fry);
-
-                if (!Tile::at(x, y)->ch) {
-                    c->x = x;
-                    c->y = y;
-
-                    Tile(c.pos())->ch = c.nr();
-
-                    stopped_by_step(c);
-                    return;
-                } else {
-                    ret = -1;
-                }
-            }
-            if (ret == -1) {
-                t->to_ch = 0;
-
-                c->x = c->frx;
-                c->y = c->fry;
-                Tile(c.pos())->ch = c.nr();
-
-                stopped_by_step(c);
-                return;
-            }
-            /* CS, 991127: Support for step_teleport() */
-            if (ret == 2) // TELEPORT_SUCCESS
-            {
-                if (c->light) {
-                    add_light(c->x, c->y, c->light);
-                }
-                return;
-            }
+        if (const Item it = t.item(); it && it.has(IF_STEPACTION) && moved_by(it, c, t)) {
+            return;
         }
 
         if (t.has(MF_TAVERN) && c.is_player()) {
@@ -291,13 +298,6 @@ void Map::place(Character c) // set character to map and remove target character
         }
 
         c.settle_magic();
-    }
-
-    t->ch = c.nr();
-    t->to_ch = 0;
-
-    if (c->light) { /* a body too: remove() takes it away again */
-        add_light(c->x, c->y, c->light);
     }
 
     if (!c.is_body() && t.has(MF_DEATHTRAP)) {

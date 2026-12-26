@@ -42,6 +42,8 @@
 * If you die next to your temple while somebody stands on its spot, you come back beside your body. You could come back
   on top of it, and then nobody could see you.
 * Where somebody died with a shining thing on, it no longer stays darker than it was before.
+* Whoever dies on a trap, or is saved from it by a god, is gone from there at once. For up to a minute they were still
+  seen standing on it, and the place stayed darker when they had a light with them.
 * Whoever has stood in a campfire heals again as soon as they are out of it. Until something else changed about them,
   their hitpoints did not come back.
 * At new and full moon the spells of Seyan'Du and Arch-Templars are as strong as in the old game again. Some were one

@@ -39,6 +39,7 @@
 #include "game/npc/driver.h"
 
 #include "fixture.h"
+#include "world_rules.h"
 #include "client_player.h"
 
 namespace {
@@ -1523,6 +1524,57 @@ TEST_CASE("stepping onto something: a floor portal takes him and his light to it
     CHECK(Tile::at(700, 700)->ch == (unsigned)t.c.nr());
     CHECK(Tile::at(Doer::fx, Doer::fy)->ch == 0);
     CHECK(light_at(700, 700) > dark);
+}
+
+TEST_CASE("stepping onto something: whoever a trap kills, or a god saves from it, is gone from there with his light")
+{
+    for (const bool saved : {false, true}) {
+        INFO("saved ", saved);
+        Doer t;
+        const Item arrow = lay(Doer::fx, Doer::fy, {.flags = IF_STEPACTION, .driver = IDR_TRAP});
+
+        t.c->light_bonus = 50;
+        t.c.recompute();
+        REQUIRE(t.c->light == 50);
+        t.c->temple_x = t.c->temple_y = 700;
+        t.c->a_hp = 600;
+        t.c->luck = saved ? 10000 : 0; /* always: the chance is 50 % and one for each point */
+        CHECK(has(steps_right(t), saved ? "A god reached down and saved you" : "that blow was fatal"));
+        CHECK(stands_at(t.c, 700, 700));
+
+        const Character lies(Tile::at(arrow->x, arrow->y).character());
+
+        CHECK(static_cast<bool>(lies) == !saved);
+        if (!saved) {
+            CHECK(lies.is_body());
+            CHECK(lies->corpse.owner == t.c.nr());
+        }
+        CHECK(broken_tiles().empty());
+        CHECK(broken_light().empty());
+    }
+}
+
+TEST_CASE("stepping onto something: a gate moves nobody onto a tile that somebody is about to enter, nor one who did "
+          "not walk there")
+{
+    Doer t;
+
+    t.c->kindred = KIN_MERCENARY | KIN_MALE;
+    lay(Doer::fx, Doer::fy, {.flags = IF_STEPACTION, .driver = IDR_LAB13GATE1});
+    const Character other = make_npc({.name = "Other", .x = ARENA_X + 3, .y = ARENA_Y});
+    other->tox = ARENA_X + 2;
+    Tile::at(ARENA_X + 2, ARENA_Y)->to_ch = (unsigned)other.nr();
+    steps_right(t);
+    CHECK(stands_at(t.c, ARENA_X, ARENA_Y));
+    Tile::at(ARENA_X + 2, ARENA_Y)->to_ch = 0;
+
+    for (const int from : {ARENA_X + 100, ARENA_X - 100, 0}) { /* where he walked last, far away */
+        INFO("from ", from);
+        t.c.transfer_to(ARENA_X - 10, ARENA_Y);
+        t.c->frx = (short)from;
+        CHECK(t.c.transfer_to(Doer::fx, Doer::fy));
+        CHECK(stands_at(t.c, Doer::fx, Doer::fy));
+    }
 }
 
 TEST_CASE("leaving a tile: what he stood on notices it; without a mark to be stepped on nothing does")

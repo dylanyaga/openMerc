@@ -39,6 +39,7 @@ namespace {
 using random_play::Action;
 
 constexpr int PLAYERS = 4;
+constexpr int TRAPS = 12;
 
 /* the things they have: templates of their own */
 constexpr int GOODS = 4000;
@@ -155,6 +156,13 @@ class MovingThings {
                 }
             }
         }
+        for (int n = 0; n < TRAPS; n++) { /* arrows, which kill who has not much left */
+            int x, y;
+            free_tile(x, y);
+            if (!Tile::at(x, y).item()) {
+                make_item({.name = "trap", .flags = IF_STEPACTION, .driver = IDR_TRAP, .x = x, .y = y});
+            }
+        }
         for (int n = 0; n < PLAYERS; n++) {
             int x, y;
             free_tile(x, y);
@@ -163,6 +171,7 @@ class MovingThings {
             const Character c = clients_.back().c;
             c->gold = roll(3) * 1000;
             c->player.bank = roll(3) * 100;
+            c->luck = roll(2) * 30000; /* a god saves the lucky from any blow, until it is used up */
             c.settle_at({ARENA_X, ARENA_Y});
             outfit(c, pick({5, 38, 39, 40}), roll(KINDS));
             dress(c);
@@ -221,6 +230,7 @@ class MovingThings {
                 [&] { return Action{.verb = "withdraw", .a = roll(12)}; },
                 [&] { return Action{.verb = "sort"}; },
                 [&] { return Action{.verb = "allow", .a = roll(PLAYERS)}; },
+                [&] { return Action{.verb = "go to", .a = near(me->x, 6), .b = near(me->y, 6)}; },
                 [&] { return Action{.verb = "go to", .a = near(me->x, 6), .b = near(me->y, 6)}; },
                 [&] { return Action{.verb = "attack", .a = somebody()}; },
                 [&] { return Action{.verb = roll(2) ? "look" : "stop"}; },

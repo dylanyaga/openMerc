@@ -287,8 +287,12 @@ TEST_CASE("a recipe book: a new row is put together below the table and added")
     CHECK(rows.empty());
     CHECK_FALSE(g.said.empty());
     g.said.clear();
-    pick(screen, "(choose the base)", "apple", "57  Apple");
     screen.type("##refusal", "It is shiny enough.");
+    screen.click("Add the row"); /* still no base: refused, and nothing typed is lost */
+    CHECK(rows.empty());
+    CHECK(ui.draft.refusal == "It is shiny enough.");
+    g.said.clear();
+    pick(screen, "(choose the base)", "apple", "57  Apple");
     screen.click("Add the row");
     CHECK(rows == Rows{{57, 0, 0, "It is shiny enough."}});
     CHECK(g.said.empty());
@@ -619,4 +623,37 @@ TEST_CASE("several NPCs at once: a field the first of them lacks is set for all 
     for (const int index : two) {
         CHECK(table_int(g.map.npcs[(size_t)index].table, "gold") == 200);
     }
+}
+
+TEST_CASE("a recipe book: a row that made something is made one that refuses, with a text to change")
+{
+    Ground g;
+    RecipeUi ui;
+    UiScreen screen([&] { g.heard(recipe_editor(g.ed, g.map, ui)); }, 1100);
+    const RecipeBook::Row &row = g.map.recipes.potion.rows[0];
+
+    pick(screen, "296  Black Candle", "296", "(refuses with a text)");
+    CHECK(g.said.empty());
+    CHECK(row.result == 0);
+    CHECK(row.refusal == "That does not work.");
+    screen.type("##refusal", "Not these two.", 0);
+    CHECK(g.map.recipes.potion.rows[0].refusal == "Not these two.");
+    CHECK(g.map.recipes.potion.rows[1].refusal == "It is just an apple.");
+}
+
+TEST_CASE("a recipe book: a row like another begins as its copy in the new row")
+{
+    Ground g;
+    RecipeUi ui;
+    UiScreen screen([&] { g.heard(recipe_editor(g.ed, g.map, ui)); }, 1100);
+    const Rows before = g.map.recipes.potion.rows;
+
+    right_click(screen, "##row", 0);
+    screen.click("Copy it into the new row below");
+    CHECK(g.map.recipes.potion.rows == before);
+    CHECK(ui.draft == before[0]);
+    pick(screen, "90  Iron Key", "short", "800  Short Sword", 1);
+    screen.click("Add the row");
+    CHECK(g.said.empty());
+    CHECK(g.map.recipes.potion.rows == Rows{before[0], before[1], {57, 800, 296, ""}});
 }

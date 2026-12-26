@@ -250,7 +250,6 @@ struct RowWish {
     enum class What {
         nothing,
         remove,
-        copy,
         up,
         down
     } what = What::nothing;
@@ -258,7 +257,7 @@ struct RowWish {
 };
 
 /* the row's right-click menu, on a selectable under the whole row that is there only for it */
-void row_menu(size_t r, size_t rows, RowWish &wish)
+void row_menu(const std::vector<RecipeBook::Row> &rows, size_t r, RecipeUi &ui, RowWish &wish)
 {
     ImGui::Selectable("##row", false, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap,
                       ImVec2(0, ImGui::GetFrameHeight()));
@@ -266,13 +265,13 @@ void row_menu(size_t r, size_t rows, RowWish &wish)
         return;
     }
     ImGui::TextDisabled("Row %d", (int)r + 1);
-    if (ImGui::MenuItem("Duplicate the row")) {
-        wish = {RowWish::What::copy, r};
+    if (ImGui::MenuItem("Copy it into the new row below")) { /* the same two items twice are refused: change it first */
+        ui.draft = rows[r];
     }
     if (ImGui::MenuItem("Move up", nullptr, false, r > 0)) {
         wish = {RowWish::What::up, r};
     }
-    if (ImGui::MenuItem("Move down", nullptr, false, r + 1 < rows)) {
+    if (ImGui::MenuItem("Move down", nullptr, false, r + 1 < rows.size())) {
         wish = {RowWish::What::down, r};
     }
     if (ImGui::MenuItem("Delete the row")) {
@@ -292,9 +291,6 @@ bool grant(const RowWish &wish, std::vector<RecipeBook::Row> &rows)
     case RowWish::What::remove:
         rows.erase(at);
         break;
-    case RowWish::What::copy:
-        rows.insert(at, RecipeBook::Row(*at));
-        break;
     case RowWish::What::up:
         std::iter_swap(at, at - 1);
         break;
@@ -306,12 +302,13 @@ bool grant(const RowWish &wish, std::vector<RecipeBook::Row> &rows)
 }
 
 /* the cells of one row: ingredient, base, result or refusal, x; true when a value of it changed */
-bool row_cells(RecipeBook::Row &row, size_t r, size_t rows, RecipeUi &ui, RowWish &wish)
+bool row_cells(std::vector<RecipeBook::Row> &rows, size_t r, RecipeUi &ui, RowWish &wish)
 {
+    RecipeBook::Row &row = rows[r];
     bool commit = false;
 
     ImGui::TableNextColumn();
-    row_menu(r, rows, wish);
+    row_menu(rows, r, ui, wish);
     ImGui::SameLine();
     commit |= pick_template("ingredient", row.ingredient, ui, true, EMPTY_HAND, -1);
     ImGui::TableNextColumn();
@@ -322,7 +319,10 @@ bool row_cells(RecipeBook::Row &row, size_t r, size_t rows, RecipeUi &ui, RowWis
     ImGui::TextDisabled("=");
     ImGui::TableNextColumn();
     commit |= pick_template("result", row.result, ui, true, REFUSES, -1);
-    if (row.result == 0) { /* the text told instead of a result */
+    if (row.result == 0) { /* the text told instead of a result: there must be one, so it begins with this */
+        if (row.refusal.empty()) {
+            row.refusal = "That does not work.";
+        }
         text_field("##refusal", row.refusal, -1, commit);
     }
     ImGui::TableNextColumn();
@@ -355,22 +355,18 @@ bool rows_table(RecipeBook &b, RecipeUi &ui)
     for (size_t r = 0; r < b.rows.size(); r++) {
         ImGui::TableNextRow();
         ImGui::PushID((int)r);
-        commit |= row_cells(b.rows[r], r, b.rows.size(), ui, wish);
+        commit |= row_cells(b.rows, r, ui, wish);
         ImGui::PopID();
     }
     ImGui::EndTable();
     return grant(wish, b.rows) || commit;
 }
 
-/* the row about to be added, below the table; true when it was */
+/* the row about to be added, below the table; true when it is to be */
 bool new_row(RecipeBook &b, RecipeUi &ui)
 {
     RecipeBook::Row &draft = ui.draft;
 
-    if (ui.draft_for != ui.book) {
-        draft = RecipeBook::Row();
-        ui.draft_for = ui.book;
-    }
     ImGui::TextDisabled("A new row");
     ImGui::PushID("draft");
     pick_template("ingredient", draft.ingredient, ui, true, EMPTY_HAND, 220);
@@ -393,14 +389,23 @@ bool new_row(RecipeBook &b, RecipeUi &ui)
     ImGui::PopID();
     if (added) {
         b.rows.push_back(draft);
-        draft = RecipeBook::Row();
     }
     return added;
 }
 
-/* a book's page; true when it changed */
-bool book_editor(const char *title, RecipeBook &b, RecipeUi &ui)
+/* what was done to a page in this frame */
+enum class Edit {
+    none,
+    changed,
+    added /* a new row */
+};
+
+Edit book_editor(const char *title, RecipeBook &b, RecipeUi &ui)
 {
+    if (ui.draft_for != ui.book) { /* a draft belongs to its book */
+        ui.draft = RecipeBook::Row();
+        ui.draft_for = ui.book;
+    }
     ImGui::Text("%s", title);
     ImGui::Separator();
     bool commit = miss_editor(b);
@@ -408,8 +413,10 @@ bool book_editor(const char *title, RecipeBook &b, RecipeUi &ui)
     ImGui::Separator();
     commit |= rows_table(b, ui);
     ImGui::Separator();
-    commit |= new_row(b, ui);
-    return commit;
+    if (new_row(b, ui)) {
+        return Edit::added;
+    }
+    return commit ? Edit::changed : Edit::none;
 }
 
 } // namespace
@@ -427,11 +434,14 @@ std::string recipe_editor(Editor &ed, const MapData &map, RecipeUi &ui)
     const int n = (int)books.size();
 
     ui.book = std::clamp(ui.book, 0, n);
-    const bool commit = ui.book == n ? soulstone_editor(ui)
-                                     : book_editor(book_title(books, ui.book), *books[(size_t)ui.book].book, ui);
+    const Edit done = ui.book < n            ? book_editor(book_title(books, ui.book), *books[(size_t)ui.book].book, ui)
+                      : soulstone_editor(ui) ? Edit::changed
+                                             : Edit::none;
 
-    if (commit) {
-        ed.edit_recipes(ui.form, said); /* refused: it says why, and the form shows what is */
+    if (done != Edit::none) {
+        if (ed.edit_recipes(ui.form, said) && done == Edit::added) {
+            ui.draft = RecipeBook::Row(); /* a refused one stays, to be put right */
+        }
         ui.form = map.recipes;
     }
     return said;

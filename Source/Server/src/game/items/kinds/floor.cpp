@@ -127,6 +127,7 @@ static void campfire_step_off(Character c, Item it)
         if (spell->temp == it->temp) {
             spell->used = USE_EMPTY;
             c->spell[slot] = 0;
+            c.update(); /* the burns can heal again */
             return;
         }
     }

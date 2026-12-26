@@ -212,6 +212,23 @@ TEST_CASE("campfires: stepping on one burns the walker with a fire spell, and st
     item_kind(IDR_CAMPFIRE).step_off(v.c, fire); /* nothing burns: nothing happens */
 }
 
+TEST_CASE("campfires: nobody heals in the fire, and whoever has left it does again")
+{
+    BlankWorld w;
+    define_item_template(IT_BLANK, {.name = "blank", .flags = IF_TAKE});
+    Walker v;
+    Item fire = floor_item(IDR_CAMPFIRE);
+
+    fire->temp = 777;
+    step(v.c, fire);
+    tick(1);
+    CHECK(v.c.has(CF_NOHPREG));
+
+    item_kind(IDR_CAMPFIRE).step_off(v.c, fire);
+    tick(1);
+    CHECK_FALSE(v.c.has(CF_NOHPREG));
+}
+
 /* ---- floor portals ---- */
 
 TEST_CASE("floor portals: stepping on one puts the walker on its target tile, or beside it when that is taken")

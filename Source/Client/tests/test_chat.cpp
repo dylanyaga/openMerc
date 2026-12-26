@@ -191,6 +191,80 @@ TEST_CASE("chat line: Tab completes a word said before, the newest first, and th
     CHECK(s.line() == "go to Tavern!|");
 }
 
+TEST_CASE("chat line: past the last word that fits Tab takes the offer back, and begins again")
+{
+    ChatScene s;
+    const auto text = [&s] {
+        return std::string(s.chat.input, (size_t)s.chat.in_len);
+    };
+
+    s.say("meet Tarikos");
+    s.chat.open();
+    s.type("go to Ta");
+    for (const char *line : {"go to Tarikos ", "go to Ta", "go to Tarikos "}) {
+        s.keys({VK_TAB});
+        CHECK(text() == line);
+    }
+    s.keys({VK_DELETE}); /* Delete takes back no more than the offer */
+    CHECK(s.line() == "go to Ta|");
+}
+
+TEST_CASE("chat line: an offered word is taken once: what is typed next goes where the caret is")
+{
+    const struct {
+        int key;
+        const char *line;
+    } rows[] = {{VK_LEFT, "go to T!arikos "},
+                {VK_RIGHT, "go to Tar!ikos "},
+                {VK_HOME, "!go to Tarikos "},
+                {VK_END, "go to Tarikos !"},
+                {VK_UP, "meet Tarikos!"}};
+
+    for (const auto &row : rows) {
+        CAPTURE(row.key);
+        ChatScene s;
+
+        s.say("meet Tarikos");
+        s.chat.open();
+        s.type("go to Ta");
+        s.keys({VK_TAB, row.key});
+        s.type("!");
+        CHECK(std::string(s.chat.input, (size_t)s.chat.in_len) == row.line);
+    }
+    ChatScene s;
+
+    s.say("meet Tarikos");
+    for (const bool said : {true, false}) { /* nor does it reach into the next line */
+        s.chat.open();
+        s.type("Ta");
+        s.keys({VK_TAB});
+        if (said) {
+            s.chat.send();
+        } else {
+            s.chat.close();
+        }
+        s.chat.open();
+        s.type("!?");
+        CHECK(s.line() == "!?|");
+        s.chat.close();
+    }
+}
+
+TEST_CASE("chat line: Escape among the lines said before begins at the newest again")
+{
+    ChatScene s;
+
+    s.say("first");
+    s.say("second");
+    s.chat.open();
+    s.keys({VK_UP, VK_UP});
+    CHECK(s.line() == "first|");
+    s.chat.close();
+    s.chat.open();
+    s.keys({VK_UP});
+    CHECK(s.line() == "second|");
+}
+
 TEST_CASE("chat line: Tab offers nothing for no word or an unknown one, Backspace takes an offer back, Enter takes it")
 {
     ChatScene s;

@@ -216,6 +216,20 @@ TEST_CASE("wheel: it turns what lies under the mouse: the minimap, the backpack,
     s.wheel_over(UI_MINIMAP, -1);
     CHECK(l.map_iso_zoom == 1);
 
+    for (int n = 0; n < UI_WINDOWS; n++) { /* over the world: closer and farther */
+        l.windows[n].closed = true;
+    }
+    client().input.mx = l.world.x + l.world.w / 2;
+    client().input.my = l.world.y + l.world.h / 2;
+    const float zoom = l.world_zoom;
+    s.screen.wheel(1);
+    CHECK(l.world_zoom > zoom);
+    s.screen.wheel(-1);
+    CHECK(l.world_zoom == zoom);
+    for (int n = 0; n < UI_WINDOWS; n++) {
+        l.windows[n].closed = false;
+    }
+
     l.windows[W_BACKPACK].sized = true;
     l.inv_cols = 8;
     l.inv_rows = 2;

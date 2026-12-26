@@ -19,8 +19,10 @@
  */
 #include "doctest.h"
 #include "game_scene.h"
+#include "Common/envelope.h"
 #include "game/item_tip.h"
 #include "net/commands.h"
+#include "net/server_packets.h"
 
 namespace {
 
@@ -185,6 +187,29 @@ TEST_CASE("item tip: after a change the old text stays and the question is asked
     client().item_tip.received(answer(3));
     client().item_tip.hover(t, 1300);
     CHECK(s.asked().empty());
+}
+
+TEST_CASE("item tip: the question is asked again when the server tells of other stats, things or a shop's contents")
+{
+    for (const pb_size_t what : {merc_Envelope_stats_tag, merc_Envelope_slots_tag, merc_Envelope_hand_tag,
+                                 merc_Envelope_look_slots_tag, merc_Envelope_wind_tag}) {
+        CAPTURE(what);
+        TipScene s;
+        const TipTarget t = backpack(1);
+        merc_Envelope e = merc_Envelope_init_zero;
+        unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX];
+
+        client().item_tip.hover(t, 0);
+        client().item_tip.hover(t, 200);
+        client().item_tip.received(answer(1));
+        client().item_tip.hover(t, 300);
+        s.asked();
+        e.which_body = what;
+        REQUIRE(envelope_encode(e, SV_PROTO, buf, sizeof buf));
+        sv_cmd(buf);
+        client().item_tip.hover(t, 1100);
+        CHECK(s.asked().size() == (what == merc_Envelope_wind_tag ? 0u : 1u)); /* the wind changes no item */
+    }
 }
 
 TEST_CASE("item tip: nothing found shows nothing, and is asked again after a while: he may see it by then")

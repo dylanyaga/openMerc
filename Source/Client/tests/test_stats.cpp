@@ -19,6 +19,8 @@
 #include "null_platform.h"
 
 #include "platform/keys.h"
+#include "Common/envelope.h"
+#include "net/server_packets.h"
 #include "game/mouse.h"
 #include "game/panel_draw.h"
 
@@ -156,6 +158,24 @@ TEST_CASE("stats: the list has the learned skills first, spells last among them,
     CHECK(s.stats.skill(1).nr == BARTERING);
     CHECK(s.stats.skill(2).nr == LOCK_PICKING);
     CHECK(s.stats.learned(&spells) == 4);
+}
+
+TEST_CASE("stats: a skill the server tells of takes its place in the list at once")
+{
+    StatScene s;
+    merc_Envelope e = merc_Envelope_init_zero;
+    unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX];
+    merc_StatValue &v = e.body.stats.stat[0];
+
+    e.which_body = merc_Envelope_stats_tag;
+    e.body.stats.kind = merc_Stats_Kind_SKILL;
+    e.body.stats.stat_count = 1;
+    v.index = LOCK_PICKING;
+    v.value_count = sizeof(v.value) / sizeof(v.value[0]);
+    v.value[0] = 1;
+    REQUIRE(envelope_encode(e, SV_PROTO, buf, sizeof buf));
+    sv_cmd(buf);
+    CHECK(s.stats.skill(2).nr == LOCK_PICKING);
 }
 
 TEST_CASE("stats: each kind of stat has its own cost, and none past the race's maximum")

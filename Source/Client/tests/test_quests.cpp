@@ -172,11 +172,14 @@ TEST_CASE("quest window: it opens when all of the quest has arrived, and shows i
     CHECK(quest_page_panel.is_active());
     draw(s);
     for (const char *text :
-         {"Jamil", "Rats", "Suggested rank: Lance Corporal", "Kill the rats.", "- Rats killed (8)", "60 experience",
-          "12G 50S", "50S", "2 x Potion", "You learn Bartering", "Accept", "Decline"}) {
+         {"Jamil", "Rats", "Suggested rank: Lance Corporal", "Kill the rats.", "To do", "- Rats killed (8)", "You get",
+          "60 experience", "12G 50S", "50S", "2 x Potion", "You learn Bartering", "Accept", "Decline"}) {
         INFO(std::string(text));
         CHECK(s.rr.shows(text));
     }
+    CHECK_FALSE(s.rr.shows("And one of these")); /* nothing to choose */
+    CHECK(row_with("Rats").scale == 2);          /* the title is large, and the rank tells how hard it is */
+    CHECK(row_with("Suggested rank").colour == quest_colour(2));
     REQUIRE(s.rr.sprites.size() == 1);
     CHECK(s.rr.sprites[0][0] == 101);
 }
@@ -283,8 +286,11 @@ TEST_CASE("quest window: of the rewards to choose from the one clicked is asked 
     CHECK(client().quest_page.chosen() == -1); /* he gets that anyway */
     click(place_of(row_with("Coat")));
     CHECK(client().quest_page.chosen() == 1);
+    CHECK(row_with("And one of these").y < row_with("Coat").y);
     press("Complete");
     CHECK(s.sent() == "complete quest 7 at 25 choosing 1");
+    page(7, NPC, merc_QuestMark_QUEST_READY, gifts); /* shown again: he chooses again */
+    CHECK(client().quest_page.chosen() == -1);
 }
 
 TEST_CASE("quest window: a list of several, each marked, opens the one clicked")
@@ -300,9 +306,12 @@ TEST_CASE("quest window: a list of several, each marked, opens the one clicked")
     });
     REQUIRE(client().quest_page.open());
     draw(s);
+    CHECK(s.rr.shows("Jamil"));
     CHECK(s.rr.shows("Rats"));
     CHECK(s.rr.shows("?"));
     CHECK(s.rr.shows("!"));
+    CHECK(row_with("Rats").colour == quest_colour(0));
+    CHECK(row_with("More rats").colour == quest_colour(1));
     click(place_of(row_with("More rats")));
     CHECK(s.sent() == "read quest 8 at 25");
 }
@@ -328,6 +337,7 @@ TEST_CASE("quest window: a shopkeeper with quests asks first, and Shop asks the 
     keeper_has(1);
     CHECK(client().world.show_shop == 0);
     draw(s);
+    CHECK(s.rr.shows("What can I do for you?"));
     CHECK(s.rr.shows("Shop"));
     CHECK(s.rr.shows("Quests"));
     CHECK_FALSE(s.rr.shows("Rats"));
@@ -445,7 +455,10 @@ TEST_CASE("quest window: a long text is wrapped at words, stays on the canvas an
             all += r.text + " ";
         }
         CHECK(all.find("word0 word1 ") != std::string::npos);
-        CHECK(all.find("word399") != std::string::npos);
+        for (int n = 0; n < 400; n++) { /* no word is cut, none is left out */
+            CHECK(all.find(" word" + std::to_string(n) + " ") != std::string::npos);
+        }
+        CHECK(all.find("  word") == std::string::npos); /* and no line begins with a blank */
         draw(s);
         CHECK_FALSE(s.rr.shows("- Rats killed (8)"));
         client().input.mx = body.x + 5;
@@ -458,6 +471,8 @@ TEST_CASE("quest window: a long text is wrapped at words, stays on the canvas an
         CHECK(s.rr.shows("- Rats killed (8)"));
         GameScreen().wheel(1);
         CHECK(client().quest_page.scrolled() < client().quest_page.height() - body.h);
+        page(8, NPC, merc_QuestMark_QUEST_OFFERED, {}, text);
+        CHECK(client().quest_page.scrolled() == 0); /* another quest begins at its top */
     }
 }
 
@@ -546,6 +561,18 @@ TEST_CASE("quest log: a page being read follows the log, and one read in the log
     gone(3);
     CHECK(client().quest_page.open());
     gone(7);
+    CHECK_FALSE(client().quest_page.open());
+}
+
+TEST_CASE("quest log: a new game begins without the last one's quests")
+{
+    GameScene s;
+
+    entry(7, "Rats", 1, 1, 8);
+    page(7, NPC, merc_QuestMark_QUEST_UNDERWAY);
+    client().net.accepted = merc_LoginResult_init_zero;
+    client().net.begin_game();
+    CHECK(client().quest_log.all().empty());
     CHECK_FALSE(client().quest_page.open());
 }
 

@@ -38,6 +38,7 @@
 #include "app/app.h"
 #include "app/client_root.h"
 #include "Common/envelope.h"
+#include "Common/speed_table.h"
 #include "net/connection.h"
 
 int sv_cmd(unsigned char *buf);
@@ -305,6 +306,7 @@ TEST_CASE("protocol: login, connect_thread sends one Hello and follows the serve
     net.inbound = framed(challenge) + framed(ok);
 
     client().net = Connection{};
+    client().net.closed = true; /* the last session ended */
     client().settings.okey.usnr = 4711;
     client().settings.okey.pass1 = 0xdeadbeef;
     client().settings.okey.pass2 = 0x12345678;
@@ -331,6 +333,7 @@ TEST_CASE("protocol: login, connect_thread sends one Hello and follows the serve
     REQUIRE(answer.which_body == merc_Envelope_challenge_answer_tag);
     CHECK(answer.body.challenge_answer.answer == xcrypt(777));
     CHECK(client().net.status == 1);
+    CHECK_FALSE(client().net.closed);
     CHECK(last_motd() == "Live long!");
 
     /* no old character: a new one is asked for */
@@ -433,7 +436,11 @@ TEST_CASE("protocol: framed look messages show the character's window and open t
     l.sprite = 5072;
     l.points = 77;
     l.hp = 50;
+    l.end = 51;
+    l.mana = 52;
     l.a_hp = 10;
+    l.a_end = 11;
+    l.a_mana = 12;
     l.cn = 1344;
     l.id = 28339;
     snprintf(l.name, sizeof(l.name), "Litan");
@@ -443,7 +450,15 @@ TEST_CASE("protocol: framed look messages show the character's window and open t
     CHECK(client().world.look.worn[8] == 1500);
     CHECK(client().world.look.sprite == 5072);
     CHECK(client().world.look.nr == 1344);
+    CHECK(client().world.look.id == 28339);
     CHECK(std::string(client().world.look.name) == "Litan");
+    CHECK(client().world.look.points == 77);
+    CHECK(client().world.look.hp == 50);
+    CHECK(client().world.look.end == 51);
+    CHECK(client().world.look.mana == 52);
+    CHECK(client().world.look.a_hp == 10);
+    CHECK(client().world.look.a_end == 11);
+    CHECK(client().world.look.a_mana == 12);
 
     /* a shop: the owner's window waits for its slots */
     client().world.show_look = 0;
@@ -746,7 +761,12 @@ TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and 
     b.injured = 9; /* past the 4 levels */
     b.tomb = 33;   /* the low 5 bits */
     b.death = 31;
-    e.body.tiles.tile_count = 2;
+    merc_Tile &c = e.body.tiles.tile[2];
+    c.index = 7;
+    c.has_character = c.has_who = true;
+    c.character = {778, 4, 10}; /* the last status offset and speed there are */
+    c.who = {1345, 28340, SPEEDS - 1};
+    e.body.tiles.tile_count = 3;
     feed(e);
     struct cmap *m = client().world.map.data();
     CHECK(m[5].ba_sprite == 1234);
@@ -757,6 +777,8 @@ TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and 
     CHECK(m[5].ch_nr == 1344);
     CHECK(m[5].ch_id == 28339);
     CHECK(m[5].ch_speed == 0);
+    CHECK(m[7].ch_stat_off == 10);
+    CHECK(m[7].ch_speed == SPEEDS - 1);
     CHECK(m[6].injured == 4);
     CHECK(m[6].tomb == 1);
     CHECK(m[6].death == 31);
@@ -1052,10 +1074,13 @@ TEST_CASE("protocol: the name message sets the name and the race")
     CHECK(client().world.pl.name[38] == 'n');
     CHECK(client().world.pl.name[39] == 0);
     CHECK(client().settings.okey.race == 0x04030201);
+    CHECK(std::filesystem::exists("merc.toml")); /* kept for the next start */
     snprintf(e.body.char_name.name, sizeof(e.body.char_name.name), "Short");
     feed_message(e);
     CHECK(std::string(client().world.pl.name) == "Short");
     CHECK(client().world.pl.name[6] == 0); /* nothing of the longer name is left */
+    CHECK(std::string(client().settings.okey.name) == "Short");
+    CHECK(client().settings.okey.name[6] == 0);
 }
 
 TEST_CASE("protocol: a long chat line is logged as text, never as a format")
@@ -1402,9 +1427,12 @@ TEST_CASE("connection: ticks that come together are applied one at a time, in or
     }
     client().net.receive();
     CHECK(client().net.t_size == 3);
+    unsigned ticks = (unsigned)client().world.ticker;
+
     for (int sprite : {77, 78, 79}) {
         CHECK(client().net.apply_tick() == 1);
         CHECK(client().world.pl.citem == sprite);
+        CHECK((unsigned)client().world.ticker == ++ticks); /* and the world here goes on by one */
     }
     CHECK(client().net.apply_tick() == 0);
 }

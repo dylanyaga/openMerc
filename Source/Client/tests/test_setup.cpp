@@ -370,6 +370,7 @@ TEST_CASE("setup screen: a button acts where it is released, not when the mouse 
         current_screen().mouse(news.x + 5, news.y + 5, MS_LB_DOWN);
         current_screen().mouse(news.x + 5, news.y + 50, MS_LB_UP);
     });
+    s.then([news] { current_screen().mouse(news.x + 5, news.y + 5, MS_LB_UP); }); /* it was not pressed any more */
     s.check([&] { CHECK(s.os.page == ""); });
     s.click(BUTTON_NEWS);
     s.check([&] { CHECK(s.os.page.find("NEWS") != std::string::npos); });
@@ -388,7 +389,10 @@ TEST_CASE("setup screen: Quit, Escape and the window's close button leave the pr
         } else if (way == 1) {
             s.press(VK_ESCAPE);
         }
-        s.run();
+        if (way < 2) { /* else the script's end closes the window */
+            s.then([] { FAIL("the screen is still there"); });
+        }
+        s.screen.run();
         CHECK(app().quit == 1);
         CHECK(fs::exists("merc.toml"));
     }
@@ -404,6 +408,7 @@ TEST_CASE("setup screen: Enter and Start connect once in the background, the scr
     s.type("\r");
     s.check([&] {
         CHECK(s.os.connects == 1);
+        CHECK(fs::exists("merc.toml"));
         CHECK(client().login.race_template == 4); /* Harakim, male */
         client().net.status = 1;                  /* the thread is at it */
     });
@@ -482,13 +487,17 @@ TEST_CASE("setup screen: a new account needs two yeses, and forgets the old key 
         s.okey.usnr = 9;
         s.okey.pass1 = 8;
         s.okey.pass2 = 7;
+        strcpy(s.okey.name, "Joe");
         strcpy(client().settings.pdata.cname, "Joe");
     };
 
     old_account();
     s.click(BUTTON_NEW); /* the question waits for its own events: they are the next ones */
     s.press(VK_ESCAPE);
-    s.check([&] { CHECK(s.okey.usnr == 9); });
+    s.check([&] {
+        CHECK_FALSE(s.shown("Are you sure?"));
+        CHECK(s.okey.usnr == 9);
+    });
     s.click(BUTTON_NEW);
     s.type("y");
     s.type("n");
@@ -523,12 +532,22 @@ TEST_CASE("setup dialog: Enter presses the marked button, Tab and the arrows mar
     d.open("Title", "Question?", true, false);
     d.mouse(d.no.x + 5, d.no.y + 5, MS_LB_DOWN);
     d.mouse(d.yes.x + 5, d.yes.y + 5, MS_LB_UP); /* released over the other one */
+    d.mouse(d.no.x + 5, d.no.y + 5, MS_LB_UP);   /* and then over the first: it is not pressed any more */
     CHECK(d.answer == -1);
     d.mouse(d.no.x + 5, d.no.y + 5, MS_LB_DOWN);
     d.mouse(d.no.x + 5, d.no.y + 5, MS_LB_UP);
     CHECK(d.answer == 0);
+    CHECK(d.yes.x + d.yes.w < d.no.x); /* side by side, both in the box */
+    CHECK(d.yes.x > d.box.x);
+    CHECK(d.no.x + d.no.w < d.box.x + d.box.w);
+    d.open("Title", "Question?", true, false);
+    d.key(VK_ESCAPE);
+    CHECK(d.answer == 0);
 
     d.open("Title", "A message.", false, true); /* only OK */
+    CHECK(d.title == "Title");
+    CHECK(d.error);
+    CHECK(d.yes.x + d.yes.w / 2 == MODEX / 2);
     d.key(VK_TAB);
     d.character('n');
     CHECK(d.answer == -1);
@@ -579,6 +598,7 @@ TEST_CASE("setup screen: Save writes an account and says so, Load brings it back
     s.then([&] {
         client().settings.pdata.cname[0] = 0;
         client().settings.pdata.xbutton[3].skill_nr = -1;
+        client().login.race = 4;
         s.okey.usnr = 5;
     });
     s.click(BUTTON_LOAD);
@@ -634,6 +654,7 @@ TEST_CASE("setup screen: a file with only the key, or a longer one, starts with 
         s.okey.usnr = 9;
         client().settings.pdata.show_names = 0;
         client().settings.pdata.xbutton[5].skill_nr = 4;
+        strcpy(client().settings.pdata.xbutton[5].name, "Curse");
         REQUIRE(client().settings.save_account("a.moa") == Settings::Moa::ok);
         fs::resize_file("a.moa", (uintmax_t)size);
         strcpy(client().settings.pdata.cname, "Old");
@@ -643,6 +664,7 @@ TEST_CASE("setup screen: a file with only the key, or a longer one, starts with 
         CHECK(client().settings.pdata.cname[0] == 0);
         CHECK(names == 1);
         CHECK(skill == -1);
+        CHECK(std::string(client().settings.pdata.xbutton[5].name) == "-");
     }
 }
 

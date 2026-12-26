@@ -594,6 +594,9 @@ struct PurseScene {
     WithSound sound;
     PurseScene(int gold)
     {
+        static cmap tiles[TILEX * TILEY]; /* a click may land on the world */
+
+        client().world.map = tiles;
         modern();
         memset(&client().world.pl, 0, sizeof(client().world.pl));
         client().world.pl.gold = gold;
@@ -1094,6 +1097,12 @@ TEST_CASE("buttons: the toggles and the user buttons")
     button_command(99);
     CHECK(int(pd.show_proz) == 1 - h);
     CHECK(s.net.sent() == "");
+    client().logout = Logout{};
+    button_command(11); /* Exit warns once, then the server is asked */
+    CHECK(s.net.sent() == "");
+    button_command(11);
+    CHECK(s.net.sent() == "leave");
+    client().logout = Logout{};
     /* the modes go to the server */
     button_command(0);
     button_command(1);
@@ -1122,10 +1131,8 @@ struct ScrollScene {
     static constexpr int skills = 30, rows = 8;
     ScrollScene()
     {
-        static cmap tiles[TILEX * TILEY];
         Layout &l = client().layout;
 
-        client().world.map = tiles;
         client().input = InputState{};
         client().screen = ScreenState{};
         app().init_done = 1;

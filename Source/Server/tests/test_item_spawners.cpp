@@ -30,6 +30,7 @@
 #include "game/items/items.h"
 #include "game/items/kinds/item_kind.h"
 #include "game/items/kinds/kinds.h"
+#include "game/npc/brain_data.h"
 
 #include "fixture.h"
 
@@ -261,7 +262,7 @@ TEST_CASE("graves: a creature of another origin sitting in the remembered slot d
     CHECK(GraveData(grave).spawned() != (unsigned)stranger.nr());
 }
 
-TEST_CASE("prisoners: using one makes its creature beside it and names the user as the one it was made by")
+TEST_CASE("prisoners: using one frees its creature beside it, and it knows who saved it")
 {
     BlankWorld w;
     Character c = make_player({});
@@ -277,11 +278,42 @@ TEST_CASE("prisoners: using one makes its creature beside it and names the user 
     CHECK(made_from(MONSTER) == 1);
     for (Character m : Character::all()) {
         if (m->used == USE_ACTIVE && m->temp == MONSTER) {
-            CHECK(m->npc_state.spawned_by == c.nr());
+            CHECK(MalteData(m).saver() == c.nr());
             CHECK(abs(m->x - prisoner->x) <= 3);
             CHECK(abs(m->y - prisoner->y) <= 3);
         }
     }
+}
+
+TEST_CASE("prisoners: Malte thanks the player who freed him by name and gives them his part of the coin")
+{
+    BlankWorld w;
+
+    for (int y = ARENA_Y - 5; y <= ARENA_Y + 5; y++) { /* light enough to see whom he gives it to */
+        for (int x = ARENA_X - 5; x <= ARENA_X + 5; x++) {
+            world.map[XY2M(x, y)].light = 200;
+        }
+    }
+    Character c = make_player({.name = "Saver"});
+    Listener ear(MAXPLAYER - 1);
+
+    ear.attach(c.nr());
+    define_char_template(MONSTER, {.name = "Malte", .skill = 50, .x = 700, .y = 700});
+    CharTemplate(MONSTER)->npc.special = NSP_MALTE;
+    define_item_template(IT_BSCOIN_EMPTY, {.name = "coin"});
+    Item prisoner = spot(IDR_PRISONER);
+
+    PrisonerData(prisoner).set_template_nr(MONSTER);
+    CHECK(use(c, prisoner) == 1);
+    tick(TICKS * 25); /* he gives it with his third line, after 16 seconds */
+    CHECK(has(all_told(ear), "Thank you so much for saving me, Saver!"));
+
+    bool has_coin = c.hand().item() && c.hand().item()->temp == IT_BSCOIN_EMPTY;
+
+    for (auto [slot, it] : c.inventory()) {
+        has_coin = has_coin || it->temp == IT_BSCOIN_EMPTY;
+    }
+    CHECK(has_coin);
 }
 
 TEST_CASE("statuettes: a carried one calls up a guard that follows its owner for fifteen minutes, and is used up")

@@ -21,6 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "game/items/item_data.h"
+#include "game/npc/brain_data.h"
 #include "core/helper.h"
 #include "game/characters/stat.h"
 #include "app/game_log.h"
@@ -361,7 +362,7 @@ static int prisoner_use(Character c, Item it)
         return 0;
     }
 
-    prisoner->npc_state.spawned_by = c.nr();
+    MalteData(prisoner).set_saver(c.nr());
 
     return 1;
 }

@@ -34,6 +34,8 @@
 * A monster in a fight turns to another enemy who comes closer than the one it is fighting, as it used to.
 * A Seyan'Du who gets a new blade at a shrine of Kwai has a strong one with their name on it again. For two days it
   was a plain one, and the weapon they held was changed in its place.
+* Malte, the prisoner in the Black Stronghold, knows again who freed him: he thanks you and gives you his part of
+  the coin.
 
 ## 2026.12.23
 * Fog, rain, snow, cloud shadows, embers and ice crystals stay behind the walls, trees and people that stand

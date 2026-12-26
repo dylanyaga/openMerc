@@ -289,6 +289,9 @@ void share_things(Character co, Character body, int wimp)
         co->spell[slot] = body->spell[slot] = 0;
         it->used = USE_EMPTY; // destroy spells all the time
     }
+    for (auto [slot, it] : co.depot()) {
+        body->depot[slot] = 0; /* what he has at the bank is not in his grave */
+    }
 }
 
 /* a tenth of his hitpoints or mana is gone for good, but he keeps fifty */

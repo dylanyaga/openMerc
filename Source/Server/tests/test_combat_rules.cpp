@@ -947,6 +947,23 @@ TEST_CASE("a player's death: the light of what he wore stays with his body, and 
     CHECK(here->light == without);
 }
 
+TEST_CASE("a player's death: what he has at the bank is not with his body")
+{
+    BlankWorld w;
+    Pair p(true);
+    Character pl = p.co;
+    const Item stored = carry(pl, 0, 0);
+
+    pl->item[0] = 0;
+    pl->depot[3] = (unsigned)stored.nr();
+    pl.die(p.cn);
+    const Character body = body_of(pl);
+    REQUIRE(body);
+    CHECK(body->depot[3] == 0);
+    CHECK(pl->depot[3] == (unsigned)stored.nr());
+    CHECK(stored->carried == (unsigned)pl.nr());
+}
+
 TEST_CASE("a player's death: a guardian angel keeps what he has and the loss of points; gods lose no points")
 {
     BlankWorld w;

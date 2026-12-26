@@ -717,9 +717,14 @@ ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::v
                 ImGui::PushID(key.c_str());
                 ImGui::TextColored(NOTE, count < (int)npcs.size() ? "only %d have it" : "different", count);
                 same_line_if_fits("set for all");
-                if (ImGui::SmallButton("set for all")) {
-                    table_set(ui.bulk_form, key, *table_find(map.npcs[(size_t)npcs[0]].table, key));
-                    ui.bulk_touched.insert(key);
+                if (ImGui::SmallButton("set for all")) { /* as the first that has it: not all of them may */
+                    for (int index : npcs) {
+                        if (const TomlValue *v = table_find(map.npcs[(size_t)index].table, key)) {
+                            table_set(ui.bulk_form, key, *v);
+                            ui.bulk_touched.insert(key);
+                            break;
+                        }
+                    }
                 }
                 ImGui::PopID();
             }

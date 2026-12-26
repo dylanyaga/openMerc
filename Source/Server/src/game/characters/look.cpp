@@ -41,25 +41,24 @@
 void Character::look_at(Item it) const
 {
     Character cn = *this;
-    int in = it.nr();
     int n, flag = 0;
 
-    if (!in) { /* an empty tile (0 would pass for carried: so are the empty slots) */
+    if (!it) { /* an empty tile (0 would pass for carried: so are the empty slots) */
         return;
     }
     for (n = 0; n < MAXINV; n++) {
-        if (cn->item[n] == (unsigned int)in) {
+        if (cn->item[n] == (unsigned int)it.nr()) {
             flag = 1;
             break;
         }
     }
     for (n = 0; n < MAXWORN && !flag; n++) {
-        if (cn->worn[n] == (unsigned int)in) {
+        if (cn->worn[n] == (unsigned int)it.nr()) {
             flag = 1;
             break;
         }
     }
-    if (!flag && !cn.sees(Item(in))) {
+    if (!flag && !cn.sees(it)) {
         return;
     }
 
@@ -68,64 +67,64 @@ void Character::look_at(Item it) const
 
 void Item::describe_to(Character cn) const
 {
-    int in = nr();
-    int in2, act;
+    const Item in = *this;
+    int act;
 
-    if (Item(in)->active) {
+    if (in->active) {
         act = 1;
     } else {
         act = 0;
     }
 
-    if (Item(in)->flags & IF_LOOKSPECIAL) {
-        Item(in).look_more(cn);
+    if (in->flags & IF_LOOKSPECIAL) {
+        in.look_more(cn);
     } else {
-        cn.log(1, "%s\n", Item(in)->description);
-        if (Item(in)->max_age[act] || Item(in)->max_damage) {
-            const char *state = damage_text(Item(in)->damage_state);
+        cn.log(1, "%s\n", in->description);
+        if (in->max_age[act] || in->max_damage) {
+            const char *state = damage_text(in->damage_state);
             if (*state) {
-                cn.log(Item(in)->damage_state == 4 ? 0 : 1, "%s\n", state);
+                cn.log(in->damage_state == 4 ? 0 : 1, "%s\n", state);
             }
         }
         if (cn.is_god()) {
-            cn.log(2, "ID=%d, Temp=%d, Value: %dG %dS.\n", in, Item(in)->temp, Item(in)->value / 100,
-                   Item(in)->value % 100);
-            cn.log(2, "active=%d, sprite=%d/%d\n", Item(in)->active, Item(in)->sprite[0], Item(in)->sprite[1]);
-            cn.log(2, "max_age=%d/%d, current_age=%d/%d\n", Item(in)->max_age[0], Item(in)->max_age[1],
-                   Item(in)->current_age[0], Item(in)->current_age[1]);
-            cn.log(2, "max_damage=%d, current_damage=%d\n", Item(in)->max_damage, Item(in)->current_damage);
+            cn.log(2, "ID=%d, Temp=%d, Value: %dG %dS.\n", in.nr(), in->temp, in->value / 100, in->value % 100);
+            cn.log(2, "active=%d, sprite=%d/%d\n", in->active, in->sprite[0], in->sprite[1]);
+            cn.log(2, "max_age=%d/%d, current_age=%d/%d\n", in->max_age[0], in->max_age[1], in->current_age[0],
+                   in->current_age[1]);
+            cn.log(2, "max_damage=%d, current_damage=%d\n", in->max_damage, in->current_damage);
         }
 
-        in2 = cn.hand().item().nr();
+        const Item in2 = cn.hand().item();
+
         /* CS, 000208: Check for sane item */
-        if (Item(in2).sane()) {
+        if (in2.sane()) {
             cn.log(1, " \n");
-            cn.log(1, "You compare it with a %s:\n", Item(in2)->name);
-            if (Item(in)->weapon[0] > Item(in2)->weapon[0]) {
-                cn.log(1, "A %s is the better weapon.\n", Item(in)->name);
-            } else if (Item(in)->weapon[0] < Item(in2)->weapon[0]) {
-                cn.log(1, "A %s is the better weapon.\n", Item(in2)->name);
+            cn.log(1, "You compare it with a %s:\n", in2->name);
+            if (in->weapon[0] > in2->weapon[0]) {
+                cn.log(1, "A %s is the better weapon.\n", in->name);
+            } else if (in->weapon[0] < in2->weapon[0]) {
+                cn.log(1, "A %s is the better weapon.\n", in2->name);
             } else {
                 cn.log(1, "No difference as a weapon.\n");
             }
 
-            if (Item(in)->armor[0] > Item(in2)->armor[0]) {
-                cn.log(1, "A %s is the better armor.\n", Item(in)->name);
-            } else if (Item(in)->armor[0] < Item(in2)->armor[0]) {
-                cn.log(1, "A %s is the better armor.\n", Item(in2)->name);
+            if (in->armor[0] > in2->armor[0]) {
+                cn.log(1, "A %s is the better armor.\n", in->name);
+            } else if (in->armor[0] < in2->armor[0]) {
+                cn.log(1, "A %s is the better armor.\n", in2->name);
             } else {
                 cn.log(1, "No difference as armor.\n");
             }
         } else {
-            if (Item(in)->flags & IF_IDENTIFIED) {
-                Item(in).identify_to(cn, 1);
+            if (in->flags & IF_IDENTIFIED) {
+                in.identify_to(cn, 1);
             }
         }
         // Remote scan of tombstones (by template: whatever its driver)
-        if (Item(in)->temp == IT_TOMBSTONE && TombData(Item(in)).body()) {
-            cn.sense_corpse(Character(TombData(Item(in)).body()), "In the tombstone you notice %s!\n");
+        if (in->temp == IT_TOMBSTONE && TombData(in).body()) {
+            cn.sense_corpse(Character(TombData(in).body()), "In the tombstone you notice %s!\n");
         }
-        item_kind(Item(in)->driver).describe_more(cn, Item(in));
+        item_kind(in->driver).describe_more(cn, in);
     }
 }
 
@@ -189,7 +188,7 @@ void send_look_slots(int nr, const unsigned short *sprite, const unsigned *price
    order the packets did: the random differences come first); trades: a merchant shows what he sells */
 static void describe_framed(Character cn, Character co, int p, int autoflag, bool trades)
 {
-    int nr = cn->connection, hp_diff = 0, end_diff = 0, mana_diff = 0, in;
+    int nr = cn->connection, hp_diff = 0, end_diff = 0, mana_diff = 0;
     merc_LookAt l = merc_LookAt_init_zero;
 
     l.worn_count = 14;
@@ -217,8 +216,7 @@ static void describe_framed(Character cn, Character co, int p, int autoflag, boo
     l.a_mana = about(from_milli(co->a_mana), mana_diff);
     l.extended = (trades || co.is_body()) && !autoflag;
     if (l.extended && !cn.hand().empty() && trades) {
-        in = cn.hand().item().nr();
-        l.pl_price = Shop::barter(cn, Item(in).value(), 0);
+        l.pl_price = Shop::barter(cn, cn.hand().item().value(), 0);
     }
     memcpy(l.name, co->name, strnlen(co->name, 15));
     l.quiet = autoflag != 0;
@@ -232,18 +230,18 @@ static void describe_framed(Character cn, Character co, int p, int autoflag, boo
     const Shop what(co);
 
     for (int m = 0; m < MAXINV; m++) {
-        if ((in = co->item[m]) != 0 && what.shows(cn, Item(in))) {
-            sprite[m] = Item(in)->sprite[0];
-            price[m] = trades ? Shop::barter(cn, Item(in).value(), 1) : 0;
+        if (const Item in(co->item[m]); in && what.shows(cn, in)) {
+            sprite[m] = in->sprite[0];
+            price[m] = trades ? Shop::barter(cn, in.value(), 1) : 0;
         }
     }
     for (int m = 0; m < MAXWORN; m++) { /* the look's slots: the backpack, then the worn ones */
-        if ((in = co->worn[m]) != 0 && co.is_body() && what.shows(cn, Item(in))) {
-            sprite[MAXINV + m] = Item(in)->sprite[0];
+        if (const Item in(co->worn[m]); in && co.is_body() && what.shows(cn, in)) {
+            sprite[MAXINV + m] = in->sprite[0];
         }
     }
-    if ((in = co.hand().item().nr()) != 0 && co.is_body() && what.shows(cn, Item(in))) {
-        sprite[60] = Item(in)->sprite[0];
+    if (const Item in = co.hand().item(); in && co.is_body() && what.shows(cn, in)) {
+        sprite[60] = in->sprite[0];
     }
     if (co->gold && co.is_body() && what.may_search(cn)) {
         sprite[61] = coin_pile(co->gold).sprite;

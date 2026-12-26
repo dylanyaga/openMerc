@@ -211,7 +211,7 @@ static void process_options(Character cn, char *buf)
         memmove(buf, ptr, strlen(ptr) + 1);
 
         if (s) {
-            game().map.area_sound(Character(cn), Character(), cn->x, cn->y, s);
+            game().map.area_sound(cn, Character(), cn->x, cn->y, s);
         }
     }
 }

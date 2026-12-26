@@ -45,12 +45,11 @@ int Character::score() const
 void Character::forget_as_enemy() const
 {
     Character co = *this;
-    int n, m;
 
-    for (n = 1; n < MAXCHARS; n++) {
-        for (m = 0; m < 4; m++) {
-            if (Character(n)->enemy[m] == co.nr()) {
-                Character(n)->enemy[m] = 0;
+    for (Character c : Character::all()) {
+        for (int m = 0; m < 4; m++) {
+            if (c->enemy[m] == co.nr()) {
+                c->enemy[m] = 0;
             }
         }
     }
@@ -61,10 +60,9 @@ void Character::forget_as_enemy() const
 void Character::sense_corpse(Character co, const char *msg) const
 {
     Character cn = *this;
-    int in;
 
     // Check for unique weapon in hand
-    if ((in = co->worn[WN_RHAND]) && Item(in).is_rare_weapon() && cn->skill[SK_SENSE][ST_TOTAL] > RANDOM(200)) {
+    if (const Item in(co->worn[WN_RHAND]); in && in.is_rare_weapon() && cn->skill[SK_SENSE][ST_TOTAL] > RANDOM(200)) {
         cn.log(0, "%s", filled(msg, {"a rare weapon"}).c_str());
     }
     // Check for items in inventory
@@ -172,7 +170,7 @@ void Character::slap(Character by) const
 void Character::die(Character cn) const
 {
     Character co = *this;
-    int n, in, wimp, cc, fn;
+    int n, wimp;
     unsigned long long mf;
 
     co.notice_died(cn);
@@ -196,9 +194,10 @@ void Character::die(Character cn) const
 
     // cleanup for ghost companions: by template, not by rules (a god playing one changes who drives it, not what it was made as)
     if (co->temp == CT_COMPANION) {
-        cc = co->npc_state.master;
-        if (Character(cc).sane() && (Character(cc)->player.companion == co.nr())) {
-            Character(cc)->player.companion = 0;
+        const Character cc(co->npc_state.master);
+
+        if (cc.sane() && (cc->player.companion == co.nr())) {
+            cc->player.companion = 0;
         }
         co->npc_state.master = 0;
     }
@@ -218,10 +217,10 @@ void Character::die(Character cn) const
 
     // check for Guardian Angel
     for (n = wimp = 0; n < MAXSPELL; n++) {
-        if ((in = co->spell[n]) != 0) {
-            chlog(co.nr(), "spell active: %s, power of %d", Item(in)->name, Item(in)->power);
-            if (Item(in)->temp == SK_WIMPY) {
-                wimp = Item(in)->power / 2;
+        if (const Item in(co->spell[n]); in) {
+            chlog(co.nr(), "spell active: %s, power of %d", in->name, in->power);
+            if (in->temp == SK_WIMPY) {
+                wimp = in->power / 2;
             }
         }
     }
@@ -239,23 +238,23 @@ void Character::die(Character cn) const
         quest_loot(cn, co, body);
     }
     // show death and tomb animations and schedule respawn
-    fn = fx_add_effect(FX_DEATHMIST, 0, body->x, body->y, body.nr());
-    Effect(fn)->data[FXD_KILLER] = cn.nr();
+    const Effect fn(fx_add_effect(FX_DEATHMIST, 0, body->x, body->y, body.nr()));
+    fn->data[FXD_KILLER] = cn.nr();
 }
 
 bool Character::can_flee() const
 {
     Character cn = *this;
-    int per = 0, co, ste, m, chance;
+    int per = 0, ste, m, chance;
 
     for (m = 0; m < 4; m++) {
-        if ((co = cn->enemy[m]) != 0 && Character(co)->current_enemy != cn.nr()) {
+        if (const Character co(cn->enemy[m]); co && co->current_enemy != cn.nr()) {
             cn->enemy[m] = 0;
         }
     }
 
     for (m = 0; m < 4; m++) {
-        if ((co = cn->enemy[m]) != 0 && Character(co)->attack_cn != cn.nr()) {
+        if (const Character co(cn->enemy[m]); co && co->attack_cn != cn.nr()) {
             cn->enemy[m] = 0;
         }
     }
@@ -269,8 +268,8 @@ bool Character::can_flee() const
     }
 
     for (m = 0; m < 4; m++) {
-        if ((co = cn->enemy[m]) != 0) {
-            per += Character(co)->skill[SK_PERCEPT][ST_TOTAL];
+        if (const Character co(cn->enemy[m]); co) {
+            per += co->skill[SK_PERCEPT][ST_TOTAL];
         }
     }
 
@@ -317,26 +316,25 @@ static void add_enemy(Character cn, Character co)
 int Character::fight_skill() const
 {
     Character cn = *this;
-    int in;
 
-    in = cn->worn[WN_RHAND];
+    const Item in(cn->worn[WN_RHAND]);
     if (!in) {
         return max(cn->skill[SK_KARATE][ST_TOTAL], cn->skill[SK_HAND][ST_TOTAL]);
     }
 
-    if (Item(in)->flags & IF_WP_SWORD) {
+    if (in->flags & IF_WP_SWORD) {
         return cn->skill[SK_SWORD][ST_TOTAL];
     }
-    if (Item(in)->flags & IF_WP_DAGGER) {
+    if (in->flags & IF_WP_DAGGER) {
         return cn->skill[SK_DAGGER][ST_TOTAL];
     }
-    if (Item(in)->flags & IF_WP_AXE) {
+    if (in->flags & IF_WP_AXE) {
         return cn->skill[SK_AXE][ST_TOTAL];
     }
-    if (Item(in)->flags & IF_WP_STAFF) {
+    if (in->flags & IF_WP_STAFF) {
         return cn->skill[SK_STAFF][ST_TOTAL];
     }
-    if (Item(in)->flags & IF_WP_TWOHAND) {
+    if (in->flags & IF_WP_TWOHAND) {
         return cn->skill[SK_TWOHAND][ST_TOTAL];
     }
 
@@ -358,7 +356,6 @@ std::vector<Character> Character::group_in_sight() const
 void Character::give_exp(int p, int gflag, int rank) const
 {
     Character cn = *this;
-    int master;
 
     if (p < 0) {
         xlog("PANIC: do_give_exp got negative amount");
@@ -379,9 +376,9 @@ void Character::give_exp(int p, int gflag, int rank) const
             if (cn->npc_state.master) // we are the follower of someone
             {
                 cn.give_exp(p, 0, rank);
-                if ((master = cn->npc_state.master) > 0 && master < MAXCHARS &&
-                    Character(master)->points_tot > cn->points_tot) {
-                    cn->npc_state.exp_earned += Character(master).scale_exp(rank, p);
+                if (const Character master(cn->npc_state.master);
+                    master.sane() && master->points_tot > cn->points_tot) {
+                    cn->npc_state.exp_earned += master.scale_exp(rank, p);
                 } else {
                     cn->npc_state.exp_earned += cn.scale_exp(rank, p);
                 }
@@ -389,9 +386,8 @@ void Character::give_exp(int p, int gflag, int rank) const
         }
     } else {
         if (rank >= 0 && rank <= 24) {
-            if ((master = cn->npc_state.master) > 0 && master < MAXCHARS &&
-                Character(master)->points_tot > cn->points_tot) {
-                p = Character(master).scale_exp(rank, p);
+            if (const Character master(cn->npc_state.master); master.sane() && master->points_tot > cn->points_tot) {
+                p = master.scale_exp(rank, p);
             } else {
                 p = cn.scale_exp(rank, p);
             }
@@ -719,7 +715,6 @@ void Character::attack(Character co, int surround) const
 bool Character::may_attack(Character co, bool msg) const
 {
     Character cn = *this;
-    int m1, m2;
 
     if (!cn.sane() || !co.sane()) {
         return 1;
@@ -749,9 +744,9 @@ bool Character::may_attack(Character co, bool msg) const
     }
 
     // Check for NOFIGHT
-    m1 = XY2M(cn->x, cn->y);
-    m2 = XY2M(co->x, co->y);
-    if ((Tile(m1)->flags | Tile(m2)->flags) & MF_NOFIGHT) {
+    const Tile here = Tile::at(cn->x, cn->y), there = Tile::at(co->x, co->y);
+
+    if ((here->flags | there->flags) & MF_NOFIGHT) {
         if (msg) {
             cn.log(0, "You can't attack anyone here!\n");
         }
@@ -772,7 +767,7 @@ bool Character::may_attack(Character co, bool msg) const
     }
 
     // Both are players. Check for Arena (OK)
-    if (Tile(m1)->flags & Tile(m2)->flags & MF_ARENA) {
+    if (here->flags & there->flags & MF_ARENA) {
         return 1;
     }
 
@@ -803,10 +798,21 @@ bool Character::may_attack(Character co, bool msg) const
     return 1;
 }
 
+/* the first living character made from the template; none when there is none */
+static Character first_active_of(int temp)
+{
+    for (Character c : Character::all()) {
+        if (c->used == USE_ACTIVE && !c.is_body() && c->temp == temp) {
+            return c;
+        }
+    }
+    return Character();
+}
+
 void Character::check_new_level() const
 {
     Character cn = *this;
-    int hp = 0, end = 0, mana = 0, diff, rank, temp, n;
+    int hp = 0, end = 0, mana = 0, diff, rank, temp;
 
     if (!cn.is_player()) {
         return;
@@ -847,23 +853,13 @@ void Character::check_new_level() const
         /* CS, 991203: Announce the player's new rank */
         temp = (cn->kindred & KIN_PURPLE) ? CT_PRIEST : CT_LGUARD;
         // Find a character with appropriate template
-        for (n = 1; n < MAXCHARS; n++) {
-            if (Character(n)->used != USE_ACTIVE) {
-                continue;
-            }
-            if (Character(n).is_body()) {
-                continue;
-            }
-            if (Character(n)->temp == temp) {
-                break;
-            }
-        }
+        const Character crier = first_active_of(temp);
         // Have him yell it out
-        if (n < MAXCHARS) {
+        if (crier) {
             char message[100];
             snprintf(message, sizeof(message), "Hear ye, hear ye! %s has attained the rank of %s!", cn->name,
                      rank_name[rank]);
-            Character(n).shout(message);
+            crier.shout(message);
         }
 
         cn->hp[ST_PRESET] = hp * rank;

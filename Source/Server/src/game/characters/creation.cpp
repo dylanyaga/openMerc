@@ -59,47 +59,43 @@ static std::string make_name()
 
 Item Item::create(int temp)
 {
-    int n, m;
+    const ItemTemplate x(temp);
     unsigned long long prof;
 
-    if (!ItemTemplate(temp).sane()) {
+    if (!x.sane()) {
         return Item();
     }
 
     prof = game().profiler.start();
 
-    if (ItemTemplate(temp)->used == USE_EMPTY) {
+    if (x->used == USE_EMPTY) {
         xlog("god_create_item(): unused template.");
         game().profiler.stop(23, prof);
         return Item();
     }
 
-    n = game().item_pool.take().nr();
+    const Item n = game().item_pool.take();
     if (!n) {
         xlog("god_create_item (god.cpp): MAXITEM reached");
         game().profiler.stop(23, prof);
         return Item();
     }
 
-    if (ItemTemplate(temp)->flags & IF_UNIQUE) {
-        for (m = 1; m < MAXITEM; m++) {
-            if (Item(m)->used != USE_EMPTY && Item(m)->temp == temp) {
-                break;
+    if (x->flags & IF_UNIQUE) {
+        for (Item other : Item::all()) {
+            if (other->temp == temp) {
+                game().profiler.stop(23, prof);
+                return Item();
             }
-        }
-
-        if (m < MAXITEM) {
-            game().profiler.stop(23, prof);
-            return Item();
         }
     }
 
-    Item(n).rec() = ItemTemplate(temp).rec();
-    Item(n)->temp = temp;
+    n.rec() = x.rec();
+    n->temp = temp;
 
     game().profiler.stop(23, prof);
 
-    return Item(n);
+    return n;
 }
 
 Item Item::create_or_log(int temp, const char *where)
@@ -114,8 +110,8 @@ Item Item::create_or_log(int temp, const char *where)
 Character Character::first_free()
 {
     for (int n = 1; n < MAXCHARS; n++) {
-        if (!Character(n).used()) {
-            return Character(n);
+        if (const Character c(n); !c.used()) {
+            return c;
         }
     }
     return Character();
@@ -170,9 +166,19 @@ void without_spells(Character c)
 
 } // namespace
 
+/* whether anyone else has this one's name */
+static bool name_is_taken(Character c)
+{
+    for (Character other : Character::all()) {
+        if (other != c && !strcmp(c->name, other->name)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 Character Character::create(int temp, int withitems)
 {
-    int m;
     const Character c = first_free();
 
     if (!c) {
@@ -185,20 +191,9 @@ Character Character::create(int temp, int withitems)
     c->pass2 = RANDOM(0x3fffffff);
     c->temp = temp;
 
-    while (1) {
+    do {
         copy_text(c->name, make_name().c_str());
-        for (m = 1; m < MAXCHARS; m++) {
-            if (m == c.nr()) {
-                continue;
-            }
-            if (!strcmp(c->name, Character(m)->name)) {
-                break;
-            }
-        }
-        if (m == MAXCHARS) {
-            break;
-        }
-    }
+    } while (name_is_taken(c));
     copy_text(c->reference, c->name);
 
     const Race *race = race_of(c->kindred);
@@ -294,33 +289,33 @@ void Character::destroy_items() const
 
 Item Item::create_for(int temp, Character cn)
 {
-    int in = 0;
+    Item in;
 
     /* an evil owner's weapon gets one roll per set, until one succeeds */
     for (int set = 0; set < RARE_SETS; set++) {
         if (!in && cn->alignment < 0 && !RANDOM(150)) {
             for (const RareWeapon &w : game().tables.rare_weapons) {
                 if (w.plain == temp) {
-                    in = Item::create(w.rare[set]).nr();
+                    in = Item::create(w.rare[set]);
                     break;
                 }
             }
         }
     }
     if (!in) {
-        in = Item::create(temp).nr();
-        if (in && Item(in)->max_damage > 0) {
+        in = Item::create(temp);
+        if (in && in->max_damage > 0) {
             if (RANDOM(2)) {
-                Item(in)->current_damage = Item(in)->max_damage + 1;
-                Item(in).step_down();
+                in->current_damage = in->max_damage + 1;
+                in.step_down();
             }
-            Item(in)->current_damage = RANDOM(Item(in)->max_damage);
+            in->current_damage = RANDOM(in->max_damage);
         }
     } else {
-        xlog("%s got unique item %s.", cn->name, Item(in)->name);
+        xlog("%s got unique item %s.", cn->name, in->name);
     }
 
-    return Item(in);
+    return in;
 }
 
 namespace {

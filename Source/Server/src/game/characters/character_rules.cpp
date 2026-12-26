@@ -207,7 +207,6 @@ void Character::regenerate() const
 {
     Character c = *this;
     Regen r;
-    int in;
     unsigned long long prof;
 
     if (c.has(CF_STONED)) {
@@ -240,7 +239,7 @@ void Character::regenerate() const
         r.gothp += 650;
     }
 
-    if ((in = c->worn[WN_NECK]) && Item(in)->temp == IT_ANKHAMULET) // amulet of ankh
+    if (const Item in(c->worn[WN_NECK]); in && in->temp == IT_ANKHAMULET) // amulet of ankh
     {
         if (c->skill[SK_REGEN][ST_BARE]) {
             c->a_hp += c->skill[SK_REGEN][ST_TOTAL] * r.moonmult / 60;
@@ -411,27 +410,28 @@ void Character::say(char *text) const
 /* Character::die: a follower (garg, ghost comp or whatever) of a player killed someone or something */
 void credit_follower_kill(Character cn, Character co, unsigned long long)
 {
-    int cc, tmp;
+    int tmp;
 
-    if ((cc = cn->npc_state.master) == 0 || !Character(cc).is_player()) {
+    const Character cc(cn->npc_state.master);
+
+    if (!cc || !cc.is_player()) {
         return;
     }
     if (co.rules().death.angers_gods(co)) {
-        Character(cc).log(0,
-                          "A goddess is about to turn your follower into a frog, but notices that you are responsible. "
-                          "You feel her do something to you. Nothing good, that's for sure.\n");
+        cc.log(0, "A goddess is about to turn your follower into a frog, but notices that you are responsible. "
+                  "You feel her do something to you. Nothing good, that's for sure.\n");
 
-        Character(cc)->player.shop_kills++;
-        if (Character(cc)->player.shop_kills < 50) {
-            tmp = -Character(cc)->player.shop_kills * 100;
+        cc->player.shop_kills++;
+        if (cc->player.shop_kills < 50) {
+            tmp = -cc->player.shop_kills * 100;
         } else {
             tmp = -5000;
         }
-        Character(cc)->luck += tmp;
-        chlog(cc, "Reduced luck by %d to %d for killing %s (%d, t=%d)", tmp, Character(cc)->luck, co->name, co.nr(),
+        cc->luck += tmp;
+        chlog(cc.nr(), "Reduced luck by %d to %d for killing %s (%d, t=%d)", tmp, cc->luck, co->name, co.nr(),
               co->temp);
     }
-    game().map.notice_see_hit(Character(cc), co);
+    game().map.notice_see_hit(cc, co);
 }
 
 /* the first of its monster class a player killed earns him experience */
@@ -448,14 +448,14 @@ void first_of_class_killed(Character co, Character cn)
 /* the god who usurped it goes back to his own body (or, without one, logs out) */
 static void give_back_connection(Character co)
 {
-    int c2 = co->any.usurped_by;
+    Character c2(co->any.usurped_by);
 
-    if (Character(c2).sane()) {
+    if (c2.sane()) {
         int nr = co->connection;
 
-        Character(c2)->connection = nr;
-        game().net.connection(nr).usnr = c2;
-        Character(c2)->flags &= ~(CF_CCP);
+        c2->connection = nr;
+        game().net.connection(nr).usnr = c2.nr();
+        c2->flags &= ~(CF_CCP);
 
     } else {
         game().login.leave(co->connection);
@@ -465,7 +465,7 @@ static void give_back_connection(Character co)
 /* a Labyrinth gatekeeper is gone; an NPC's record becomes its corpse */
 Character npc_leaves_body(Character co, Character cn, int, unsigned long long)
 {
-    int n, in, cc;
+    int n;
 
     if (co.has(CF_LABKEEPER)) {
         int z;
@@ -500,8 +500,8 @@ Character npc_leaves_body(Character co, Character cn, int, unsigned long long)
     }
     co->a_hp = 0;
     /* a dead NPC's body belongs to the player who killed it, or whose follower did */
-    if ((cc = cn->npc_state.master) != 0 && Character(cc).is_player()) {
-        co->corpse.owner = cc;
+    if (const Character cc(cn->npc_state.master); cc && cc.is_player()) {
+        co->corpse.owner = cc.nr();
     } else if (cn.is_player()) {
         co->corpse.owner = cn.nr();
     } else {
@@ -513,11 +513,13 @@ Character npc_leaves_body(Character co, Character cn, int, unsigned long long)
     co.leave_fight();
 
     for (n = 0; n < MAXSPELL; n++) {
-        if (!(in = co->spell[n])) {
+        const Item in(co->spell[n]);
+
+        if (!in) {
             continue;
         }
         co->spell[n] = 0;
-        Item(in)->used = USE_EMPTY; // destroy spells all the time
+        in->used = USE_EMPTY; // destroy spells all the time
     }
     // if killer is a player, check for special items in grave
     if (cn.sane() && cn.is_player()) {
@@ -562,11 +564,10 @@ Character master_answers(Character c)
 
 void tell_master_spell_is_running_out(Character c, Item spell)
 {
-    int co;
-
-    if ((co = c->npc_state.master) && (Character(co).sane() && Character(co).is_player()) &&
+    if (const Character co(c->npc_state.master);
+        co && (co.sane() && co.is_player()) &&
         (spell->temp == SK_BLESS || spell->temp == SK_PROTECT || spell->temp == SK_ENHANCE)) {
-        c.speak("My spell %s is running out, %s.", spell->name, Character(co)->name);
+        c.speak("My spell %s is running out, %s.", spell->name, co->name);
     }
 }
 

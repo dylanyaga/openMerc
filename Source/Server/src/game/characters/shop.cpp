@@ -154,7 +154,7 @@ void Shop::refresh(Character cn) const
 void Shop::trade(Character cn, int nr) const
 {
     Character co = keeper_;
-    int in, pr, in2, flag = 0;
+    int pr, flag = 0;
 
     if (!co.sane() || nr < 0 || nr >= 2 * SLOT_LOOK) {
         return;
@@ -170,34 +170,36 @@ void Shop::trade(Character cn, int nr) const
     }
 
     if (!cn.hand().empty() && co.has(CF_MERCHANT)) {
-        in = cn.hand().item().nr();
+        const Item in = cn.hand().item();
+
         if (cn.hand().holds_money()) {
             cn.log(0, "You want to sell money? Weird!\n");
             return;
         }
-        if (Item(in).is_quest_item()) {
+        if (in.is_quest_item()) {
             cn.log(0, "You still need that for a quest.\n");
             return;
         }
 
-        in2 = co->npc.sale[0];
-        if ((Item(in)->flags & IF_ARMOR) && (ItemTemplate(in2)->flags & IF_ARMOR)) {
+        const ItemTemplate wares(co->npc.sale[0]); /* buys what is of its first ware's kind */
+
+        if ((in->flags & IF_ARMOR) && (wares->flags & IF_ARMOR)) {
             flag = 1;
         }
-        if ((Item(in)->flags & IF_WEAPON) && (ItemTemplate(in2)->flags & IF_WEAPON)) {
+        if ((in->flags & IF_WEAPON) && (wares->flags & IF_WEAPON)) {
             flag = 1;
         }
-        if ((Item(in)->flags & IF_MAGIC) && (ItemTemplate(in2)->flags & IF_MAGIC)) {
+        if ((in->flags & IF_MAGIC) && (wares->flags & IF_MAGIC)) {
             flag = 1;
         }
-        if ((Item(in)->flags & IF_MISC) && (ItemTemplate(in2)->flags & IF_MISC)) {
+        if ((in->flags & IF_MISC) && (wares->flags & IF_MISC)) {
             flag = 1;
         }
         if (!flag) {
             cn.log(0, "%s doesn't buy those.\n", co->name);
             return;
         }
-        pr = barter(cn, Item(in).value(), 0);
+        pr = barter(cn, in.value(), 0);
 
         if (co->gold < pr) {
             cn.log(0, "%s cannot afford that.\n", co->reference);
@@ -207,11 +209,11 @@ void Shop::trade(Character cn, int nr) const
 
         cn->gold += pr;
 
-        if (!co.take(Item(in))) { /* no room among the wares: nobody would have it */
-            Item(in)->used = USE_EMPTY;
+        if (!co.take(in)) { /* no room among the wares: nobody would have it */
+            in->used = USE_EMPTY;
         }
-        chlog(cn.nr(), "Sold %s", Item(in)->name);
-        cn.log(1, "You sold a %s for %dG %dS.\n", Item(in)->reference, pr / 100, pr % 100);
+        chlog(cn.nr(), "Sold %s", in->name);
+        cn.log(1, "You sold a %s for %dG %dS.\n", in->reference, pr / 100, pr % 100);
     } else {
         const bool looks = nr >= SLOT_LOOK;
         const Item thing = item_at(cn, looks ? nr - SLOT_LOOK : nr);

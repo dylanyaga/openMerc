@@ -28,14 +28,13 @@
 
 int Depot::cost(Item it)
 {
-    int in = it.nr();
     int cost;
 
     cost = 1;
-    cost += Item(in)->value / 1600;
-    cost += (Item(in)->power * Item(in)->power * Item(in)->power) / 16000;
+    cost += it->value / 1600;
+    cost += (it->power * it->power * it->power) / 16000;
 
-    if (Item(in)->flags & IF_LABYDESTROY) {
+    if (it->flags & IF_LABYDESTROY) {
         cost += 20000;
     }
 
@@ -45,11 +44,11 @@ int Depot::cost(Item it)
 int Depot::rent() const
 {
     Character cn = owner_;
-    int n, in, tmp = 0;
+    int n, tmp = 0;
 
     for (n = 0; n < MAXDEPOT; n++) {
-        if ((in = cn->depot[n]) != 0) {
-            tmp += cost(Item(in));
+        if (const Item in(cn->depot[n]); in) {
+            tmp += cost(in);
         }
     }
 
@@ -81,7 +80,7 @@ bool Depot::add(Item it) const
 void Depot::pay_rent() const
 {
     Character cn = owner_;
-    int c, in, n, lv, ln, tmp;
+    int c, n, lv, ln, tmp;
 
     while (1) {
         c = rent();
@@ -90,8 +89,8 @@ void Depot::pay_rent() const
             lv = 99999999;
             ln = -1;
             for (n = 0; n < MAXDEPOT; n++) {
-                if ((in = cn->depot[n]) != 0) {
-                    tmp = Item(in).value();
+                if (const Item in(cn->depot[n]); in) {
+                    tmp = in.value();
                     if (tmp < lv) {
                         lv = tmp;
                         ln = n;
@@ -103,11 +102,13 @@ void Depot::pay_rent() const
                 return;
             }
             cn->player.bank += lv / 2;
-            in = cn->depot[ln];
-            Item(in)->used = USE_EMPTY;
+
+            const Item in(cn->depot[ln]);
+
+            in->used = USE_EMPTY;
             cn->depot[ln] = 0;
             cn->depot_sold++;
-            chlog(cn.nr(), "Bank sold %s for %dG %dS to pay for depot (slot %d)", Item(in)->name, (lv / 2) / 100,
+            chlog(cn.nr(), "Bank sold %s for %dG %dS to pay for depot (slot %d)", in->name, (lv / 2) / 100,
                   (lv / 2) % 100, ln);
         } else {
             cn->player.bank -= c;
@@ -133,7 +134,7 @@ Item Depot::item_at(Character cn, int nr) const
 void Depot::use(Character cn, int nr) const
 {
     Character co = owner_;
-    int in, pr = 0;
+    int pr = 0;
 
     if (!co.sane() || nr < 0 || nr >= 2 * MAXDEPOT) { /* take slot n, or look at it (MAXDEPOT + n) */
         return;
@@ -148,43 +149,44 @@ void Depot::use(Character cn, int nr) const
     }
 
     if (!cn.hand().empty()) {
-        in = cn.hand().item().nr();
+        const Item in = cn.hand().item();
+
         if (cn.hand().holds_money()) {
             cn.log(0, "Use #deposit to put money in the bank!\n");
             return;
         }
 
-        if (!Item(in).may_give() || (Item(in)->flags & IF_NODEPOT)) {
+        if (!in.may_give() || (in->flags & IF_NODEPOT)) {
             cn.log(0, "You are not allowed to do that!\n");
             return;
         }
 
-        pr = cost(Item(in));
+        pr = cost(in);
 
-        if (add(Item(in))) {
+        if (add(in)) {
             cn.hand().clear();
             cn.log(1, "You deposited %s. The rent is %dG %dS per Astonian day or %dG %dS per Earth day.\n",
-                   Item(in)->reference, pr / 100, pr % 100, (pr * 18) / 100, (pr * 18) % 100);
-            chlog(cn.nr(), "Deposited %s", Item(in)->name);
+                   in->reference, pr / 100, pr % 100, (pr * 18) / 100, (pr * 18) % 100);
+            chlog(cn.nr(), "Deposited %s", in->name);
         }
     } else {
         if (nr < MAXDEPOT) {
-            if ((in = co->depot[nr]) != 0) {
-                if (cn.take(Item(in))) {
+            if (const Item in(co->depot[nr]); in) {
+                if (cn.take(in)) {
                     co->depot[nr] = 0;
-                    cn.log(1, "You took the %s from your depot.\n", Item(in)->reference);
-                    chlog(cn.nr(), "Took %s from depot", Item(in)->name);
+                    cn.log(1, "You took the %s from your depot.\n", in->reference);
+                    chlog(cn.nr(), "Took %s from depot", in->name);
                 } else {
-                    cn.log(0, "You cannot take the %s because your inventory is full.\n", Item(in)->reference);
+                    cn.log(0, "You cannot take the %s because your inventory is full.\n", in->reference);
                 }
             }
 
         } else {
             nr -= MAXDEPOT;
 
-            if ((in = co->depot[nr]) != 0) {
-                cn.log(1, "%s:\n", Item(in)->name);
-                cn.log(1, "%s\n", Item(in)->description);
+            if (const Item in(co->depot[nr]); in) {
+                cn.log(1, "%s:\n", in->name);
+                cn.log(1, "%s\n", in->description);
             }
         }
     }
@@ -193,7 +195,7 @@ void Depot::use(Character cn, int nr) const
 void Depot::show(Character cn) const
 {
     Character co = owner_;
-    int n, nr, in, m;
+    int n, nr, m;
 
     if (!co.sane()) {
         return;
@@ -228,8 +230,8 @@ void Depot::show(Character cn) const
         l.mana = (unsigned short)co->mana[ST_TOTAL];
         l.a_mana = (unsigned short)from_milli(co->a_mana);
         l.extended = true;
-        if (Item(in = cn.hand().item().nr()).sane()) { // CS, 000205: a sane item (not money)
-            l.pl_price = TICKS * cost(Item(in));
+        if (const Item in = cn.hand().item(); in.sane()) { // CS, 000205: a sane item (not money)
+            l.pl_price = TICKS * cost(in);
         }
         memcpy(l.name, co->name, strnlen(co->name, 15));
         send_look_message(nr, l);
@@ -238,9 +240,9 @@ void Depot::show(Character cn) const
         unsigned price[MAXDEPOT] = {};
 
         for (m = 0; m < MAXDEPOT; m++) {
-            if ((in = co->depot[m]) != 0) {
-                sprite[m] = Item(in)->sprite[0];
-                price[m] = TICKS * cost(Item(in));
+            if (const Item in(co->depot[m]); in) {
+                sprite[m] = in->sprite[0];
+                price[m] = TICKS * cost(in);
             }
         }
         send_look_slots(nr, sprite, price, MAXDEPOT);

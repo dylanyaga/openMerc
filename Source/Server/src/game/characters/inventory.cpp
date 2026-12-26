@@ -54,13 +54,13 @@ bool Item::is_quest_item() const
 void Character::give_held_to(Character co) const
 {
     Character cn = *this;
-    int tmp, in;
+    int tmp;
 
     if (cn.hand().empty()) {
         cn->cerrno = ERR_FAILED;
         return;
     }
-    in = cn.hand().item().nr();
+    const Item in = cn.hand().item();
 
     cn->cerrno = ERR_SUCCESS;
 
@@ -85,45 +85,45 @@ void Character::give_held_to(Character co) const
         return;
     }
 
-    if (Item(in).is_quest_item() && quest_wants(cn, co, Item(in)->temp)) { /* the quest's page is open now */
+    if (in.is_quest_item() && quest_wants(cn, co, in->temp)) { /* the quest's page is open now */
         cn.hand().clear();
-        if (!cn.take(Item(in))) {
-            cn.hand().hold(Item(in));
+        if (!cn.take(in)) {
+            cn.hand().hold(in);
         }
         cn->misc_action = DR_IDLE;
         return;
     }
 
-    if (!Item(in).may_give()) {
+    if (!in.may_give()) {
         cn.log(0, "You're not allowed to do that!\n");
         cn->misc_action = DR_IDLE;
         return;
     }
 
-    chlog(cn.nr(), "Gives %s (%d) to %s (%d)", Item(in)->name, in, co->name, co.nr());
+    chlog(cn.nr(), "Gives %s (%d) to %s (%d)", in->name, in.nr(), co->name, co.nr());
 
-    if (Item(in)->driver == IDR_HOLYWATER && co.has(CF_UNDEAD)) {
+    if (in->driver == IDR_HOLYWATER && co.has(CF_UNDEAD)) {
         if (cn.has(CF_NOMAGIC)) {
             cn.log(0, "It doesn't work! An evil aura is present.\n");
             cn->misc_action = DR_IDLE;
             return;
         }
-        co.hurt(cn, HolyWaterData(Item(in)).damage(), Blow::holy);
-        Item(in)->used = USE_EMPTY;
+        co.hurt(cn, HolyWaterData(in).damage(), Blow::holy);
+        in->used = USE_EMPTY;
         cn.hand().clear();
         return;
     }
 
-    if (co.is_player() && (Item(in)->flags & IF_SHOPDESTROY)) {
+    if (co.is_player() && (in->flags & IF_SHOPDESTROY)) {
         cn.log(0, "Beware! The gods see what you're doing.\n");
     }
 
     if (!co.hand().empty()) {
-        tmp = co.take(Item(in));
+        tmp = co.take(in);
 
         if (tmp) {
             cn.hand().clear();
-            cn.log(1, "You give %s to %s.\n", Item(in)->name, co->name);
+            cn.log(1, "You give %s to %s.\n", in->name, co->name);
         } else { /* he keeps it, and nobody is told that he gave it */
             cn->misc_action = DR_IDLE;
             cn.log(0, "%s has no room for it.\n", co->name);
@@ -131,14 +131,14 @@ void Character::give_held_to(Character co) const
         }
     } else {
         cn.hand().clear();
-        co.hand().hold(Item(in));
-        Item(in)->carried = co.nr();
+        co.hand().hold(in);
+        in->carried = co.nr();
 
         cn.update();
 
-        cn.log(1, "You give %s to %s.\n", Item(in)->name, co->name);
+        cn.log(1, "You give %s to %s.\n", in->name, co->name);
     }
-    co.notice_give(cn, in, 0);
+    co.notice_give(cn, in.nr(), 0);
 }
 
 int Item::value() const
@@ -218,7 +218,7 @@ bool Item::fits_slot(int n) const
 int Character::swap_worn(int n) const
 {
     Character cn = *this;
-    int tmp, in, m;
+    int m;
     static const char *at_text[5] = {"not brave enough", "not determined enough", "not intuitive enough",
                                      "not agile enough", "not strong enough"};
 
@@ -229,81 +229,80 @@ int Character::swap_worn(int n) const
     if (n < 0 || n >= MAXWORN) {
         return -1; // sanity check
     }
-    tmp = cn.hand().item().nr();
+    const Item tmp = cn.hand().item();
 
     // check prerequisites:
     if (tmp) {
-        if (Item(tmp)->driver == IDR_PERSONAL && PersonalData(Item(tmp)).owner() != (unsigned int)cn.nr()) {
-            if (PersonalData(Item(tmp)).owner() == 0) {
+        if (tmp->driver == IDR_PERSONAL && PersonalData(tmp).owner() != (unsigned int)cn.nr()) {
+            if (PersonalData(tmp).owner() == 0) {
                 char buf[300];
 
-                PersonalData(Item(tmp)).set_owner(cn.nr());
+                PersonalData(tmp).set_owner(cn.nr());
 
-                snprintf(buf, sizeof(buf), "%s Engraved in it are the letters \"%s\".", Item(tmp)->description,
-                         cn->name);
+                snprintf(buf, sizeof(buf), "%s Engraved in it are the letters \"%s\".", tmp->description, cn->name);
                 if (strlen(buf) < 200) {
-                    copy_text(Item(tmp)->description, buf);
+                    copy_text(tmp->description, buf);
                 }
             } else {
-                cn.log(0, "The gods frown at your attempt to wear another ones %s.\n", Item(tmp)->reference);
+                cn.log(0, "The gods frown at your attempt to wear another ones %s.\n", tmp->reference);
                 return -1;
             }
         }
         for (m = 0; m < MAXATTRIB; m++) {
-            if (Item(tmp)->attrib[m][IB_REQUIRED] > cn->attrib[m][ST_BARE]) {
+            if (tmp->attrib[m][IB_REQUIRED] > cn->attrib[m][ST_BARE]) {
                 cn.log(0, "You're %s to use that.\n", at_text[m]);
                 return -1;
             }
         }
         for (m = 0; m < MAXSKILL; m++) {
-            if (Item(tmp)->skill[m][IB_REQUIRED] > cn->skill[m][ST_BARE]) {
+            if (tmp->skill[m][IB_REQUIRED] > cn->skill[m][ST_BARE]) {
                 cn.log(0, "You don't know how to use that.\n");
                 return -1;
             }
-            if (Item(tmp)->skill[m][IB_REQUIRED] && !cn->skill[m][ST_BARE]) {
+            if (tmp->skill[m][IB_REQUIRED] && !cn->skill[m][ST_BARE]) {
                 cn.log(0, "You don't know how to use that.\n");
                 return -1;
             }
         }
-        if (Item(tmp)->hp[IB_REQUIRED] > cn->hp[ST_BARE]) {
+        if (tmp->hp[IB_REQUIRED] > cn->hp[ST_BARE]) {
             cn.log(0, "You don't have enough life force to use that.\n");
             return -1;
         }
-        if (Item(tmp)->end[IB_REQUIRED] > cn->end[ST_BARE]) {
+        if (tmp->end[IB_REQUIRED] > cn->end[ST_BARE]) {
             cn.log(0, "You don't have enough endurance to use that.\n");
             return -1;
         }
-        if (Item(tmp)->mana[IB_REQUIRED] > cn->mana[ST_BARE]) {
+        if (tmp->mana[IB_REQUIRED] > cn->mana[ST_BARE]) {
             cn.log(0, "You don't have enough mana to use that.\n");
             return -1;
         }
 
-        if ((Item(tmp)->driver == IDR_SKUAWEAPON && (cn->kindred & KIN_PURPLE)) ||
-            (Item(tmp)->driver == IDR_PURPLEWEAPON && !(cn->kindred & KIN_PURPLE)) ||
-            (Item(tmp)->driver == IDR_SEYANSWORD && !(cn->kindred & KIN_SEYAN_DU))) {
+        if ((tmp->driver == IDR_SKUAWEAPON && (cn->kindred & KIN_PURPLE)) ||
+            (tmp->driver == IDR_PURPLEWEAPON && !(cn->kindred & KIN_PURPLE)) ||
+            (tmp->driver == IDR_SEYANSWORD && !(cn->kindred & KIN_SEYAN_DU))) {
             cn.log(0, "Ouch. That hurt.\n");
             return -1;
         }
 
-        if (Item(tmp)->min_rank > cn.rank()) {
+        if (tmp->min_rank > cn.rank()) {
             cn.log(0, "You're not experienced enough to use that.\n");
             return -1;
         }
 
         // check for correct placement:
-        if (!Item(tmp).fits_slot(n)) {
+        if (!tmp.fits_slot(n)) {
             return -1;
         }
-        if (n == WN_LHAND && (in = cn->worn[WN_RHAND]) != 0 && (Item(in)->placement & PL_TWOHAND)) {
+        if (const Item in(cn->worn[WN_RHAND]); n == WN_LHAND && in && (in->placement & PL_TWOHAND)) {
             return -1;
         }
-        if (n == WN_RHAND && (Item(tmp)->placement & PL_TWOHAND) && cn->worn[WN_LHAND]) {
+        if (n == WN_RHAND && (tmp->placement & PL_TWOHAND) && cn->worn[WN_LHAND]) {
             return -1;
         }
     }
 
     cn.hand().hold(Item(cn->worn[n]));
-    cn->worn[n] = tmp;
+    cn->worn[n] = tmp.nr();
 
     cn.update();
 

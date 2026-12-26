@@ -27,7 +27,7 @@ Character Character::find(const char *name)
 {
     char matchname[100];
     int len;
-    int bestmatch = 0;
+    Character bestmatch;
     int quality = 0; // 1 = npc 2 = inactive plr 3 = active plr
 
     len = strlen(name);
@@ -48,32 +48,32 @@ Character Character::find(const char *name)
         }
         if (strlen(ch->name) == (size_t)len) // perfect match
         {
-            bestmatch = ch.nr();
+            bestmatch = ch;
             break;
         }
         if (ch.is_played()) {
             if (ch->x != 0) // active plr
             {
                 if (quality < 3) {
-                    bestmatch = ch.nr();
+                    bestmatch = ch;
                     quality = 3;
                 }
             } else // inactive plr
             {
                 if (quality < 2) {
-                    bestmatch = ch.nr();
+                    bestmatch = ch;
                     quality = 2;
                 }
             }
         } else // NPC
         {
             if (quality < 1) {
-                bestmatch = ch.nr();
+                bestmatch = ch;
                 quality = 1;
             }
         }
     }
-    return Character(bestmatch);
+    return bestmatch;
 }
 
 /* look up a character by name.

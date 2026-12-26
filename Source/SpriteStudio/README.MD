@@ -21,7 +21,7 @@ style.
 - **Emblems**: a star, a cross or a skull on the chest, the back or a sleeve, at the size and in the colour you like. It
   lies on whatever he wears there and moves along with it; on bare skin it is war paint.
   **Draw your own...** opens a small grid to paint one yourself, with the character wearing it beside the grid.
-- **Presets**: whole looks in one click (Knight, Wizard, Seyan'Du, Dwarf, Dwarf Templar, Lizardman, Skeleton, Zombie and more). Take all of one, or only its
+- **Presets**: whole looks in one click (Knight, Wizard, Seyan'Du, Harakim, Dwarf, Dwarf Templar, Lizardman, Skeleton, Zombie and more). Take all of one, or only its
   body shape, its clothes and colours, or its flesh and bones. *Save this look as a preset* keeps your own.
 - **Colours**: click a colour on the right to change it, with ready ones for skin, hair, fur, cloth and metal, and to
   choose how it shines, and how much **grain** it has, the speckle of hammered or worn metal. **Marks** paints it with stripes, spots or

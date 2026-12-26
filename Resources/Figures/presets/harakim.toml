@@ -1,0 +1,90 @@
+name = "Harakim"
+
+# how long the weapon is, in tenths of a pixel
+weapon = 96
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["skin", 213, 157, 136, 29, 86, 17, 9],
+  ["blade", 134, 133, 153, 12, 65, 61, 12],
+  ["hilt", 200, 196, 205, 25, 70, 20, 10],
+  ["eyes", 124, 147, 167, 19, 75, 5, 6],
+  ["linen", 214, 206, 188, 34, 62, 4, 6],
+  ["black cloth", 17, 17, 17, 55, 45, 0, 6, 100],
+  ["red cloth", 205, 3, 3, 8, 92, 0, 6],
+  ["sash", 44, 16, 15, 40, 60, 0, 6],
+  ["brown leather", 114, 58, 30, 14, 82, 8, 6, 12],
+  ["wood", 122, 78, 40, 22, 62, 14, 6],
+  ["star", 185, 185, 187, 40, 60, 0, 6, 25],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge
+# out, how far it is off the bone (to the front, outwards); "closed", "open" or "flap" if it
+# is hanging cloth; then its rings: the place on the bone in percent, its width to either side,
+# to the front and to the back. All but the percents in tenths of a pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then
+# the parts of the body that get it), which parts it hides, its own parts, and how torn it is in
+# percent, if it is.
+worn = [
+  ["top", "Black shirt", [["black cloth", "Trunk", "Chest", "Belly", "Shoulder blade"], ["red cloth", "Upper arm", "Forearm"]], [], [
+    ["Sleeve top", "upper arm", "both", "red cloth", 0, [8, 4], [-3, -4],
+      [-22, 12, 15, 13], [2, 17, 19, 19], [30, 19, 20, 18], [62, 17, 17, 13]],
+  ]],
+  ["legs", "Black trousers", [["black cloth", "Thigh", "Calf", "Seat"]], ["Skirt"], [
+    ["Trouser top", "hips", "middle", "black cloth", 30, [4, 2], [-2, 0],
+      [-20, 32, 20, 20], [0, 42, 23, 28]],
+    ["Sash", "torso", "middle", "sash", 24, [0, 0], [2, 0],
+      [-1, 46, 23, 29], [6, 46, 23, 29]],
+  ]],
+  ["feet", "Knee boots", [["brown leather", "Foot"]], [], [
+    ["Boot", "shin", "both", "brown leather", 8, [3, 4], [0, 2],
+      [12, 17, 19, 22], [30, 16, 20, 19], [70, 15, 19, 20], [100, 14, 16, 14]],
+  ]],
+  ["back", "Black cape", [], [], [
+    ["Collar", "torso", "middle", "black cloth", 0, [0, 2], [1, 0],
+      [84, 52, 5, 27], [94, 34, 8, 18], [102, 10, 13, 13]],
+    ["Cape", "torso", "middle", "black cloth", 40, [0, 2], [-6, 0],
+      [-6, 54, 0, 30], [30, 55, 0, 32], [60, 52, 0, 30], [92, 33, 0, 15]],
+    ["Cape below", "hips", "middle", "black cloth", 40, [0, 0], [-6, 0], "open",
+      [-58, 53, 0, 28], [2, 54, 0, 33]],
+  ]],
+  ["hat", "Tiered hat", [], ["Bun", "Mohawk"], [
+    ["Hat", "head", "middle", "black cloth", 0, [2, 4], [-2, 0],
+      [62, 33, 34, 33], [92, 33, 33, 32], [98, 26, 26, 25], [118, 23, 23, 22], [140, 17, 17, 17], [172, 13, 13, 13], [208, 5, 5, 5]],
+  ]],
+  ["weapon", "Dagger", [], [], [
+    ["Blade", "weapon", "right", "blade", 100, [6, 8], [0, -4],
+      [14, 3, 9, 9], [60, 3, 10, 8], [100, 2, 4, 3]],
+    ["Guard", "weapon", "right", "hilt", 20, [1, 1], [0, -4],
+      [6, 8, 18, 18], [15, 8, 18, 18]],
+    ["Grip", "weapon", "right", "wood", 0, [3, 3], [0, -4],
+      [-12, 6, 6, 6], [10, 7, 7, 7]],
+  ]],
+]
+
+# Pictures on what he wears there, or on his skin: the place, its name, how wide it is, how far up and
+# aside from its usual spot, all in tenths of a pixel; its materials; and the picture, where 1 is the
+# first of the materials, 2 the second, and a dot is nothing.
+emblems = [
+  ["on the chest", "Star", 58, -14, 0, ["star"], [
+    ".........1.........",
+    ".........1.........",
+    ".........1.........",
+    "........111........",
+    "........111........",
+    "........111........",
+    ".......11111.......",
+    "1111111111111111111",
+    ".11111111111111111.",
+    "..111111111111111..",
+    "....11111111111....",
+    ".....111111111.....",
+    ".....111111111.....",
+    ".....111111111.....",
+    ".....111111111.....",
+    "....11111.11111....",
+    "....111.....111....",
+    "....11.......11....",
+    "...1...........1...",
+  ]],
+]

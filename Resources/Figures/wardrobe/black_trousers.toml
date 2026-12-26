@@ -1,0 +1,23 @@
+name = "Black trousers"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["black cloth", 17, 17, 17, 55, 45, 0, 6, 100],
+  ["sash", 44, 16, 15, 40, 60, 0, 6],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge
+# out, how far it is off the bone (to the front, outwards); "closed", "open" or "flap" if it
+# is hanging cloth; then its rings: the place on the bone in percent, its width to either side,
+# to the front and to the back. All but the percents in tenths of a pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then
+# the parts of the body that get it), which parts it hides, its own parts, and how torn it is in
+# percent, if it is.
+worn = [
+  ["legs", "Black trousers", [["black cloth", "Thigh", "Calf", "Seat"]], ["Skirt"], [
+    ["Trouser top", "hips", "middle", "black cloth", 30, [4, 2], [-2, 0],
+      [-20, 32, 20, 20], [0, 42, 23, 28]],
+    ["Sash", "torso", "middle", "sash", 24, [0, 0], [2, 0],
+      [-1, 46, 23, 29], [6, 46, 23, 29]],
+  ]],
+]

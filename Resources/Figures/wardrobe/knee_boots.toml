@@ -1,0 +1,20 @@
+name = "Knee boots"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["brown leather", 114, 58, 30, 14, 82, 8, 6, 12],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge
+# out, how far it is off the bone (to the front, outwards); "closed", "open" or "flap" if it
+# is hanging cloth; then its rings: the place on the bone in percent, its width to either side,
+# to the front and to the back. All but the percents in tenths of a pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then
+# the parts of the body that get it), which parts it hides, its own parts, and how torn it is in
+# percent, if it is.
+worn = [
+  ["feet", "Knee boots", [["brown leather", "Foot"]], [], [
+    ["Boot", "shin", "both", "brown leather", 8, [3, 4], [0, 2],
+      [12, 17, 19, 22], [30, 16, 20, 19], [70, 15, 19, 20], [100, 14, 16, 14]],
+  ]],
+]

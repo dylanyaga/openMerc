@@ -138,6 +138,10 @@ void Character::give_held_to(Character co) const
 
         cn.log(1, "You give %s to %s.\n", in->name, co->name);
     }
+    /* that was all he had to give: what he gets for it, or back, may come into his hand (receive()), and he would give
+       that away as well, again and again */
+    cn->misc_action = DR_IDLE;
+    cn->last_action = ERR_SUCCESS;
     co.notice_give(cn, in.nr(), 0);
 }
 

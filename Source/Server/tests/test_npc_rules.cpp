@@ -3126,6 +3126,41 @@ TEST_CASE("given an item: a giver with a full backpack gets it back, or its rewa
     }
 }
 
+TEST_CASE("given an item: what comes back into the giver's hand is not given again, nor what he gets for it")
+{
+    for (bool wanted : {false, true}) {
+        INFO("wanted ", wanted);
+        BlankWorld w;
+        Listener ear(MAXPLAYER - 1);
+        const Character pl = make_player({.name = "Ann", .skill = 40});
+        const Character npc = make_npc({.name = "Jamil", .x = ARENA_X + 1});
+
+        for (int x = ARENA_X - 1; x <= ARENA_X + 2; x++) { /* light enough to see him */
+            Tile::at(x, ARENA_Y)->light = 200;
+        }
+        define_item_template(500, {.name = "reward"});
+        for (int n = 0; n < MAXINV; n++) {
+            carry_item(pl, Carried::pack, n);
+        }
+        const Item stick = carry_item(pl, Carried::hand, 0, {.name = "stick"});
+
+        npc->npc.want_item = wanted ? stick->temp : 0;
+        npc->npc.give_item = 500;
+        ear.attach(pl.nr());
+        pl->misc_action = DR_GIVE;
+        pl->misc_target1 = (unsigned short)npc.nr();
+        tick(TICKS * 5);
+        const std::string heard = all_told(ear);
+        const size_t first = heard.find("You give stick to Jamil.");
+
+        REQUIRE(first != std::string::npos);
+        CHECK(heard.find("You give", first + 1) == std::string::npos);
+        CHECK(pl->misc_action == DR_IDLE);
+        REQUIRE(pl.hand().item());
+        CHECK(pl.hand().item()->temp == (wanted ? 500 : FIXTURE_ITEM_TEMPLATE));
+    }
+}
+
 TEST_CASE("receiving an item: with the backpack and the hand full it lies on the ground beside, and it is told")
 {
     Gift g;

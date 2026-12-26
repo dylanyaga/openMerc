@@ -187,6 +187,19 @@ TEST_CASE("#who (god and imp): usurped monsters, invisible players below, purple
     CHECK(has(imp.say("who"), "Puppet"));
 }
 
+TEST_CASE("#who (god and imp): a thrall that is gone is no longer among them")
+{
+    BlankWorld w;
+    Speaker god({.name = "Zeus", .flags = CF_GOD});
+    const Character thrall = make_npc({.name = "Slave", .x = ARENA_X + 12});
+
+    thrall->npc_state.master = god.c.nr();
+    REQUIRE(has(god.say("who"), "Slave"));
+    game().map.remove(thrall);
+    thrall.discard();
+    CHECK_FALSE(has(god.say("who"), "Slave"));
+}
+
 TEST_CASE("#unique: lists the unique items with who carries each")
 {
     BlankWorld w;

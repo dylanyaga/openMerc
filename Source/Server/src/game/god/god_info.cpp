@@ -201,7 +201,7 @@ std::string int2str(int val)
 
 void god_who(Character cn)
 {
-    int n, players, font;
+    int players, font;
 
     players = 0;
     cn.log(3, "-----------------------------------------------\n");
@@ -239,13 +239,8 @@ void god_who(Character cn)
                int2str(co->points_tot).c_str(), area_shown(cn, co).c_str());
     }
     /* list player's GC and thralls, if any */
-    for (n = 1; n < MAXCHARS; n++) {
-        const Character co(n);
-
-        if (co.is_player()) {
-            continue;
-        }
-        if (co->npc_state.master != cn.nr()) {
+    for (Character co : Character::all()) {
+        if (co.is_player() || co->npc_state.master != cn.nr()) {
             continue;
         }
         cn.log(3, "%.5s %-10.10s%s %.23s\n", who_rank_name[co.rank()], co->name, marks(co).c_str(),

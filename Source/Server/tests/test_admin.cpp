@@ -26,6 +26,7 @@
 #include "fixture.h"
 #include "app/cli.h"
 #include "app/console.h"
+#include "app/content_commands.h"
 #include "core/world.h"
 #include "core/helper.h"
 
@@ -88,6 +89,17 @@ TEST_CASE("admin_respawn: number, name search, and the refusals")
     REQUIRE(admin_respawn("Blank", true, msg) == 0);
     CHECK(msg.find("a kind: does not respawn") != std::string::npos);
     CHECK(admin_respawn("NoSuchTemplateName", true, msg) == 1);
+}
+
+TEST_CASE("a new world's switches: closest enemy and grave looting are on, the others off")
+{
+    BlankWorld w;
+
+    globals()->flags = 0;
+    set_starting_switches();
+    CHECK((globals()->flags & GF_CLOSEENEMY) != 0);
+    CHECK((globals()->flags & GF_LOOTING) != 0);
+    CHECK((globals()->flags & (GF_MAYHEM | GF_CAP | GF_SPEEDY)) == 0);
 }
 
 TEST_CASE("ban list: add by address and by player, duplicates, remove")

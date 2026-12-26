@@ -31,5 +31,8 @@ enum class WorldIs {
 int bring_in_content(const char *dir, WorldIs world, std::string &msg);
 /* on the world here, which no server runs on, before its NPCs are made anew (init, reload-content) */
 int load_before_populate(const char *dir);
+/* the switches a new world starts with (init); content/ holds none, so whatever is not set here is off until a god turns
+   it on */
+void set_starting_switches(void);
 
 #endif

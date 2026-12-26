@@ -58,6 +58,13 @@ cp --reflink=auto "$WORLD/world.db" "$RUN/"
 cp data/badnames.txt data/badwords.txt "$RUN/"
 echo "web_port = 0" > "$RUN/server.conf"    # several smoke tests run at once
 
+# init turned on the switches of a new world: grave looting (bit 0) and closest enemy (bit 2), nothing else
+[ -n "${SMOKE_WORLD:-}" ] || python3 -I -c '
+import sqlite3, sys
+flags = sqlite3.connect(sys.argv[1]).execute("SELECT flags FROM globals WHERE id=1").fetchone()[0]
+sys.exit(0 if flags == (1 << 0 | 1 << 2) else 1)
+' "$RUN/world.db" || fail "the new world does not have the switches init gives it"
+
 echo "smoke_test: starting $(basename "$SERVER") on port $PORT in $RUN"
 export ASAN_OPTIONS=${ASAN_OPTIONS:-detect_leaks=0:abort_on_error=0:exitcode=99}
 (cd "$RUN" && MERC_PORT=$PORT exec "$SERVER" serve) > "$RUN/console.log" 2>&1 &

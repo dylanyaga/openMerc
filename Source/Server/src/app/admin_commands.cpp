@@ -245,6 +245,13 @@ int cmd_respawn(const char *what)
     return respawn_command.run(what);
 }
 
+/* NPCs turn to an enemy who comes closer, and evil ones search graves: both were on in every world of the original. Its
+   limit of 60 players and the reduced view under load were on too, and are left off on purpose */
+void set_starting_switches(void)
+{
+    globals()->flags |= GF_CLOSEENEMY | GF_LOOTING;
+}
+
 /* merc-server init <dir> [--from <dir>]: a new world from a source tree
    (content/, data/badnames.txt and badwords.txt, deploy/server.conf.example;
    in an installed server they are beside content/), by default the one
@@ -304,6 +311,7 @@ int cmd_init(const char *dest, const char *from)
     }
     if (ret == 0 && loaded_world()) {
         game().populator.populate();
+        set_starting_switches();
         ret = storage().close() ? 0 : 1;
     } else if (ret == 0) {
         ret = 1;

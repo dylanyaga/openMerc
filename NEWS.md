@@ -29,6 +29,9 @@
   or Ice, and " killed you..." without a name when the trap was deadly.
 * Looking at a ghost companion says "It looks somewhat nondescript." The "It" was missing, and some monsters were
   described as "HeIt".
+* Evil monsters search graves again. They put on what is better than their own things and take money and some
+  potions, so be quick to get back to yours.
+* A monster in a fight turns to another enemy who comes closer than the one it is fighting, as it used to.
 * A Seyan'Du who gets a new blade at a shrine of Kwai has a strong one with their name on it again. For two days it
   was a plain one, and the weapon they held was changed in its place.
 

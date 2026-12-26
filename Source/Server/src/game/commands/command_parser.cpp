@@ -24,6 +24,7 @@
 #include "core/server.h"
 #include "game/characters/character_rules.h"
 #include "core/helper.h"
+#include "core/races.h"
 #include "net/connection.h"
 #include "game/commands/command_parser.h"
 #include "game/characters/shop.h"
@@ -428,7 +429,6 @@ static void finish_user_data(Connection &c, Character ch)
 {
     int n, flag;
     const char *reason = NULL;
-    const char *race_name;
 
     if (strlen(ch->player.name_request) > 3 && strlen(ch->player.name_request) < 38 && ch.has(CF_NEWUSER)) {
         flag = 0;
@@ -504,28 +504,10 @@ static void finish_user_data(Connection &c, Character ch)
         reason = "was blocked because you have been known to enter inappropriate descriptions";
     }
     if (reason != NULL) {
-        if (ch->kindred & KIN_TEMPLAR) {
-            race_name = "a Templar";
-        } else if (ch->kindred & KIN_HARAKIM) {
-            race_name = "a Harakim";
-        } else if (ch->kindred & KIN_MERCENARY) {
-            race_name = "a Mercenary";
-        } else if (ch->kindred & KIN_SEYAN_DU) {
-            race_name = "a Seyan'Du";
-        } else if (ch->kindred & KIN_ARCHHARAKIM) {
-            race_name = "an Arch Harakim";
-        } else if (ch->kindred & KIN_ARCHTEMPLAR) {
-            race_name = "an Arch Templar";
-        } else if (ch->kindred & KIN_WARRIOR) {
-            race_name = "a Warrior";
-        } else if (ch->kindred & KIN_SORCERER) {
-            race_name = "a Sorcerer";
-        } else {
-            race_name = "a strange figure";
-        }
+        const Race *race = race_of(ch->kindred);
         ch.log(0, "The description you entered for your character %s, so it has been rejected.\n", reason);
-        format_text(ch->description, "%s is %s. %s looks somewhat nondescript.", ch->name, race_name,
-                    ch.he_she_capital());
+        format_text(ch->description, "%s is %s. %s looks somewhat nondescript.", ch->name,
+                    race ? race->a_name : "a strange figure", ch.he_she_capital());
     }
 
     ch.log(1, "Account data received.\n");

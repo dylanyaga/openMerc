@@ -35,9 +35,18 @@
 
 void Character::cap_pools() const
 {
-    rec().a_hp = std::min<int>(rec().a_hp, to_milli(rec().hp[ST_TOTAL]));
-    rec().a_end = std::min<int>(rec().a_end, to_milli(rec().end[ST_TOTAL]));
-    rec().a_mana = std::min<int>(rec().a_mana, to_milli(rec().mana[ST_TOTAL]));
+    for (const Pool &pool : POOLS) {
+        rec().*pool.left = min(rec().*pool.left, full(pool));
+    }
+}
+
+bool Character::refill(const Pool &pool) const
+{
+    if (rec().*pool.left >= full(pool)) {
+        return false;
+    }
+    rec().*pool.left = full(pool);
+    return true;
 }
 
 void Character::settle_magic() const

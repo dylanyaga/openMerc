@@ -24,6 +24,7 @@
 #include "core/numbers.h"
 #include "core/entity/ids.h"
 #include "core/entity/handle.h"
+#include "core/entity/pools.h"
 #include "core/entity/char_template.h"
 #include "core/entity/item_template.h"
 #include "core/ranks.h"
@@ -452,6 +453,13 @@ class Character : public Handle<Character, CharId, struct character> {
     void settle_magic() const;
     /* hitpoints, endurance and mana no higher than it can have */
     void cap_pools() const;
+    /* the most this pool (HITPOINTS, ENDURANCE, MANA; core/entity/pools.h) holds, in thousandths of a point */
+    int full(const Pool &pool) const
+    {
+        return to_milli((rec().*pool.most)[ST_TOTAL]);
+    }
+    /* the pool is full again; false: it was already */
+    bool refill(const Pool &pool) const;
     /* the same for what is no magic, and so works where magic does not: exhaustion, a burn, the shock of a war cry */
     int add_effect(Item in) const;
     /* cast the spell an item holds on itself (was spell_from_item) */

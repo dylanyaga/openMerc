@@ -124,14 +124,10 @@ bool spells_take_effect(Character c, Regen &r)
     // spell effects
     for (auto [slot, it] : c.spells()) {
         if (it->flags & IF_PERMSPELL) {
-            if (it->hp[IB_WORN] != -1) {
-                c->a_hp += it->hp[IB_WORN];
-            }
-            if (it->end[IB_WORN] != -1) {
-                c->a_end += it->end[IB_WORN];
-            }
-            if (it->mana[IB_WORN] != -1) {
-                c->a_mana += it->mana[IB_WORN];
+            for (const Pool &pool : POOLS) {
+                if (const int gives = (it.rec().*pool.of_item)[IB_WORN]; gives != -1) {
+                    c.rec().*pool.left += gives;
+                }
             }
             if (c->a_hp < 500) {
                 chlog(c.nr(), "killed by spell: %s", it->name);
@@ -188,14 +184,9 @@ bool spells_take_effect(Character c, Regen &r)
                         c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
                     }
                 }
+                c.drop_orders();
                 c->status = 0;
-                c->attack_cn = 0;
-                c->skill_nr = 0;
-                c->goto_x = 0;
-                c->use_nr = 0;
-                c->misc_action = 0;
                 c->dir = DX_DOWN;
-
             } else {
                 c.log(0, "%s ran out.\n", it->name);
             }
@@ -309,6 +300,25 @@ static bool is_god_password(const char *text)
     return password_fits(text, app().config.get("god_password_hash", ""));
 }
 
+/* he calls his god's name: of a lucky one the god fills up what has fallen below a fifth, for some of his luck */
+static void call_god(Character c)
+{
+    static constexpr struct {
+        Pool pool;
+        int luck;
+    } GIFTS[] = {{HITPOINTS, 25}, {ENDURANCE, 10}, {MANA, 50}};
+
+    if (c->luck <= 100) {
+        return;
+    }
+    for (const auto &[pool, luck] : GIFTS) {
+        if (c.rec().*pool.left < c.full(pool) / 5) {
+            c.rec().*pool.left = min(c.rec().*pool.left + 50000 + RANDOM(100000), c.full(pool));
+            c->luck -= luck;
+        }
+    }
+}
+
 void Character::say(char *text) const
 {
     Character cn = *this;
@@ -328,31 +338,8 @@ void Character::say(char *text) const
         return;
     }
 
-    if ((strcmp(text, "Skua!") == 0 && !(cn->kindred & KIN_PURPLE)) ||
-        (strcmp(text, "Purple!") == 0 && (cn->kindred & KIN_PURPLE))) {
-        if (cn->luck > 100) {
-            if (cn->a_hp < cn->hp[ST_TOTAL] * 200) {
-                cn->a_hp += 50000 + RANDOM(100000);
-                if (cn->a_hp > to_milli(cn->hp[ST_TOTAL])) {
-                    cn->a_hp = to_milli(cn->hp[ST_TOTAL]);
-                }
-                cn->luck -= 25;
-            }
-            if (cn->a_end < cn->end[ST_TOTAL] * 200) {
-                cn->a_end += 50000 + RANDOM(100000);
-                if (cn->a_end > to_milli(cn->end[ST_TOTAL])) {
-                    cn->a_end = to_milli(cn->end[ST_TOTAL]);
-                }
-                cn->luck -= 10;
-            }
-            if (cn->a_mana < cn->mana[ST_TOTAL] * 200) {
-                cn->a_mana += 50000 + RANDOM(100000);
-                if (cn->a_mana > to_milli(cn->mana[ST_TOTAL])) {
-                    cn->a_mana = to_milli(cn->mana[ST_TOTAL]);
-                }
-                cn->luck -= 50;
-            }
-        }
+    if (strcmp(text, cn->kindred & KIN_PURPLE ? "Purple!" : "Skua!") == 0) {
+        call_god(cn);
     }
 
     if (strcmp(text, "help") == 0) {

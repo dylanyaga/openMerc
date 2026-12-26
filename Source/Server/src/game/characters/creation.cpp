@@ -24,6 +24,7 @@
 
 #include "core/server.h"
 #include "core/helper.h"
+#include "core/races.h"
 #include "core/entity.h"
 #include "app/game.h"
 #include "app/game_log.h"
@@ -200,12 +201,10 @@ Character Character::create(int temp, int withitems)
     }
     copy_text(c->reference, c->name);
 
-    format_text(c->description, "%s is a %s%s%s%s%s. %s%s%s looks somewhat nondescript.", c->name,
-                (c->kindred & KIN_TEMPLAR) ? "Templar" : "", (c->kindred & KIN_HARAKIM) ? "Harakim" : "",
-                (c->kindred & KIN_MERCENARY) ? "Mercenary" : "", (c->kindred & KIN_SEYAN_DU) ? "Seyan'Du" : "",
-                !(c->kindred & (KIN_TEMPLAR | KIN_HARAKIM | KIN_MERCENARY | KIN_SEYAN_DU)) ? "Monster" : "",
-                (c->kindred & KIN_MALE) ? "He" : "", (c->kindred & KIN_FEMALE) ? "She" : "",
-                (c->kindred & KIN_MONSTER) ? "It" : "");
+    const Race *race = race_of(c->kindred);
+    format_text(c->description, "%s is %s. %s%s%s looks somewhat nondescript.", c->name,
+                race ? race->a_name : "a Monster", (c->kindred & KIN_MALE) ? "He" : "",
+                (c->kindred & KIN_FEMALE) ? "She" : "", (c->kindred & KIN_MONSTER) ? "It" : "");
 
     /* the numbers start at 0; the texts (what an NPC says) stay as the template has them */
     {

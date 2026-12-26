@@ -107,17 +107,8 @@ void Item::use(Character c, bool carried) const
 
                 chlog(c.nr(), "Used %s", it->name);
 
-                c->a_hp += to_milli(it->hp[IB_WORN]);
-                if (c->a_hp < 0) {
-                    c->a_hp = 0;
-                }
-                c->a_end += to_milli(it->end[IB_WORN]);
-                if (c->a_end < 0) {
-                    c->a_end = 0;
-                }
-                c->a_mana += to_milli(it->mana[IB_WORN]);
-                if (c->a_mana < 0) {
-                    c->a_mana = 0;
+                for (const Pool &pool : POOLS) {
+                    c.rec().*pool.left = max(0, c.rec().*pool.left + to_milli((it.rec().*pool.of_item)[IB_WORN]));
                 }
 
                 if (it->duration) {

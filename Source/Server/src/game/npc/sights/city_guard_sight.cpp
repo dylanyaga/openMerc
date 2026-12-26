@@ -37,7 +37,7 @@ int CityGuardSight::see(Npc npc, Character other) const
 {
     int flag = city;
 
-    if (other->any.group == 27) // shout if enemy in sight (!)
+    if (other->any.group == GROUP_BLACK_STRONGHOLD) // shout if enemy in sight (!)
     {
         if (npc->npc_state.shout_time + minutes(3) < globals()->ticker) // shout every 180 seconds
         {

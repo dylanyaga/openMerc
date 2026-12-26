@@ -24,6 +24,7 @@
 #include "web/web_api.h"
 #include "core/server.h"
 #include "core/helper.h"
+#include "core/races.h"
 
 namespace {
 
@@ -35,21 +36,11 @@ template <size_t N> std::string field(const char (&s)[N])
     return std::string(s, strnlen(s, N));
 }
 
-const char *racename(int kin)
+const char *racename(unsigned int kindred)
 {
-    static const struct {
-        int kin;
-        const char *name;
-    } races[] = {{KIN_MERCENARY, "Mercenary"}, {KIN_TEMPLAR, "Templar"},         {KIN_HARAKIM, "Harakim"},
-                 {KIN_SEYAN_DU, "Seyan'Du"},   {KIN_ARCHTEMPLAR, "Archtemplar"}, {KIN_ARCHHARAKIM, "Archharakim"},
-                 {KIN_SORCERER, "Sorcerer"},   {KIN_WARRIOR, "Warrior"}};
+    const Race *race = race_of(kindred);
 
-    for (const auto &r : races) {
-        if (kin & r.kin) {
-            return r.name;
-        }
-    }
-    return "Monster";
+    return race ? race->name : "Monster";
 }
 
 /* "active" as the lists show it: online and not hidden */

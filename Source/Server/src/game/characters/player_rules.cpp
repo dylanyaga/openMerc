@@ -158,24 +158,17 @@ void credit_kill(Character cn, Character co, unsigned long long mf)
     r1 = cn.rank();
     r2 = co.rank();
 
-    if (abs(r1 - r2) < 3) // aprox. own rank
-    {
-        cn->player.kills_at++; // overall counter
-        if (co->any.group == 27) {
-            cn->player.bskills_at++; // black stronghold counter
-        }
-    } else if (r2 > r1) // above own rank
-    {
+    const int of_stronghold = co->any.group == GROUP_BLACK_STRONGHOLD ? 1 : 0; /* these are counted once more */
+
+    if (abs(r1 - r2) < 3) { /* about his own rank */
+        cn->player.kills_at++;
+        cn->player.bskills_at += of_stronghold;
+    } else if (r2 > r1) {
         cn->player.kills_above++;
-        if (co->any.group == 27) {
-            cn->player.bskills_above++;
-        }
-    } else // below own rank
-    {
+        cn->player.bskills_above += of_stronghold;
+    } else {
         cn->player.kills_below++;
-        if (co->any.group == 27) {
-            cn->player.bskills_below++;
-        }
+        cn->player.bskills_below += of_stronghold;
     }
     co.rules().death.killed_by_player(co, cn);
 }

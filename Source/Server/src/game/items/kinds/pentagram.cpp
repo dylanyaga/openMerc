@@ -18,7 +18,10 @@
 #include "core/server.h"
 #include "game/items/kinds/kinds.h"
 #include "game/items/items.h"
+#include <algorithm>
+#include <functional>
 #include <stdio.h>
+#include <vector>
 #include <stdlib.h>
 #include <string.h>
 #include "game/items/item_data.h"
@@ -37,135 +40,102 @@ class PentagramKind final : public ItemKind {
 
 } // namespace
 
-int PentagramKind::use(Character c, Item it) const
+/* each of its three places without a guard gets one */
+static void call_guards(Item pentagram)
 {
-    int n, v, tot = 0, act = 0, b[5] = {0, 0, 0, 0, 0}, bv[5] = {0, 0, 0, 0, 0}, exp = 0, m;
-    int r1, r2;
-
-    if (it->active) {
-        if (c.nr()) {
-            c.log(0, "This pentagram is already active.\n");
-        } else {
-            for (m = 1; m < 4; m++) {
-                if (guard_missing(it, m)) {
-                    it.set_data(m, spawn_penta_enemy(it.nr()));
-                }
-            }
-        }
-        return 0;
-    }
-
-    r1 = c.rank();
-    r2 = PentagramData(it).level();
-    if (r2 < 5) {
-        r2 += 5;
-    } else if (r2 < 7) {
-        r2 += 6;
-    } else if (r2 < 9) {
-        r2 += 7;
-    } else if (r2 < 11) {
-        r2 += 8;
-    } else {
-        r2 += 9;
-    }
-
-    if (r1 > r2) {
-        c.log(0, "You cannot use this pentagram. It is reserved for rank %s and below.\n",
-              rank_name[min(23, max(0, r2))]);
-        return 0;
-    }
-
-    v = PentagramData(it).number();
-    PentagramData(it).set_activator(c.nr());
-    it->duration = -1;
-
-    c.log(1, "You activated the pentagram with the value %d. It is worth %d experience point%s.\n", v, (v * v) / 7 + 1,
-          v == 1 ? "" : "s");
-
-    for (Item pent : Item::all()) {
-        if (pent->driver != IDR_PENTAGRAM) {
-            continue;
-        }
-        tot++;
-        if (pent.nr() != it.nr() && pent->active != (unsigned int)-1) {
-            continue;
-        }
-        act++;
-        if (PentagramData(pent).activator() != (unsigned int)c.nr()) {
-            continue;
-        }
-
-        v = PentagramData(pent).number();
-        if (v > bv[0]) {
-            bv[4] = bv[3];
-            bv[3] = bv[2];
-            bv[2] = bv[1];
-            bv[1] = bv[0];
-            bv[0] = v;
-            b[4] = b[3];
-            b[3] = b[2];
-            b[2] = b[1];
-            b[1] = b[0];
-            b[0] = pent.nr();
-        } else if (v > bv[1]) {
-            bv[4] = bv[3];
-            bv[3] = bv[2];
-            bv[2] = bv[1];
-            bv[1] = v;
-            b[4] = b[3];
-            b[3] = b[2];
-            b[2] = b[1];
-            b[1] = pent.nr();
-        } else if (v > bv[2]) {
-            bv[4] = bv[3];
-            bv[3] = bv[2];
-            bv[2] = v;
-            b[4] = b[3];
-            b[3] = b[2];
-            b[2] = pent.nr();
-        } else if (v > bv[3]) {
-            bv[4] = bv[3];
-            bv[3] = v;
-            b[4] = b[3];
-            b[3] = pent.nr();
-        } else if (v > bv[4]) {
-            bv[4] = v;
-            b[4] = pent.nr();
+    for (int n = 1; n < 4; n++) {
+        if (guard_missing(pentagram, n)) {
+            pentagram.set_data(n, spawn_penta_enemy(pentagram.nr()));
         }
     }
+}
 
-    if (b[0]) {
+/* the highest rank that may switch on a pentagram of this level */
+static int highest_rank(int level)
+{
+    return level + (level < 5 ? 5 : level < 7 ? 6 : level < 9 ? 7 : level < 11 ? 8 : 9);
+}
+
+/* the experience a pentagram of this number is worth */
+static int worth_of(int number)
+{
+    return number * number / 7 + 1;
+}
+
+/* tells c which of his count, the five with the highest numbers, and sets what they will give him together */
+static void count_best(Character c, std::vector<int> numbers)
+{
+    int exp = 0;
+
+    std::ranges::sort(numbers, std::greater());
+    if (!numbers.empty()) {
         c.log(1, "You're holding:\n");
     }
+    for (size_t n = 0; n < numbers.size() && n < 5; n++) {
+        const int worth = worth_of(numbers[n]);
 
-    for (n = 0; n < 5; n++) {
-        if (b[n]) {
-            const int worth = bv[n] * bv[n] / 7 + 1;
-
-            c.log(1, "Pentagram %3d, worth %5d point%s.\n", bv[n], worth, worth == 1 ? "" : "s");
-            exp += worth;
-        }
+        c.log(1, "Pentagram %3d, worth %5d point%s.\n", numbers[n], worth, worth == 1 ? "" : "s");
+        exp += worth;
     }
     c->player.pent_exp = exp;
     c.log(1,
           "Your pentagrammas are worth a total of %d experience points. Note that only the highest 5 "
           "pentagrammas count towards your experience bonus.\n",
           exp);
-    c.log(1, "There are %d pentagrammas total, of which %d are active.\n", tot, act);
+}
 
-    chlog(c.nr(), "Activated pentagram %d (%d of %d)", PentagramData(it).number(), act, game().pentagrams.needed());
-
-    if (act >= game().pentagrams.needed()) {
-        solved_pentagram(c, it.nr());
+int PentagramKind::use(Character c, Item it) const
+{
+    if (it->active) {
+        if (c) {
+            c.log(0, "This pentagram is already active.\n");
+        } else {
+            call_guards(it);
+        }
         return 0;
     }
 
-    for (m = 1; m < 4; m++) {
-        if (guard_missing(it, m)) {
-            it.set_data(m, spawn_penta_enemy(it.nr()));
+    const int highest = highest_rank((int)PentagramData(it).level());
+    if (c.rank() > highest) {
+        c.log(0, "You cannot use this pentagram. It is reserved for rank %s and below.\n",
+              rank_name[min(23, max(0, highest))]);
+        return 0;
+    }
+
+    const int number = (int)PentagramData(it).number();
+    PentagramData(it).set_activator(c.nr());
+    it->duration = -1;
+
+    c.log(1, "You activated the pentagram with the value %d. It is worth %d experience point%s.\n", number,
+          worth_of(number), number == 1 ? "" : "s");
+
+    int all = 0, active = 0;
+    std::vector<int> own; /* the numbers of those c switched on */
+
+    for (Item pent : Item::all()) {
+        if (pent->driver != IDR_PENTAGRAM) {
+            continue;
+        }
+        all++;
+        if (pent != it && pent->active != (unsigned int)-1) {
+            continue;
+        }
+        active++;
+        if (PentagramData(pent).activator() == (unsigned int)c.nr() && PentagramData(pent).number()) {
+            own.push_back((int)PentagramData(pent).number());
         }
     }
 
+    count_best(c, own);
+    c.log(1, "There are %d pentagrammas total, of which %d are active.\n", all, active);
+
+    chlog(c.nr(), "Activated pentagram %d (%d of %d)", number, active, game().pentagrams.needed());
+
+    if (active >= game().pentagrams.needed()) {
+        solved_pentagram(c, it.nr());
+        return 0;
+    }
+    call_guards(it);
     return 1;
 }
 

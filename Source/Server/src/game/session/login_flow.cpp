@@ -521,7 +521,7 @@ void Played::log_out(int nr, int reason) const
 {
     Character who = *this;
     int cn = who.nr();
-    int n, co;
+    int co;
 
     if (cn > 0 && cn < MAXCHARS && (who->connection == nr || nr == 0) && who.is_usurp()) {
         who->flags &= ~(CF_CCP | CF_USURP | CF_STAFF | CF_IMMORTAL | CF_GOD | CF_CREATOR);
@@ -596,16 +596,7 @@ void Played::log_out(int nr, int reason) const
         who->status2 = 0;
         who->dir = 1;
         who->escape_timer = 0;
-        for (n = 0; n < 4; n++) {
-            who->enemy[n] = 0;
-        }
-        who->attack_cn = 0;
-        who->skill_nr = 0;
-        who->goto_x = 0;
-        who->use_nr = 0;
-        who->misc_action = 0;
-        who->stunned = 0;
-        who->retry = 0;
+        who.leave_fight();
         // reset afk, group and follow (leave fightback set)
         who->player.afk = 0;
         for (int g = 0; g < GROUP_MEMBERS; g++) {

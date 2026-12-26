@@ -68,6 +68,7 @@ class GenericBrain final : public BrainBase {
     static int go_to_rest(Npc npc);
     static void forget_greetings(Npc npc);
     static void shiva_summons(Npc npc);
+    static void summon_monsters(Npc npc, int count);
 
     /* the parts msg()'s handlers share */
     static int gotattack(Npc npc, Character attacker, int dam);

@@ -83,7 +83,7 @@ int GenericBrain::gotattack(Npc npc, Character attacker, int dam)
         npc->a_mana < npc->mana[ST_TOTAL] * 333) {
         npc.speak("Skua! Help me!");
         npc->npc_state.god_call_time = globals()->ticker + minutes(2);
-        npc->a_mana = to_milli(npc->mana[ST_TOTAL]);
+        npc.refill(MANA);
         npc.show_spell_visual(SPELL_VISUAL_SKUA_GRACE);
     }
 
@@ -1505,101 +1505,67 @@ void GenericBrain::forget_greetings(Npc npc)
     }
 }
 
-/* Shiva (NSS_SHIVA): with mana to spare and few of its monsters about, it relights a candle or summons a monster per unlit one */
+/* where the candles stand that Shiva watches over */
+static constexpr Place SHIVA_CANDLES[] = {{446, 347}, {450, 351}, {457, 348}, {457, 340}, {449, 340}};
+
+/* those of the Black Stronghold who are about */
+static int stronghold_monsters()
+{
+    int count = 0;
+
+    for (Character c : Character::all()) {
+        if (c->used == USE_ACTIVE && !c.has(CF_BODY | CF_RESPAWN) && c->any.group == GROUP_BLACK_STRONGHOLD) {
+            count++;
+        }
+    }
+    return count;
+}
+
+/* Shiva (NSS_SHIVA, the mage of the Black Stronghold): with mana to spare and few of its monsters about, it relights a
+   candle or summons a monster per unlit one */
 void GenericBrain::shiva_summons(Npc npc)
 {
-    int n, m, in, co;
-
-    // special sub-proc for Shiva (black stronghold mage)
-    if (npc->npc.special_sub == NSS_SHIVA && npc->a_mana > npc->mana[ST_TOTAL] * 900) {
-        for (n = 1, m = 0; n < MAXCHARS; n++) {
-            if (Character(n)->used != USE_ACTIVE) {
-                continue;
-            }
-            if (Character(n).has(CF_BODY | CF_RESPAWN)) {
-                continue;
-            }
-            if (Character(n)->any.group == 27) {
-                m++;
-            }
-        }
-
-        if (m < 15) {
-            n = 0;
-
-            in = Tile::at(446, 347)->it;
-            if (in) {
-                if (!Item(in)->active) {
-                    n++;
-                } else {
-                    if (relight_candle(npc, in)) {
-                        return;
-                    }
-                }
-            }
-            in = Tile::at(450, 351)->it;
-            if (in) {
-                if (!Item(in)->active) {
-                    n++;
-                } else {
-                    if (relight_candle(npc, in)) {
-                        return;
-                    }
-                }
-            }
-            in = Tile::at(457, 348)->it;
-            if (in) {
-                if (!Item(in)->active) {
-                    n++;
-                } else {
-                    if (relight_candle(npc, in)) {
-                        return;
-                    }
-                }
-            }
-            in = Tile::at(457, 340)->it;
-            if (in) {
-                if (!Item(in)->active) {
-                    n++;
-                } else {
-                    if (relight_candle(npc, in)) {
-                        return;
-                    }
-                }
-            }
-            in = Tile::at(449, 340)->it;
-            if (in) {
-                if (!Item(in)->active) {
-                    n++;
-                } else {
-                    if (relight_candle(npc, in)) {
-                        return;
-                    }
-                }
-            }
-
-            if (n) {
-                for (m = 0; m < n; m++) {
-                    co = Npc::spawn(CT_SHIVA1ST + m, 0).nr();
-                    if (!co) {
-                        npc.speak("create char (%d)", m);
-                        break;
-                    }
-                    if (!Character(co).place_near(452, 345)) {
-                        npc.speak("drop char (%d)", m);
-                        Character(co).discard();
-                        break;
-                    }
-                    Character(co).show_spell_visual(SPELL_VISUAL_GHOST); /* as a new ghost companion */
-                }
-                npc.show_spell_visual(SPELL_VISUAL_GHOST | SPELL_VISUAL_CASTER);
-                npc.speak("Khuzak gurawin duskar!");
-                npc->a_mana -= n * 100 * 1000;
-                chlog(npc.nr(), "created %d new monsters", n);
-            }
-        }
-        npc->a_mana -= 100 * 1000;
+    if (npc->npc.special_sub != NSS_SHIVA || npc->a_mana <= npc->mana[ST_TOTAL] * 900) {
+        return;
     }
+    if (stronghold_monsters() < 15) {
+        int unlit = 0;
+
+        for (const Place p : SHIVA_CANDLES) {
+            const Item candle = Tile::at(p.x, p.y).item();
+
+            if (candle && !candle->active) {
+                unlit++;
+            } else if (candle && relight_candle(npc, candle.nr())) {
+                return;
+            }
+        }
+        if (unlit) {
+            summon_monsters(npc, unlit);
+        }
+    }
+    npc->a_mana -= 100 * 1000;
+}
+
+/* the first so many of Shiva's monsters appear before it, as far as there is room for them */
+void GenericBrain::summon_monsters(Npc npc, int count)
+{
+    for (int n = 0; n < count; n++) {
+        const Npc monster = Npc::spawn(CT_SHIVA1ST + n, 0);
+        if (!monster) {
+            npc.speak("create char (%d)", n);
+            break;
+        }
+        if (!monster.place_or_discard(452, 345)) {
+            npc.speak("drop char (%d)", n);
+            break;
+        }
+        monster.show_spell_visual(SPELL_VISUAL_GHOST); /* as a new ghost companion */
+    }
+    npc.show_spell_visual(SPELL_VISUAL_GHOST | SPELL_VISUAL_CASTER);
+    npc.speak("Khuzak gurawin duskar!");
+    npc->a_mana -= count * 100 * 1000;
+    chlog(npc.nr(), "created %d new monsters", count);
 }
 
 /* when the NPC has nothing to do: the first step that finds something

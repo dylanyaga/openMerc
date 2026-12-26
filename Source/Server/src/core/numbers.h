@@ -21,6 +21,9 @@
 
 #define COMPANION_TIMEOUT (5 * 60 * TICKS)
 
+/* the group (any.group) of the Black Stronghold's monsters */
+#define GROUP_BLACK_STRONGHOLD 27
+
 /* character templates (tchar.dat) used by the code */
 #define CT_STATUE_GARGOYLE 325 /* the Gargoyle a gargoyle statue calls up */
 #define CT_GROLM           386 /* plain Grolm (god #grolm creates this one) */

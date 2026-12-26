@@ -125,8 +125,7 @@ static int shrine_use(Character c, Item it)
     val += RANDOM(val + 1);
 
     if (val >= rank) {
-        if (c->a_mana < to_milli(c->mana[ST_TOTAL])) {
-            c->a_mana = to_milli(c->mana[ST_TOTAL]);
+        if (c.refill(MANA)) {
             c.log(0, "You feel the hand of the Goddess of Magic touch your mind.\n");
             c.show_spell_visual(SPELL_VISUAL_MANA);
         }
@@ -419,8 +418,7 @@ static int lab8_money_shrine_use(Character c, Item it)
     c.hand().clear();
     c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
     c.transfer_to(MoneyShrineData(it).x(), MoneyShrineData(it).y());
-    if (c->a_mana < to_milli(c->mana[ST_TOTAL])) {
-        c->a_mana = to_milli(c->mana[ST_TOTAL]);
+    if (c.refill(MANA)) {
         c.log(0, "You feel the hand of the Goddess of Magic touch your mind.\n");
         c.show_spell_visual(SPELL_VISUAL_MANA);
     } else {

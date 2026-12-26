@@ -420,7 +420,7 @@ TEST_CASE("pentagram guards: a guard of its own that is in none of the slots is 
     kept->npc_state.spawned_by = p.nr();
     lost->npc_state.spawned_by = p.nr();
     p->data[1] = (unsigned)kept.nr();
-    const std::string log = logged([&] { report_lost_guards(p.nr()); });
+    const std::string log = logged([&] { report_lost_guards(p); });
 
     CHECK(has(log, "lost guard: Lost (" + num(lost)));
     CHECK_FALSE(has(log, "lost guard: Kept"));

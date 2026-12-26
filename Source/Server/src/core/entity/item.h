@@ -82,15 +82,23 @@ class Item : public Handle<Item, ItemId, struct item> {
     /* onto x, y or the first free tile around it reachable from there
        (was god_drop_item_fuzzy) */
     bool drop_near(int x, int y) const;
+    /* 1 switched on, 0 not: which of its two lights, ages, pictures, ... counts */
+    int on() const
+    {
+        return rec().active ? 1 : 0;
+    }
     /* the light it gives as it is, switched on or off */
     int light_now() const
     {
-        return rec().light[rec().active ? 1 : 0];
+        return rec().light[on()];
     }
     /* its light onto the map where it lies (1), or off it (-1) */
     void shine(int sign) const;
     /* switched on for so many ticks, or off (0); where it lies the light changes with it */
     void switch_to(unsigned int ticks) const;
+    /* a step further worn, if its age or damage is beyond the limit: worth and good for less, after the fifth
+       (damage_state) it should go. false: not yet (game/items/item_tick.cpp) */
+    bool step_down() const;
     /* its placement lets it be worn in slot n (WN_*), whatever else is
        worn (game/characters/inventory.cpp) */
     bool fits_slot(int n) const;

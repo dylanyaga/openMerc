@@ -35,6 +35,18 @@ void respawn_later(CharTemplate temp, int usual, int more)
     fx_add_effect(FX_RESPAWNTIMER, usual + RANDOM(more), temp->x, temp->y, temp.nr());
 }
 
+void make_way(Character dead, int usual, int more)
+{
+    const CharTemplate kind = dead.tmpl();
+    const bool comes_back = kind && dead.has(CF_RESPAWN);
+
+    dead.discard();
+    if (comes_back) {
+        respawn_later(kind, usual, more);
+    }
+    xlog("respawn %d (%s): %s", dead.nr(), dead->name, comes_back ? "YES" : "NO");
+}
+
 namespace {
 
 /* the tile a map effect is on (FXD_X, FXD_Y) */
@@ -105,77 +117,38 @@ constexpr struct {
                    {2, 0},  {-2, 0}, {0, 2},   {0, -2}, {2, 1},  {2, -1}, {-2, 1}, {-2, -1}, {1, 2},
                    {1, -2}, {-1, 2}, {-1, -2}, {2, 2},  {2, -2}, {-2, 2}, {-2, -2}};
 
-/* FX_DEATHMIST: death mist */
+/* there is something to put into a grave */
+bool leaves_something(Character dead)
+{
+    return !dead.inventory().empty() || !dead.worn().empty() || !dead.hand().empty() || dead->gold;
+}
+
+/* FX_DEATHMIST: death mist; in the middle of it the body is laid in a grave beside, or gone if it had nothing */
 void tick_death_mist(Effect fx)
 {
-    int m, flag, z;
+    if (!mist_goes_on(fx) || fx->duration != 9) {
+        return;
+    }
 
-    if (mist_goes_on(fx)) {
-        m = fx_tile(fx).nr();
+    const Character dead(fx.data(FXD_CHAR));
+    const int m = fx_tile(fx).nr();
 
-        if (fx->duration == 9) {
-            game().map.remove(Character(fx.data(FXD_CHAR)));
+    game().map.remove(dead);
 
-            const auto *spot =
-                    std::ranges::find_if(GRAVE_TILES, [m](const auto &o) { return can_drop(m + o.dx + o.dy * MAPX); });
+    const auto *spot =
+            std::ranges::find_if(GRAVE_TILES, [m](const auto &o) { return can_drop(m + o.dx + o.dy * MAPX); });
 
-            if (spot != std::end(GRAVE_TILES)) {
-                m += spot->dx + spot->dy * MAPX;
-            } else {
-                Character dead(fx.data(FXD_CHAR));
-                CharTemplate temp = dead.tmpl();
+    if (spot == std::end(GRAVE_TILES)) {
+        chlog(dead.nr(), "could not drop grave");
+        make_way(dead, minutes(5), minutes(10));
+    } else if (leaves_something(dead)) {
+        const Tile grave(m + spot->dx + spot->dy * MAPX);
 
-                chlog(dead.nr(), "could not drop grave");
-
-                dead.discard();
-
-                if (dead.has(CF_RESPAWN)) {
-                    respawn_later(temp, minutes(5), minutes(10));
-                }
-                m = 0;
-            }
-
-            if (m) {
-                Character dead(fx.data(FXD_CHAR));
-
-                flag = 0;
-                for (z = 0; z < MAXINV && !flag; z++) {
-                    if (dead->item[z]) {
-                        flag = 1;
-                        break;
-                    }
-                }
-                for (z = 0; z < MAXWORN && !flag; z++) {
-                    if (dead->worn[z]) {
-                        flag = 1;
-                        break;
-                    }
-                }
-                if (!dead.hand().empty()) {
-                    flag = 1;
-                }
-                if (dead->gold) {
-                    flag = 1;
-                }
-
-                if (flag) {
-                    Tile(m)->flags |= MF_MOVEBLOCK;
-                    Effect tomb(fx_add_effect(FX_TOMB, 0, m % MAPX, m / MAPX, fx.data(FXD_CHAR)));
-                    tomb.set_data(FXD_KILLER, fx.data(FXD_KILLER));
-                } else {
-                    CharTemplate temp = dead.tmpl();
-
-                    dead.discard();
-
-                    if (temp.nr() && dead.has(CF_RESPAWN)) {
-                        respawn_later(temp, minutes(4), minutes(1));
-                        xlog("respawn %d (%s): YES", dead.nr(), dead->name);
-                    } else {
-                        xlog("respawn %d (%s): NO", dead.nr(), dead->name);
-                    }
-                }
-            }
-        }
+        grave->flags |= MF_MOVEBLOCK;
+        Effect tomb(fx_add_effect(FX_TOMB, 0, grave.x(), grave.y(), dead.nr()));
+        tomb.set_data(FXD_KILLER, fx.data(FXD_KILLER));
+    } else {
+        make_way(dead, minutes(4), minutes(1));
     }
 }
 

@@ -13,6 +13,7 @@
 
 /* The pentagram quest (enemy spawns, solving, the pentagram tick) and the blood pentagram. */
 
+#include <algorithm>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -48,18 +49,17 @@ static void boost_char(Character cn, int divi)
     }
 }
 
-void report_lost_guards(int in)
+void report_lost_guards(Item spawner)
 {
-    const auto &slot = Item(in)->data;
-
     for (Character c : Character::all()) {
-        const unsigned int co = (unsigned int)c.nr();
-        if (c->used == USE_EMPTY || c->npc_state.spawned_by != in || c.is_body()) {
+        if (c->npc_state.spawned_by != spawner.nr() || c.is_body()) {
             continue;
         }
-        if (slot[1] != co && slot[2] != co && slot[3] != co) {
-            xlog("lost guard: %s (%u at %d,%d) of %s (item %d at %d,%d, slots %u %u %u)", c->name, co, c->x, c->y,
-                 Item(in)->name, in, Item(in)->x, Item(in)->y, slot[1], slot[2], slot[3]);
+        const Character guards[] = {Character((int)spawner->data[1]), Character((int)spawner->data[2]),
+                                    Character((int)spawner->data[3])};
+        if (std::ranges::find(guards, c) == std::end(guards)) {
+            xlog("lost guard: %s (%d at %d,%d) of %s (item %d at %d,%d, slots %d %d %d)", c->name, c.nr(), c->x, c->y,
+                 spawner->name, spawner.nr(), spawner->x, spawner->y, guards[0].nr(), guards[1].nr(), guards[2].nr());
         }
     }
 }
@@ -68,7 +68,7 @@ int spawn_penta_enemy(int in)
 {
     int cn, tmp;
 
-    report_lost_guards(in);
+    report_lost_guards(Item(in));
 
     if (PentagramData(Item(in)).level() == 10) {
         tmp = RANDOM(2) + 9;

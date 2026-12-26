@@ -342,7 +342,7 @@ TEST_CASE("wearing down: one step when its age or its damage goes beyond the lim
         }
         it->max_damage = r.max_damage;
         it->current_damage = r.damage;
-        CHECK((item_age(it.nr()) != 0) == r.steps);
+        CHECK(it.step_down() == r.steps);
         CHECK(it->damage_state == r.steps);
         CHECK(it->value == (r.steps ? 500u : 1001u));
         CHECK(it.has(IF_UPDATE) == r.steps);
@@ -381,7 +381,7 @@ TEST_CASE(
                 it->max_damage = 1;
                 it->current_damage = 2;
                 it->armor[set] = it->weapon[set] = (short)points;
-                item_age(it.nr());
+                it.step_down();
                 CHECK(it->armor[set] == r.armor[(size_t)points - 1]);
                 CHECK(it->weapon[set] == r.weapon[(size_t)points - 1]);
                 CHECK(it->armor[!set] == 0);
@@ -414,7 +414,7 @@ TEST_CASE("wearing down: what has no age goes at once after half an hour, a lag 
             it->active = (unsigned)active;
             it->current_age[active] = r.age;
             it->max_age[active] = r.max_age;
-            CHECK((item_age(it.nr()) != 0) == (r.state == 5));
+            CHECK(it.step_down() == (r.state == 5));
             CHECK(it->damage_state == r.state);
             Tile::at(ARENA_X + 1, ARENA_Y)->it = 0;
             it->used = USE_EMPTY;

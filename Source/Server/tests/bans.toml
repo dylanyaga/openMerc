@@ -98,15 +98,15 @@ instead = "Character::all(), Item::all(), c.inventory(), c.worn(), c.spells() (c
 "src/game/commands/imp.cpp" = 1
 "src/game/god/god.cpp" = 5
 "src/game/god/god_info.cpp" = 3
-"src/game/items/item_tick.cpp" = 3
+"src/game/items/item_tick.cpp" = 1
 "src/game/items/kinds/doors.cpp" = 1
 "src/game/npc/brains/generic_brain.cpp" = 2
 "src/game/npc/driver.cpp" = 1
 "src/game/session/view_sync.cpp" = 3
 "src/game/skills/skill_driver.cpp" = 2
 "src/game/skills/spells.cpp" = 1
-"src/game/world/placement.cpp" = 3
-"src/game/world/populate.cpp" = 5
+"src/game/world/placement.cpp" = 1
+"src/game/world/populate.cpp" = 3
 "src/game/world/tick.cpp" = 1
 
 [[rule]]

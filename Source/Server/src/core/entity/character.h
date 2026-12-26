@@ -613,6 +613,8 @@ class Character : public Handle<Character, CharId, struct character> {
     /* the item for keeps, wherever there is room: the inventory, else an empty hand, else the ground beside it (and it
        is told). false: it is no item, or there is no room anywhere (then the item is gone) */
     bool receive(Item it) const;
+    /* it has the item somewhere: carried, worn, as a spell, in the hand or, a player, in the depot */
+    bool keeps(Item it) const;
     /* the item out of its hand, inventory or worn slots; false if it has
        not got it (was god_take_from_char) */
     bool release(Item it) const;

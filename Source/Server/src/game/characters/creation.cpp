@@ -314,7 +314,7 @@ Item Item::create_for(int temp, Character cn)
         if (in && Item(in)->max_damage > 0) {
             if (RANDOM(2)) {
                 Item(in)->current_damage = Item(in)->max_damage + 1;
-                item_age(in);
+                Item(in).step_down();
             }
             Item(in)->current_damage = RANDOM(Item(in)->max_damage);
         }

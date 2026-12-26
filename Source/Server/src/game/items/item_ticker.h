@@ -39,7 +39,4 @@ class ItemTicker {
     int carried_clock = 0;           /* age_carried(): calls so far (some items age every 4th) */
 };
 
-/* (from the old funcs.h) */
-int item_age(int in);
-
 #endif

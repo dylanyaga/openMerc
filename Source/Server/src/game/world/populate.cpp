@@ -613,34 +613,28 @@ static unsigned short remove_unlink(unsigned short cn, const std::vector<bool> &
 void Populator::remove(void)
 {
     std::vector<bool> char_gone(MAXCHARS), item_keep(MAXITEM);
-    int n, m, in, chars = 0, items = 0, effects = 0;
+    int n, m, chars = 0, items = 0, effects = 0;
+    const auto keep = [&](Item it) {
+        if (it.sane()) {
+            item_keep[it.nr()] = true;
+        }
+    };
+    const auto keep_all = [&](auto slots) {
+        for (auto [slot, it] : slots) {
+            keep(it);
+        }
+    };
 
     for (Character c : Character::all()) {
         if (!remove_keeps(c)) {
             char_gone[c.nr()] = true;
             continue;
         }
-        for (m = 0; m < MAXINV; m++) {
-            if ((in = c->item[m]) > 0 && in < MAXITEM) {
-                item_keep[in] = true;
-            }
-        }
-        for (m = 0; m < MAXWORN; m++) {
-            if ((in = c->worn[m]) > 0 && in < MAXITEM) {
-                item_keep[in] = true;
-            }
-            if ((in = c->spell[m]) > 0 && in < MAXITEM) {
-                item_keep[in] = true;
-            }
-        }
-        for (m = 0; m < MAXDEPOT; m++) {
-            if ((in = c->depot[m]) > 0 && in < MAXITEM) {
-                item_keep[in] = true;
-            }
-        }
-        if ((in = c.hand().item().nr()) > 0 && in < MAXITEM) {
-            item_keep[in] = true;
-        }
+        keep_all(c.inventory());
+        keep_all(c.worn());
+        keep_all(c.spells());
+        keep_all(c.depot());
+        keep(c.hand().item());
     }
 
     /* the effects first: some still point at characters that go */
@@ -709,8 +703,8 @@ void Populator::remove(void)
         if (it->used == USE_ACTIVE && !it->carried && it->x > 0 && it->x < MAPX && it->y > 0 && it->y < MAPY) {
             m = XY2M(it->x, it->y);
             if (Tile(m)->it == (unsigned int)it.nr()) {
-                if (it->light[it->active ? 1 : 0]) {
-                    game().map.add_light(it->x, it->y, -it->light[it->active ? 1 : 0]);
+                if (it.light_now()) {
+                    game().map.add_light(it->x, it->y, -it.light_now());
                 }
                 Tile(m)->it = 0;
             }

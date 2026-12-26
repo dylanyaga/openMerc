@@ -290,41 +290,51 @@ bool Character::receive(Item it) const
     return false;
 }
 
+bool Character::keeps(Item it) const
+{
+    const auto among = [it](auto slots) {
+        for (auto [slot, kept] : slots) {
+            if (kept == it) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    return among(inventory()) || among(worn()) || among(spells()) || hand().holds(it) ||
+           (is_player() && among(depot()));
+}
+
 bool Character::release(Item it) const
 {
-    Character cn = *this;
-    int in = it.nr();
-    int n;
+    const Character c = *this;
+    const auto taken_out = [&] {
+        if (c.hand().holds(it)) {
+            c.hand().clear();
+            return true;
+        }
+        for (auto [slot, kept] : c.inventory()) {
+            if (kept == it) {
+                c->item[slot] = 0;
+                return true;
+            }
+        }
+        for (auto [slot, kept] : c.worn()) {
+            if (kept == it) {
+                c->worn[slot] = 0;
+                return true;
+            }
+        }
+        return false;
+    };
 
-    if (cn.hand().holds(it)) {
-        cn.hand().clear();
-    } else {
-        for (n = 0; n < MAXINV; n++) {
-            if (cn->item[n] == (unsigned int)in) {
-                break;
-            }
-        }
-        if (n < MAXINV) {
-            cn->item[n] = 0;
-        } else {
-            for (n = 0; n < MAXWORN; n++) {
-                if (cn->worn[n] == (unsigned int)in) {
-                    break;
-                }
-            }
-            if (n == MAXWORN) {
-                return false;
-            }
-            cn->worn[n] = 0;
-        }
+    if (!taken_out()) {
+        return false;
     }
-
     it->x = 0;
     it->y = 0;
     it->carried = 0;
-
-    cn.update();
-
+    c.update();
     return true;
 }
 

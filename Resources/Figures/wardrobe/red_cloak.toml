@@ -1,0 +1,24 @@
+name = "Red cloak"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["cloak", 255, 0, 0, 40, 91, 10, 11],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge
+# out, how far it is off the bone (to the front, outwards); "closed", "open" or "flap" if it
+# is hanging cloth; then its rings: the place on the bone in percent, its width to either side,
+# to the front and to the back. All but the percents in tenths of a pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then
+# the parts of the body that get it), which parts it hides, its own parts, and how torn it is in
+# percent, if it is.
+worn = [
+  ["back", "Red cloak", [], [], [
+    ["Collar", "torso", "middle", "cloak", 52, [0, 0], [-1, 0],
+      [84, 80, 20, 26], [94, 51, 27, 29], [102, 31, 14, 17]],
+    ["Cape", "torso", "middle", "cloak", 65, [21, 0], [2, 0],
+      [-6, 82, 0, 41], [30, 82, 0, 40], [60, 81, 7, 37], [92, 65, 3, 26]],
+    ["Cape below", "hips", "middle", "cloak", 65, [5, 5], [2, 0], "open",
+      [-112, 66, 0, 41], [-60, 72, 2, 41], [2, 82, 0, 41]],
+  ]],
+]

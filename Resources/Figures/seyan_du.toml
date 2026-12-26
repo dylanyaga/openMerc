@@ -1,0 +1,107 @@
+name = "Seyan'Du"
+poses = "seyan_du"
+
+# the body, in tenths of a pixel
+thigh = 118
+shin = 128
+ankle = 0
+foot = 55
+heel = 26
+hip = 17
+torso = 159
+shoulder = 58
+shoulder_drop = 26
+neck = 7
+head = 58
+upper_arm = 75
+forearm = 80
+hand = 17
+weapon = 180
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["skin", 213, 157, 136, 29, 86, 17, 9],
+  ["black leather", 102, 98, 96, 7, 39, 72, 14],
+  ["cloak", 255, 0, 0, 40, 91, 10, 11],
+  ["blade", 134, 133, 153, 12, 65, 61, 12],
+  ["hilt", 200, 196, 205, 25, 70, 20, 10],
+  ["hair", 111, 50, 25, 19, 65, 74, 8],
+  ["eyes", 124, 147, 167, 19, 75, 5, 6],
+  ["linen", 214, 206, 188, 34, 62, 4, 6],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge
+# out, how far it is off the bone (to the front, outwards); "closed", "open" or "flap" if it
+# is hanging cloth; then its rings: the place on the bone in percent, its width to either side,
+# to the front and to the back. All but the percents in tenths of a pixel.
+# These are his body's, with nothing on.
+parts = [
+  ["Thigh", "thigh", "both", "skin", 8, [25, 1], [-3, 3],
+    [0, 20, 16, 24], [45, 23, 21, 28], [100, 19, 26, 0]],
+  ["Calf", "shin", "both", "skin", 14, [0, 2], [-2, 4],
+    [0, 18, 14, 19], [30, 14, 20, 18], [100, 1, 11, 1]],
+  ["Foot", "foot", "both", "skin", 13, [0, 2], [-5, 0],
+    [-28, 9, 22, 7], [35, 17, 38, 16], [100, 10, 0, 15]],
+  ["Trunk", "torso", "middle", "skin", 23, [22, 3], [1, 0],
+    [-8, 44, 20, 22], [8, 45, 20, 29], [22, 45, 20, 15], [36, 39, 16, 33], [50, 48, 26, 22], [64, 57, 29, 23], [78, 60, 27, 25], [90, 18, 30, 27], [97, 9, 22, 24]],
+  ["Chest", "torso", "both", "skin", 6, [1, 3], [15, 28],
+    [62, 18, 12, 3], [74, 27, 13, 2], [86, 34, 12, 2]],
+  ["Belly", "torso", "middle", "skin", 0, [10, 9], [4, 0],
+    [2, 24, 13, 0], [18, 29, 18, 0], [34, 24, 14, 0]],
+  ["Shoulder blade", "torso", "both", "skin", 0, [9, 2], [2, 18],
+    [60, 20, 2, 21], [76, 30, 0, 26], [90, 19, 2, 21]],
+  ["Seat", "hips", "both", "linen", 4, [0, 15], [1, 27],
+    [-12, 4, 6, 27], [2, 25, 1, 29], [14, 22, 0, 29]],
+  ["Upper arm", "upper arm", "both", "skin", 8, [0, 11], [-3, -3],
+    [0, 13, 8, 6], [40, 21, 20, 10], [100, 18, 16, 7]],
+  ["Forearm", "forearm", "both", "skin", 6, [1, 13], [-4, 1],
+    [0, 16, 13, 18], [50, 12, 13, 10], [100, 3, 20, 9]],
+  ["Hand", "hand", "both", "skin", 0, [29, 12], [-7, -8],
+    [0, 4, 15, 14], [100, 8, 17, 1]],
+  ["Neck", "neck", "middle", "skin", 0, [35, 35], [-5, 0],
+    [0, 19, 1, 11], [150, 22, 34, 18]],
+  ["Head", "head", "middle", "skin", 21, [32, 3], [5, 0],
+    [5, 23, 28, 19], [30, 29, 31, 34], [60, 22, 12, 18], [95, 18, 17, 25]],
+  ["Nose", "head", "middle", "skin", 5, [12, 6], [21, 0],
+    [28, 10, 11, 1], [48, 22, 16, 6]],
+  ["Eyes", "head", "both", "eyes", 2, [9, 0], [19, 14],
+    [46, 16, 7, 0], [56, 2, 0, 0]],
+]
+
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then
+# the parts of the body that get it), which parts it hides, its own parts, and how torn it is in
+# percent, if it is.
+worn = [
+  ["hair", "Short hair", [], [], [
+    ["Hair", "head", "middle", "hair", 0, [5, 11], [-5, 0],
+      [22, 10, 0, 13], [70, 24, 13, 17]],
+  ]],
+  ["top", "Black leather vest", [["black leather", "Trunk", "Chest", "Belly", "Shoulder blade", "Seat"]], [], [
+    ["Skirt", "hips", "middle", "black leather", 37, [0, 6], [-3, 0],
+      [-20, 29, 14, 9], [5, 38, 26, 26]],
+  ]],
+  ["feet", "Black boots", [["black leather", "Foot"]], [], [
+    ["Boot", "shin", "both", "black leather", 29, [0, 3], [5, 2],
+      [22, 18, 23, 18], [45, 21, 18, 23], [70, 14, 19, 23], [100, 14, 16, 16]],
+  ]],
+  ["back", "Red cloak", [], [], [
+    ["Collar", "torso", "middle", "cloak", 52, [0, 0], [-1, 0],
+      [84, 80, 20, 26], [94, 51, 27, 29], [102, 31, 14, 17]],
+    ["Cape", "torso", "middle", "cloak", 65, [21, 0], [2, 0],
+      [-6, 82, 0, 41], [30, 82, 0, 40], [60, 81, 7, 37], [92, 65, 3, 26]],
+    ["Cape below", "hips", "middle", "cloak", 65, [5, 5], [2, 0], "open",
+      [-112, 66, 0, 41], [-60, 72, 2, 41], [2, 82, 0, 41]],
+  ]],
+  ["hat", "Black cap", [], ["Bun", "Mohawk"], [
+    ["Cap", "head", "middle", "black leather", 30, [14, 1], [-5, 0],
+      [58, 28, 33, 26], [70, 27, 30, 28], [82, 26, 31, 25], [92, 25, 30, 22], [98, 22, 27, 17]],
+  ]],
+  ["weapon", "Long sword", [], [], [
+    ["Blade", "weapon", "right", "blade", 100, [0, 0], [2, -6],
+      [6, 9, 10, 10], [90, 9, 10, 10], [100, 3, 2, 2]],
+    ["Guard", "weapon", "right", "hilt", 20, [1, 1], [2, -6],
+      [3, 5, 28, 28], [8, 5, 28, 28]],
+    ["Grip", "weapon", "right", "hilt", 2, [3, 0], [2, -6],
+      [-14, 5, 5, 5], [4, 6, 6, 6]],
+  ]],
+]

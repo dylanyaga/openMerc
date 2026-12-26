@@ -98,20 +98,72 @@ void tile_panel(const MapData &map, SpriteStore &store, int x, int y)
     }
 }
 
+namespace {
+
+void take_as_brush(Brush &b, int nr, Layer layer)
+{
+    b.use_sprite(nr);
+    b.layer = layer;
+}
+
+/* a V in the corner of the cell just drawn: the first sprite of a family of look-alikes */
+void mark_family_start(int nr)
+{
+    const GroundFamily *family = ground_family_of(nr);
+
+    if (!family || family->base != nr) {
+        return;
+    }
+    const ImVec2 at = ImGui::GetItemRectMin();
+    ImDrawList *d = ImGui::GetWindowDrawList();
+
+    d->AddRectFilled(at, ImVec2(at.x + 14, at.y + 14), IM_COL32(20, 90, 160, 220));
+    d->AddText(ImVec2(at.x + 3, at.y + 1), IM_COL32(255, 255, 255, 255), "V");
+}
+
+/* what the right button offers on a sprite of the grid */
+void brush_cell_menu(Editor &ed, int nr, Layer layer, Selection *selection)
+{
+    Brush &b = ed.brush;
+
+    if (!ImGui::BeginPopupContextItem("##cellmenu")) {
+        return;
+    }
+    ImGui::TextDisabled("Sprite %d", nr);
+    if (ImGui::MenuItem("Use as the brush")) {
+        take_as_brush(b, nr, layer);
+    }
+    if (ImGui::MenuItem("Copy the number")) {
+        ImGui::SetClipboardText(std::to_string(nr).c_str());
+    }
+    if (ImGui::MenuItem("Select every tile that uses it") && selection) {
+        SelectMask tiles_only;
+
+        tiles_only.items = tiles_only.npcs = false;
+        *selection = ed.select_sprite(nr, layer, tiles_only);
+    }
+    const bool can_replace = b.sprite != nr && b.sprite > 0 && layer != Layer::Flags && layer != Layer::Zone;
+    char label[96];
+
+    snprintf(label, sizeof(label), "Replace every use with the brush sprite (%d)", b.sprite);
+    if (ImGui::MenuItem(label, nullptr, false, can_replace)) {
+        ed.replace_sprite(layer, nr, b.sprite);
+    }
+    ImGui::EndPopup();
+}
+
+} // namespace
+
 /* the sprites as a grid of pictures; a click takes one into the brush for the layer */
 void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, Layer layer, Selection *selection,
                  int *scroll_to)
 {
-    Brush &b = ed.brush;
     const int columns = sprite_cell_columns();
-    const int rows = ((int)list.size() + columns - 1) / columns;
-    ImGuiListClipper clip;
 
     sprite_zoom_slider();
     ImGui::BeginChild("##grid");
-    const float row_height = sprite_cell_height() + ImGui::GetStyle().ItemSpacing.y;
-
     if (scroll_to && *scroll_to > 0) { /* the eyedropper took a sprite: bring it into view */
+        const float row_height = sprite_cell_height() + ImGui::GetStyle().ItemSpacing.y;
         const auto at = std::find(list.begin(), list.end(), *scroll_to);
 
         if (at != list.end()) {
@@ -119,72 +171,23 @@ void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, L
         }
         *scroll_to = -1;
     }
-    clip.Begin(rows, row_height);
-    while (clip.Step()) {
-        for (int row = clip.DisplayStart; row < clip.DisplayEnd; row++) {
-            for (int col = 0; col < columns; col++) {
-                const int i = row * columns + col;
+    sprite_cell_grid((int)list.size(), columns, 0, [&](int i) {
+        const int nr = list[(size_t)i];
+        const Sprite *s = store.get(nr);
 
-                if (i >= (int)list.size()) {
-                    break;
-                }
-                const int nr = list[(size_t)i];
-                const Sprite *s = store.get(nr);
-
-                if (col) {
-                    ImGui::SameLine();
-                }
-                ImGui::PushID(nr);
-                const bool chosen = b.layer == layer && nr == b.sprite;
-
-                if (sprite_cell(s, chosen)) {
-                    b.use_sprite(nr);
-                    b.layer = layer;
-                }
-                if (layer == Layer::Floor) { /* the first sprite of a family of look-alikes */
-                    if (const GroundFamily *family = ground_family_of(nr); family && family->base == nr) {
-                        const ImVec2 at = ImGui::GetItemRectMin();
-
-                        ImGui::GetWindowDrawList()->AddRectFilled(at, ImVec2(at.x + 14, at.y + 14),
-                                                                  IM_COL32(20, 90, 160, 220));
-                        ImGui::GetWindowDrawList()->AddText(ImVec2(at.x + 3, at.y + 1), IM_COL32(255, 255, 255, 255),
-                                                            "V");
-                    }
-                }
-                if (ImGui::IsItemHovered()) {
-                    sprite_cell_tooltip(nr, s);
-                }
-                if (ImGui::BeginPopupContextItem("##cellmenu")) {
-                    ImGui::TextDisabled("Sprite %d", nr);
-                    if (ImGui::MenuItem("Use as the brush")) {
-                        b.use_sprite(nr);
-                        b.layer = layer;
-                    }
-                    if (ImGui::MenuItem("Copy the number")) {
-                        ImGui::SetClipboardText(std::to_string(nr).c_str());
-                    }
-                    if (ImGui::MenuItem("Select every tile that uses it")) {
-                        SelectMask tiles_only;
-
-                        tiles_only.items = tiles_only.npcs = false;
-                        if (selection) {
-                            *selection = ed.select_sprite(nr, layer, tiles_only);
-                        }
-                    }
-                    const bool can_replace =
-                            b.sprite != nr && b.sprite > 0 && layer != Layer::Flags && layer != Layer::Zone;
-                    char label[96];
-
-                    snprintf(label, sizeof(label), "Replace every use with the brush sprite (%d)", b.sprite);
-                    if (ImGui::MenuItem(label, nullptr, false, can_replace)) {
-                        ed.replace_sprite(layer, nr, b.sprite);
-                    }
-                    ImGui::EndPopup();
-                }
-                ImGui::PopID();
-            }
+        ImGui::PushID(nr);
+        if (sprite_cell(s, ed.brush.layer == layer && nr == ed.brush.sprite)) {
+            take_as_brush(ed.brush, nr, layer);
         }
-    }
+        if (layer == Layer::Floor) {
+            mark_family_start(nr);
+        }
+        if (ImGui::IsItemHovered()) {
+            sprite_cell_tooltip(nr, s);
+        }
+        brush_cell_menu(ed, nr, layer, selection);
+        ImGui::PopID();
+    });
     ImGui::EndChild();
 }
 
@@ -551,20 +554,154 @@ void text_edit(const char *id, std::string &s, float width)
 }
 
 /* a drop-down of the effect kinds a zone can hold (the ones content may name) */
-bool effect_kind_combo(const char *id, int &kind)
+void effect_kind_combo(const char *id, int &kind)
 {
-    bool changed = false;
-
-    if (ImGui::BeginCombo(id, zone_effect_name(kind))) {
-        for (const ZoneEffectName &e : zone_effect_names) {
-            if (ImGui::Selectable(e.name, e.kind == kind)) {
-                kind = e.kind;
-                changed = true;
-            }
-        }
-        ImGui::EndCombo();
+    if (!ImGui::BeginCombo(id, zone_effect_name(kind))) {
+        return;
     }
-    return changed;
+    for (const ZoneEffectName &e : zone_effect_names) {
+        if (ImGui::Selectable(e.name, e.kind == kind)) {
+            kind = e.kind;
+        }
+    }
+    ImGui::EndCombo();
+}
+
+/* a zone's or a kind of weather's effects: the kind, its strength (`strength` draws the box) and an x that takes it out */
+template <class Effect, class Strength>
+void effects_table(const char *id, std::vector<Effect> &effects, Strength strength)
+{
+    if (effects.empty() || !begin_list(id, {{"Effect", 0}, {"Strength", 0, STRENGTH_HELP}, {"", 22}}, false)) {
+        return;
+    }
+    int remove = -1;
+
+    for (size_t i = 0; i < effects.size(); i++) {
+        ImGui::PushID((int)i);
+        ImGui::TableNextRow();
+        box_cell();
+        effect_kind_combo("##kind", effects[i].kind);
+        box_cell();
+        strength(effects[i]);
+        ImGui::TableNextColumn();
+        if (ImGui::SmallButton("x")) {
+            remove = (int)i;
+        }
+        ImGui::PopID();
+    }
+    end_list();
+    if (remove >= 0) {
+        effects.erase(effects.begin() + remove);
+    }
+}
+
+/* `fresh` as the first kind that is not there yet; with every kind there, nothing */
+template <class Effect> void add_missing_kind(std::vector<Effect> &effects, Effect fresh)
+{
+    for (const ZoneEffectName &n : zone_effect_names) {
+        if (std::none_of(effects.begin(), effects.end(), [&n](const Effect &e) { return e.kind == n.kind; })) {
+            fresh.kind = n.kind;
+            effects.push_back(fresh);
+            return;
+        }
+    }
+}
+
+/* what the zone has in every season */
+void always_there(Zone &z)
+{
+    ImGui::TextDisabled("always there");
+    help_marker("Effects this zone has in every season: fog, rain, snow, ash... Strength is how dense, in percent. "
+                "The seasons below add their own weather on top.");
+    effects_table("##effects", z.effects,
+                  [](ZoneEffect &e) { ImGui::SliderInt("##strength", &e.strength, 0, 100, "%d%%"); });
+    if (ImGui::SmallButton("Add an effect")) {
+        add_missing_kind(z.effects, {.strength = 50});
+    }
+}
+
+/* how likely one kind of weather is and how long it lasts */
+void chance_and_hours(WeatherSpell &w)
+{
+    if (begin_list("##when",
+                   {{"chance", 0,
+                     "How likely this weather is compared with the season's other weather. 2 is twice as "
+                     "likely as 1."},
+                    {"from (h)", 0, "The shortest it lasts, in game hours."},
+                    {"to (h)", 0, "The longest it lasts, in game hours."}},
+                   false)) {
+        ImGui::TableNextRow();
+        box_cell();
+        ImGui::InputInt("##chance", &w.weight, 0);
+        box_cell();
+        ImGui::InputInt("##from", &w.hours_lo, 0);
+        box_cell();
+        ImGui::InputInt("##to", &w.hours_hi, 0);
+        end_list();
+    }
+    w.weight = std::max(w.weight, 1);
+    w.hours_lo = std::max(w.hours_lo, 1);
+    w.hours_hi = std::max(w.hours_hi, w.hours_lo);
+}
+
+/* one kind of weather of a season; true when it is to go */
+bool weather_form(WeatherSpell &w)
+{
+    chance_and_hours(w);
+    if (w.effects.empty()) {
+        ImGui::TextDisabled("clear weather");
+    }
+    effects_table("##fx", w.effects,
+                  [](SpellEffect &e) { ImGui::DragIntRange2("##r", &e.lo, &e.hi, 1, 0, 100, "%d%%", "%d%%"); });
+    if (ImGui::SmallButton("Add an effect to it")) {
+        add_missing_kind(w.effects, {.lo = 30, .hi = 60});
+    }
+    same_line_if_fits("Remove this weather");
+    return ImGui::SmallButton("Remove this weather");
+}
+
+/* the weather the zone picks from in this season, folded under the season's name */
+void season_form(std::vector<WeatherSpell> &spells, int season)
+{
+    char head[64];
+
+    snprintf(head, sizeof(head), "%s (%zu)###season%d", season_name((Season)season), spells.size(), season);
+    if (!ImGui::CollapsingHeader(head)) {
+        return;
+    }
+    ImGui::PushID(season);
+    int gone = -1;
+
+    for (size_t i = 0; i < spells.size(); i++) {
+        ImGui::PushID((int)i);
+        ImGui::Separator();
+        if (weather_form(spells[i])) {
+            gone = (int)i;
+        }
+        ImGui::PopID();
+    }
+    if (gone >= 0) {
+        spells.erase(spells.begin() + gone);
+    }
+    if (ImGui::SmallButton("Add a kind of weather")) {
+        spells.push_back(WeatherSpell());
+    }
+    ImGui::PopID();
+}
+
+/* the effects by kind, as the files hold them */
+void sort_effects(Zone &z)
+{
+    const auto by_kind = [](const auto &a, const auto &b) {
+        return a.kind < b.kind;
+    };
+
+    std::sort(z.effects.begin(), z.effects.end(), by_kind);
+    for (auto &spells : z.climate) {
+        for (WeatherSpell &w : spells) {
+            std::sort(w.effects.begin(), w.effects.end(), by_kind);
+        }
+    }
 }
 
 } // namespace
@@ -591,148 +728,16 @@ std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone)
     help_marker("Weather normally stays off roofed tiles. Tick this when the whole zone is indoors (a cave, a "
                 "dungeon) but should still have its weather.");
     ImGui::Separator();
-    ImGui::TextDisabled("always there");
-    help_marker("Effects this zone has in every season: fog, rain, snow, ash... Strength is how dense, in percent. "
-                "The seasons below add their own weather on top.");
-    int remove = -1;
-    const bool open_effects = !z.effects.empty() &&
-                              begin_list("##effects", {{"Effect", 0}, {"Strength", 0, STRENGTH_HELP}, {"", 22}}, false);
-
-    for (size_t i = 0; i < z.effects.size() && open_effects; i++) {
-        ZoneEffect &e = z.effects[i];
-
-        ImGui::PushID((int)i);
-        ImGui::TableNextRow();
-        box_cell();
-        effect_kind_combo("##kind", e.kind);
-        box_cell();
-        ImGui::SliderInt("##strength", &e.strength, 0, 100, "%d%%");
-        ImGui::TableNextColumn();
-        if (ImGui::SmallButton("x")) {
-            remove = (int)i;
-        }
-        ImGui::PopID();
-    }
-    if (open_effects) {
-        end_list();
-    }
-    if (remove >= 0) {
-        z.effects.erase(z.effects.begin() + remove);
-    }
-    if (ImGui::SmallButton("Add an effect")) {
-        for (const ZoneEffectName &n : zone_effect_names) {
-            if (!z.effect(n.kind)) {
-                z.effects.push_back({n.kind, 50});
-                break;
-            }
-        }
-    }
+    always_there(z);
     ImGui::Separator();
     for (int season = 0; season < SEASONS; season++) {
-        std::vector<WeatherSpell> &spells = z.climate[(size_t)season];
-        char head[64];
-
-        snprintf(head, sizeof(head), "%s (%zu)###season%d", season_name((Season)season), spells.size(), season);
-        if (!ImGui::CollapsingHeader(head)) {
-            continue;
-        }
-        ImGui::PushID(season);
-        int gone = -1;
-
-        for (size_t i = 0; i < spells.size(); i++) {
-            WeatherSpell &w = spells[i];
-
-            ImGui::PushID((int)i);
-            ImGui::Separator();
-            if (begin_list("##when",
-                           {{"chance", 0,
-                             "How likely this weather is compared with the season's other weather. 2 is twice as "
-                             "likely as 1."},
-                            {"from (h)", 0, "The shortest it lasts, in game hours."},
-                            {"to (h)", 0, "The longest it lasts, in game hours."}},
-                           false)) {
-                ImGui::TableNextRow();
-                box_cell();
-                ImGui::InputInt("##chance", &w.weight, 0);
-                box_cell();
-                ImGui::InputInt("##from", &w.hours_lo, 0);
-                box_cell();
-                ImGui::InputInt("##to", &w.hours_hi, 0);
-                end_list();
-            }
-            w.weight = std::max(w.weight, 1);
-            w.hours_lo = std::max(w.hours_lo, 1);
-            w.hours_hi = std::max(w.hours_hi, w.hours_lo);
-            if (w.effects.empty()) {
-                ImGui::TextDisabled("clear weather");
-            }
-            int off = -1;
-
-            const bool open_fx = !w.effects.empty() &&
-                                 begin_list("##fx", {{"Effect", 0}, {"Strength", 0, STRENGTH_HELP}, {"", 22}}, false);
-
-            for (size_t k = 0; k < w.effects.size() && open_fx; k++) {
-                SpellEffect &e = w.effects[k];
-
-                ImGui::PushID((int)k);
-                ImGui::TableNextRow();
-                box_cell();
-                effect_kind_combo("##k", e.kind);
-                box_cell();
-                ImGui::DragIntRange2("##r", &e.lo, &e.hi, 1, 0, 100, "%d%%", "%d%%");
-                ImGui::TableNextColumn();
-                if (ImGui::SmallButton("x")) {
-                    off = (int)k;
-                }
-                ImGui::PopID();
-            }
-            if (open_fx) {
-                end_list();
-            }
-            if (off >= 0) {
-                w.effects.erase(w.effects.begin() + off);
-            }
-            if (ImGui::SmallButton("Add an effect to it")) {
-                for (const ZoneEffectName &n : zone_effect_names) {
-                    bool have = false;
-
-                    for (const SpellEffect &e : w.effects) {
-                        have |= e.kind == n.kind;
-                    }
-                    if (!have) {
-                        w.effects.push_back({n.kind, 30, 60});
-                        break;
-                    }
-                }
-            }
-            same_line_if_fits("Remove this weather");
-            if (ImGui::SmallButton("Remove this weather")) {
-                gone = (int)i;
-            }
-            ImGui::PopID();
-        }
-        if (gone >= 0) {
-            spells.erase(spells.begin() + gone);
-        }
-        if (ImGui::SmallButton("Add a kind of weather")) {
-            spells.push_back(WeatherSpell());
-        }
-        ImGui::PopID();
+        season_form(z.climate[(size_t)season], season);
     }
     ImGui::Separator();
     if (ImGui::Button("Apply")) {
-        std::sort(z.effects.begin(), z.effects.end(),
-                  [](const ZoneEffect &a, const ZoneEffect &b) { return a.kind < b.kind; });
-        for (auto &spells : z.climate) {
-            for (WeatherSpell &w : spells) {
-                std::sort(w.effects.begin(), w.effects.end(),
-                          [](const SpellEffect &a, const SpellEffect &b) { return a.kind < b.kind; });
-            }
-        }
-        if (!ed.edit_zone(zone, z, said)) {
-            if (said.empty()) {
-                said = "that zone cannot be saved";
-            }
+        sort_effects(z);
+        if (!ed.edit_zone(zone, z, said) && said.empty()) {
+            said = "that zone cannot be saved";
         }
     }
     same_line_if_fits("Revert");
@@ -740,10 +745,8 @@ std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone)
         ui.form = ui.base;
     }
     same_line_if_fits("Delete zone");
-    if (ImGui::Button("Delete zone")) {
-        if (ed.delete_zone(zone, said)) {
-            ui.form_for = -1;
-        }
+    if (ImGui::Button("Delete zone") && ed.delete_zone(zone, said)) {
+        ui.form_for = -1;
     }
     return said;
 }

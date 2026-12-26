@@ -17,6 +17,8 @@
 #ifndef STUDIO_SPRITE_CELL_H
 #define STUDIO_SPRITE_CELL_H
 
+#include <functional>
+
 #include "gfx/sprite_store.h"
 
 /* the zoom (0.5 to 2.5) shared by every sprite picker */
@@ -32,5 +34,8 @@ bool sprite_cell(const Sprite *s, bool current);
 void sprite_cell_tooltip(int nr, const Sprite *s);
 /* how many cells fit in a row of the space left */
 int sprite_cell_columns();
+/* `count` cells in rows of `columns`, inside a child that scrolls: `cell(i)` draws the i-th, and is asked only for those
+   in sight. `below` = the height of what stands under each picture. */
+void sprite_cell_grid(int count, int columns, float below, const std::function<void(int)> &cell);
 
 #endif

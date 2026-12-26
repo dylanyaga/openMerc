@@ -393,211 +393,195 @@ void MapView::draw_ghosts(SDL_Renderer *r, SDL_FRect area)
     }
 }
 
+MapView::TileRange MapView::tiles_reaching(SDL_FRect area, Vec mid) const
+{
+    const Vec w0 = camera.to_world({area.x, area.y}, mid),
+              w1 = camera.to_world({area.x + area.w, area.y + area.h}, mid);
+    const Vec corners[4] = {
+            {w0.x - 64, w0.y - 16}, {w1.x + 64, w0.y - 16}, {w0.x - 64, w1.y + TALLEST}, {w1.x + 64, w1.y + TALLEST}};
+    TileRange in{MAP_SIZE, MAP_SIZE, -1, -1};
+
+    for (const Vec &c : corners) {
+        int tx, ty;
+
+        world_to_tile(c, tx, ty);
+        in.x0 = std::min(in.x0, tx);
+        in.x1 = std::max(in.x1, tx);
+        in.y0 = std::min(in.y0, ty);
+        in.y1 = std::max(in.y1, ty);
+    }
+    return {std::max(in.x0, 0), std::max(in.y0, 0), std::min(in.x1, MAP_SIZE - 1), std::min(in.y1, MAP_SIZE - 1)};
+}
+
+/* how a sprite is drawn that has an opacity or a tint of its own */
+struct Look {
+    float alpha = 1;
+    unsigned tint = 0; /* 0xRRGGBB, 0 = none */
+};
+
+struct MapView::Painter {
+    const MapView &view;
+    SDL_FRect area;
+    Vec mid;
+    TileRange in;
+    Batch batch;
+
+    void draw();
+
+  private:
+    template <class Do> void each_tile(Do &&what) const;
+    static Look look_of(const TomlTable &record);
+    void put(int sprite, int x, int y, Look look = {}, int right = 0, int down = 0);
+    void object(int x, int y);
+    void on_top(int x, int y);
+    void npc(int x, int y);
+    std::pair<int, int> table_holder(int x, int y) const;
+    void things_of_tables(int x, int y);
+};
+
+/* the game's order: from the highest y down and from the lowest x up */
+template <class Do> void MapView::Painter::each_tile(Do &&what) const
+{
+    for (int y = in.y1; y >= in.y0; y--) {
+        for (int x = in.x0; x <= in.x1; x++) {
+            what(x, y);
+        }
+    }
+}
+
+/* the opacity and tint a record gives itself, as the game would draw it */
+Look MapView::Painter::look_of(const TomlTable &record)
+{
+    const int64_t alpha = table_int(record, "alpha");
+
+    return {alpha > 0 && alpha < 255 ? (float)alpha / 255.f : 1.f, (unsigned)table_int(record, "tint") & 0xFFFFFF};
+}
+
+/* the sprite standing on tile (x, y), moved (right, down) pixels; nothing when it can't be seen */
+void MapView::Painter::put(int sprite, int x, int y, Look look, int right, int down)
+{
+    const Sprite *s = sprite ? view.store.get(sprite) : nullptr;
+
+    if (!s) {
+        return;
+    }
+    const SDL_FRect box = view.sprite_box(*s, x, y, mid, right, down);
+
+    if (box.x > area.x + area.w || box.y > area.y + area.h || box.x + box.w < area.x || box.y + box.h < area.y) {
+        return;
+    }
+    SDL_SetTextureScaleMode(s->texture, view.camera.zoom >= 1 ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR);
+    SDL_SetTextureBlendMode(s->texture, SDL_BLENDMODE_BLEND);
+    batch.quad(s->texture, box.x, box.y, box.w, box.h, look.alpha, look.tint);
+}
+
+/* the tile's object: a wall may be hidden (the game then draws object + 1) or see-through */
+void MapView::Painter::object(int x, int y)
+{
+    const Tile &t = view.map.at(x, y);
+
+    if (!t.fsprite || !view.options.show_fsprites) {
+        return;
+    }
+    if (view.options.hide_walls && hides_with_walls(t.fsprite, t.flags)) {
+        put(hidden_wall_sprite(t.fsprite), x, y);
+    } else if (view.options.transparent_walls && is_wall(t.fsprite, t.flags)) {
+        put(t.fsprite, x, y, {.alpha = 0.3f});
+    } else {
+        put(t.fsprite, x, y);
+    }
+}
+
+/* the tile's decoration and item */
+void MapView::Painter::on_top(int x, int y)
+{
+    const Tile &t = view.map.at(x, y);
+
+    if (view.decor_shown(t)) {
+        put(t.decor, x, y, {}, t.decor_x, t.decor_y);
+    }
+    if (const int i = view.options.show_items ? view.map.item_at(x, y) : -1; i >= 0) {
+        const PlacedItem &it = view.map.items[(size_t)i];
+
+        put(it.sprite, x, y, look_of(it.table), t.item_x, t.item_y);
+    }
+}
+
+void MapView::Painter::npc(int x, int y)
+{
+    if (!view.options.show_npcs || view.map.npc_at.empty()) {
+        return;
+    }
+    const int n = view.map.npc_at[(size_t)x + (size_t)y * MAP_SIZE];
+
+    if (n >= 0 && view.map.npcs[(size_t)n].sprite) {
+        put(npc_sprite(view.map.npcs[(size_t)n]), x, y, look_of(view.map.npcs[(size_t)n].table));
+    }
+}
+
 /* A table goes on over several tiles, and those in front are drawn later, their tops over what lies on this one. So a
-   table's things are drawn with the last table tile in front of its own, among those drawn (x <= x1, y >= y0). */
-static std::pair<int, int> table_holder(const MapData &map, int x, int y, int x1, int y0)
+   table's things are drawn with the last table tile in front of its own, among those drawn. */
+std::pair<int, int> MapView::Painter::table_holder(int x, int y) const
 {
     for (const auto &[dx, dy] : {std::pair{1, -1}, {0, -1}, {1, 0}}) { /* the last drawn first */
         const int fx = x + dx, fy = y + dy;
 
-        if (fx <= x1 && fy >= y0 && (map.at(fx, fy).flags & MF_SURFACE)) {
+        if (fx <= in.x1 && fy >= in.y0 && (view.map.at(fx, fy).flags & MF_SURFACE)) {
             return {fx, fy};
         }
     }
     return {x, y};
 }
 
-void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
+/* the things of the tables that are complete with this tile, the farthest first */
+void MapView::Painter::things_of_tables(int x, int y)
 {
-    const Vec mid = middle_of(area);
-    const Vec w0 = camera.to_world({area.x, area.y}, mid),
-              w1 = camera.to_world({area.x + area.w, area.y + area.h}, mid);
-    /* the tiles whose sprites can reach the area */
-    const Vec corners[4] = {
-            {w0.x - 64, w0.y - 16}, {w1.x + 64, w0.y - 16}, {w0.x - 64, w1.y + TALLEST}, {w1.x + 64, w1.y + TALLEST}};
-    int x0 = MAP_SIZE, y0 = MAP_SIZE, x1 = -1, y1 = -1;
+    for (const auto &[dx, dy] : {std::pair{-1, 1}, {0, 1}, {-1, 0}, {0, 0}}) {
+        const int bx = x + dx, by = y + dy;
 
-    for (const Vec &c : corners) {
-        int tx, ty;
-
-        world_to_tile(c, tx, ty);
-        x0 = std::min(x0, tx);
-        x1 = std::max(x1, tx);
-        y0 = std::min(y0, ty);
-        y1 = std::max(y1, ty);
-    }
-    x0 = std::max(x0, 0);
-    y0 = std::max(y0, 0);
-    x1 = std::min(x1, MAP_SIZE - 1);
-    y1 = std::min(y1, MAP_SIZE - 1);
-
-    const double z = camera.zoom;
-    Batch batch(r);
-
-    /* the game's order: floors, then objects, each from the highest y down and from the lowest x up */
-    for (int pass = 0; pass < 2; pass++) {
-        for (int y = y1; y >= y0; y--) {
-            for (int x = x0; x <= x1; x++) {
-                const Tile &t = map.at(x, y);
-                unsigned look_tint = 0; /* the item's or NPC's own tint (0 = none) */
-                auto put_at = [&](int tx, int ty, int sprite, float a, int right, int down) {
-                    const Sprite *s = sprite ? store.get(sprite) : nullptr;
-
-                    if (!s) {
-                        return;
-                    }
-                    const SDL_FRect box = sprite_box(*s, tx, ty, mid, right, down);
-
-                    if (box.x > area.x + area.w || box.y > area.y + area.h || box.x + box.w < area.x ||
-                        box.y + box.h < area.y) {
-                        return;
-                    }
-                    SDL_SetTextureScaleMode(s->texture, z >= 1 ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR);
-                    SDL_SetTextureBlendMode(s->texture, SDL_BLENDMODE_BLEND);
-                    batch.quad(s->texture, box.x, box.y, box.w, box.h, a, look_tint);
-                };
-
-                auto put = [&](int sprite, float a) {
-                    put_at(x, y, sprite, a, 0, 0);
-                };
-                /* the decoration and the item of tile (tx, ty), which may be another: a table's things wait */
-                auto on_top = [&](int tx, int ty) {
-                    const Tile &u = map.at(tx, ty);
-
-                    if (decor_shown(u)) {
-                        put_at(tx, ty, u.decor, 1, u.decor_x, u.decor_y);
-                    }
-                    if (const int it = options.show_items ? map.item_at(tx, ty) : -1; it >= 0) {
-                        /* with its own alpha and tint, as the game would draw it */
-                        const TomlTable &tb = map.items[(size_t)it].table;
-                        const int64_t av = table_int(tb, "alpha");
-
-                        look_tint = (unsigned)table_int(tb, "tint") & 0xFFFFFF;
-                        put_at(tx, ty, map.items[(size_t)it].sprite, av > 0 && av < 255 ? (float)av / 255.f : 1.f,
-                               u.item_x, u.item_y);
-                        look_tint = 0;
-                    }
-                };
-                if (pass == 0) {
-                    put(options.show_floors ? t.sprite : 0, 1);
-                    continue;
-                }
-                /* the tile's object, the decoration over it, the item on it, the NPC */
-                if (t.fsprite && options.show_fsprites) {
-                    const bool low = options.hide_walls && hides_with_walls(t.fsprite, t.flags);
-                    const bool faint = !low && options.transparent_walls && is_wall(t.fsprite, t.flags);
-
-                    /* the game draws object + 1 when it hides walls */
-                    put(low ? hidden_wall_sprite(t.fsprite) : t.fsprite, faint ? 0.3f : 1);
-                }
-                if (!(t.flags & MF_SURFACE)) {
-                    on_top(x, y);
-                }
-                if (options.show_npcs && !map.npc_at.empty()) {
-                    const int n = map.npc_at[(size_t)x + (size_t)y * MAP_SIZE];
-
-                    if (n >= 0 && map.npcs[(size_t)n].sprite) {
-                        const TomlTable &tb = map.npcs[(size_t)n].table;
-                        const int64_t av = table_int(tb, "alpha");
-
-                        look_tint = (unsigned)table_int(tb, "tint") & 0xFFFFFF;
-                        put(npc_sprite(map.npcs[(size_t)n]), av > 0 && av < 255 ? (float)av / 255.f : 1.f);
-                    }
-                }
-                /* the things of the tables that are complete now, the farthest first */
-                for (const auto &[dx, dy] : {std::pair{-1, 1}, {0, 1}, {-1, 0}, {0, 0}}) {
-                    const int bx = x + dx, by = y + dy;
-
-                    if (pass == 1 && bx >= x0 && by <= y1 && (map.at(bx, by).flags & MF_SURFACE) &&
-                        table_holder(map, bx, by, x1, y0) == std::pair{x, y}) {
-                        on_top(bx, by);
-                    }
-                }
-            }
-        }
-        batch.flush();
-    }
-
-    if (options.light_radius) {
-        draw_light(r, mid, x0, y0, x1, y1);
-    }
-
-    /* tints per tile: the flags (each its colour, several as nested diamonds) and the zones */
-    if (options.flag_mask || options.zone_overlay) {
-        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-        Diamonds diamonds(r);
-
-        for (int y = y0; y <= y1; y++) {
-            for (int x = x0; x <= x1; x++) {
-                const Tile &t = map.at(x, y);
-                const uint32_t shown = t.flags & options.flag_mask;
-
-                if (!shown && !(options.zone_overlay && t.zone)) {
-                    continue;
-                }
-                const Diamond d(camera.to_screen(tile_centre(x, y), mid), z);
-
-                if (!shown) {
-                    const float h = (float)((t.zone * 47) % 360) / 60.f;
-
-                    diamonds.add(d, {0.5f + 0.5f * std::sin(h), 0.5f + 0.5f * std::sin(h + 2.1f),
-                                     0.5f + 0.5f * std::sin(h + 4.2f), 0.4f});
-                } else {
-                    /* the shown flags, the first as the outer diamond, each next one smaller on top */
-                    int count = 0;
-
-                    for (const FlagInfo &f : map_flag_table()) {
-                        count += shown >> f.bit & 1;
-                    }
-                    int i = 0;
-
-                    for (const FlagInfo &f : map_flag_table()) {
-                        if (shown >> f.bit & 1) {
-                            diamonds.add(d, {f.r / 255.f, f.g / 255.f, f.b / 255.f, 0.55f},
-                                         (float)(1.0 - (double)i++ / (double)count));
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    if (selected_tiles && !selected_tiles->empty()) { /* the selected tiles: a pale diamond with an outline */
-        std::vector<Diamond> chosen;
-
-        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-        {
-            Diamonds filled(r); /* all in one draw call */
-
-            for (int y = y0; y <= y1; y++) {
-                for (int x = x0; x <= x1; x++) {
-                    if (selected_tiles->count(y * MAP_SIZE + x)) {
-                        chosen.emplace_back(camera.to_screen(tile_centre(x, y), mid), z);
-                        filled.add(chosen.back(), {0.4f, 0.9f, 1.f, 0.3f});
-                    }
-                }
-            }
-        }
-        SDL_SetRenderDrawColor(r, 90, 230, 255, 200);
-        for (const Diamond &d : chosen) {
-            d.outline(r);
-        }
-    }
-    if (options.grid && z >= 1) {
-        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-        SDL_SetRenderDrawColor(r, 255, 255, 255, 40);
-        for (int y = y0; y <= y1; y++) {
-            for (int x = x0; x <= x1; x++) {
-                Diamond(camera.to_screen(tile_centre(x, y), mid), z).outline(r);
-            }
+        if (bx >= in.x0 && by <= in.y1 && (view.map.at(bx, by).flags & MF_SURFACE) &&
+            table_holder(bx, by) == std::pair{x, y}) {
+            on_top(bx, by);
         }
     }
 }
 
-/* the light each tile gets from the placed items, as the server works it out: it follows sight, so walls stop it */
-void MapView::draw_light(SDL_Renderer *r, Vec mid, int x0, int y0, int x1, int y1)
+/* first every floor, then what stands on the tiles */
+void MapView::Painter::draw()
 {
-    light.compute(map, x0, y0, x1, y1);
+    if (view.options.show_floors) {
+        each_tile([this](int x, int y) { put(view.map.at(x, y).sprite, x, y); });
+        batch.flush();
+    }
+    each_tile([this](int x, int y) {
+        object(x, y);
+        if (!(view.map.at(x, y).flags & MF_SURFACE)) {
+            on_top(x, y);
+        }
+        npc(x, y);
+        things_of_tables(x, y);
+    });
+    batch.flush();
+}
+
+void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
+{
+    const Vec mid = middle_of(area);
+    const TileRange in = tiles_reaching(area, mid);
+
+    Painter{*this, area, mid, in, Batch(r)}.draw();
+    if (options.light_radius) {
+        draw_light(r, mid, in);
+    }
+    draw_tints(r, mid, in);
+    draw_selected(r, mid, in);
+    draw_grid(r, mid, in);
+}
+
+/* the light each tile gets from the placed items, as the server works it out: it follows sight, so walls stop it */
+void MapView::draw_light(SDL_Renderer *r, Vec mid, const TileRange &in)
+{
+    light.compute(map, in.x0, in.y0, in.x1, in.y1);
     Diamonds diamonds(r);
 
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
@@ -610,6 +594,94 @@ void MapView::draw_light(SDL_Renderer *r, Vec mid, int x0, int y0, int x1, int y
             }
             diamonds.add(Diamond(camera.to_screen(tile_centre(x, y), mid), camera.zoom),
                          {1.f, 0.9f, 0.35f, std::min(0.6f, 0.15f + (float)v / 160.f)});
+        }
+    }
+}
+
+/* a colour of its own for each zone */
+static SDL_FColor zone_colour(int zone)
+{
+    const float h = (float)((zone * 47) % 360) / 60.f;
+
+    return {0.5f + 0.5f * std::sin(h), 0.5f + 0.5f * std::sin(h + 2.1f), 0.5f + 0.5f * std::sin(h + 4.2f), 0.4f};
+}
+
+/* the shown flags in their colours, the first as the whole diamond, each next one smaller on top */
+static void add_flags(Diamonds &diamonds, const Diamond &d, uint32_t flags)
+{
+    const auto &table = map_flag_table();
+    const auto count =
+            std::count_if(table.begin(), table.end(), [flags](const FlagInfo &f) { return flags >> f.bit & 1; });
+    int i = 0;
+
+    for (const FlagInfo &f : table) {
+        if (flags >> f.bit & 1) {
+            diamonds.add(d, {f.r / 255.f, f.g / 255.f, f.b / 255.f, 0.55f}, (float)(1.0 - (double)i++ / (double)count));
+        }
+    }
+}
+
+void MapView::draw_tints(SDL_Renderer *r, Vec mid, const TileRange &in) const
+{
+    if (!options.flag_mask && !options.zone_overlay) {
+        return;
+    }
+    Diamonds diamonds(r);
+
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+    for (int y = in.y0; y <= in.y1; y++) {
+        for (int x = in.x0; x <= in.x1; x++) {
+            const Tile &t = map.at(x, y);
+            const Diamond d(camera.to_screen(tile_centre(x, y), mid), camera.zoom);
+
+            if (const uint32_t shown = t.flags & options.flag_mask) {
+                add_flags(diamonds, d, shown);
+            } else if (options.zone_overlay && t.zone) {
+                diamonds.add(d, zone_colour(t.zone));
+            }
+        }
+    }
+}
+
+/* the selected tiles: a pale diamond with an outline */
+void MapView::draw_selected(SDL_Renderer *r, Vec mid, const TileRange &in) const
+{
+    if (!selected_tiles || selected_tiles->empty()) {
+        return;
+    }
+    std::vector<Diamond> chosen;
+
+    for (int y = in.y0; y <= in.y1; y++) {
+        for (int x = in.x0; x <= in.x1; x++) {
+            if (selected_tiles->count(y * MAP_SIZE + x)) {
+                chosen.emplace_back(camera.to_screen(tile_centre(x, y), mid), camera.zoom);
+            }
+        }
+    }
+    Diamonds filled(r); /* all in one draw call */
+
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+    for (const Diamond &d : chosen) {
+        filled.add(d, {0.4f, 0.9f, 1.f, 0.3f});
+    }
+    filled.flush();
+    SDL_SetRenderDrawColor(r, 90, 230, 255, 200);
+    for (const Diamond &d : chosen) {
+        d.outline(r);
+    }
+}
+
+/* the tiles' outlines, from zoom 1 on */
+void MapView::draw_grid(SDL_Renderer *r, Vec mid, const TileRange &in) const
+{
+    if (!options.grid || camera.zoom < 1) {
+        return;
+    }
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(r, 255, 255, 255, 40);
+    for (int y = in.y0; y <= in.y1; y++) {
+        for (int x = in.x0; x <= in.x1; x++) {
+            Diamond(camera.to_screen(tile_centre(x, y), mid), camera.zoom).outline(r);
         }
     }
 }

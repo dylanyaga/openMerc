@@ -349,6 +349,199 @@ static bool load_tables(const fs::path &dir, GameTables &tables, std::string &er
     return true;
 }
 
+/* the map's chunks: "CC-RR.toml" */
+static bool load_chunks(const fs::path &dir, MapData &map, std::string &err)
+{
+    struct Chunk {
+        fs::path path;
+        int cx, cy;
+    };
+    std::vector<Chunk> chunks;
+
+    for (const fs::path &p : toml_files(dir)) {
+        int cx, cy;
+
+        if (!parse_chunk_name(p.filename().string(), cx, cy)) {
+            err = p.string() + ": not a map chunk name (CC-RR.toml, 00..31)";
+            return false;
+        }
+        chunks.push_back({p, cx, cy});
+    }
+    map.chunk_files = (int)chunks.size();
+    return parallel(
+            chunks.size(),
+            [&](size_t i, std::string &e) { return load_chunk(chunks[i].path, chunks[i].cx, chunks[i].cy, map, e); },
+            err);
+}
+
+/* the zones: "NNNNN-name.toml" */
+static bool load_zones(const fs::path &dir, std::map<int, Zone> &zones, std::string &err)
+{
+    if (!fs::is_directory(dir)) {
+        return true;
+    }
+    for (const fs::path &p : toml_files(dir)) {
+        TomlTable t;
+        Zone z;
+        int n;
+
+        if (!read_table(p, t, err)) {
+            return false;
+        }
+        if (sscanf(p.filename().string().c_str(), "%d", &n) != 1) {
+            err = p.string() + ": not a zone file name (NNNNN-name.toml)";
+            return false;
+        }
+        if (!zone_from_toml(t, n, z, err)) {
+            err = p.string() + ": " + err;
+            return false;
+        }
+        zones[n] = std::move(z);
+    }
+    return true;
+}
+
+static bool load_item_templates(const fs::path &dir, std::vector<ItemTemplate> &templates, std::string &err)
+{
+    if (!fs::is_directory(dir)) {
+        return true;
+    }
+    const std::vector<fs::path> files = toml_files(dir);
+
+    templates.assign(files.size(), ItemTemplate());
+    return parallel(
+            files.size(),
+            [&](size_t i, std::string &e) {
+                RecordFile rec;
+                ItemTemplate &t = templates[i];
+
+                if (!read_record(files[i].string(), rec, e, item_record, std::size(item_record))) {
+                    return false;
+                }
+                sscanf(files[i].filename().string().c_str(), "%d", &t.number);
+                t.name = table_string(rec.table, "name");
+                t.file = files[i].filename().string();
+                t.table = std::move(rec.table);
+                return true;
+            },
+            err);
+}
+
+/* one placed item's file */
+static bool load_item(const fs::path &file, const std::map<int64_t, const TomlTable *> &kinds, PlacedItem &it,
+                      std::string &err)
+{
+    RecordFile rec;
+
+    if (!read_record(file.string(), rec, err)) {
+        return false;
+    }
+    sscanf(file.filename().string().c_str(), "%d", &it.number);
+    if (!whole_item(rec.table, kinds, it, err)) {
+        err = file.string() + ": " + err;
+        return false;
+    }
+    it.file = file.filename().string();
+    it.sync();
+    if (!MapData::inside(it.x, it.y)) {
+        err = file.string() + ": the item is off the map";
+        return false;
+    }
+    return true;
+}
+
+/* the placed items, made whole from the templates, which are loaded before */
+static bool load_items(const fs::path &dir, MapData &map, std::string &err)
+{
+    if (!fs::is_directory(dir)) {
+        return true;
+    }
+    const std::vector<fs::path> files = toml_files(dir);
+    std::vector<PlacedItem> found(files.size());
+    std::map<int64_t, const TomlTable *> kinds;
+
+    for (const ItemTemplate &t : map.item_templates) {
+        kinds[t.number] = &t.table;
+    }
+    if (!parallel(
+                files.size(), [&](size_t i, std::string &e) { return load_item(files[i], kinds, found[i], e); }, err)) {
+        return false;
+    }
+    /* an item a player can pick up lies where players left it (the Temple of Skua's floor): the world's own
+       layout has none. Studio does not load those; their numbers stay taken so a new item never gets one. */
+    for (PlacedItem &it : found) {
+        if (table_int(it.table, "flags") & IF_TAKE) {
+            map.loose_items++;
+            map.loose_top = std::max(map.loose_top, it.number);
+        } else {
+            map.items.push_back(std::move(it));
+        }
+    }
+    for (int i = 0; i < (int)map.items.size(); i++) {
+        map.link_item(i);
+    }
+    return true;
+}
+
+/* the named areas; without a file of them, the ones the game knows */
+static bool load_areas(const fs::path &file, MapData &map, std::string &err)
+{
+    map.areas = default_areas();
+    if (!fs::exists(file)) {
+        return true;
+    }
+    TomlTable t;
+    std::string why;
+
+    if (!read_table(file, t, err)) {
+        return false;
+    }
+    if (!areas_from_toml(t, MAP_SIZE, map.areas, why)) {
+        err = file.string() + ": " + why;
+        return false;
+    }
+    map.areas_from_file = true;
+    return true;
+}
+
+/* the recipes: a file per book and soulstone.toml */
+static bool load_recipes(const fs::path &dir, const std::vector<ItemTemplate> &templates, Recipes &recipes,
+                         std::string &err)
+{
+    if (!fs::is_directory(dir)) {
+        return true;
+    }
+    std::set<int> have;
+    const RecipeTemplates temps{MAXTITEM, [&have](int n) { return have.count(n) != 0; }, nullptr};
+
+    for (const ItemTemplate &it : templates) {
+        have.insert(it.number);
+    }
+    for (const fs::path &p : toml_files(dir)) {
+        TomlTable t;
+        std::string why = "not a recipe book";
+        const std::string stem = p.stem().string();
+        bool ok = false;
+
+        if (!read_table(p, t, err)) {
+            return false;
+        }
+        if (stem == SOULSTONE_FILE) {
+            ok = soulstone_from_toml(t, recipes.soulstone_equipment, temps, why);
+        }
+        for (const Recipes::Named &nb : recipes.books()) {
+            if (stem == nb.name) {
+                ok = book_from_toml(t, *nb.book, temps, why);
+            }
+        }
+        if (!ok) {
+            err = p.string() + ": " + why;
+            return false;
+        }
+    }
+    return true;
+}
+
 bool MapData::load(const std::string &dir, std::string &err)
 {
     const auto start = std::chrono::steady_clock::now();
@@ -359,181 +552,10 @@ bool MapData::load(const std::string &dir, std::string &err)
         return false;
     }
     *this = MapData();
-
-    /* the chunks: "CC-RR.toml" */
-    struct Chunk {
-        fs::path path;
-        int cx, cy;
-    };
-    std::vector<Chunk> chunks;
-
-    for (const fs::path &p : toml_files(root / "map")) {
-        int cx, cy;
-
-        if (!parse_chunk_name(p.filename().string(), cx, cy)) {
-            err = p.string() + ": not a map chunk name (CC-RR.toml, 00..31)";
-            return false;
-        }
-        chunks.push_back({p, cx, cy});
-    }
-    chunk_files = (int)chunks.size();
-    if (!parallel(
-                chunks.size(),
-                [&](size_t i, std::string &e) {
-                    return load_chunk(chunks[i].path, chunks[i].cx, chunks[i].cy, *this, e);
-                },
-                err)) {
-        return false;
-    }
-
-    /* the zones: "NNNNN-name.toml" */
-    if (fs::is_directory(root / "zones")) {
-        for (const fs::path &p : toml_files(root / "zones")) {
-            TomlTable t;
-            int n;
-
-            if (!read_table(p, t, err)) {
-                return false;
-            }
-            if (sscanf(p.filename().string().c_str(), "%d", &n) != 1) {
-                err = p.string() + ": not a zone file name (NNNNN-name.toml)";
-                return false;
-            }
-            Zone z;
-
-            if (!zone_from_toml(t, n, z, err)) {
-                err = p.string() + ": " + err;
-                return false;
-            }
-            zones[n] = std::move(z);
-        }
-    }
-
-    if (fs::is_directory(root / "item_templates")) {
-        const std::vector<fs::path> files = toml_files(root / "item_templates");
-
-        item_templates.assign(files.size(), ItemTemplate());
-        if (!parallel(
-                    files.size(),
-                    [&](size_t i, std::string &e) {
-                        RecordFile rec;
-
-                        if (!read_record(files[i].string(), rec, e, item_record, std::size(item_record))) {
-                            return false;
-                        }
-                        sscanf(files[i].filename().string().c_str(), "%d", &item_templates[i].number);
-                        item_templates[i].name = table_string(rec.table, "name");
-                        item_templates[i].file = files[i].filename().string();
-                        item_templates[i].table = std::move(rec.table);
-                        return true;
-                    },
-                    err)) {
-            return false;
-        }
-    }
-    /* the placed items */
-    if (fs::is_directory(root / "items")) {
-        const std::vector<fs::path> files = toml_files(root / "items");
-        std::vector<PlacedItem> found(files.size());
-        std::map<int64_t, const TomlTable *> kinds;
-
-        for (const ItemTemplate &t : item_templates) {
-            kinds[t.number] = &t.table;
-        }
-
-        if (!parallel(
-                    files.size(),
-                    [&](size_t i, std::string &e) {
-                        RecordFile rec;
-                        PlacedItem &it = found[i];
-
-                        if (!read_record(files[i].string(), rec, e)) {
-                            return false;
-                        }
-                        sscanf(files[i].filename().string().c_str(), "%d", &it.number);
-                        if (!whole_item(rec.table, kinds, it, e)) {
-                            e = files[i].string() + ": " + e;
-                            return false;
-                        }
-                        it.file = files[i].filename().string();
-                        it.sync();
-                        if (!MapData::inside(it.x, it.y)) {
-                            e = files[i].string() + ": the item is off the map";
-                            return false;
-                        }
-                        return true;
-                    },
-                    err)) {
-            return false;
-        }
-        /* an item a player can pick up lies where players left it (the Temple of Skua's floor): the world's own
-           layout has none. Studio does not load those; their numbers stay taken so a new item never gets one. */
-        items.clear();
-        loose_items = 0;
-        loose_top = 0;
-        for (PlacedItem &it : found) {
-            if (table_int(it.table, "flags") & IF_TAKE) {
-                loose_items++;
-                loose_top = std::max(loose_top, it.number);
-            } else {
-                items.push_back(std::move(it));
-            }
-        }
-        for (int i = 0; i < (int)items.size(); i++) {
-            link_item(i);
-        }
-    }
-    /* the named areas */
-    areas = default_areas();
-    if (fs::exists(root / "areas.toml")) {
-        TomlTable t;
-        std::string why;
-
-        if (!read_table(root / "areas.toml", t, err)) {
-            return false;
-        }
-        if (!areas_from_toml(t, MAP_SIZE, areas, why)) {
-            err = (root / "areas.toml").string() + ": " + why;
-            return false;
-        }
-        areas_from_file = true;
-    }
-    /* the recipes: a file per book and soulstone.toml */
-    if (fs::is_directory(root / "recipes")) {
-        std::set<int> have;
-        const RecipeTemplates temps{MAXTITEM, [&have](int n) { return have.count(n) != 0; }, nullptr};
-
-        for (const ItemTemplate &it : item_templates) {
-            have.insert(it.number);
-        }
-        for (const fs::path &p : toml_files(root / "recipes")) {
-            TomlTable t;
-            std::string why;
-            const std::string stem = p.stem().string();
-            bool ok = read_table(p, t, err);
-            RecipeBook *book = nullptr;
-
-            if (!ok) {
-                return false;
-            }
-            for (const Recipes::Named &nb : recipes.books()) {
-                book = stem == nb.name ? nb.book : book;
-            }
-            if (book) {
-                ok = book_from_toml(t, *book, temps, why);
-            } else if (stem == SOULSTONE_FILE) {
-                ok = soulstone_from_toml(t, recipes.soulstone_equipment, temps, why);
-            } else {
-                why = "not a recipe book";
-                ok = false;
-            }
-            if (!ok) {
-                err = p.string() + ": " + why;
-                return false;
-            }
-        }
-    }
-    if (!load_npcs(root, *this, err) || !load_quests(root / "quests", quests, err) ||
+    if (!load_chunks(root / "map", *this, err) || !load_zones(root / "zones", zones, err) ||
+        !load_item_templates(root / "item_templates", item_templates, err) || !load_items(root / "items", *this, err) ||
+        !load_areas(root / "areas.toml", *this, err) || !load_recipes(root / "recipes", item_templates, recipes, err) ||
+        !load_npcs(root, *this, err) || !load_quests(root / "quests", quests, err) ||
         !load_knowledge(root / "knowledge", knowledge, err) || !load_tables(root / "tables", tables, err)) {
         return false;
     }

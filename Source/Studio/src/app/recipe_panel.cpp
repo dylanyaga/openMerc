@@ -26,6 +26,15 @@ const char *const BOOK_HELP[] = {"A flask or potion in the hand of a mixing stat
                                  "A plain ring and a gem: the ring they make.",
                                  "A piece of gold or silver with nothing in the hand: what polishing makes.",
                                  "Two parts of an amulet put together."};
+static_assert(std::size(BOOK_TITLES) == std::size(BOOK_HELP), "each book has its title and its help");
+
+const char *const EMPTY_HAND = "(nothing in the hand)", *const REFUSES = "(refuses with a text)";
+
+/* the book's title, or for one without a title here the name of its file */
+const char *book_title(const std::vector<Recipes::Named> &books, int book)
+{
+    return book < (int)std::size(BOOK_TITLES) ? BOOK_TITLES[book] : books[(size_t)book].name;
+}
 
 /* the list has the kinds there are now, by the names they have now */
 bool up_to_date(const MapData &map, const RecipeUi &ui)
@@ -157,8 +166,7 @@ void recipe_list(const Editor &ed, const MapData &map, RecipeUi &ui)
         char text[96];
 
         if (i < n) {
-            snprintf(text, sizeof(text), "%s  (%zu)", i < 4 ? BOOK_TITLES[i] : books[(size_t)i].name,
-                     books[(size_t)i].book->rows.size());
+            snprintf(text, sizeof(text), "%s  (%zu)", book_title(books, i), books[(size_t)i].book->rows.size());
         } else {
             snprintf(text, sizeof(text), "Soulstone equipment  (%zu)", map.recipes.soulstone_equipment.size());
         }
@@ -173,7 +181,7 @@ void recipe_list(const Editor &ed, const MapData &map, RecipeUi &ui)
 void recipe_help(const RecipeUi &ui)
 {
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-    if (ui.book < 4) {
+    if (ui.book < (int)std::size(BOOK_HELP)) {
         ImGui::TextWrapped("%s", BOOK_HELP[ui.book]);
         ImGui::TextWrapped(
                 "Read a row as: the ingredient in the hand, used on the base, makes the result (no ingredient: "
@@ -187,6 +195,225 @@ void recipe_help(const RecipeUi &ui)
     ImGui::PopStyleColor();
 }
 
+namespace {
+
+/* what a soulstone can put its power into; true when it changed */
+bool soulstone_editor(RecipeUi &ui)
+{
+    std::set<int> &equipment = ui.form.soulstone_equipment;
+    bool commit = false;
+    int remove = -1, index = 0, add = 0;
+
+    ImGui::TextUnformatted("Soulstone equipment");
+    ImGui::Separator();
+    for (int number : equipment) {
+        ImGui::PushID(index++);
+        if (ImGui::SmallButton("x")) {
+            remove = number;
+        }
+        ImGui::SameLine();
+        ImGui::TextUnformatted(label_of(ui, number, "").c_str());
+        ImGui::PopID();
+    }
+    if (remove >= 0) {
+        equipment.erase(remove);
+        commit = true;
+    }
+    ImGui::Separator();
+    if (pick_template("add", add, ui, false, "", 320) && add > 0) {
+        equipment.insert(add);
+        commit = true;
+    }
+    ImGui::SameLine();
+    ImGui::TextDisabled("add an item");
+    return commit;
+}
+
+/* what is told when no row fits, and in which of the log's fonts; true when it changed */
+bool miss_editor(RecipeBook &b)
+{
+    bool commit = false;
+
+    ImGui::TextDisabled("Miss text (told when no row fits)");
+    text_field("##miss", b.miss, -1, commit);
+    ImGui::SetNextItemWidth(90);
+    ImGui::InputInt("log font", &b.font, 0);
+    if (ImGui::IsItemDeactivatedAfterEdit()) {
+        b.font = std::clamp(b.font, 0, 3);
+        commit = true;
+    }
+    return commit;
+}
+
+/* what a row's menu or its x asks for */
+struct RowWish {
+    enum class What {
+        nothing,
+        remove,
+        copy,
+        up,
+        down
+    } what = What::nothing;
+    size_t row = 0;
+};
+
+/* the row's right-click menu, on a selectable under the whole row that is there only for it */
+void row_menu(size_t r, size_t rows, RowWish &wish)
+{
+    ImGui::Selectable("##row", false, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap,
+                      ImVec2(0, ImGui::GetFrameHeight()));
+    if (!ImGui::BeginPopupContextItem("##rowmenu")) {
+        return;
+    }
+    ImGui::TextDisabled("Row %d", (int)r + 1);
+    if (ImGui::MenuItem("Duplicate the row")) {
+        wish = {RowWish::What::copy, r};
+    }
+    if (ImGui::MenuItem("Move up", nullptr, false, r > 0)) {
+        wish = {RowWish::What::up, r};
+    }
+    if (ImGui::MenuItem("Move down", nullptr, false, r + 1 < rows)) {
+        wish = {RowWish::What::down, r};
+    }
+    if (ImGui::MenuItem("Delete the row")) {
+        wish = {RowWish::What::remove, r};
+    }
+    ImGui::EndPopup();
+}
+
+/* does what was asked for; false when nothing was */
+bool grant(const RowWish &wish, std::vector<RecipeBook::Row> &rows)
+{
+    const auto at = rows.begin() + (std::ptrdiff_t)wish.row;
+
+    switch (wish.what) {
+    case RowWish::What::nothing:
+        return false;
+    case RowWish::What::remove:
+        rows.erase(at);
+        break;
+    case RowWish::What::copy:
+        rows.insert(at, RecipeBook::Row(*at));
+        break;
+    case RowWish::What::up:
+        std::iter_swap(at, at - 1);
+        break;
+    case RowWish::What::down:
+        std::iter_swap(at, at + 1);
+        break;
+    }
+    return true;
+}
+
+/* the cells of one row: ingredient, base, result or refusal, x; true when a value of it changed */
+bool row_cells(RecipeBook::Row &row, size_t r, size_t rows, RecipeUi &ui, RowWish &wish)
+{
+    bool commit = false;
+
+    ImGui::TableNextColumn();
+    row_menu(r, rows, wish);
+    ImGui::SameLine();
+    commit |= pick_template("ingredient", row.ingredient, ui, true, EMPTY_HAND, -1);
+    ImGui::TableNextColumn();
+    ImGui::TextDisabled("use on");
+    ImGui::TableNextColumn();
+    commit |= pick_template("base", row.base, ui, false, "", -1);
+    ImGui::TableNextColumn();
+    ImGui::TextDisabled("=");
+    ImGui::TableNextColumn();
+    commit |= pick_template("result", row.result, ui, true, REFUSES, -1);
+    if (row.result == 0) { /* the text told instead of a result */
+        text_field("##refusal", row.refusal, -1, commit);
+    }
+    ImGui::TableNextColumn();
+    if (ImGui::SmallButton("x")) {
+        wish = {RowWish::What::remove, r};
+    }
+    return commit;
+}
+
+/* the book's rows; true when they changed */
+bool rows_table(RecipeBook &b, RecipeUi &ui)
+{
+    if (!ImGui::BeginTable("##rows", 6,
+                           ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY |
+                                   ImGuiTableFlags_Resizable,
+                           ImVec2(0, ImGui::GetContentRegionAvail().y - 120))) {
+        return false;
+    }
+    ImGui::TableSetupColumn("Ingredient (in the hand)", ImGuiTableColumnFlags_WidthStretch, 2);
+    ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, 58);
+    ImGui::TableSetupColumn("Base", ImGuiTableColumnFlags_WidthStretch, 2);
+    ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, 16);
+    ImGui::TableSetupColumn("Result", ImGuiTableColumnFlags_WidthStretch, 4);
+    ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, 26);
+    ImGui::TableSetupScrollFreeze(0, 1);
+    ImGui::TableHeadersRow();
+    RowWish wish;
+    bool commit = false;
+
+    for (size_t r = 0; r < b.rows.size(); r++) {
+        ImGui::TableNextRow();
+        ImGui::PushID((int)r);
+        commit |= row_cells(b.rows[r], r, b.rows.size(), ui, wish);
+        ImGui::PopID();
+    }
+    ImGui::EndTable();
+    return grant(wish, b.rows) || commit;
+}
+
+/* the row about to be added, below the table; true when it was */
+bool new_row(RecipeBook &b, RecipeUi &ui)
+{
+    RecipeBook::Row &draft = ui.draft;
+
+    if (ui.draft_for != ui.book) {
+        draft = RecipeBook::Row();
+        ui.draft_for = ui.book;
+    }
+    ImGui::TextDisabled("A new row");
+    ImGui::PushID("draft");
+    pick_template("ingredient", draft.ingredient, ui, true, EMPTY_HAND, 220);
+    ImGui::SameLine();
+    ImGui::TextDisabled("use on");
+    ImGui::SameLine();
+    pick_template("base", draft.base, ui, false, "(choose the base)", 220);
+    ImGui::SameLine();
+    ImGui::TextDisabled("=");
+    ImGui::SameLine();
+    pick_template("result", draft.result, ui, true, REFUSES, 220);
+    if (draft.result == 0) {
+        bool ignored = false;
+
+        text_field("##refusal", draft.refusal, 500, ignored);
+        ImGui::SameLine();
+    }
+    const bool added = ImGui::Button("Add the row");
+
+    ImGui::PopID();
+    if (added) {
+        b.rows.push_back(draft);
+        draft = RecipeBook::Row();
+    }
+    return added;
+}
+
+/* a book's page; true when it changed */
+bool book_editor(const char *title, RecipeBook &b, RecipeUi &ui)
+{
+    ImGui::Text("%s", title);
+    ImGui::Separator();
+    bool commit = miss_editor(b);
+
+    ImGui::Separator();
+    commit |= rows_table(b, ui);
+    ImGui::Separator();
+    commit |= new_row(b, ui);
+    return commit;
+}
+
+} // namespace
+
 std::string recipe_editor(Editor &ed, const MapData &map, RecipeUi &ui)
 {
     std::string said;
@@ -196,162 +423,15 @@ std::string recipe_editor(Editor &ed, const MapData &map, RecipeUi &ui)
         ui.form = map.recipes;
         ui.form_ready = true;
     }
-    bool commit = false;
     const std::vector<Recipes::Named> books = ui.form.books();
     const int n = (int)books.size();
 
     ui.book = std::clamp(ui.book, 0, n);
-    if (ui.book == n) { /* the soulstone's equipment */
-        ImGui::TextUnformatted("Soulstone equipment");
-        ImGui::Separator();
-        int remove = -1;
-        int index = 0;
+    const bool commit = ui.book == n ? soulstone_editor(ui)
+                                     : book_editor(book_title(books, ui.book), *books[(size_t)ui.book].book, ui);
 
-        for (int number : ui.form.soulstone_equipment) {
-            ImGui::PushID(index++);
-            if (ImGui::SmallButton("x")) {
-                remove = number;
-            }
-            ImGui::SameLine();
-            ImGui::TextUnformatted(label_of(ui, number, "").c_str());
-            ImGui::PopID();
-        }
-        if (remove >= 0) {
-            ui.form.soulstone_equipment.erase(remove);
-            commit = true;
-        }
-        ImGui::Separator();
-        int add = 0;
-
-        if (pick_template("add", add, ui, false, "", 320) && add > 0) {
-            ui.form.soulstone_equipment.insert(add);
-            commit = true;
-        }
-        ImGui::SameLine();
-        ImGui::TextDisabled("add an item");
-    } else {
-        RecipeBook &b = *books[(size_t)ui.book].book;
-
-        ImGui::Text("%s", BOOK_TITLES[std::min(ui.book, 3)]);
-        ImGui::Separator();
-        ImGui::TextDisabled("Miss text (told when no row fits)");
-        text_field("##miss", b.miss, -1, commit);
-        ImGui::SetNextItemWidth(90);
-        ImGui::InputInt("log font", &b.font, 0);
-        if (ImGui::IsItemDeactivatedAfterEdit()) {
-            b.font = std::clamp(b.font, 0, 3);
-            commit = true;
-        }
-        ImGui::Separator();
-        if (ImGui::BeginTable("##rows", 6,
-                              ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY |
-                                      ImGuiTableFlags_Resizable,
-                              ImVec2(0, ImGui::GetContentRegionAvail().y - 120))) {
-            ImGui::TableSetupColumn("Ingredient (in the hand)", ImGuiTableColumnFlags_WidthStretch, 2);
-            ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, 58);
-            ImGui::TableSetupColumn("Base", ImGuiTableColumnFlags_WidthStretch, 2);
-            ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, 16);
-            ImGui::TableSetupColumn("Result", ImGuiTableColumnFlags_WidthStretch, 4);
-            ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, 26);
-            ImGui::TableSetupScrollFreeze(0, 1);
-            ImGui::TableHeadersRow();
-            int remove = -1, copy = -1, up = -1, down = -1;
-
-            for (size_t r = 0; r < b.rows.size(); r++) {
-                RecipeBook::Row &row = b.rows[r];
-
-                ImGui::TableNextRow();
-                ImGui::PushID((int)r);
-                ImGui::TableNextColumn();
-                /* a selectable under the whole row, only for its right-click menu */
-                ImGui::Selectable("##row", false,
-                                  ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap,
-                                  ImVec2(0, ImGui::GetFrameHeight()));
-                if (ImGui::BeginPopupContextItem("##rowmenu")) {
-                    ImGui::TextDisabled("Row %d", (int)r + 1);
-                    if (ImGui::MenuItem("Duplicate the row")) {
-                        copy = (int)r;
-                    }
-                    if (ImGui::MenuItem("Move up", nullptr, false, r > 0)) {
-                        up = (int)r;
-                    }
-                    if (ImGui::MenuItem("Move down", nullptr, false, r + 1 < b.rows.size())) {
-                        down = (int)r;
-                    }
-                    if (ImGui::MenuItem("Delete the row")) {
-                        remove = (int)r;
-                    }
-                    ImGui::EndPopup();
-                }
-                ImGui::SameLine();
-                commit |= pick_template("ingredient", row.ingredient, ui, true, "(nothing in the hand)", -1);
-                ImGui::TableNextColumn();
-                ImGui::TextDisabled("use on");
-                ImGui::TableNextColumn();
-                commit |= pick_template("base", row.base, ui, false, "", -1);
-                ImGui::TableNextColumn();
-                ImGui::TextDisabled("=");
-                ImGui::TableNextColumn();
-                commit |= pick_template("result", row.result, ui, true, "(refuses with a text)", -1);
-                if (row.result == 0) { /* the text told instead of a result */
-                    text_field("##refusal", row.refusal, -1, commit);
-                }
-                ImGui::TableNextColumn();
-                if (ImGui::SmallButton("x")) {
-                    remove = (int)r;
-                }
-                ImGui::PopID();
-            }
-            ImGui::EndTable();
-            if (remove >= 0) {
-                b.rows.erase(b.rows.begin() + remove);
-                commit = true;
-            } else if (copy >= 0) {
-                b.rows.insert(b.rows.begin() + copy, b.rows[(size_t)copy]);
-                commit = true;
-            } else if (up >= 0) {
-                std::swap(b.rows[(size_t)up], b.rows[(size_t)up - 1]);
-                commit = true;
-            } else if (down >= 0) {
-                std::swap(b.rows[(size_t)down], b.rows[(size_t)down + 1]);
-                commit = true;
-            }
-        }
-        ImGui::Separator();
-        if (ui.draft_for != ui.book) {
-            ui.draft = RecipeBook::Row();
-            ui.draft_for = ui.book;
-        }
-        ImGui::TextDisabled("A new row");
-        ImGui::PushID("draft");
-        pick_template("ingredient", ui.draft.ingredient, ui, true, "(nothing in the hand)", 220);
-        ImGui::SameLine();
-        ImGui::TextDisabled("use on");
-        ImGui::SameLine();
-        pick_template("base", ui.draft.base, ui, false, "(choose the base)", 220);
-        ImGui::SameLine();
-        ImGui::TextDisabled("=");
-        ImGui::SameLine();
-        pick_template("result", ui.draft.result, ui, true, "(refuses with a text)", 220);
-        if (ui.draft.result == 0) {
-            bool ignored = false;
-
-            text_field("##refusal", ui.draft.refusal, 500, ignored);
-            ImGui::SameLine();
-        }
-        if (ImGui::Button("Add the row")) {
-            b.rows.push_back(ui.draft);
-            commit = true;
-            ui.draft = RecipeBook::Row();
-        }
-        ImGui::PopID();
-    }
     if (commit) {
-        std::string err;
-
-        if (!ed.edit_recipes(ui.form, err)) {
-            said = err;
-        }
+        ed.edit_recipes(ui.form, said); /* refused: it says why, and the form shows what is */
         ui.form = map.recipes;
     }
     return said;

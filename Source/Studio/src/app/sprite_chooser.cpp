@@ -103,6 +103,67 @@ int import_sprite(const SpriteChoice &choice, SpriteImport &ui)
     return made;
 }
 
+/* what the popup offers: a picture of one's own first, then the sprites there are. The number taken, -1 for none */
+int choose_sprite(const SpriteChoice &choice, int current)
+{
+    SpriteChooser &ui = *choice.chooser;
+    int taken = -1;
+
+    if (const int made = import_sprite(choice, ui.import); made > 0) {
+        taken = made;
+    }
+    ImGui::SetNextItemWidth(120);
+    ImGui::InputTextWithHint("##sf", "number", ui.filter, sizeof(ui.filter));
+    same_line_if_fits("None (0)");
+    if (ImGui::Button("None (0)")) {
+        taken = 0;
+    }
+    same_line_if_fits("Cancel");
+    if (ImGui::Button("Cancel")) {
+        ImGui::CloseCurrentPopup();
+    }
+    if (choice.everything) {
+        ImGui::Checkbox("also the sprites nothing uses yet (interface pictures too)", &ui.unused_too);
+    }
+    const std::string want = ui.filter;
+    std::vector<int> shown;
+
+    for (int nr : ui.unused_too &&choice.everything ? *choice.everything : *choice.sprites) {
+        if (want.empty() || std::to_string(nr).find(want) != std::string::npos) {
+            shown.push_back(nr);
+        }
+    }
+    sprite_zoom_slider();
+    const int columns = sprite_cell_columns();
+
+    ImGui::BeginChild("##sprites");
+    sprite_cell_grid((int)shown.size(), columns, 0, [&](int i) {
+        const int nr = shown[(size_t)i];
+        const Sprite *s = choice.store->get(nr);
+
+        ImGui::PushID(nr);
+        if (sprite_cell(s, nr == current)) {
+            taken = nr;
+        }
+        if (ImGui::IsItemHovered()) {
+            sprite_cell_tooltip(nr, s);
+        }
+        if (ImGui::BeginPopupContextItem("##cellmenu")) {
+            ImGui::TextDisabled("Sprite %d", nr);
+            if (ImGui::MenuItem("Copy the number")) {
+                ImGui::SetClipboardText(std::to_string(nr).c_str());
+            }
+            ImGui::EndPopup();
+        }
+        ImGui::PopID();
+    });
+    ImGui::EndChild();
+    if (taken >= 0) {
+        ImGui::CloseCurrentPopup();
+    }
+    return taken;
+}
+
 /* a button for each sprite of the item that opens the grid of sprites to choose from */
 bool sprite_buttons(TomlValue &arr, const SpriteChoice &choice)
 {
@@ -120,75 +181,12 @@ bool sprite_buttons(TomlValue &arr, const SpriteChoice &choice)
     if (ImGui::BeginPopupModal("Choose a sprite", nullptr)) {
         TomlValue *const into =
                 ui.open_for >= 0 && ui.open_for < (int)arr.array.size() ? &arr.array[(size_t)ui.open_for] : nullptr;
-        const auto take = [&](int nr) {
-            if (into) {
-                into->integer = nr;
-                changed = true;
-            }
-            ImGui::CloseCurrentPopup();
-        };
+        const int taken = choose_sprite(choice, into ? (int)into->integer : -1);
 
-        if (const int made = import_sprite(choice, ui.import); made > 0) {
-            take(made);
+        if (into && taken >= 0) {
+            into->integer = taken;
+            changed = true;
         }
-        ImGui::SetNextItemWidth(120);
-        ImGui::InputTextWithHint("##sf", "number", ui.filter, sizeof(ui.filter));
-        same_line_if_fits("None (0)");
-        if (ImGui::Button("None (0)")) {
-            take(0);
-        }
-        same_line_if_fits("Cancel");
-        if (ImGui::Button("Cancel")) {
-            ImGui::CloseCurrentPopup();
-        }
-        if (choice.everything) {
-            ImGui::Checkbox("also the sprites nothing uses yet (interface pictures too)", &ui.unused_too);
-        }
-        const std::vector<int> &list = ui.unused_too && choice.everything ? *choice.everything : *choice.sprites;
-        const std::string want = ui.filter;
-        std::vector<int> shown;
-
-        for (int nr : list) {
-            if (want.empty() || std::to_string(nr).find(want) != std::string::npos) {
-                shown.push_back(nr);
-            }
-        }
-        sprite_zoom_slider();
-        const int columns = sprite_cell_columns();
-        ImGuiListClipper clip;
-
-        ImGui::BeginChild("##sprites");
-        clip.Begin(((int)shown.size() + columns - 1) / columns, sprite_cell_height() + ImGui::GetStyle().ItemSpacing.y);
-        while (clip.Step()) {
-            for (int row = clip.DisplayStart; row < clip.DisplayEnd; row++) {
-                for (int col = 0; col < columns && row * columns + col < (int)shown.size(); col++) {
-                    const int nr = shown[(size_t)(row * columns + col)];
-                    const Sprite *s = choice.store->get(nr);
-
-                    if (col) {
-                        ImGui::SameLine();
-                    }
-                    ImGui::PushID(nr);
-                    const bool hit = sprite_cell(s, into && into->integer == nr);
-
-                    if (ImGui::IsItemHovered()) {
-                        sprite_cell_tooltip(nr, s);
-                    }
-                    if (ImGui::BeginPopupContextItem("##cellmenu")) {
-                        ImGui::TextDisabled("Sprite %d", nr);
-                        if (ImGui::MenuItem("Copy the number")) {
-                            ImGui::SetClipboardText(std::to_string(nr).c_str());
-                        }
-                        ImGui::EndPopup();
-                    }
-                    if (hit) {
-                        take(nr);
-                    }
-                    ImGui::PopID();
-                }
-            }
-        }
-        ImGui::EndChild();
         ImGui::EndPopup();
     }
     return changed;

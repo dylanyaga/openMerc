@@ -16,6 +16,30 @@
 #include <algorithm>
 #include <map>
 
+Tile Editor::with_parts(Tile there, const Tile &from, unsigned parts)
+{
+    if (parts == PART_ALL) {
+        return from;
+    }
+    if (parts & PART_FLOOR) {
+        there.sprite = from.sprite;
+    }
+    if (parts & PART_FSPRITE) { /* a wall takes its blocking flags along */
+        there.fsprite = from.fsprite;
+        there.item_x = from.item_x;
+        there.item_y = from.item_y;
+        there.flags = (there.flags & ~FSPRITE_FLAGS) | (from.flags & FSPRITE_FLAGS);
+    }
+    if (parts & PART_DECOR) {
+        put_decor(there, from.decor, from.decor_x, from.decor_y);
+    }
+    if (parts & PART_REST) {
+        there.flags = (there.flags & FSPRITE_FLAGS) | (from.flags & ~FSPRITE_FLAGS);
+        there.zone = from.zone;
+    }
+    return there;
+}
+
 Clip Editor::copy(int x0, int y0, int x1, int y1, const SelectMask &mask) const
 {
     Clip c;
@@ -60,6 +84,18 @@ Clip Editor::copy(int x0, int y0, int x1, int y1, const SelectMask &mask) const
     return c;
 }
 
+void Editor::take_items_off(int x, int y)
+{
+    for (int i = map.item_at(x, y); i >= 0;) {
+        const int next = map.items[(size_t)i].next;
+        PlacedItem gone = map.items[(size_t)i];
+
+        gone.deleted = true;
+        history.change_item(i, gone);
+        i = next;
+    }
+}
+
 Clip Editor::cut_in_step(int x0, int y0, int x1, int y1, const SelectMask &mask)
 {
     Clip c = copy(x0, y0, x1, y1, mask);
@@ -75,34 +111,10 @@ Clip Editor::cut_in_step(int x0, int y0, int x1, int y1, const SelectMask &mask)
                 continue;
             }
             if (c.tiles_layer) {
-                Tile left = c.parts == PART_ALL ? Tile() : map.at(x, y);
-
-                if (c.parts != PART_ALL) { /* only what moves is taken from the tile */
-                    if (c.parts & PART_FLOOR) {
-                        left.sprite = 0;
-                    }
-                    if (c.parts & PART_FSPRITE) {
-                        left.fsprite = 0;
-                        left.item_x = left.item_y = 0;
-                        left.flags &= ~FSPRITE_FLAGS;
-                    }
-                    if (c.parts & PART_DECOR) {
-                        put_decor(left, 0, 0, 0);
-                    }
-                    if (c.parts & PART_REST) {
-                        left.flags &= FSPRITE_FLAGS; /* a wall that stays keeps its blocking flags */
-                        left.zone = 0;
-                    }
-                }
-                history.change_tile(x, y, left);
+                history.change_tile(x, y, with_parts(map.at(x, y), Tile(), c.parts)); /* only what moves is taken */
             }
-            for (int i = map.item_at(x, y); c.items_layer && i >= 0;) {
-                const int next = map.items[(size_t)i].next;
-                PlacedItem gone = map.items[(size_t)i];
-
-                gone.deleted = true;
-                history.change_item(i, gone);
-                i = next;
+            if (c.items_layer) {
+                take_items_off(x, y);
             }
         }
     }
@@ -145,37 +157,10 @@ bool Editor::paste_in_step(const Clip &clip, int x, int y, std::string &err)
             if (clip.tiles_layer) {
                 const Tile &from = clip.tiles[(size_t)dx + (size_t)dy * clip.w];
 
-                if (clip.parts == PART_ALL) {
-                    history.change_tile(tx, ty, from);
-                } else { /* the moved parts replace the destination's; the rest of its tile stays */
-                    Tile there = map.at(tx, ty);
-
-                    if (clip.parts & PART_FLOOR) {
-                        there.sprite = from.sprite;
-                    }
-                    if (clip.parts & PART_FSPRITE) {
-                        there.fsprite = from.fsprite;
-                        there.item_x = from.item_x;
-                        there.item_y = from.item_y;
-                        there.flags = (there.flags & ~FSPRITE_FLAGS) | (from.flags & FSPRITE_FLAGS);
-                    }
-                    if (clip.parts & PART_DECOR) {
-                        put_decor(there, from.decor, from.decor_x, from.decor_y);
-                    }
-                    if (clip.parts & PART_REST) {
-                        there.flags = (there.flags & FSPRITE_FLAGS) | (from.flags & ~FSPRITE_FLAGS);
-                        there.zone = from.zone;
-                    }
-                    history.change_tile(tx, ty, there);
-                }
+                history.change_tile(tx, ty, with_parts(map.at(tx, ty), from, clip.parts));
             }
-            for (int i = map.item_at(tx, ty); clip.items_layer && i >= 0;) { /* what stood there is replaced */
-                const int next = map.items[(size_t)i].next;
-                PlacedItem gone = map.items[(size_t)i];
-
-                gone.deleted = true;
-                history.change_item(i, gone);
-                i = next;
+            if (clip.items_layer) { /* what stood there is replaced */
+                take_items_off(tx, ty);
             }
         }
     }

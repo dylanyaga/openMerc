@@ -594,60 +594,67 @@ ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &u
     return out;
 }
 
-ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::vector<int> &npcs,
-                               const SpriteChoice &choice)
+namespace {
+
+/* a field some of the chosen NPCs have: how many, and whether they all have the same value */
+struct SharedField {
+    std::string key;
+    int count = 0;
+    bool same = true;
+    TomlValue first;  /* the first one's */
+    std::string text; /* ... as a file has it */
+};
+
+std::string value_text(const TomlValue &v)
 {
-    ItemPanelResult out;
+    RecordFile r;
 
-    if (npcs != ui.bulk_for) { /* another set of NPCs: start the form again */
-        ui.bulk_for = npcs;
-        ui.bulk_form.clear();
-        ui.bulk_touched.clear();
-    }
-    ImGui::Text("%zu NPCs selected", npcs.size());
-    ImGui::TextWrapped("A field they all share shows its value; \"different\" ones keep each NPC's own value unless "
-                       "you change them. Whatever you change here is set on all of them. What comes from their kinds "
-                       "is changed there.");
-    /* every key any of them has, in schema order, and whether its value is the same in all */
-    auto value_text = [](const TomlValue &v) {
-        TomlTable t;
+    r.table.emplace_back("k", v);
+    return record_text(r);
+}
 
-        t.emplace_back("k", v);
-        RecordFile r;
-
-        r.table = t;
-        return record_text(r);
-    };
-    std::vector<std::string> keys;
-    std::map<std::string, std::pair<int, bool>> info; /* key -> (how many have it, all the same) */
-    std::map<std::string, std::string> first_text;
+/* every field of their own or of their place that any of them has, in the order of the files */
+std::vector<SharedField> shared_fields(const MapData &map, const std::vector<int> &npcs)
+{
+    std::vector<SharedField> fields;
 
     for (int index : npcs) {
-        for (const auto &kv : map.npcs[(size_t)index].table) {
-            if (!npc_own_or_place(kv.first)) {
+        for (const auto &[key, value] : map.npcs[(size_t)index].table) {
+            if (!npc_own_or_place(key)) {
                 continue;
             }
-            auto it = info.find(kv.first);
-            const std::string text = value_text(kv.second);
+            const std::string text = value_text(value);
+            auto it =
+                    std::find_if(fields.begin(), fields.end(), [&k = key](const SharedField &f) { return f.key == k; });
 
-            if (it == info.end()) {
-                info[kv.first] = {1, true};
-                first_text[kv.first] = text;
-                keys.push_back(kv.first);
-            } else {
-                it->second.first++;
-                it->second.second = it->second.second && first_text[kv.first] == text;
+            if (it == fields.end()) {
+                it = fields.insert(it, {.key = key, .first = value, .text = text});
             }
+            it->count++;
+            it->same = it->same && it->text == text;
         }
     }
-    std::stable_sort(keys.begin(), keys.end(), [&](const std::string &a, const std::string &b) {
-        const auto &o = map.npc_schema.order;
+    const auto place = [&order = map.npc_schema.order](const SharedField &f) {
+        return std::find(order.begin(), order.end(), f.key);
+    };
 
-        return std::find(o.begin(), o.end(), a) < std::find(o.begin(), o.end(), b);
-    });
-    const bool edited = !ui.bulk_touched.empty();
+    std::stable_sort(fields.begin(), fields.end(),
+                     [&place](const SharedField &a, const SharedField &b) { return place(a) < place(b); });
+    return fields;
+}
 
-    ImGui::BeginDisabled(!edited);
+void forget_bulk_changes(NpcUi &ui)
+{
+    ui.bulk_form.clear();
+    ui.bulk_touched.clear();
+}
+
+/* Apply to all and Revert, when something was changed; what to say */
+std::string bulk_buttons(Editor &ed, NpcUi &ui, const std::vector<int> &npcs)
+{
+    std::string said;
+
+    ImGui::BeginDisabled(ui.bulk_touched.empty());
     if (ImGui::Button("Apply to all")) {
         TomlTable set;
 
@@ -656,93 +663,124 @@ ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::v
                 set.push_back(kv);
             }
         }
-        if (ed.set_npc_fields(npcs, set, out.message)) {
-            out.message =
-                    "changed " + std::to_string(set.size()) + " fields on " + std::to_string(npcs.size()) + " NPCs";
-            ui.bulk_form.clear();
-            ui.bulk_touched.clear();
+        if (ed.set_npc_fields(npcs, set, said)) {
+            said = "changed " + std::to_string(set.size()) + " fields on " + std::to_string(npcs.size()) + " NPCs";
+            forget_bulk_changes(ui);
         }
     }
     same_line_if_fits("Revert");
     if (ImGui::Button("Revert")) {
-        ui.bulk_form.clear();
-        ui.bulk_touched.clear();
+        forget_bulk_changes(ui);
     }
     ImGui::EndDisabled();
+    return said;
+}
+
+/* the drop-down that adds a field not all of them have */
+void bulk_add_field(const MapData &map, NpcUi &ui, const std::vector<SharedField> &fields, size_t npcs)
+{
     ImGui::SetNextItemWidth(-1);
-    if (ImGui::BeginCombo("##bulkadd", "add a field to all...")) {
-        for (const std::string &key : map.npc_schema.order) {
-            if (npc_own_or_place(key) && !table_find(ui.bulk_form, key) &&
-                (!info.count(key) || info[key].first < (int)npcs.size()) && ImGui::Selectable(key.c_str())) {
-                table_set(ui.bulk_form, key, map.npc_schema.zero_for(key));
-                ui.bulk_touched.insert(key);
-            }
-        }
-        ImGui::EndCombo();
+    if (!ImGui::BeginCombo("##bulkadd", "add a field to all...")) {
+        return;
     }
-    if (ImGui::BeginTable("##bulkfields", 2, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_ScrollY,
-                          ImVec2(0, std::max(240.f, ImGui::GetContentRegionAvail().y)))) {
-        ImGui::TableSetupColumn("key", ImGuiTableColumnFlags_WidthFixed, 110);
-        ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch);
-        for (const std::string &key : keys) {
-            const auto &[count, same] = info[key];
+    for (const std::string &key : map.npc_schema.order) {
+        const bool all_have = std::any_of(fields.begin(), fields.end(),
+                                          [&](const SharedField &f) { return f.key == key && f.count == (int)npcs; });
 
-            if (key == "x" || key == "y") {
-                continue; /* where each stands is not set for all at once */
-            }
-            ImGui::TableNextRow();
-            ImGui::TableNextColumn();
-            ImGui::TextUnformatted(key.c_str());
-            ImGui::TableNextColumn();
-            TomlValue *shown = nullptr;
-
-            for (auto &kv : ui.bulk_form) {
-                if (kv.first == key) {
-                    shown = &kv.second;
-                }
-            }
-            if (!shown && same && count == (int)npcs.size()) { /* shared: show the value, edit it in place */
-                table_set(ui.bulk_form, key, *table_find(map.npcs[(size_t)npcs[0]].table, key));
-                for (auto &kv : ui.bulk_form) {
-                    if (kv.first == key) {
-                        shown = &kv.second;
-                    }
-                }
-            }
-            if (shown) {
-                if (field_box(key, *shown, &char_flag_table(), &choice, RecordKind::Character, ui.bulk_form)) {
-                    ui.bulk_touched.insert(key);
-                }
-            } else { /* they differ (or only some have it) */
-                ImGui::PushID(key.c_str());
-                ImGui::TextColored(NOTE, count < (int)npcs.size() ? "only %d have it" : "different", count);
-                same_line_if_fits("set for all");
-                if (ImGui::SmallButton("set for all")) { /* as the first that has it: not all of them may */
-                    for (int index : npcs) {
-                        if (const TomlValue *v = table_find(map.npcs[(size_t)index].table, key)) {
-                            table_set(ui.bulk_form, key, *v);
-                            ui.bulk_touched.insert(key);
-                            break;
-                        }
-                    }
-                }
-                ImGui::PopID();
-            }
+        if (npc_own_or_place(key) && !table_find(ui.bulk_form, key) && !all_have && ImGui::Selectable(key.c_str())) {
+            table_set(ui.bulk_form, key, map.npc_schema.zero_for(key));
+            ui.bulk_touched.insert(key);
         }
-        for (auto &kv : ui.bulk_form) { /* fields added to all, not among the NPCs' own */
-            if (info.count(kv.first)) {
-                continue;
-            }
-            ImGui::TableNextRow();
-            ImGui::TableNextColumn();
-            ImGui::TextUnformatted(kv.first.c_str());
-            ImGui::TableNextColumn();
-            if (field_box(kv.first, kv.second, &char_flag_table(), &choice, RecordKind::Character, ui.bulk_form)) {
-                ui.bulk_touched.insert(kv.first);
-            }
-        }
-        ImGui::EndTable();
     }
+    ImGui::EndCombo();
+}
+
+/* a row with the field's box: what is in it goes to all of them once it is changed */
+void bulk_box(NpcUi &ui, const std::string &key, TomlValue &value, const SpriteChoice &choice)
+{
+    if (field_box(key, value, &char_flag_table(), &choice, RecordKind::Character, ui.bulk_form)) {
+        ui.bulk_touched.insert(key);
+    }
+}
+
+void bulk_row(const std::string &key)
+{
+    ImGui::TableNextRow();
+    ImGui::TableNextColumn();
+    ImGui::TextUnformatted(key.c_str());
+    ImGui::TableNextColumn();
+}
+
+TomlValue *bulk_value(NpcUi &ui, const std::string &key)
+{
+    for (auto &kv : ui.bulk_form) {
+        if (kv.first == key) {
+            return &kv.second;
+        }
+    }
+    return nullptr;
+}
+
+/* a field some of them have: its box when they share the value or it is being set, else that they differ */
+void bulk_field(NpcUi &ui, const SharedField &f, size_t npcs, const SpriteChoice &choice)
+{
+    const bool all_have = f.count == (int)npcs;
+
+    bulk_row(f.key);
+    if (f.same && all_have && !bulk_value(ui, f.key)) { /* shared: edited in place */
+        table_set(ui.bulk_form, f.key, f.first);
+    }
+    if (TomlValue *const value = bulk_value(ui, f.key)) {
+        bulk_box(ui, f.key, *value, choice);
+        return;
+    }
+    ImGui::PushID(f.key.c_str());
+    ImGui::TextColored(NOTE, all_have ? "different" : "only %d have it", f.count);
+    same_line_if_fits("set for all");
+    if (ImGui::SmallButton("set for all")) {
+        table_set(ui.bulk_form, f.key, f.first);
+        ui.bulk_touched.insert(f.key);
+    }
+    ImGui::PopID();
+}
+
+} // namespace
+
+ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::vector<int> &npcs,
+                               const SpriteChoice &choice)
+{
+    ItemPanelResult out;
+
+    if (npcs != ui.bulk_for) { /* another set of NPCs: start the form again */
+        ui.bulk_for = npcs;
+        forget_bulk_changes(ui);
+    }
+    ImGui::Text("%zu NPCs selected", npcs.size());
+    ImGui::TextWrapped("A field they all share shows its value; \"different\" ones keep each NPC's own value unless "
+                       "you change them. Whatever you change here is set on all of them. What comes from their kinds "
+                       "is changed there.");
+    const std::vector<SharedField> fields = shared_fields(map, npcs);
+
+    out.message = bulk_buttons(ed, ui, npcs);
+    bulk_add_field(map, ui, fields, npcs.size());
+    if (!ImGui::BeginTable("##bulkfields", 2, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_ScrollY,
+                           ImVec2(0, std::max(240.f, ImGui::GetContentRegionAvail().y)))) {
+        return out;
+    }
+    ImGui::TableSetupColumn("key", ImGuiTableColumnFlags_WidthFixed, 110);
+    ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch);
+    for (const SharedField &f : fields) {
+        if (f.key != "x" && f.key != "y") { /* where each stands is not set for all at once */
+            bulk_field(ui, f, npcs.size(), choice);
+        }
+    }
+    for (auto &[key, value] : ui.bulk_form) { /* fields added to all, not among the NPCs' own */
+        if (std::none_of(fields.begin(), fields.end(), [&k = key](const SharedField &f) { return f.key == k; })) {
+            bulk_row(key);
+            bulk_box(ui, key, value, choice);
+        }
+    }
+    ImGui::EndTable();
     return out;
 }
 

@@ -365,6 +365,10 @@ class Editor {
     void apply_brush(int x, int y); /* the square around (x, y) */
     void paint_tile(int x, int y);
     void set_areas(std::vector<Area> after); /* one step */
+    /* `there` with these parts (PART_...) taken from the other tile; the rest of it stays */
+    static Tile with_parts(Tile there, const Tile &from, unsigned parts);
+    /* every item on the tile is deleted, in the step under way */
+    void take_items_off(int x, int y);
     Clip cut_in_step(int x0, int y0, int x1, int y1, const SelectMask &mask);
     bool paste_in_step(const Clip &clip, int x, int y, std::string &err);
     int next_item_number() const;

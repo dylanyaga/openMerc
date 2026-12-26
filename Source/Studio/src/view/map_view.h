@@ -164,8 +164,19 @@ class MapView {
 
     bool decor_shown(const Tile &t) const;
     bool find_sprite_under(Found kind, Vec mouse, Vec mid);
+    /* the tiles from (x0, y0) to (x1, y1), both ends in it; none when x1 < x0 or y1 < y0 */
+    struct TileRange {
+        int x0, y0, x1, y1;
+    };
+    /* the tiles whose sprites can reach the area */
+    TileRange tiles_reaching(SDL_FRect area, Vec mid) const;
+    struct Painter; /* lays the sprites of the tiles on the screen, in the game's order */
     void draw_tiles(SDL_Renderer *r, SDL_FRect area);
-    void draw_light(SDL_Renderer *r, Vec mid, int x0, int y0, int x1, int y1);
+    void draw_light(SDL_Renderer *r, Vec mid, const TileRange &in);
+    /* what lies over the tiles: their flags and zones, the selected ones, the grid */
+    void draw_tints(SDL_Renderer *r, Vec mid, const TileRange &in) const;
+    void draw_selected(SDL_Renderer *r, Vec mid, const TileRange &in) const;
+    void draw_grid(SDL_Renderer *r, Vec mid, const TileRange &in) const;
     void draw_overview(SDL_Renderer *r, SDL_FRect area);
     void draw_marks(SDL_Renderer *r, SDL_FRect area);
     void draw_ghosts(SDL_Renderer *r, SDL_FRect area);

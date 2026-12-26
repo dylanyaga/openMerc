@@ -50,6 +50,21 @@ int sprite_cell_columns()
                              (sprite_cell_width() + ImGui::GetStyle().ItemSpacing.x)));
 }
 
+void sprite_cell_grid(int count, int columns, float below, const std::function<void(int)> &cell)
+{
+    ImGuiListClipper clip;
+
+    clip.Begin((count + columns - 1) / columns, sprite_cell_height() + below + ImGui::GetStyle().ItemSpacing.y);
+    while (clip.Step()) {
+        for (int i = clip.DisplayStart * columns; i < std::min(clip.DisplayEnd * columns, count); i++) {
+            if (i % columns) {
+                ImGui::SameLine();
+            }
+            cell(i);
+        }
+    }
+}
+
 bool sprite_cell(const Sprite *s, bool current)
 {
     const float cw = sprite_cell_width(), ch = sprite_cell_height();

@@ -25,6 +25,7 @@
   barrel, and also when you first pointed at it from too far away to make it out.
 * The janitor and the people of Aston tell you which bank they mean: the First Astonian Bank on Temple Street,
   near the city gate.
+* A trap that hurts you no longer tells you "You killed ." when you wear thorns, such as the armor of Fire or Ice.
 
 ## 2026.12.23
 * Fog, rain, snow, cloud shadows, embers and ice crystals stay behind the walls, trees and people that stand

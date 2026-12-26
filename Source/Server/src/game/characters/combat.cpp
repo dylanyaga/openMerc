@@ -574,11 +574,11 @@ int Character::hurt(Character cn, int dam, int type) const
             cn.give_exp(exp, 1, rank);
         }
 
-        cn->cerrno = ERR_SUCCESS;
-    } else {
-        if (type == 0 && co->gethit_dam > 0) {
-            cn.hurt(co, RANDOM(co->gethit_dam) + 1, 3);
+        if (cn) {
+            cn->cerrno = ERR_SUCCESS;
         }
+    } else if (cn && type == 0 && co->gethit_dam > 0) { /* a trap is nobody: thorns have no one to hit back at */
+        cn.hurt(co, RANDOM(co->gethit_dam) + 1, 3);
     }
 
     return dam / 1000;

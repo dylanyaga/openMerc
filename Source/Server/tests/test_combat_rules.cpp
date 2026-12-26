@@ -563,6 +563,34 @@ TEST_CASE("hurting: the thing hit with a gethit value hits back with a retaliati
     CHECK(p.cn->a_hp == HUGE_HP);
 }
 
+TEST_CASE("hurting: thorns have nobody to hit back at when nobody dealt the blow, as with a trap")
+{
+    BlankWorld w;
+    Pair p(false, true);
+    Listener ear(MAXPLAYER - 1);
+
+    ear.attach(p.co.nr());
+    p.co->gethit_dam = 6;
+    p.co->a_hp = HUGE_HP;
+    p.co.hurt(Character(), 250, 0);
+    CHECK(p.co->a_hp < HUGE_HP);
+    CHECK(all_told(ear) == ""); /* he killed nobody */
+    CHECK(p.co->player.kills_at + p.co->player.kills_above + p.co->player.kills_below == 0);
+    CHECK(Character(0)->cerrno == 0);
+    CHECK(!Tile::at(0, 0).has(MF_GFX_INJURED));
+}
+
+TEST_CASE("hurting: a blow by nobody that kills leaves no mark on the empty record")
+{
+    BlankWorld w;
+    Pair p(false, true);
+
+    p.co->luck = 0;
+    p.co->a_hp = 600;
+    p.co.hurt(Character(), 250, 0);
+    CHECK(Character(0)->cerrno == 0);
+}
+
 TEST_CASE("a kill by a player: alignment moves by a fiftieth of the victim's, kept between -7500 and 7500")
 {
     BlankWorld w;

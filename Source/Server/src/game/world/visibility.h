@@ -45,8 +45,8 @@ class Character; /* core/entity.h */
 class Visibility {
   public:
     static constexpr int MAX_SCALE = 2;
-    /* storage of a map; it is used as stride_ x stride_ around its spot: 40 (the original size, whose edge
-       lookups wrap into the next row, kept as it was) with sight_scale 1, 72 with sight_scale 2 */
+    /* storage of a map; it is used as stride_ x stride_ around its spot: 40 (the original size) with sight_scale 1,
+       72 with sight_scale 2. A spot outside of it is neither seen nor reached */
     static constexpr int SIZE = 36 * MAX_SCALE;
 
     /* a character's sight map: the spot it was computed for, and the map */

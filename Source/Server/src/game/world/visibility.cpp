@@ -125,7 +125,13 @@ inline bool Visibility::Reach::reaches(const Visibility &vis, int x, int y, int 
 
 inline int Visibility::check_vis(int x, int y) const
 {
-    const char *spot = visi_ + (x - ox_ + stride_ / 2) + (y - oy_ + stride_ / 2) * stride_;
+    const int column = x - ox_ + stride_ / 2, row_nr = y - oy_ + stride_ / 2;
+
+    if (min(column, row_nr) < 1 || max(column, row_nr) > stride_ - 2) { /* farther away than the map goes */
+        return 0;
+    }
+
+    const char *spot = visi_ + column + row_nr * stride_;
     int best = 0;
 
     for (const char *row : {spot - stride_, spot, spot + stride_}) {

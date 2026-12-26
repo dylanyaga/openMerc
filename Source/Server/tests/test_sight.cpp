@@ -86,6 +86,25 @@ TEST_CASE("sight and ways: on open ground everything up to sixteen tiles, told b
     CHECK(game().visibility.can_see(Character(), X, Y, X + 3, Y, 15) == 3); /* nobody in particular: from the tile */
 }
 
+TEST_CASE("sight and ways: nothing farther than sixteen tiles away, however far one asks")
+{
+    BlankWorld w;
+    Character c = make_player({});
+
+    for (int how = 0; how < 3; how++) {
+        INFO("way ", how);
+        forget();
+        for (int dy = -40; dy <= 40; dy++) {
+            for (int dx = -40; dx <= 40; dx++) {
+                if (ring(dx, dy) > 16 && ask_map(how, c, X + dx, Y + dy) != 0) {
+                    INFO("tile ", dx, ",", dy);
+                    CHECK(ask_map(how, c, X + dx, Y + dy) == 0);
+                }
+            }
+        }
+    }
+}
+
 TEST_CASE("sight and ways: a wall is seen but not what is behind it; walls to the eye and walls to the feet are two "
           "things")
 {
@@ -300,6 +319,22 @@ TEST_CASE("seeing somebody: worse with the square of the distance, better with t
         l.at(15, 0);
         l.c->skill[SK_PERCEPT][ST_TOTAL] = (unsigned char)perception;
         CHECK(l.c.sees(l.co) == sees);
+    }
+}
+
+TEST_CASE("seeing somebody: not farther than his sight goes, however good his perception")
+{
+    Look l;
+
+    l.c->skill[SK_PERCEPT][ST_TOTAL] = 250;
+    l.at(16, 0);
+    CHECK(l.c.sees(l.co) != 0);
+    for (int away : {-26, -25, -24, 24, 25, 26}) {
+        INFO("away ", away);
+        l.at(away, 0);
+        CHECK(l.c.sees(l.co) == 0);
+        l.at(0, away);
+        CHECK(l.c.sees(l.co) == 0);
     }
 }
 

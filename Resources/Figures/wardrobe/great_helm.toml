@@ -2,7 +2,7 @@ name = "Great helm"
 
 # name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
 materials = [
-  ["polished steel", 197, 198, 195, 5, 14, 110, 13, 16],
+  ["polished steel", 202, 203, 198, 5, 12, 170, 22, 20],
 ]
 
 # A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is

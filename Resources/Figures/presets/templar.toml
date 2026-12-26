@@ -5,7 +5,7 @@ weapon = 165
 
 # name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
 materials = [
-  ["polished steel", 197, 198, 195, 5, 14, 110, 13, 16],
+  ["polished steel", 202, 203, 198, 5, 12, 170, 22, 20],
   ["blade", 160, 164, 190, 25, 50, 55, 14],
   ["hilt", 181, 198, 174, 3, 64, 18, 9],
 ]
@@ -40,11 +40,11 @@ worn = [
       [86, 67, 31, 32], [100, 30, 16, 33]],
   ]],
   ["weapon", "Templar sword", [], [], [
-    ["Blade", "weapon", "right", "blade", 100, [17, 0], [-11, 3],
-      [6, 4, 5, 3], [25, 10, 20, 10], [45, 7, 13, 18], [65, 17, 3, 20], [85, 0, 0, 14], [100, 4, 6, 0]],
-    ["Guard", "weapon", "right", "hilt", 15, [3, 4], [5, -3],
-      [3, 2, 24, 14], [8, 4, 37, 31]],
-    ["Grip", "weapon", "right", "hilt", 1, [6, 0], [-7, -10],
-      [-14, 1, 0, 0], [4, 16, 0, 12]],
+    ["Blade", "weapon", "right", "blade", 100, [0, 0], [2, -6],
+      [6, 9, 12, 12], [90, 9, 12, 12], [100, 3, 2, 2]],
+    ["Guard", "weapon", "right", "hilt", 20, [1, 1], [2, -6],
+      [3, 5, 34, 34], [8, 5, 34, 34]],
+    ["Grip", "weapon", "right", "hilt", 2, [3, 0], [2, -6],
+      [-14, 5, 5, 5], [4, 6, 6, 6]],
   ]],
 ]

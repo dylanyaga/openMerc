@@ -44,6 +44,8 @@
 * Where somebody died with a shining thing on, it no longer stays darker than it was before.
 * Whoever has stood in a campfire heals again as soon as they are out of it. Until something else changed about them,
   their hitpoints did not come back.
+* At new and full moon the spells of Seyan'Du and Arch-Templars are as strong as in the old game again. Some were one
+  point weaker.
 
 ## 2026.12.23
 * Fog, rain, snow, cloud shadows, embers and ice crystals stay behind the walls, trees and people that stand

@@ -131,36 +131,36 @@ int spell_immunity(int power, int immun)
 
 int spell_race_mod(int power, int kindred)
 {
-    double mod;
+    int percent;
 
     if (kindred & KIN_ARCHHARAKIM) {
-        mod = 1.05;
+        percent = 105;
     } else if (kindred & KIN_ARCHTEMPLAR) {
-        mod = 0.95;
+        percent = 95;
     } else if (kindred & KIN_SORCERER) {
-        mod = 1.10;
+        percent = 110;
     } else if (kindred & KIN_WARRIOR) {
-        mod = 1.10;
+        percent = 110;
     } else if (kindred & KIN_SEYAN_DU) {
-        mod = 0.95;
+        percent = 95;
     } else if (kindred & KIN_HARAKIM) {
-        mod = 1.00;
+        percent = 100;
     } else if (kindred & KIN_MERCENARY) {
-        mod = 1.05;
+        percent = 105;
     } else if (kindred & KIN_TEMPLAR) {
-        mod = 0.90;
+        percent = 90;
     } else {
-        mod = 1.00;
+        percent = 100;
     }
 
     if (globals()->newmoon) {
-        mod -= 0.15;
+        percent -= 15;
     }
     if (globals()->fullmoon) {
-        mod += 0.15;
+        percent += 15;
     }
 
-    return (int)(power * mod);
+    return power * percent / 100; /* as fractions, 20 * 0.80 came out as 15 */
 }
 
 int is_exhausted(Character cn)

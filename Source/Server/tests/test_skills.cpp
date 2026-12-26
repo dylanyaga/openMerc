@@ -296,10 +296,10 @@ TEST_CASE("race and moon: what is left of a power of 1000 for each kindred, and 
         CHECK(spell_race_mod(1000, r.kindred | KIN_MALE) == r.power);
         CHECK(spell_race_mod(1000, r.kindred | KIN_FEMALE | KIN_PURPLE) == r.power);
         globals()->newmoon = 1;
-        CHECK(abs(spell_race_mod(1000, r.kindred) - (r.power - 150)) <= 1); /* (a double, rounded down) */
+        CHECK(spell_race_mod(1000, r.kindred) == r.power - 150);
         globals()->newmoon = 0;
         globals()->fullmoon = 1;
-        CHECK(abs(spell_race_mod(1000, r.kindred) - (r.power + 150)) <= 1);
+        CHECK(spell_race_mod(1000, r.kindred) == r.power + 150);
     }
 }
 

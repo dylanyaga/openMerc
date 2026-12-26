@@ -78,7 +78,7 @@ int Character::distance_to(Character co) const
 int Npc::make_enemy(Character co, int always) const
 {
     Character cn = *this;
-    int n, idx, d1, d2, cc;
+    int n, idx, d1, d2;
 
     // don't attack anyone of the same group. Never, never, never.
     if (cn->any.group == co->any.group) {
@@ -96,13 +96,13 @@ int Npc::make_enemy(Character co, int always) const
     cn->npc_state.enemy_pos = XY2M(co->x, co->y);
     cn->npc_state.enemy_pos_time = globals()->ticker;
 
-    cc = cn->attack_cn;
+    const Character cc(cn->attack_cn);
 
-    d1 = Character(cn).distance_to(Character(cc));
-    d2 = Character(cn).distance_to(Character(co));
+    d1 = cn.distance_to(cc);
+    d2 = cn.distance_to(co);
 
     if (!cn->attack_cn || (d1 > d2 && (globals()->flags & GF_CLOSEENEMY)) ||
-        (d1 == d2 && (!cc || Character(cc)->attack_cn != cn.nr()) && co->attack_cn == cn.nr())) {
+        (d1 == d2 && (!cc || cc->attack_cn != cn.nr()) && co->attack_cn == cn.nr())) {
         cn->attack_cn = co.nr();
         cn->goto_x = 0; // cancel goto (patrol) as well
         cn->npc_state.job_priority = 2;
@@ -146,12 +146,11 @@ int Npc::tell_enemies(Character cn) const
     Character npc = *this;
     int none = 1;
     int n;
-    int cv;
 
     cn.log(2, "Enemies of %s:\n", npc->name);
     for (n = 0; n < ENEMIES; n++) {
-        if ((cv = npc->npc_state.enemies[n] & 0xFFFF)) {
-            cn.log(2, "  %s\n", Character(cv)->name);
+        if (const Character cv(npc->npc_state.enemies[n] & 0xFFFF); cv) {
+            cn.log(2, "  %s\n", cv->name);
             none = 0;
         }
     }
@@ -242,9 +241,9 @@ bool Item::is_rare_weapon() const
 int Character::count_uniques() const
 {
     Character cn = *this;
-    int n, in, cnt = 0;
+    int n, cnt = 0;
 
-    if ((in = cn.hand().item().nr()) && Item(in).is_rare_weapon()) {
+    if (const Item in = cn.hand().item(); in && in.is_rare_weapon()) {
         cnt++;
     }
     for (auto [slot, it] : cn.inventory()) {
@@ -258,7 +257,7 @@ int Character::count_uniques() const
         }
     }
     for (n = 0; n < MAXDEPOT; n++) {
-        if ((in = cn->depot[n]) && Item(in).is_rare_weapon()) {
+        if (const Item in(cn->depot[n]); in && in.is_rare_weapon()) {
             cnt++;
         }
     }
@@ -278,7 +277,7 @@ int Character::spell_cost(int spell) const
 int Npc::try_spell(Character co, int spell) const
 {
     Character cn = *this;
-    int mana, n, in, tmp;
+    int mana, n, tmp;
 
     if (cn.has(CF_NOMAGIC)) {
         return 0;
@@ -320,11 +319,11 @@ int Npc::try_spell(Character co, int spell) const
     mana = cn->a_mana / 1000;
 
     for (n = 0; n < MAXSPELL; n++) {
-        if ((in = co->spell[n]) != 0) {
-            if (Item(in)->temp == spell &&
-                Item(in)->power + 10 >=
+        if (const Item in(co->spell[n]); in) {
+            if (in->temp == spell &&
+                in->power + 10 >=
                         (unsigned int)spell_immunity(cn->skill[spell][ST_TOTAL], co->skill[SK_IMMUN][ST_TOTAL]) &&
-                Item(in)->active > Item(in)->duration / 2) {
+                in->active > in->duration / 2) {
                 break;
             }
         }
@@ -363,7 +362,7 @@ void Npc::die_as_companion() const
 void Npc::restock_shop() const
 {
     Character cn = *this;
-    int n, m, x, z, in, temp;
+    int n, m, x, z, temp;
     int sale[10];
 
     for (n = 0; n < SALE; n++) {
@@ -373,11 +372,13 @@ void Npc::restock_shop() const
     // check if we have free space (at least 10)
     cn.sort_inventory("v");
     for (n = m = x = 0; n < MAXINV; n++) {
-        if (!(in = cn->item[n])) {
+        const Item in(cn->item[n]);
+
+        if (!in) {
             m++;
         } else {
             for (z = 0; z < 10; z++) {
-                if (Item(in)->temp == sale[z]) {
+                if (in->temp == sale[z]) {
                     sale[z] = 0;
                     break;
                 }
@@ -388,12 +389,12 @@ void Npc::restock_shop() const
         }
     }
     if (m < 2 && cn->item[x]) {
-        in = cn->item[x];
+        const Item in(cn->item[x]);
 
-        if (RANDOM(2) && (Item(in)->flags & IF_DONATE)) {
+        if (RANDOM(2) && (in->flags & IF_DONATE)) {
             god_donate_item(in, 0);
         } else {
-            Item(in)->used = USE_EMPTY;
+            in->used = USE_EMPTY;
         }
         cn->item[x] = 0;
     }
@@ -404,11 +405,8 @@ void Npc::restock_shop() const
         if (!temp) {
             continue;
         }
-        in = Item::create(temp).nr();
-        if (in) {
-            if (!cn.take(Item(in))) {
-                Item(in)->used = USE_EMPTY;
-            }
+        if (const Item in = Item::create(temp); in && !cn.take(in)) {
+            in->used = USE_EMPTY;
         }
     }
 

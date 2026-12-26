@@ -56,8 +56,6 @@ int CityAttackBrain::on_see(Npc npc, Character other) const
 
 int CityAttackBrain::high(Npc npc) const
 {
-    int co;
-
     if (heal_self(npc)) {
         return 1;
     }
@@ -83,16 +81,16 @@ int CityAttackBrain::high(Npc npc) const
     }
 
     // fight management
-    if ((co = npc->attack_cn)) // we're fighting
+    if (const Character co(npc->attack_cn); co) // we're fighting
     {
-        if (co && npc->a_hp < npc->hp[ST_TOTAL] * 600) // we're losing
+        if (npc->a_hp < npc->hp[ST_TOTAL] * 600) // we're losing
         {
-            if (npc.try_spell(Character(co), SK_BLAST)) {
+            if (npc.try_spell(co, SK_BLAST)) {
                 return 1;
             }
         }
 
-        if (fight_spells(npc, Character(co))) {
+        if (fight_spells(npc, co)) {
             return 1;
         }
     }

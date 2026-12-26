@@ -177,7 +177,8 @@ static std::string whom_to_attack(Npc npc, const char *text)
 
 void Conversation::answer_attack(Npc npc, Character speaker, const char *text, const KnowledgeAnswer &answer)
 {
-    int best = 9999, bestn = 0, dist, idx;
+    int best = 9999, dist, idx;
+    Character bestn;
 
     if (obeys(npc, speaker)) {
         const std::string name = whom_to_attack(npc, text);
@@ -197,31 +198,31 @@ void Conversation::answer_attack(Npc npc, Character speaker, const char *text, c
                 dist = abs(npc->x - co->x) + abs(npc->y - co->y);
                 if (dist < best) {
                     best = dist;
-                    bestn = co.nr();
+                    bestn = co;
                 }
             }
         }
 
         if (bestn && best < 40) {
             /* CS, 000209: Prevent attacks on self */
-            if (bestn == speaker.nr()) {
+            if (bestn == speaker) {
                 npc.speak("But %s, I would never attack you!", speaker->name);
                 return;
             }
-            if (bestn == npc.nr()) {
+            if (bestn == npc) {
                 npc.speak("You want me to attack myself? That's silly, %s!", speaker->name);
                 return;
             }
-            if (!speaker.may_attack(Character(bestn), 0)) {
+            if (!speaker.may_attack(bestn, 0)) {
                 npc.speak("The Gods would be angry if we did that, you didn't want to anger the Gods, %s did you?.",
                           speaker->name);
                 return;
             }
-            npc->attack_cn = bestn;
-            idx = Character(bestn).marked_nr();
+            npc->attack_cn = bestn.nr();
+            idx = bestn.marked_nr();
             npc->npc_state.enemies[0] = idx;
-            npc.speak("Yes %s, I will kill %s!", speaker->name, Character(bestn)->reference);
-            Character(bestn).notice_got_miss(speaker);
+            npc.speak("Yes %s, I will kill %s!", speaker->name, bestn->reference);
+            bestn.notice_got_miss(speaker);
         }
     }
 }

@@ -52,7 +52,7 @@ bool Riddles::hear(Character speaker, const char *text)
 {
     int m;
     char word[41]; /* was [40]: a word of 40 letters wrote its NUL past the end */
-    int riddler, idx, found;
+    int idx, found;
 
     // is the speaker a player?
     if (!speaker.is_player()) {
@@ -60,27 +60,27 @@ bool Riddles::hear(Character speaker, const char *text)
     }
 
     // does the riddler exist?
-    riddler = speaker->player.riddler;
-    if (!(Character(riddler).sane() && !Character(riddler).is_player())) {
+    const Character riddler(speaker->player.riddler);
+    if (!(riddler.sane() && !riddler.is_player())) {
         speaker->player.riddler = 0;
         return false;
     }
 
     // is the riddler a certified riddler?
-    if (!is_riddler(Character(riddler))) {
+    if (!is_riddler(riddler)) {
         speaker->player.riddler = 0;
         return false;
     }
 
     // does the riddler remember the guesser?
-    idx = Character(riddler)->npc.know_area - RIDDLER_FIRST;
+    idx = riddler->npc.know_area - RIDDLER_FIRST;
     if (guesser_[idx] != speaker.nr()) {
         speaker->player.riddler = 0;
         return false;
     }
 
     // does the player see the riddler?
-    if (!speaker.sees(Character(riddler))) {
+    if (!speaker.sees(riddler)) {
         return false;
     }
 
@@ -110,25 +110,24 @@ bool Riddles::hear(Character speaker, const char *text)
     }
 
     if (found) {
-        Character(riddler).speak("That's absolutely correct, %s! "
-                                 "For solving my riddle, I will advance you in your quest. "
-                                 "Close your eyes and...\n",
-                                 speaker->name);
+        riddler.speak("That's absolutely correct, %s! "
+                      "For solving my riddle, I will advance you in your quest. "
+                      "Close your eyes and...\n",
+                      speaker->name);
         if (speaker.transfer_to(place.x, place.y)) {
             guesser_[idx] = 0;
             speaker->player.riddler = 0;
         } else {
-            Character(riddler).speak("Oops! Something went wrong. Please try again a bit later.\n");
+            riddler.speak("Oops! Something went wrong. Please try again a bit later.\n");
         }
         return true;
     } else {
         attempts_[idx]--;
         if (attempts_[idx] > 0) {
-            Character(riddler).speak("Sorry, that's not right. You have %d more attempt%s!", attempts_[idx],
-                                     (attempts_[idx] == 1) ? "" : "s");
+            riddler.speak("Sorry, that's not right. You have %d more attempt%s!", attempts_[idx],
+                          (attempts_[idx] == 1) ? "" : "s");
         } else {
-            Character(riddler).speak(
-                    "Sorry, that's not right. Now you'll have to bring me the book again to start over!\n");
+            riddler.speak("Sorry, that's not right. Now you'll have to bring me the book again to start over!\n");
             guesser_[idx] = 0;
             speaker->player.riddler = 0;
         }
@@ -138,30 +137,28 @@ bool Riddles::hear(Character speaker, const char *text)
 
 /* the riddler asks the player a question chosen at random from his
    area of knowledge. */
-void Riddles::pose(Character riddler_ch, Character guesser_ch)
+void Riddles::pose(Character riddler, Character guesser)
 {
-    int riddler = riddler_ch.nr(), co = guesser_ch.nr();
     int idx;
     int rno; // riddle number
 
-    idx = riddler_ch->npc.know_area - RIDDLER_FIRST;
+    idx = riddler->npc.know_area - RIDDLER_FIRST;
     const std::vector<Riddle> &riddles = game().knowledge.riddlers[idx].riddles;
 
     if (riddles.empty()) {
-        riddler_ch.speak("I know no riddle.");
+        riddler.speak("I know no riddle.");
         return;
     }
     rno = 1 + RANDOM((int)riddles.size());
-    guesser_[idx] = co;
+    guesser_[idx] = guesser.nr();
     riddle_no_[idx] = rno;
     timeout_[idx] = RIDDLE_TIMEOUT;
     attempts_[idx] = RIDDLE_ATTEMPTS;
-    Character(riddler).speak("Here is a riddle. You have 3 minutes and %d attempts to say the correct answer.\n",
-                             attempts_[idx]);
+    riddler.speak("Here is a riddle. You have 3 minutes and %d attempts to say the correct answer.\n", attempts_[idx]);
     for (const std::string &line : riddles[(size_t)rno - 1].lines) {
-        riddler_ch.speak("%s", line.c_str());
+        riddler.speak("%s", line.c_str());
     }
-    Character(co)->player.riddler = riddler;
+    guesser->player.riddler = riddler.nr();
 }
 
 Character Riddles::guesser(Character riddler) const
@@ -199,7 +196,7 @@ void Riddles::forget_guessers(void)
 
 bool Riddles::check_door(int bankno)
 {
-    int bankidx, n, x, y, t, m, q, in;
+    int bankidx, n, x, y, t, q;
     bool correct = true;
 
     if ((bankno < 1) || (bankno > SWITCH_ROWS)) {
@@ -216,25 +213,26 @@ bool Riddles::check_door(int bankno)
 
     // Check all switches in bank for correct setting
     for (n = 0; n < SWITCHES_IN_ROW; n++) {
-        m = XY2M(x, y);
-        in = Tile(m)->it;
-        if (!in || (Item(in)->temp != t)) {
-            xlog("lab9_check_door(): panic: no switch at %d!!", m);
+        const Tile tile = Tile::at(x, y);
+        const Item in = tile.item();
+
+        if (!in || (in->temp != t)) {
+            xlog("lab9_check_door(): panic: no switch at %d!!", tile.nr());
             return false;
         }
         q = questions_[bankidx][n];
-        if (q < 1 || q > (int)notes.size() || (Lab9SwitchData(Item(in)).state() == 0) != notes[(size_t)q - 1].is_true) {
+        if (q < 1 || q > (int)notes.size() || (Lab9SwitchData(in).state() == 0) != notes[(size_t)q - 1].is_true) {
             correct = false;
         }
         y++;
     }
-    m = XY2M(banks[bankidx].doorx, banks[bankidx].doory);
-    in = Tile(m)->it;
-    if (!in) {
-        xlog("lab9_check_door(): panic: no door at %d!!", m);
+    const Tile tile = Tile::at(banks[bankidx].doorx, banks[bankidx].doory);
+    const Item door = tile.item();
+
+    if (!door) {
+        xlog("lab9_check_door(): panic: no door at %d!!", tile.nr());
         return false;
     }
-    const Item door(in);
 
     if (correct != (door->active != 0)) {
         swing_door(door, correct);
@@ -247,7 +245,7 @@ bool Riddles::check_door(int bankno)
 /* Reset a given numbered switch bank */
 void Riddles::reset_bank(int bankno, bool closedoor)
 {
-    int bankidx, x, y, t, n, q, m, in, unique, j, door;
+    int bankidx, x, y, t, n, q, unique, j;
 
     xlog("lab9: reset bank #%d", bankno);
     if ((bankno < 1) || (bankno > SWITCH_ROWS)) {
@@ -269,14 +267,15 @@ void Riddles::reset_bank(int bankno, bool closedoor)
 
     // Reset switches and build description from random question
     for (n = 0; n < SWITCHES_IN_ROW; n++) {
-        m = XY2M(x, y);
-        in = Tile(m)->it;
-        if (!in || (Item(in)->temp != t)) {
-            xlog("reset_bank_at(): panic: no switch at %d!!", m);
+        const Tile tile = Tile::at(x, y);
+        const Item in = tile.item();
+
+        if (!in || (in->temp != t)) {
+            xlog("reset_bank_at(): panic: no switch at %d!!", tile.nr());
             return;
         }
-        Lab9SwitchData(Item(in)).set_state(1);
-        Item(in)->active = 0;
+        Lab9SwitchData(in).set_state(1);
+        in->active = 0;
         do {
             q = 1 + RANDOM((int)notes.size());
             questions_[bankidx][n] = q;
@@ -287,15 +286,12 @@ void Riddles::reset_bank(int bankno, bool closedoor)
                 }
             }
         } while (!unique);
-        format_text(Item(in)->description,
-                    "It looks like a switch. Attached near the bottom is a note that reads: %s\n",
+        format_text(in->description, "It looks like a switch. Attached near the bottom is a note that reads: %s\n",
                     notes[(size_t)q - 1].text.c_str());
         y++;
     }
-    m = XY2M(banks[bankidx].doorx, banks[bankidx].doory);
-    door = Tile(m)->it;
     if (closedoor) {
-        (void)item_kind(IDR_LAB9DOOR).use(Character(), Item(door));
+        (void)item_kind(IDR_LAB9DOOR).use(Character(), Tile::at(banks[bankidx].doorx, banks[bankidx].doory).item());
     }
 }
 

@@ -131,8 +131,6 @@ int StunrunBrain::on_see(Npc npc, Character other) const
 
 int npc_check_target(int x, int y)
 {
-    int in, m;
-
     if (x < 1 || x >= MAPX) {
         return 0;
     }
@@ -140,10 +138,11 @@ int npc_check_target(int x, int y)
         return 0;
     }
 
-    m = XY2M(x, y);
+    const Tile tile = Tile::at(x, y);
+    const Item in = tile.item();
 
-    if (((unsigned int)Tile(m)->flags & (MF_MOVEBLOCK | MF_NOMONST)) || Tile(m)->ch || Tile(m)->to_ch ||
-        ((in = Tile(m)->it) && (Item(in)->flags & IF_MOVEBLOCK) && Item(in)->driver != IDR_DOOR)) {
+    if (((unsigned int)tile->flags & (MF_MOVEBLOCK | MF_NOMONST)) || tile->ch || tile->to_ch ||
+        (in && (in->flags & IF_MOVEBLOCK) && in->driver != IDR_DOOR)) {
         return 0;
     }
 
@@ -154,7 +153,7 @@ namespace {
 
 /* one character Grolmy knows of this turn */
 struct Seen {
-    int co;
+    Character co;
     int dist;
     int is_friend;
     int stun; /* how much it wants to stun it (0: not at all) */
@@ -174,25 +173,25 @@ struct Situation {
    may be stunned, and every one near makes it want to stay away */
 void size_up_the_seen(Npc npc, Situation &s)
 {
-    int n, co;
+    int n;
 
     for (n = 0; n < 20; n++) {
-        if ((co = npc->npc_state.stunrun.seen[n]) && Character(co).sane()) {
+        if (const Character co(npc->npc_state.stunrun.seen[n]); co && co.sane()) {
             Seen &e = s.seen[s.count];
-            if (Character(co)->any.group == npc->any.group) {
+            if (co->any.group == npc->any.group) {
                 e.co = co;
-                e.dist = npc.distance_to(Character(co));
+                e.dist = npc.distance_to(co);
                 e.is_friend = 1;
                 e.stun = 0;
-                e.help = (Character(co)->a_hp < Character(co)->hp[ST_TOTAL] * 400);
+                e.help = (co->a_hp < co->hp[ST_TOTAL] * 400);
                 s.help = max(e.help, s.help);
                 s.count++;
             } else {
                 e.co = co;
-                e.dist = npc.distance_to(Character(co));
+                e.dist = npc.distance_to(co);
                 e.is_friend = 0;
-                if (!Character(co).has_spell(SK_STUN)) {
-                    e.stun = (npc->skill[SK_STUN][ST_TOTAL] * 12 > Character(co)->skill[SK_RESIST][ST_TOTAL] * 10);
+                if (!co.has_spell(SK_STUN)) {
+                    e.stun = (npc->skill[SK_STUN][ST_TOTAL] * 12 > co->skill[SK_RESIST][ST_TOTAL] * 10);
                 } else {
                     e.stun = 0;
                 }
@@ -220,13 +219,13 @@ void size_up_the_seen(Npc npc, Situation &s)
 /* the members of its group that got attacked (data 30-34) want help more, the enemies that did it stunning */
 void note_who_got_attacked(Npc npc, Situation &s)
 {
-    int n, m, co;
+    int n, m;
 
     for (n = 0; n < 5; n++) {
-        if ((co = npc->npc_state.stunrun.hurt[n]) && Character(co).sane()) {
+        if (const Character co(npc->npc_state.stunrun.hurt[n]); co && co.sane()) {
             for (m = 0; m < s.count; m++) {
                 if (s.seen[m].co == co) {
-                    if (Character(co)->any.group == npc->any.group) {
+                    if (co->any.group == npc->any.group) {
                         s.seen[m].help++;
                         s.help = max(s.seen[m].help, s.help);
                     } else {
@@ -245,9 +244,9 @@ void note_who_got_attacked(Npc npc, Situation &s)
 /* whoever attacked it last: it wants to flee, and to stun him if it can */
 void note_the_attacker(Npc npc, Situation &s)
 {
-    int m, co;
+    int m;
 
-    if ((co = StunrunData(npc).attacker()) && Character(co).sane()) {
+    if (const Character co(StunrunData(npc).attacker()); co && co.sane()) {
         s.flee += 5; // we dont like infights, try to flee if attacked
         for (m = 0; m < s.count; m++) {
             if (s.seen[m].co == co) {
@@ -263,9 +262,9 @@ void note_the_attacker(Npc npc, Situation &s)
         if (m == s.count) {
             Seen &e = s.seen[s.count];
             e.co = co;
-            e.dist = npc.distance_to(Character(co));
+            e.dist = npc.distance_to(co);
             e.is_friend = 0;
-            e.stun = (npc->skill[SK_STUN][ST_TOTAL] * 12 > Character(co)->skill[SK_RESIST][ST_TOTAL] * 10);
+            e.stun = (npc->skill[SK_STUN][ST_TOTAL] * 12 > co->skill[SK_RESIST][ST_TOTAL] * 10);
             if (e.stun) {
                 e.stun += 5;
             } else {
@@ -336,7 +335,7 @@ int step_to_first_free(Npc npc, const Step (&steps)[3])
    hemmed in, it stuns whoever attacked it. Returns whether it did something */
 int run_away(Npc npc, const Situation &s)
 {
-    int n, co, tmp, done = 0;
+    int n, tmp, done = 0;
     int up = 0, down = 0, left = 0, right = 0; // directions to move in
 
     if (npc->a_end > 15000) {
@@ -356,18 +355,19 @@ int run_away(Npc npc, const Situation &s)
             tmp = 150;
         }
 
-        co = s.seen[n].co;
-        if (Character(co)->x > npc->x) {
-            right += tmp / (Character(co)->x - npc->x);
+        const Character co = s.seen[n].co;
+
+        if (co->x > npc->x) {
+            right += tmp / (co->x - npc->x);
         }
-        if (Character(co)->x < npc->x) {
-            left += tmp / (npc->x - Character(co)->x);
+        if (co->x < npc->x) {
+            left += tmp / (npc->x - co->x);
         }
-        if (Character(co)->y > npc->y) {
-            down += tmp / (Character(co)->y - npc->y);
+        if (co->y > npc->y) {
+            down += tmp / (co->y - npc->y);
         }
-        if (Character(co)->y < npc->y) {
-            up += tmp / (npc->y - Character(co)->y);
+        if (co->y < npc->y) {
+            up += tmp / (npc->y - co->y);
         }
     }
 
@@ -403,9 +403,9 @@ int run_away(Npc npc, const Situation &s)
     }
 
     if (!done) {
-        if ((co = StunrunData(npc).attacker())) {
-            npc->attack_cn = co;
-            npc.try_spell(Character(co), SK_STUN);
+        if (const Character co(StunrunData(npc).attacker()); co) {
+            npc->attack_cn = co.nr();
+            npc.try_spell(co, SK_STUN);
             done = 1;
         }
     }
@@ -441,9 +441,9 @@ int stun_the_best_target(Npc npc, const Situation &s)
         }
     }
     if (tmp > 0) {
-        done = npc.try_spell(Character(s.seen[m].co), SK_STUN);
+        done = npc.try_spell(s.seen[m].co, SK_STUN);
         if (!done) {
-            done = npc.try_spell(Character(s.seen[m].co), SK_CURSE);
+            done = npc.try_spell(s.seen[m].co, SK_CURSE);
         }
         StunrunData(npc).set_slowtime(globals()->ticker);
     }
@@ -457,25 +457,24 @@ int help_the_best_friend(Npc npc, const Situation &s)
 
     for (m = n = tmp = 0; n < s.count; n++) {
         if (s.seen[n].help > tmp || (s.seen[n].help && s.seen[n].help == tmp && s.seen[n].dist < s.seen[m].dist)) {
-            if (!Character(s.seen[n].co).has_spell(SK_BLESS) ||
-                Character(s.seen[n].co)->a_hp < Character(s.seen[n].co)->hp[ST_TOTAL] * 400) {
+            if (!s.seen[n].co.has_spell(SK_BLESS) || s.seen[n].co->a_hp < s.seen[n].co->hp[ST_TOTAL] * 400) {
                 tmp = s.seen[n].help;
                 m = n;
             }
         }
     }
     if (tmp > 0) {
-        if (Character(s.seen[m].co)->a_hp < Character(s.seen[m].co)->hp[ST_TOTAL] * 400) {
-            done = npc.try_spell(Character(s.seen[m].co), SK_HEAL);
+        if (s.seen[m].co->a_hp < s.seen[m].co->hp[ST_TOTAL] * 400) {
+            done = npc.try_spell(s.seen[m].co, SK_HEAL);
         }
         if (!done) {
-            done = npc.try_spell(Character(s.seen[m].co), SK_BLESS);
+            done = npc.try_spell(s.seen[m].co, SK_BLESS);
         }
         if (!done) {
-            done = npc.try_spell(Character(s.seen[m].co), SK_PROTECT);
+            done = npc.try_spell(s.seen[m].co, SK_PROTECT);
         }
         if (!done) {
-            done = npc.try_spell(Character(s.seen[m].co), SK_ENHANCE);
+            done = npc.try_spell(s.seen[m].co, SK_ENHANCE);
         }
         StunrunData(npc).set_slowtime(globals()->ticker);
     }
@@ -485,13 +484,13 @@ int help_the_best_friend(Npc npc, const Situation &s)
 /* state 0, staying at home: after an hour, and when nobody else is in the home area, it sets out */
 void stay_at_home(Npc npc)
 {
-    int in, co, tmp;
+    int tmp;
 
     if (StunrunData(npc).state() == 0) // staying at home
     {
-        if ((in = npc.hand().item().nr())) {
+        if (const Item in = npc.hand().item()) {
             npc.hand().clear();
-            Item(in)->used = USE_EMPTY;
+            in->used = USE_EMPTY;
         }
         if (StunrunData(npc).hometime() == 0) {
             StunrunData(npc).set_hometime(globals()->ticker); // init
@@ -501,7 +500,7 @@ void stay_at_home(Npc npc)
 
             for (y = 322, tmp = 0; y <= 332 && !tmp; y++) {
                 for (x = 212; x <= 232 && !tmp; x++) {
-                    if ((co = Tile::at(x, y)->ch) && Character(co)->any.group != npc->any.group) {
+                    if (const Character co(Tile::at(x, y)->ch); co && co->any.group != npc->any.group) {
                         tmp = 1;
                     }
                 }
@@ -517,16 +516,13 @@ void stay_at_home(Npc npc)
 /* state 1, moving towards the entry (with the key in its hand), slowly until it is out of the home area */
 void walk_to_the_entry(Npc npc)
 {
-    int in;
-
     if (StunrunData(npc).state() == 1 &&
         globals()->ticker > StunrunData(npc).slowtime() + seconds(10)) // moving towards entry
     {
         if (npc.hand().empty()) {
-            in = Item::create_or_log(IT_GROLMLABKEY, "walk_to_the_entry").nr();
-            if (in) {
-                npc.hand().hold(Item(in));
-                Item(in)->carried = npc.nr();
+            if (const Item in = Item::create_or_log(IT_GROLMLABKEY, "walk_to_the_entry")) {
+                npc.hand().hold(in);
+                in->carried = npc.nr();
             }
         }
         if (abs(npc->x - 264) + abs(npc->y - 317) < 20) {

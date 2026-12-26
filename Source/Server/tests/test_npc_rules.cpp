@@ -4788,7 +4788,7 @@ TEST_CASE("donating: an item given up with a bad place number goes to one of the
     BlankWorld w;
     Item it = make_item({.name = "gift", .flags = IF_TAKE | IF_DONATE, .x = ARENA_X, .y = ARENA_Y});
 
-    god_donate_item(it.nr(), 0);
+    god_donate_item(it, 0);
     int at_first = Tile::at(497, 512)->it == (unsigned)it.nr();
     int at_second = Tile::at(560, 542)->it == (unsigned)it.nr();
 

@@ -137,49 +137,40 @@ void god_info(Character cn, Character co)
     return;
 }
 
-void god_iinfo(Character cn, int in)
+void god_iinfo(Character cn, Item in)
 {
-    if (!Item(in).sane()) {
+    if (!in.sane()) {
         cn.log(0, "Argument out of bounds.\n");
         return;
     }
-    if (!Item(in).used()) {
+    if (!in.used()) {
         cn.log(0, "There's no such item.\n");
         return;
     }
 
-    Item(in).identify_to(cn, 0);
-    cn.log(1, "Owner: %s (%d), Position %d,%d.\n", Character(Item(in)->carried)->name, Item(in)->carried, Item(in)->x,
-           Item(in)->y);
+    in.identify_to(cn, 0);
+    cn.log(1, "Owner: %s (%d), Position %d,%d.\n", Character(in->carried)->name, in->carried, in->x, in->y);
     return;
 }
 
 void god_tinfo(Character cn, int temp)
 {
-    int in;
+    const ItemTemplate x(temp);
 
-    if (!ItemTemplate(temp).sane() || !ItemTemplate(temp)->used) {
+    if (!x.sane() || !x->used) {
         cn.log(0, "There's no such item.\n");
         return;
     }
 
-    for (in = 1; in < MAXITEM; in++) {
-        if (Item(in)->used == USE_EMPTY) {
-            continue;
-        }
-        if (Item(in)->temp == temp) {
-            break;
+    for (Item in : Item::all()) {
+        if (in->temp == temp) { /* the first there is */
+            in.identify_to(cn, 0);
+            cn.log(1, "Owner: %s (%d), Position %d,%d (%d).\n", Character(in->carried)->name, in->carried, in->x, in->y,
+                   in.nr());
+            return;
         }
     }
-
-    if (in == MAXITEM) {
-        cn.log(1, "No %s is in the game.\n", ItemTemplate(temp)->name);
-        return;
-    }
-
-    Item(in).identify_to(cn, 0);
-    cn.log(1, "Owner: %s (%d), Position %d,%d (%d).\n", Character(Item(in)->carried)->name, Item(in)->carried,
-           Item(in)->x, Item(in)->y, in);
+    cn.log(1, "No %s is in the game.\n", x->name);
 }
 
 void god_unique(Character cn)
@@ -187,7 +178,7 @@ void god_unique(Character cn)
     std::map<int, unsigned int> owners; /* by the item's template */
 
     for (int temp = 1; temp < MAXTITEM; temp++) {
-        if ((ItemTemplate(temp)->flags & IF_UNIQUE) && (ItemTemplate(temp)->placement & PL_WEAPON)) {
+        if (const ItemTemplate x(temp); (x->flags & IF_UNIQUE) && (x->placement & PL_WEAPON)) {
             owners[temp] = 0;
         }
     }
@@ -249,14 +240,16 @@ void god_who(Character cn)
     }
     /* list player's GC and thralls, if any */
     for (n = 1; n < MAXCHARS; n++) {
-        if (Character(n).is_player()) {
+        const Character co(n);
+
+        if (co.is_player()) {
             continue;
         }
-        if (Character(n)->npc_state.master != cn.nr()) {
+        if (co->npc_state.master != cn.nr()) {
             continue;
         }
-        cn.log(3, "%.5s %-10.10s%s %.23s\n", who_rank_name[Character(n).rank()], Character(n)->name,
-               marks(Character(n)).c_str(), area_names(Character(n)).c_str());
+        cn.log(3, "%.5s %-10.10s%s %.23s\n", who_rank_name[co.rank()], co->name, marks(co).c_str(),
+               area_names(co).c_str());
     }
     cn.log(3, "-----------------------------------------------\n");
     cn.log(1, "%3d player%s online.\n", players, (players > 1) ? "s" : "");
@@ -286,28 +279,28 @@ void god_implist(Character cn)
 
 void user_who(Character cn)
 {
-    int n, players, gc, font;
+    int players, font;
 
     cn.log(1, "-----------------------------------------------\n");
     players = 0;
     /* list players */
-    for (n = 1; n < MAXCHARS; n++) {
-        if (!Character(n).is_player()) {
+    for (Character co : Character::all()) {
+        if (!co.is_player()) {
             continue;
         }
-        if (Character(n)->used != USE_ACTIVE || Character(n).has(CF_INVISIBLE | CF_NOWHO)) {
+        if (co->used != USE_ACTIVE || co.has(CF_INVISIBLE | CF_NOWHO)) {
             continue;
         }
         players++;
         /* color staff and gods green */
-        font = (Character(n).is_staff() || Character(n).is_god()) ? 2 : 1;
+        font = (co.is_staff() || co.is_god()) ? 2 : 1;
 
-        cn.log(font, "%.5s %-10.10s%s %.23s\n", who_rank_name[Character(n).rank()], Character(n)->name,
-               marks(Character(n)).c_str(), area_shown(cn, Character(n)).c_str());
+        cn.log(font, "%.5s %-10.10s%s %.23s\n", who_rank_name[co.rank()], co->name, marks(co).c_str(),
+               area_shown(cn, co).c_str());
     }
-    if ((gc = cn->player.companion) && Character(gc).sane()) {
-        cn.log(3, "%4d: %-10.10s@ %-8.8s %.20s\n", gc, Character(gc)->name, int2str(Character(gc)->points_tot).c_str(),
-               area_names(Character(gc)).c_str());
+    if (const Character gc(cn->player.companion); gc && gc.sane()) {
+        cn.log(3, "%4d: %-10.10s@ %-8.8s %.20s\n", gc.nr(), gc->name, int2str(gc->points_tot).c_str(),
+               area_names(gc).c_str());
     }
     cn.log(1, "-----------------------------------------------\n");
     cn.log(1, "%3d player%s online.\n", players, (players > 1) ? "s" : "");

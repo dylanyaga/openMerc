@@ -211,9 +211,9 @@ bool saw_attack(Npc npc, Character attacker, Character victim)
 }
 
 /* the two stand both in a house or both outside */
-bool both_in_or_out(int m, int m2)
+bool both_in_or_out(Tile a, Tile b)
 {
-    return Tile(m).has(MF_INDOORS) == Tile(m2).has(MF_INDOORS);
+    return a.has(MF_INDOORS) == b.has(MF_INDOORS);
 }
 
 /* somebody on its kill list came into sight: it attacks him, unless it fights already */
@@ -275,7 +275,7 @@ void warn_of_uniques(Npc npc, Character other)
 void greet(Npc npc, Character other)
 {
     if (npc->attack_cn || !other.has(CF_PLAYER) || !npc->npc_state.talked_to[0] ||
-        !both_in_or_out(npc.pos(), other.pos()) || npc->npc_state.greet_time2 >= globals()->ticker ||
+        !both_in_or_out(Tile(npc.pos()), Tile(other.pos())) || npc->npc_state.greet_time2 >= globals()->ticker ||
         std::ranges::count(npc->npc_state.talked_to, other.nr())) {
         return;
     }
@@ -304,7 +304,7 @@ void give_back(Npc npc, Character giver, Item it)
 /* the thing it wants: it keeps it or gives its gift for it, and a riddler begins to ask */
 void take_wanted(Npc npc, Character giver, Item it)
 {
-    const int gift = npc->npc.give_item;
+    const ItemTemplate gift(npc->npc.give_item);
     const bool asks = giver.is_player() && is_riddler(npc);
 
     npc.speak("Thank you %s. That's the %s I wanted.", giver->name, it->reference);
@@ -317,8 +317,8 @@ void take_wanted(Npc npc, Character giver, Item it)
         npc.use_up(it);
     }
     if (gift) {
-        npc.speak("Here is your %s in exchange.", ItemTemplate(gift)->reference);
-        giver.receive(Item::create_or_log(gift, "a gift in exchange"));
+        npc.speak("Here is your %s in exchange.", gift->reference);
+        giver.receive(Item::create_or_log(gift.nr(), "a gift in exchange"));
     }
     if (asks) {
         game().riddles.pose(npc, giver);
@@ -557,7 +557,7 @@ void dispose_garbage(Npc npc)
         it->current_age[0] = 0;
         it->current_age[1] = 0;
         it->current_damage = 0;
-        god_donate_item(it.nr(), npc->npc.garbage);
+        god_donate_item(it, npc->npc.garbage);
     };
 
     if (held) {
@@ -723,7 +723,7 @@ bool look_around(Npc npc)
                 return true;
             }
             if (npc->npc.garbage && (it.has(IF_TAKE) || it->driver == IDR_TOMB) &&
-                both_in_or_out(npc.pos(), where.nr()) && game().visibility.can_go(npc->x, npc->y, it->x, it->y) &&
+                both_in_or_out(Tile(npc.pos()), where) && game().visibility.can_go(npc->x, npc->y, it->x, it->y) &&
                 npc.sees(it) && (collect_garbage(npc, it, where) || honour_grave(npc, it, where, stop))) {
                 return true;
             }
@@ -834,12 +834,15 @@ bool close_doors(Npc npc)
             continue;
         }
         const bool in_use = std::ranges::any_of(std::initializer_list<int>{0, 1, -1, MAPX, -MAPX}, [m](int beside) {
-            return Tile(m + beside)->ch || Tile(m + beside)->to_ch;
+            const Tile tile(m + beside);
+
+            return tile->ch || tile->to_ch;
         });
-        const Item door = Tile(m).item();
+        const Tile where(m);
+        const Item door = where.item();
 
         if (!in_use && door && door->active) {
-            set_out(npc, DR_USE, Tile(m));
+            set_out(npc, DR_USE, where);
             return true;
         }
     }
@@ -850,10 +853,11 @@ bool close_doors(Npc npc)
 bool light_lamps(Npc npc)
 {
     for (int m : npc->npc.lights_to_keep) {
-        const Item lamp = m && Tile(m).sane() ? Tile(m).item() : Item();
+        const Tile where(m);
+        const Item lamp = m && where.sane() ? where.item() : Item();
 
         if (lamp && !lamp->active) {
-            set_out(npc, DR_USE, Tile(m));
+            set_out(npc, DR_USE, where);
             return true;
         }
     }

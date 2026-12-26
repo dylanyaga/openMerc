@@ -70,14 +70,12 @@ int Character::follow_step(Character co) const
 
 static void player_driver_med(Character c)
 {
-    int co; //,m,dir,x,y;
-
     if (c->any.follow_suspend + seconds(15) > globals()->ticker) {
         return;
     }
 
-    if ((co = c->any.following) != 0) {
-        c.follow_step(Character(co));
+    if (const Character co(c->any.following); co) {
+        c.follow_step(co);
     }
 }
 
@@ -86,8 +84,8 @@ static void drv_moveto(Character c, int x, int y)
     int ret;
 
     /* why did i do that? it seems identical.
-	   if (Character(cn)->flags&(CF_PLAYER)) ret=Character(cn).go_to(x, y, 0, 0, 0);
-	   else                          ret=Character(cn).go_to(x, y, 0, 0, 0); */
+	   if (c.is_player()) ret = c.go_to(x, y, 0, 0, 0);
+	   else               ret = c.go_to(x, y, 0, 0, 0); */
 
     ret = c.go_to(x, y, 0, 0, 0);
 
@@ -103,23 +101,15 @@ static void drv_moveto(Character c, int x, int y)
 
 static void drv_use(Character c, int nr)
 {
-    int in;
+    const Item in(nr < MAXWORN ? c->worn[nr] : c->item[nr - MAXWORN]);
 
-    if (nr < MAXWORN) {
-        if (!(in = c->worn[nr])) {
-            c->last_action = ERR_FAILED;
-            c->use_nr = 0;
-            return;
-        }
-    } else {
-        if (!(in = c->item[nr - MAXWORN])) {
-            c->last_action = ERR_FAILED;
-            c->use_nr = 0;
-            return;
-        }
+    if (!in) {
+        c->last_action = ERR_FAILED;
+        c->use_nr = 0;
+        return;
     }
 
-    Item(in).use(c, true); // HACK! This should go through plr_act as well!
+    in.use(c, true); // HACK! This should go through plr_act as well!
     if (c->cerrno == ERR_SUCCESS) {
         c->last_action = ERR_SUCCESS;
     }
@@ -176,53 +166,53 @@ void Character::order_turn(int dir) const
 
 void Character::follow_orders() const
 {
-    int cn = nr();
+    Character cn = *this;
     unsigned long long prof;
 
-    if (!Character(cn).is_played()) {
+    if (!cn.is_played()) {
         prof = game().profiler.start();
-        if (Npc npc = Character(cn).as_npc()) { /* bodies don't act: always one */
+        if (Npc npc = cn.as_npc()) { /* bodies don't act: always one */
             npc_brain(npc).high(npc);
         }
         game().profiler.stop(39, prof);
     }
 
-    if (Character(cn)->use_nr) {
+    if (cn->use_nr) {
         prof = game().profiler.start();
-        drv_use(*this, Character(cn)->use_nr);
+        drv_use(cn, cn->use_nr);
         game().profiler.stop(38, prof);
         return;
     }
-    if (Character(cn)->skill_nr) {
+    if (cn->skill_nr) {
         prof = game().profiler.start();
-        drv_skill(*this);
+        drv_skill(cn);
         game().profiler.stop(37, prof);
         return;
     }
 
-    if (Character(cn).is_played() && !Character(cn)->attack_cn) {
+    if (cn.is_played() && !cn->attack_cn) {
         prof = game().profiler.start();
-        player_driver_med(*this);
+        player_driver_med(cn);
         game().profiler.stop(40, prof);
     }
 
-    if (Character(cn)->goto_x) {
+    if (cn->goto_x) {
         prof = game().profiler.start();
-        drv_moveto(*this, Character(cn)->goto_x, Character(cn)->goto_y);
+        drv_moveto(cn, cn->goto_x, cn->goto_y);
         game().profiler.stop(36, prof);
         return;
     }
-    if (Character(cn)->attack_cn) {
+    if (cn->attack_cn) {
         prof = game().profiler.start();
-        drv_attack_char(*this, Character(Character(cn)->attack_cn));
+        drv_attack_char(cn, Character(cn->attack_cn));
         game().profiler.stop(35, prof);
         return;
     }
 
-    if (const Order *o = order_by_code(Character(cn)->misc_action)) {
-        o->run(*this);
+    if (const Order *o = order_by_code(cn->misc_action)) {
+        o->run(cn);
     } else {
-        xlog("player_driver(): unknown misc_action %d", Character(cn)->misc_action);
-        Character(cn)->misc_action = DR_IDLE;
+        xlog("player_driver(): unknown misc_action %d", cn->misc_action);
+        cn->misc_action = DR_IDLE;
     }
 }

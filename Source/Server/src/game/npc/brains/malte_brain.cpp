@@ -71,7 +71,6 @@ bool MalteBrain::step(Npc npc, int state) const
 {
     Character malte = npc;
     Character saver(MalteData(malte).saver());
-    int in;
 
     switch (state) {
     case 0:
@@ -87,14 +86,12 @@ bool MalteBrain::step(Npc npc, int state) const
         npc.speak("I found this part of the coin, and I heard that Damor in Aston has another one. Ask him for the "
                   "'Black Stronghold Coin'.");
         malte_wait(malte, 5);
-        in = Item::create_or_log(IT_BSCOIN_EMPTY, "Malte's coin").nr();
-        if (!in) {
-            return true;
+        if (const Item in = Item::create_or_log(IT_BSCOIN_EMPTY, "Malte's coin")) {
+            malte.hand().hold(in);
+            in->carried = npc.nr();
+            malte->misc_action = DR_GIVE;
+            malte->misc_target1 = saver.nr();
         }
-        malte.hand().hold(Item(in));
-        Item(in)->carried = npc.nr();
-        malte->misc_action = DR_GIVE;
-        malte->misc_target1 = saver.nr();
         return true;
     case 3:
         npc.speak("Shiva, the mage who creates all the monsters, has the third part of it.");

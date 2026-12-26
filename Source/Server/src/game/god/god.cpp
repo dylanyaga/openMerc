@@ -75,13 +75,13 @@ void god_goto(Character cn, Character co, const char *cx, const char *cy)
 
     if (!*cy) // GOTO to a character
     {
-        int who = dbatoi(cx);
-        if (!Character(who).sane() || (Character(who).is_god() && !cn.is_god())) {
+        Character who(dbatoi(cx));
+        if (!who.sane() || (who.is_god() && !cn.is_god())) {
             cn.log(0, "Bad character: %s!\n", cx);
             return;
-        } else if (co.transfer_to(Character(who)->x, Character(who)->y)) {
-            chlog(cn.nr(), "IMP: transferred %s to %s (%s).", co->name, Character(who)->name,
-                  game().areas.names_at(Character(who)->x, Character(who)->y).c_str());
+        } else if (co.transfer_to(who->x, who->y)) {
+            chlog(cn.nr(), "IMP: transferred %s to %s (%s).", co->name, who->name,
+                  game().areas.names_at(who->x, who->y).c_str());
             if (!co.is_invisible()) {
                 fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
                 co.show_effect(FX_TELEPORTMIST);
@@ -280,14 +280,14 @@ void god_skill(Character cn, Character co, int n, int val)
     chlog(cn.nr(), "IMP: Set %s of %s to %d.", skill_table[n].name, co->name, val);
 }
 
-void god_donate_item(int in, int place)
+void god_donate_item(Item it, int place)
 {
     static int don_x[] = {497, 560}; // Temple of Skua
     static int don_y[] = {512, 542}; // Temple of the Purple One
     int x, y;
 
-    if (!Item(in).sane_used()) {
-        xlog("Attempt to god_donate_item %d", in);
+    if (!it.sane_used()) {
+        xlog("Attempt to god_donate_item %d", it.nr());
         return;
     }
     if (place < 1 || place > 2) {
@@ -297,8 +297,8 @@ void god_donate_item(int in, int place)
     x = don_x[place - 1];
     y = don_y[place - 1];
 
-    if (!Item(in).drop_near(x, y)) {
-        Item(in)->used = USE_EMPTY;
+    if (!it.drop_near(x, y)) {
+        it->used = USE_EMPTY;
     }
 }
 
@@ -665,18 +665,18 @@ void god_steal(Character cn, const char *cv, const char *ci)
     char found_e = 0;
 
     Character co(dbatoi(cv));
-    int in = atoi(ci);
+    Item in(atoi(ci));
 
     if (!co.sane()) {
         cn.log(0, "Bad character: %s!\n", cv);
         return;
-    } else if (in == 0) {
+    } else if (!in) {
         return;
     }
 
     //look through depot and inventory for this item
     for (n = 0; n < MAXINV; n++) {
-        if ((unsigned int)in == co->item[n]) {
+        if ((unsigned int)in.nr() == co->item[n]) {
             i_index = n;
             found_i = !(0);
             break;
@@ -685,7 +685,7 @@ void god_steal(Character cn, const char *cv, const char *ci)
 
     if (!found_i) {
         for (n = 0; n < MAXDEPOT; n++) {
-            if ((unsigned int)in == co->depot[n]) {
+            if ((unsigned int)in.nr() == co->depot[n]) {
                 i_index = n;
                 found_d = !(0);
                 break;
@@ -695,7 +695,7 @@ void god_steal(Character cn, const char *cv, const char *ci)
 
     if (!found_i && !found_d) {
         for (n = 0; n < MAXWORN; n++) {
-            if ((unsigned int)in == co->worn[n]) {
+            if ((unsigned int)in.nr() == co->worn[n]) {
                 i_index = n;
                 found_e = !(0);
                 break;
@@ -704,7 +704,7 @@ void god_steal(Character cn, const char *cv, const char *ci)
     }
 
     if (found_i | found_d | found_e) {
-        if (cn.take(Item(in))) {
+        if (cn.take(in)) {
             if (found_i) {
                 co->item[i_index] = 0;
             } else if (found_d) {
@@ -715,9 +715,9 @@ void god_steal(Character cn, const char *cv, const char *ci)
 
             co.update(); /* what was worn gives nothing more */
 
-            cn.log(1, "You stole %s from %s.\n", Item(in)->reference, co->name);
+            cn.log(1, "You stole %s from %s.\n", in->reference, co->name);
         } else {
-            cn.log(0, "You cannot take the %s because your inventory is full.\n", Item(in)->reference);
+            cn.log(0, "You cannot take the %s because your inventory is full.\n", in->reference);
         }
     } else {
         cn.log(0, "Item not found.\n");

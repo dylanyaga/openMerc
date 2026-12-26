@@ -191,7 +191,7 @@ const ChatCommand grolmstart_command{
 
 static void run_iinfo(Character c, CommandArgs &a)
 {
-    god_iinfo(c, atoi(a.arg[1]));
+    god_iinfo(c, Item(atoi(a.arg[1])));
 }
 
 const ChatCommand iinfo_command{

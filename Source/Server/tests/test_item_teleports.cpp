@@ -21,6 +21,7 @@
 #include <string>
 
 #include "core/server.h"
+#include "game/skills/spell_icons.h"
 #include "app/game.h"
 #include "game/items/item_data.h"
 #include "game/items/kinds/kinds.h"
@@ -397,6 +398,7 @@ TEST_CASE("teleport scrolls: reading one gives a recall spell to its place, for 
     CHECK(std::string(spell->name) == "Teleport");
     CHECK(spell->temp == SK_RECALL);
     CHECK(spell->power == 33u);
+    CHECK(spell->sprite[1] == ICON_RECALL);
     CHECK(spell->active == 180u);
     CHECK(spell->duration == 180u);
     CHECK(RecallData(spell).x() == (unsigned)FAR_X);
@@ -471,6 +473,12 @@ TEST_CASE("lab keepers: a portal that leads to a lab part puts one keeper in the
         game().tables.labyrinth = {{300, 310, 137}, {320, 330, 156}};
         define_char_template(r.tmpl, {.name = "Keeper", .flags = CF_RESPAWN, .special = 0});
         Visitor v;
+        /* what the keeper is made with: he goes for others and walks about */
+        world.char_templates[r.tmpl].npc.fight_mode = 1;
+        world.char_templates[r.tmpl].npc_state.frustration = 9;
+        world.char_templates[r.tmpl].npc.attack_groups[0] = 5;
+        world.char_templates[r.tmpl].npc_state.enemies[0] = 4000;
+        world.char_templates[r.tmpl].any.group = 9;
         Item it = portal(IDR_TELEPORT, 0, 0);
 
         INFO(r.part);
@@ -495,6 +503,10 @@ TEST_CASE("lab keepers: a portal that leads to a lab part puts one keeper in the
         CHECK(k->npc_state.frustration == 0);
         CHECK(k->npc.attack_groups[0] == 0);
         CHECK(k->npc.fight_mode == 0);
+        /* his only enemy is the one who came */
+        REQUIRE(k.as_npc());
+        CHECK(k.as_npc().has_enemy(v.c));
+        CHECK(k->npc_state.enemies[0] != 4000);
     }
 }
 
@@ -527,15 +539,43 @@ TEST_CASE("lab keepers: a keeper that cannot be placed is thrown away and the us
     game().tables.labyrinth = {{300, 310, 137}};
     define_char_template(137, {.name = "Keeper"});
     Visitor v;
-    make_npc({.name = "Squatter", .x = 174, .y = 172});
+    const Character squatter = make_npc({.name = "Squatter", .x = 174, .y = 172});
     Item it = portal(IDR_TELEPORT, 0, 0);
     TeleportData(it).set_lab(1);
     use(v.c, it);
     CHECK(v.c->x == ARENA_X);
     CHECK(said(v.ear, "Sorry, could not place your enemy."));
     for (Character c : Character::all()) {
-        CHECK_FALSE(c.has(CF_LABKEEPER));
+        const bool was_here = c == v.c || c == squatter;
+
+        CHECK(was_here); /* no keeper is left over */
     }
+}
+
+TEST_CASE("lab keepers: with no room for the user beside the keeper the keeper goes again and the user stays")
+{
+    BlankWorld w;
+
+    game().tables.labyrinth = {{300, 310, 137}};
+    define_char_template(137, {.name = "Keeper"});
+    Visitor v;
+    Item it = portal(IDR_TELEPORT, 0, 0);
+
+    /* rock all around where he would appear, and not under the keeper */
+    for (int y = 150; y < 171; y++) {
+        for (int x = 160; x < 190; x++) {
+            Tile::at(x, y)->flags |= MF_MOVEBLOCK;
+        }
+    }
+    TeleportData(it).set_lab(1);
+    use(v.c, it);
+    CHECK(v.c->x == ARENA_X);
+    CHECK(v.c->y == ARENA_Y);
+    CHECK(said(v.ear, "Sorry, could not transfer you to your enemy."));
+    for (Character c : Character::all()) {
+        CHECK(c == v.c);
+    }
+    CHECK(Tile::at(174, 172)->ch == 0u);
 }
 
 TEST_CASE("lab keepers: killing the keeper finishes the part, once, and brings the killer's companion back with him")

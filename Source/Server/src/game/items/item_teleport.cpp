@@ -104,6 +104,7 @@ int Character::use_labtransfer(int nr, int exp) const
     if (!cn.transfer_to(174, 166)) {
         cn.log(0, "Sorry, could not transfer you to your enemy.\n");
         chlog(cn.nr(), "Sorry, could not transfer you to your enemy");
+        game().map.remove(co); /* else the room would stay busy with nobody in it */
         co.discard();
         return 0;
     }

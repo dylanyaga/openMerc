@@ -90,7 +90,6 @@ Item Populator::bonus_item(Character c)
     return Item();
 }
 
-/*	Added by SoulHunter  04.04.2000	*/
 namespace {
 
 /* what a belt's random skill number raises, by how much per point, how far, and what it then requires */
@@ -339,7 +338,6 @@ Item Populator::bonus_belt(Character c)
 
     return Item(n);
 }
-/*	--end	*/
 
 void Populator::reset_char(int n)
 {

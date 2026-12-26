@@ -136,9 +136,6 @@ bool Character::has_in_group(Character co) const
     return false;
 }
 
-/*	added by SoulHunter 01.05.2000	*/
-/* --SH end */
-
 /* digits as a character number: 0 (nobody, as for an unknown name) outside
    1..MAXCHARS-1 (a bigger number named a record past the array) */
 static int char_number(const char *text)

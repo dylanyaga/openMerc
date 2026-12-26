@@ -80,12 +80,10 @@ int create_special_item(int temp)
         suffix = " of Life";
         Item(in)->hp[IB_WORN] += 10 * mul;
         break;
-        /* Added by SoulHunter 04.04.2000 */
     case 7:
         suffix = " of Defence";
         Item(in)->armor[0] += 2 * mul;
         break;
-        /* --end */
     default:
         suffix = "";
         break; // not reached!

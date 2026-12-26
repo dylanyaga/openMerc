@@ -259,8 +259,6 @@ void Conversation::answer_shop(Npc npc, Character speaker, const char *text, con
 
 void Conversation::answer_greeting(Npc npc, Character speaker, const char *text, const KnowledgeAnswer &answer)
 {
-    /*	changed by SoulHunter 25.04.2000	*/
-    /*	simplified by DB 1.5.2000 */
     if (npc->npc.say_greeting[0] && npc->npc.say_greeting[0] != '#') {
         if ((npc->temp == CT_PRIEST) && (speaker->kindred & KIN_PURPLE)) {
             npc.speak("Greetings, %s!", speaker->name);
@@ -268,9 +266,7 @@ void Conversation::answer_greeting(Npc npc, Character speaker, const char *text,
         }
 
         npc.speak_line(npc->npc.say_greeting, speaker->name);
-        return;
     }
-    /*	--end	*/
 }
 
 void Conversation::answer_whoami(Npc npc, Character speaker, const char *text, const KnowledgeAnswer &answer)
@@ -332,10 +328,9 @@ const Conversation::Deed Conversation::deeds[] = {
 };
 static_assert(std::size(KNOWLEDGE_DEEDS) == 15, "each of them has its row above");
 
-/* the NPC's stop keyword (text[6]): it forgets its enemies and orders and says text[7] */
+/* the NPC's stop keyword: it forgets its enemies and orders and gives its stop reply */
 bool Conversation::stop_keyword(Npc npc, const char *text)
 {
-    // got keyword meaning stop
     if (!strcasecmp(text, npc->npc.stop_keyword)) {
         forget_orders(npc);
 

@@ -160,98 +160,122 @@ void do_gold(Character cn, int val)
     cn.log(1, "You take %dG from your purse.\n", val / 100);
 }
 
+/* one of the group with what is left of his points */
+static void list_member(Character cn, Character co)
+{
+    cn.log(1, "%-15.15s %d/%dH, %d/%dE, %d/%dM\n", co->name, from_milli(co->a_hp), co->hp[ST_TOTAL],
+           from_milli(co->a_end), co->end[ST_TOTAL], from_milli(co->a_mana), co->mana[ST_TOTAL]);
+}
+
+static void list_group(Character cn)
+{
+    cn.log(1, "Your group consists of:\n");
+    list_member(cn, cn);
+    for (int n = 0; n < GROUP_MEMBERS; n++) {
+        const Character co(cn->player.group_members[n]);
+        if (!co) {
+            continue;
+        }
+        if (co.has_in_group(cn)) {
+            list_member(cn, co);
+        } else {
+            cn.log(1, "%-15.15s (not acknowledged)\n", co->name);
+        }
+    }
+}
+
+/* takes him off cn's list; false if he wasn't on it */
+static bool drop_from_group(Character cn, Character co)
+{
+    for (int n = 0; n < GROUP_MEMBERS; n++) {
+        if (cn->player.group_members[n] == co.nr()) {
+            cn->player.group_members[n] = 0;
+            return true;
+        }
+    }
+    return false;
+}
+
+/* how many ranks apart a group may be, by the higher rank of the two */
+static int group_distance(int rank)
+{
+    switch (rank) {
+    case 21:
+        return 4;
+    case 22:
+        return 5;
+    case 23:
+        return 6;
+    default:
+        return 3;
+    }
+}
+
+static void add_to_group(Character cn, Character co)
+{
+    int place = 0;
+    while (place < GROUP_MEMBERS && cn->player.group_members[place] != 0) {
+        place++;
+    }
+    if (place == GROUP_MEMBERS) {
+        cn.log(0, "Sorry, I can only handle ten group members.\n");
+        return;
+    }
+
+    cn->player.group_members[place] = co.nr();
+    cn.log(1, "%s added to your group.\n", co->name);
+    co.log(0, "You are now part of %s's group.\n", cn->name);
+
+    if (co.has_in_group(cn)) {
+        cn.log(1, "Two way group established.\n");
+        co.log(1, "Two way group established.\n");
+    } else {
+        co.log(0, "Use \"#group %s\" to add her/him to your group.\n", cn->name);
+    }
+}
+
+/* no name: lists the group; a member's name takes him out of it, another player's takes him in */
 void do_group(Character cn, char *name)
 {
-    int n, co, tmp, allow;
-
     if (name[0] == 0) {
-        cn.log(1, "Your group consists of:\n");
-        cn.log(1, "%-15.15s %d/%dH, %d/%dE, %d/%dM\n", cn->name, from_milli(cn->a_hp), cn->hp[ST_TOTAL],
-               from_milli(cn->a_end), cn->end[ST_TOTAL], from_milli(cn->a_mana), cn->mana[ST_TOTAL]);
-        for (n = 0; n < GROUP_MEMBERS; n++) {
-            if ((co = cn->player.group_members[n]) == 0) {
-                continue;
-            }
-            if (Character(co).has_in_group(cn)) {
-                cn.log(1, "%-15.15s %d/%dH, %d/%dE, %d/%dM\n", Character(co)->name, from_milli(Character(co)->a_hp),
-                       Character(co)->hp[ST_TOTAL], from_milli(Character(co)->a_end), Character(co)->end[ST_TOTAL],
-                       from_milli(Character(co)->a_mana), Character(co)->mana[ST_TOTAL]);
-            } else {
-                cn.log(1, "%-15.15s (not acknowledged)\n", Character(co)->name);
-            }
-        }
-    } else {
-        co = Character::find(name).nr();
-        if (co == 0) {
-            cn.log(0, "Sorry, I cannot find \"%s\".\n", name);
-            return;
-        }
-        if (co == cn.nr()) {
-            cn.log(0, "You're automatically part of your own group.\n");
-            return;
-        }
-        if (!Character(co).is_player()) {
-            cn.log(0, "Sorry, %s is not a player.\n", name);
-            return;
-        }
-        if (Character(co)->used != USE_ACTIVE ||
-            (Character(co).is_invisible() && (cn.invis_level() < Character(co).invis_level()))) {
-            cn.log(0, "Sorry, %s seems not to be online.\n", name);
-            for (n = 0; n < GROUP_MEMBERS; n++) {
-                if (cn->player.group_members[n] == co) {
-                    cn.log(0, "Inactive player removed from your group.\n");
-                    cn->player.group_members[n] = 0;
-                }
-            }
-            return;
-        }
-        for (n = 0; n < GROUP_MEMBERS; n++) {
-            if (cn->player.group_members[n] == co) {
-                cn->player.group_members[n] = 0;
-                cn.log(1, "%s removed from your group.\n", Character(co)->name);
-                Character(co).log(0, "You are no longer part of %s's group.\n", cn->name);
-                return;
-            }
-        }
-
-        switch (max(cn.rank(), Character(co).rank())) {
-        case 21:
-            allow = 4;
-            break;
-        case 22:
-            allow = 5;
-            break;
-        case 23:
-            allow = 6;
-            break;
-        default:
-            allow = 3;
-            break;
-        }
-
-        if (abs(tmp = cn.rank_diff(Character(co))) > allow) {
-            cn.log(0, "Sorry, you cannot group with %s; he is %d ranks %s you. Maximum distance is %d.\n",
-                   Character(co)->name, abs(tmp), tmp > 0 ? "above" : "below", allow);
-            return;
-        }
-
-        for (n = 0; n < GROUP_MEMBERS; n++) {
-            if (cn->player.group_members[n] == 0) {
-                cn->player.group_members[n] = co;
-                cn.log(1, "%s added to your group.\n", Character(co)->name);
-                Character(co).log(0, "You are now part of %s's group.\n", cn->name);
-
-                if (Character(co).has_in_group(cn)) {
-                    cn.log(1, "Two way group established.\n");
-                    Character(co).log(1, "Two way group established.\n");
-                } else {
-                    Character(co).log(0, "Use \"#group %s\" to add her/him to your group.\n", cn->name);
-                }
-                return;
-            }
-        }
-        cn.log(0, "Sorry, I can only handle ten group members.\n");
+        list_group(cn);
+        return;
     }
+
+    const Character co = Character::find(name);
+    if (!co) {
+        cn.log(0, "Sorry, I cannot find \"%s\".\n", name);
+        return;
+    }
+    if (co == cn) {
+        cn.log(0, "You're automatically part of your own group.\n");
+        return;
+    }
+    if (!co.is_player()) {
+        cn.log(0, "Sorry, %s is not a player.\n", name);
+        return;
+    }
+    if (co->used != USE_ACTIVE || (co.is_invisible() && cn.invis_level() < co.invis_level())) {
+        cn.log(0, "Sorry, %s seems not to be online.\n", name);
+        if (drop_from_group(cn, co)) {
+            cn.log(0, "Inactive player removed from your group.\n");
+        }
+        return;
+    }
+    if (drop_from_group(cn, co)) {
+        cn.log(1, "%s removed from your group.\n", co->name);
+        co.log(0, "You are no longer part of %s's group.\n", cn->name);
+        return;
+    }
+
+    const int allowed = group_distance(max(cn.rank(), co.rank()));
+    const int above = cn.rank_diff(co);
+    if (abs(above) > allowed) {
+        cn.log(0, "Sorry, you cannot group with %s; he is %d ranks %s you. Maximum distance is %d.\n", co->name,
+               abs(above), above > 0 ? "above" : "below", allowed);
+        return;
+    }
+    add_to_group(cn, co);
 }
 
 void do_gtell(Character cn, char *text)

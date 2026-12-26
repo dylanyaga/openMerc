@@ -367,77 +367,63 @@ static const GhostArmour *ghost_armour(Character ghost)
     return nullptr;
 }
 
-void GhostSpell::use(Character c) const
+/* one companion is all a player may have */
+static bool has_companion(Character c)
 {
-    int n, base = 0, tmp, idx;
-
-    if (c.is_player() && c->player.companion) {
-        Character old = c.companion();
-        if (old.sane() && old->npc_state.master == c.nr() && !old.is_body() && old->used != USE_EMPTY) {
-            c.log(0, "You may not have more than one Ghost Companion (%d).\n", old.nr());
-            return;
-        }
+    if (!c.is_player() || !c->player.companion) {
+        return false;
     }
+    const Character old = c.companion();
+    return old.sane() && old->npc_state.master == c.nr() && !old.is_body() && old->used != USE_EMPTY;
+}
 
-    Character target(c->skill_target1);
-    if (c == target) {
-        target = Character();
+static bool in_gatekeepers_room(Character c)
+{
+    return c->x >= 39 && c->x <= 47 && c->y >= 594 && c->y <= 601;
+}
+
+/* no companion for him now, and he is told why */
+static bool ghost_refused(Character c, Character target)
+{
+    if (has_companion(c)) {
+        c.log(0, "You may not have more than one Ghost Companion (%d).\n", c.companion().nr());
+        return true;
     }
-
     if (target && !c.sees(target)) {
         c.log(0, "You cannot see your target.\n");
-        return;
+        return true;
     }
-
     if (is_exhausted(c)) {
-        return;
+        return true;
     }
-
     if (target && !c.may_attack(target, 1)) {
         chlog(c.nr(), "Prevented from attacking %s (%d)", target->name, target.nr());
-        return;
+        return true;
     }
-
-    /* CS, 000109: No GC in Gatekeeper's room */
-    if (c->x >= 39 && c->x <= 47 && c->y >= 594 && c->y <= 601) {
+    if (in_gatekeepers_room(c)) {
         c.log(0, "You must fight this battle alone.\n");
-        return;
+        return true;
     }
+    return false;
+}
 
-    if (spellcost(c, cost())) {
-        return;
-    }
-
-    if (chance(c, 15)) {
-        if (target && c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[SK_GHOST][ST_TOTAL] + 5) {
-            target.log(0, "%s tried to cast ghost companion on you but failed.\n", c->reference);
-            if (!target.is_ignoring_spells()) {
-                target.notice_got_miss(c);
-            }
-        }
-        return;
-    }
-
-    Character ghost = Character::create(CT_COMPANION, 1);
-    if (!ghost.place_or_discard(c->x, c->y)) {
-        c.log(0, "The ghost companion could not materialize.\n");
-        return;
-    }
-
-    if (target) {
+/* the spell went wrong: a target with a good sense of magic notices */
+static void ghost_failed(Character c, Character target)
+{
+    if (target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[SK_GHOST][ST_TOTAL] + 5) {
+        target.log(0, "%s tried to cast ghost companion on you but failed.\n", c->reference);
         if (!target.is_ignoring_spells()) {
-            target.notice_got_hit(c, 0);
+            target.notice_got_miss(c);
         }
-        c.notice_did_hit(target, 0);
     }
+}
 
+/* whom it follows, whom it fights, how long it stays and what it says */
+static void bind_ghost(Character ghost, Character c, Character target)
+{
     if (c.is_player()) {
         c->player.companion = ghost.nr();
     }
-
-    base = (c->skill[SK_GHOST][ST_TOTAL] * 4) / 11;
-
-    base = spell_race_mod(base, c->kindred);
 
     ghost->npc.rest_pos = 0; // "reset experience earned" (sic: that counter is exp_earned)
     ghost->any.group = c.own_group();
@@ -445,36 +431,32 @@ void GhostSpell::use(Character c) const
 
     if (target) {
         ghost->attack_cn = target.nr();
-        idx = target.marked_nr();
-        ghost->npc_state.enemies[0] = idx; // add enemy to kill list
+        ghost->npc_state.enemies[0] = target.marked_nr();
     }
     ghost->npc_state.master = c.nr();
     ghost->npc_state.follow_target = c.nr();
-    if (c.is_player()) {
-        ghost->npc.die_at = 0; // player GCs stay forever
-    } else {
-        ghost->npc.die_at = globals()->ticker + minutes(5); // NPC GCs stay only for 5 minutes
-    }
+    ghost->npc.die_at = c.is_player() ? 0 : globals()->ticker + minutes(5); /* 0: a player's stays for good */
     ghost->npc_state.no_see_master_time = globals()->ticker + COMPANION_TIMEOUT;
 
     copy_text(ghost->npc.say_kill, "#14#Yes! %s buys the farm!");
     copy_text(ghost->npc.say_enemy, "#13#Yahoo! An enemy! Prepare to die, %s!");
     copy_text(ghost->npc.say_death, "My successor will avenge me, %s!");
     ghost->npc.talkative = CharTemplate(CT_COMPANION)->npc.talkative;
-
     ghost->npc.death_talk = 33;
+}
 
-    for (n = 0; n < MAXATTRIB; n++) {
-        tmp = base;
-        tmp = tmp * 3 / max(1, ghost->attrib[n][ST_DIFFICULTY]);
-        ghost->attrib[n][ST_BARE] = max(10, min(ghost->attrib[n][ST_MAX], tmp));
+/* its attributes, skills and points for a spell of this strength: what is hard to raise gets less */
+static void give_ghost_values(Character ghost, int base)
+{
+    for (int n = 0; n < MAXATTRIB; n++) {
+        const int value = base * 3 / max(1, ghost->attrib[n][ST_DIFFICULTY]);
+        ghost->attrib[n][ST_BARE] = max(10, min(ghost->attrib[n][ST_MAX], value));
     }
 
-    for (n = 0; n < MAXSKILL; n++) {
-        tmp = base;
-        tmp = tmp * 3 / max(1, ghost->skill[n][ST_DIFFICULTY]);
+    for (int n = 0; n < MAXSKILL; n++) {
+        const int value = base * 3 / max(1, ghost->skill[n][ST_DIFFICULTY]);
         if (ghost->skill[n][ST_MAX]) {
-            ghost->skill[n][ST_BARE] = min(ghost->skill[n][ST_MAX], tmp);
+            ghost->skill[n][ST_BARE] = min(ghost->skill[n][ST_MAX], value);
         }
     }
 
@@ -488,22 +470,18 @@ void GhostSpell::use(Character c) const
     ghost->a_end = 999999;
     ghost->a_mana = 999999;
 
-    ghost->alignment = c->alignment / 2;
-    ghost->alpha = 191; /* a quarter see-through: it is a ghost */
-    ghost.show_spell_visual(SPELL_VISUAL_GHOST);
-
     if (const GhostArmour *worn = ghost_armour(ghost)) {
         ghost->armor_bonus = worn->armor;
         ghost->weapon_bonus = worn->weapon;
     }
+}
 
-    xlog("Created %s (%d) with base %d as Ghost Companion for %s", ghost->name, ghost.nr(), base, c->reference);
-
-    /* CS, 000109: Less chatty GC */
+/* its first words: a young one, below Master Sergeant, explains itself */
+static void ghost_greets(Character ghost, Character c, Character target)
+{
     if (target) {
         ghost.speak_line(ghost->npc.say_enemy, target->name);
-    } else if (ghost.rank() < 6) // GC not yet Master Sergeant
-    {
+    } else if (ghost.rank() < 6) {
         ghost.speak("I shall defend you and obey your commands, %s. "
                     "I will WAIT, FOLLOW , be QUIET or ATTACK for you and tell you WHAT TIME. "
                     "You may also command me to TRANSFER my experience to you, though I'd rather you didn't.",
@@ -511,14 +489,50 @@ void GhostSpell::use(Character c) const
     } else {
         ghost.speak("Thank you for creating me, %s!", c->name);
     }
+}
 
+void GhostSpell::use(Character c) const
+{
+    Character target(c->skill_target1);
+    if (c == target) {
+        target = Character();
+    }
+
+    if (ghost_refused(c, target) || spellcost(c, cost())) {
+        return;
+    }
+    if (chance(c, 15)) {
+        ghost_failed(c, target);
+        return;
+    }
+
+    const Character ghost = Character::create(CT_COMPANION, 1);
+    if (!ghost.place_or_discard(c->x, c->y)) {
+        c.log(0, "The ghost companion could not materialize.\n");
+        return;
+    }
+
+    if (target) {
+        if (!target.is_ignoring_spells()) {
+            target.notice_got_hit(c, 0);
+        }
+        c.notice_did_hit(target, 0);
+    }
+
+    const int base = spell_race_mod((c->skill[SK_GHOST][ST_TOTAL] * 4) / 11, c->kindred);
+
+    bind_ghost(ghost, c, target);
+    give_ghost_values(ghost, base);
+    ghost->alignment = c->alignment / 2;
+    ghost->alpha = 191; /* a quarter see-through: it is a ghost */
+    ghost.show_spell_visual(SPELL_VISUAL_GHOST);
+    xlog("Created %s (%d) with base %d as Ghost Companion for %s", ghost->name, ghost.nr(), base, c->reference);
+
+    ghost_greets(ghost, c, target);
     ghost.update();
 
     add_exhaust(c, seconds(4));
-
     c.show_spell_visual(SPELL_VISUAL_GHOST | SPELL_VISUAL_CASTER);
-
-    return;
 }
 
 namespace {

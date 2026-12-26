@@ -218,27 +218,35 @@ static void back_to_temple(Character co)
     game().map.place(co);
 }
 
-/* player death: clone the character into a body for the grave, which gets what was dropped; the player
-   comes alive again at his temple */
-Character leave_body(Character co, Character, int wimp, unsigned long long mf)
+/* who has a dead player's thing now */
+enum class Heir {
+    player,
+    body,
+    nobody
+};
+
+/* What becomes of one thing he had: a quest's item stays with him, what may not be given along is gone, and the
+   rest goes into the grave unless his Guardian Angel (wimp) saves it. The caller empties the slots. */
+Heir heir_of(Item it, Character co, Character body, int wimp)
 {
-    int in, tmp;
-
-    // money in the hand joins the purse first (the item code below would take it for an item number)
-    if (co.hand().holds_money()) {
-        co->gold += co.hand().money();
-        co.hand().clear();
+    if (it.is_quest_item()) {
+        return Heir::player;
     }
-
-    // player death: clone char to resurrect him
-    const Character body = Character::first_free();
-    if (!body) {
-        chlog(co.nr(), "could not be cloned, all char slots full!");
-        return Character(); // BAD kludge! But what can we do?
+    if (!it.may_give()) {
+        it->used = USE_EMPTY;
+        return Heir::nobody;
     }
+    if (wimp <= RANDOM(100)) {
+        it->carried = body.nr();
+        chlog(co.nr(), "Dropped %s (t=%d) in Grave", it->name, it->temp);
+        return Heir::body;
+    }
+    return Heir::player;
+}
 
-    body.rec() = co.rec();
-
+/* the body is his copy: of each thing one of the two slots, or both, must be emptied */
+void share_things(Character co, Character body, int wimp)
+{
     if (co->gold && wimp < RANDOM(100)) {
         co->gold = 0;
     } else {
@@ -246,55 +254,31 @@ Character leave_body(Character co, Character, int wimp, unsigned long long mf)
     }
 
     for (auto [slot, it] : co.inventory()) {
-        if (it.is_quest_item()) { /* it stays with him, whatever happens */
-            body->item[slot] = 0;
-            continue;
-        }
-        if (!it.may_give()) {
-            it->used = USE_EMPTY;
+        const Heir heir = heir_of(it, co, body, wimp);
+        if (heir != Heir::player) {
             co->item[slot] = 0;
-            body->item[slot] = 0;
-            continue;
         }
-        if (wimp <= RANDOM(100)) {
-            co->item[slot] = 0;
-            it->carried = body.nr();
-            chlog(co.nr(), "Dropped %s (t=%d) in Grave", it->name, it->temp);
-        } else {
+        if (heir != Heir::body) {
             body->item[slot] = 0;
         }
     }
 
-    if ((in = co.hand().item().nr()) != 0) {
-        if (Item(in).is_quest_item()) {
-            body.hand().clear();
-        } else if (!Item(in).may_give()) {
-            Item(in)->used = USE_EMPTY;
+    if (const Item held = co.hand().item()) {
+        const Heir heir = heir_of(held, co, body, wimp);
+        if (heir != Heir::player) {
             co.hand().clear();
+        }
+        if (heir != Heir::body) {
             body.hand().clear();
-        } else {
-            if (wimp <= RANDOM(100)) {
-                co.hand().clear();
-                Item(in)->carried = body.nr();
-                chlog(co.nr(), "Dropped %s (t=%d) in Grave", Item(in)->name, Item(in)->temp);
-            } else {
-                body.hand().clear();
-            }
         }
     }
 
     for (auto [slot, it] : co.worn()) {
-        if (!it.may_give()) {
-            it->used = USE_EMPTY;
+        const Heir heir = heir_of(it, co, body, wimp);
+        if (heir != Heir::player) {
             co->worn[slot] = 0;
-            body->worn[slot] = 0;
-            continue;
         }
-        if (wimp <= RANDOM(100)) {
-            co->worn[slot] = 0;
-            it->carried = body.nr();
-            chlog(co.nr(), "Dropped %s (t=%d) in Grave", it->name, it->temp);
-        } else {
+        if (heir != Heir::body) {
             body->worn[slot] = 0;
         }
     }
@@ -303,7 +287,43 @@ Character leave_body(Character co, Character, int wimp, unsigned long long mf)
         co->spell[slot] = body->spell[slot] = 0;
         it->used = USE_EMPTY; // destroy spells all the time
     }
+}
 
+/* a tenth of his hitpoints or mana is gone for good, but he keeps fifty */
+void lose_for_good(Character co, const Pool &pool, const char *name, bool (Player::*lower)() const)
+{
+    const int bare = (co.rec().*pool.most)[ST_BARE];
+    const int lost = min(bare / 10, bare - 50);
+
+    if (lost <= 0) {
+        co.log(0, "You would have lost permanent %s, but you're already at the minimum.\n", name);
+        return;
+    }
+    co.log(0, "You lost %d %s permanently.\n", lost, name);
+    chlog(co.nr(), "Lost %d permanent %s.", lost, name);
+    for (int n = 0; n < lost; n++) {
+        (co.as_player().*lower)();
+    }
+}
+
+/* player death: clone the character into a body for the grave, which gets what was dropped; the player
+   comes alive again at his temple */
+Character leave_body(Character co, Character, int wimp, unsigned long long mf)
+{
+    // money in the hand joins the purse first
+    if (co.hand().holds_money()) {
+        co->gold += co.hand().money();
+        co.hand().clear();
+    }
+
+    const Character body = Character::first_free();
+    if (!body) {
+        chlog(co.nr(), "could not be cloned, all char slots full!");
+        return Character(); // BAD kludge! But what can we do?
+    }
+
+    body.rec() = co.rec();
+    share_things(co, body, wimp);
     back_to_temple(co);
 
     co->a_hp = 10000; // come alive! (10hp)
@@ -312,35 +332,8 @@ Character leave_body(Character co, Character, int wimp, unsigned long long mf)
     co.reset_status();
 
     if (!co.is_god() && !wimp) {
-        tmp = co->hp[ST_BARE] / 10;
-        if (co->hp[ST_BARE] - tmp < 50) {
-            tmp = co->hp[ST_BARE] - 50;
-        }
-        if (tmp > 0) {
-            co.log(0, "You lost %d hitpoints permanently.\n", tmp);
-            chlog(co.nr(), "Lost %d permanent hitpoints.", tmp);
-            while (tmp) {
-                co.as_player().lower_hp(); /* in the player branch: always one */
-                tmp--;
-            }
-        } else {
-            co.log(0, "You would have lost permanent hitpoints, but you're already at the minimum.\n");
-        }
-
-        tmp = co->mana[ST_BARE] / 10;
-        if (co->mana[ST_BARE] - tmp < 50) {
-            tmp = co->mana[ST_BARE] - 50;
-        }
-        if (tmp > 0) {
-            co.log(0, "You lost %d mana permanently.\n", tmp);
-            chlog(co.nr(), "Lost %d permanent mana.", tmp);
-            while (tmp) {
-                co.as_player().lower_mana(); /* in the player branch: always one */
-                tmp--;
-            }
-        } else {
-            co.log(0, "You would have lost permanent mana, but you're already at the minimum.\n");
-        }
+        lose_for_good(co, HITPOINTS, "hitpoints", &Player::lower_hp);
+        lose_for_good(co, MANA, "mana", &Player::lower_mana);
     } else if (wimp && !(mf & MF_ARENA)) {
         co.log(1, "Sometimes a Guardian Angel is really helpful...\n");
     }

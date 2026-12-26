@@ -793,32 +793,6 @@ bool Character::may_attack(Character co, bool msg) const
         return 0;
     }
 
-    // See if the ranks match:
-    /*if (Character(cn).rank()<9 && Character(co).rank()>=9) {
-	        if (msg) Character(cn).log(0, "You're not allowed to attack %s. %s is an officer, but you are not.\n", Character(co)->name, (Character(co)->kindred&KIN_MALE) ? "He" : "She");
-	        return 0;
-	   }
-	   if (Character(cn).rank()>=9 && Character(co).rank()<9) {
-	        if (msg) Character(cn).log(0, "You're not allowed to attack %s. You are an officer, but %s is not.\n", Character(co)->name, (Character(co)->kindred&KIN_MALE) ? "he" : "she");
-	        return 0;
-	   }
-	   if (Character(cn).rank()<20 && Character(co).rank()>=20) {
-	        if (msg) Character(cn).log(0, "You're not allowed to attack %s. %s is of noble birth, but you are not.\n", Character(co)->name, (Character(co)->kindred&KIN_MALE) ? "He" : "She");
-	        return 0;
-	   }
-	   if (Character(cn).rank()>=20 && Character(co).rank()<20) {
-	        if (msg) Character(cn).log(0, "You're not allowed to attack %s. You are of noble birth, but %s is not.\n", Character(co)->name, (Character(co)->kindred&KIN_MALE) ? "he" : "she");
-	        return 0;
-	   }
-	   if (Character(cn).rank()<9 && abs(Character(cn).rank()-Character(co).rank())>3) {
-	        if (msg) Character(cn).log(0, "You're not allowed to attack %s. The rank difference is too large.\n", Character(co)->name);
-	        return 0;
-	   }
-	   if (Character(cn).rank()<20 && abs(Character(cn).rank()-Character(co).rank())>5) {
-	        if (msg) Character(cn).log(0, "You're not allowed to attack %s. The rank difference is too large.\n", Character(co)->name);
-	        return 0;
-	   }*/
-
     if (abs(cn.rank() - co.rank()) > 3) {
         if (msg) {
             cn.log(0, "You're not allowed to attack %s. The rank difference is too large.\n", co->name);

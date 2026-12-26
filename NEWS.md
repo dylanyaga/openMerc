@@ -41,6 +41,7 @@
   to them again and again, and the reward for a thing they did want as well.
 * If you die next to your temple while somebody stands on its spot, you come back beside your body. You could come back
   on top of it, and then nobody could see you.
+* Where somebody died with a shining thing on, it no longer stays darker than it was before.
 
 ## 2026.12.23
 * Fog, rain, snow, cloud shadows, embers and ice crystals stay behind the walls, trees and people that stand

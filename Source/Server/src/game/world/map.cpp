@@ -283,17 +283,15 @@ void Map::place(Character c) // set character to map and remove target character
     t->ch = c.nr();
     t->to_ch = 0;
 
-    if (!c.is_body()) {
-        if (c->light) {
-            add_light(c->x, c->y, c->light);
-        }
+    if (c->light) { /* a body too: remove() takes it away again */
+        add_light(c->x, c->y, c->light);
+    }
 
-        if (t.has(MF_DEATHTRAP)) {
-            c.log(0, "You entered a Deathtrap. You are dead!\n");
-            chlog(c.nr(), "entered a Deathtrap");
-            c.die(Character());
-            return;
-        }
+    if (!c.is_body() && t.has(MF_DEATHTRAP)) {
+        c.log(0, "You entered a Deathtrap. You are dead!\n");
+        chlog(c.nr(), "entered a Deathtrap");
+        c.die(Character());
+        return;
     }
     game().map.notice_see(c);
 }

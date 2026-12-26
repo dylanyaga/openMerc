@@ -918,6 +918,35 @@ TEST_CASE("a player's death beside his temple: he comes back next to his body, n
     CHECK(Tile::at(pl->x, pl->y)->ch == (unsigned)pl.nr());
 }
 
+TEST_CASE("a player's death: the light of what he wore stays with his body, and goes with it into the grave")
+{
+    BlankWorld w;
+    Pair p(true);
+    Character pl = p.co;
+    const Tile here = Tile::at(pl->x, pl->y);
+
+    pl->temple_x = ARENA_X - 40;
+    pl->temple_y = ARENA_Y;
+    make_item({.name = "lamp", .x = pl->x, .y = pl->y + 2}); /* light that must stay */
+    game().map.add_light(pl->x, pl->y + 2, 100);
+    const int without = here->light;
+    REQUIRE(without > 0);
+
+    const Item cloak = carry(pl, 1, WN_CLOAK);
+    cloak->light[0] = 40;
+    pl.recompute();
+    const int with = here->light, there = Tile::at(pl->temple_x, pl->temple_y)->light;
+    REQUIRE(with > without);
+    pl.die(p.cn);
+    REQUIRE(cloak->carried == body_of(pl).nr());
+    CHECK(here->light == with);
+    tick();
+    CHECK(here->light == with);
+    CHECK(Tile(pl.pos())->light == there); /* he does not shine any more */
+    tick(30);
+    CHECK(here->light == without);
+}
+
 TEST_CASE("a player's death: a guardian angel keeps what he has and the loss of points; gods lose no points")
 {
     BlankWorld w;

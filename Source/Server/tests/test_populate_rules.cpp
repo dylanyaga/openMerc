@@ -1133,7 +1133,7 @@ TEST_CASE("the lights job: the map's light is made again from the lit things on 
     lit->light[0] = 10;
     lit->light[1] = 50; /* on: its on light */
     npc->light = 30;
-    body->light = 70; /* a body shines no more */
+    body->light = 70; /* what it wears still shines, until it is taken away */
     far->light = 17;
     far->dlight = 99;
     game().populator.init_lights();
@@ -1144,6 +1144,8 @@ TEST_CASE("the lights job: the map's light is made again from the lit things on 
     CHECK(off > 0);
     CHECK(on > off);
     CHECK(Tile::at(ARENA_X + 5, ARENA_Y + 8)->light > 0);
+    CHECK(Tile::at(ARENA_X + 30, ARENA_Y + 12)->light == 70);
+    game().map.remove(body);
     CHECK(Tile::at(ARENA_X + 30, ARENA_Y + 12)->light == 0);
 
     Item carried = carry_item(npc, Carried::pack, 0);

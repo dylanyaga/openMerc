@@ -58,10 +58,9 @@ void Populator::init_lights(bool show)
                 cnt2++;
                 game().map.compute_daylight(x, y);
             }
-            /* who stands here and shines: an NPC that never moves would stay dark, its light is added only when it
-               is placed */
-            if (const Character who = tile.character();
-                who && who->used == USE_ACTIVE && !who.is_body() && who->light) {
+            /* who stands or lies here and shines: an NPC that never moves would stay dark, its light is added only when
+               it is placed; and what a body gives is taken away with it */
+            if (const Character who = tile.character(); who && who->used == USE_ACTIVE && who->light) {
                 game().map.add_light(x, y, who->light);
             }
             const Item in = tile.item();

@@ -56,7 +56,7 @@ void god_steal(Character cn, const char *cv, const char *ci);
 void god_goto(Character cn, Character co, const char *cx, const char *cy);
 void god_info(Character cn, Character co);
 void god_who(Character cn);
-void god_create(Character cn, int in);
+void god_create(Character cn, int number);
 void god_summon(Character cn, char *spec1, char *spec2, char *spec3);
 int god_thrall(Character cn, char *spec1, char *spec2);
 void god_mirror(Character cn, char *spec1, char *spec2);

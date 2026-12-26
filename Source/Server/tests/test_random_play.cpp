@@ -40,6 +40,7 @@ using random_play::Action;
 
 constexpr int PLAYERS = 4;
 constexpr int TRAPS = 12;
+constexpr int CRYPT_X = ARENA_X + 40; /* where there is little room for graves: beside the arena */
 
 /* the things they have: templates of their own */
 constexpr int GOODS = 4000;
@@ -156,6 +157,14 @@ class MovingThings {
                 }
             }
         }
+        for (int x = CRYPT_X - 4; x <= CRYPT_X + 4;
+             x++) { /* walls all around a few tiles, and no room on the grating */
+            for (int y = ARENA_Y - 4; y <= ARENA_Y + 4; y++) {
+                const bool open = std::abs(x - CRYPT_X) + std::abs(y - ARENA_Y) <= 1;
+                world.map[XY2M(x, y)].flags |= MF_NOEXPIRE | (open ? 0 : MF_MOVEBLOCK);
+            }
+        }
+        make_item({.name = "grating", .flags = 0, .x = CRYPT_X, .y = ARENA_Y});
         for (int n = 0; n < TRAPS; n++) { /* arrows, which kill who has not much left */
             int x, y;
             free_tile(x, y);
@@ -237,6 +246,8 @@ class MovingThings {
                 [&] { return Action{.verb = "die", .a = somebody()}; },
                 [&] { return Action{.verb = "die", .a = somebody()}; },
                 [&] { return Action{.verb = "fill", .a = roll(KINDS)}; },
+                [&] { return Action{.verb = "monster", .a = roll(8), .b = roll(KINDS)}; },
+                [&] { return Action{.verb = "crypt", .a = roll(8), .b = roll(KINDS)}; },
         })();
         a.who = who;
         if (a.verb == "loot" && world.chars[a.a].corpse.owner && roll(3)) {
@@ -256,6 +267,16 @@ class MovingThings {
         const Character me = clients_[(size_t)a.who].c;
         if (a.verb == "fill") { /* a gift of the gods: more full backpacks */
             outfit(me, MAXINV, a.a);
+        }
+        rats_.clear();
+        if (a.verb == "monster" && !me.is_body()) {
+            for (int n = 0; n < 25 && rats_.empty(); n++) {
+                rat_comes(Tile::at(me->x - 2 + n % 5, me->y - 2 + n / 5), a.a, a.b);
+            }
+        } else if (a.verb == "crypt" && !me.is_body() && me.transfer_to(CRYPT_X, ARENA_Y)) {
+            for (const auto &[dx, dy] : {std::pair{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                rat_comes(Tile::at(CRYPT_X + dx, ARENA_Y + dy), (a.a + (int)rats_.size()) % 8, a.b);
+            }
         }
         Wealth before(merchant_);
         const bool trade = a.verb == "buy" || a.verb == "sell";
@@ -308,7 +329,8 @@ class MovingThings {
     std::array<int, PLAYERS> gave_{}; /* how often since his last action */
     std::deque<ClientPlayer> clients_;
     Character eve_, merchant_;
-    std::mt19937 dice_; /* the players' heads; the game has its own */
+    std::vector<Character> rats_; /* that die in this action */
+    std::mt19937 dice_;           /* the players' heads; the game has its own */
 
     int roll(int n)
     {
@@ -342,6 +364,20 @@ class MovingThings {
                 c->item[n] = (unsigned)it.nr();
                 it->carried = (unsigned short)c.nr();
             }
+        }
+    }
+    /* one comes to the tile if it is free, with so many things */
+    void rat_comes(Tile t, int count, int kind)
+    {
+        if (!t->ch && !t->to_ch && !t->it && !t.has(MF_MOVEBLOCK)) {
+            rats_.push_back(make_npc({.name = "Rat", .x = t.x(), .y = t.y()}));
+            outfit(rats_.back(), count, kind);
+        }
+    }
+    void rats_die(Character killer) const
+    {
+        for (const Character rat : rats_) {
+            rat.die(killer);
         }
     }
     /* what is in the backpack and can be worn is put on, mostly */
@@ -502,6 +538,14 @@ class MovingThings {
                 {"stop", [&] { send(ask_attack(0)); }},
                 {"look", [&] { send(ask_look((unsigned)me.nr())); }},
                 {"fill", [] {}},
+                {"monster", [&] { rats_die(me); }},
+                {"crypt", /* they die around him, and he dies too: his grave comes last */
+                 [&] {
+                     rats_die(me);
+                     if (me->x == CRYPT_X && me->y == ARENA_Y) {
+                         me.die(Character());
+                     }
+                 }},
                 {"die", [&] { me.die(a.a == me.nr() ? Character() : Character(a.a)); }},
         };
         verbs.at(a.verb)();

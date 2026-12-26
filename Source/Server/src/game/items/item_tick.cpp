@@ -27,7 +27,7 @@
 #include "app/game.h"
 #include "game/items/item_ticker.h"
 #include "app/game_log.h"
-#include "game/effects/effect_kind.h"
+#include "game/effects/graves.h"
 
 namespace {
 
@@ -368,14 +368,15 @@ void get_older(Item it, Tile t)
         return;
     }
 
+    if (it->driver == IDR_TOMB) {
+        take_grave_away(it);
+        return;
+    }
     if (it.light_now()) {
         game().map.add_light(t.x(), t.y(), -it.light_now());
     }
     t->it = 0;
     it->used = USE_EMPTY;
-    if (it->driver == IDR_TOMB) {
-        make_way(Character((int)TombData(it).body()), minutes(1), minutes(1));
-    }
 }
 
 /* the tile forgets who or what is not there any more */

@@ -40,8 +40,9 @@ enum {
 enum {
     FXD_X = 0, /* tile (all but FX_ITEMANIM and FX_UNQUEUESPELL) */
     FXD_Y = 1,
-    FXD_CHAR = 2,         /* FX_DEATHMIST, FX_TOMB: the dead character */
+    FXD_CHAR = 2,         /* FX_DEATHMIST, FX_TOMB: the dead character (the mist: 0 once it is out of it) */
     FXD_KILLER = 3,       /* FX_DEATHMIST, FX_TOMB: who killed them, 0 = unknown */
+    FXD_WAITS = 4,        /* FX_DEATHMIST: 1 = there is no room for the grave yet, the mist plays on */
     FXD_TEMPLATE = 2,     /* FX_RESPAWNTIMER, FX_RESPAWNMIST: character template; FX_RESPAWNITEM: item template */
     FXD_ANIM_ITEM = 0,    /* FX_ITEMANIM: the item */
     FXD_ANIM_MONSTER = 1, /* FX_ITEMANIM: character template created, 0 = none */

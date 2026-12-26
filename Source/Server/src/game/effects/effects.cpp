@@ -22,27 +22,28 @@
 #include "game/items/item_data.h"
 #include "core/helper.h"
 #include "game/effects/effect_kind.h"
+#include "game/effects/graves.h"
 #include "game/world/effect_ticker.h"
 #include "app/game.h"
 #include "app/game_log.h"
 
-void respawn_later(CharTemplate temp, int usual, int more)
+void respawn_later(CharTemplate temp, int usual, int more, int left)
 {
     if (const int own = temp->npc.respawn_minutes; own > 0) {
         usual = minutes(own);
         more = usual / 4;
     }
-    fx_add_effect(FX_RESPAWNTIMER, usual + RANDOM(more), temp->x, temp->y, temp.nr());
+    fx_add_effect(FX_RESPAWNTIMER, left + usual + RANDOM(more), temp->x, temp->y, temp.nr());
 }
 
-void make_way(Character dead, int usual, int more)
+void make_way(Character dead, int usual, int more, int left)
 {
     const CharTemplate kind = dead.tmpl();
     const bool comes_back = kind && dead.has(CF_RESPAWN);
 
     dead.discard();
     if (comes_back) {
-        respawn_later(kind, usual, more);
+        respawn_later(kind, usual, more, left);
     }
     xlog("respawn %d (%s): %s", dead.nr(), dead->name, comes_back ? "YES" : "NO");
 }
@@ -82,28 +83,19 @@ void tick_respawn_timer(Effect fx)
     }
 }
 
-/* a grave can be here; the dead one itself is not in the way */
-bool can_bury(Character dead, Tile t)
-{
-    const auto someone_else = [dead](Character c) {
-        return c && !(c == dead);
-    };
-
-    return !someone_else(t.character()) && !someone_else(t.to_character()) && !t->it &&
-           !t.has(MF_MOVEBLOCK | MF_DEATHTRAP) && !t->fsprite;
-}
-
 /* the step of a picture that a tile's flags count under the mask (0: gone) */
 void show_step(Tile t, unsigned long long mask, unsigned step)
 {
     t->flags = (t->flags & ~mask) | (unsigned long long)step << std::countr_zero(mask);
 }
 
+constexpr int MIST_STEPS = 18; /* pictures of the mist */
+
 /* the mist on the effect's tile one step on; false: it was the last, the mist is gone and the effect ends */
 bool mist_goes_on(Effect fx)
 {
     fx->duration++;
-    if (fx->duration == 19) {
+    if (fx->duration > MIST_STEPS) {
         fx->used = 0;
         show_step(fx_tile(fx), MF_GFX_DEATH, 0);
         return false;
@@ -112,45 +104,44 @@ bool mist_goes_on(Effect fx)
     return true;
 }
 
-/* where a grave may be, in the order in which it is tried (in the outer ring not the one of place_near()) */
-constexpr struct {
-    int dx, dy;
-} GRAVE_TILES[] = {{0, 0},  {1, 0},  {-1, 0},  {0, 1},  {0, -1}, {1, 1},  {1, -1}, {-1, 1},  {-1, -1},
-                   {2, 0},  {-2, 0}, {0, 2},   {0, -2}, {2, 1},  {2, -1}, {-2, 1}, {-2, -1}, {1, 2},
-                   {1, -2}, {-1, 2}, {-1, -2}, {2, 2},  {2, -2}, {-2, 2}, {-2, -2}};
-
 /* there is something to put into a grave */
 bool leaves_something(Character dead)
 {
     return !dead.inventory().empty() || !dead.worn().empty() || !dead.hand().empty() || dead->gold;
 }
 
-/* FX_DEATHMIST: death mist; in the middle of it the body is laid in a grave beside, or gone if it had nothing. With no
-   room for a grave a player's body stays in the mist until there is some: all they had is in it */
+/* FX_DEATHMIST: death mist; in the middle of it the body is laid in a grave beside, or gone if it had nothing. When
+   there is no room for a player's grave, which has all they had with them, the graves of monsters around are tidied up;
+   if that does not help, the mist plays on until there is room */
 void tick_death_mist(Effect fx)
 {
-    if (!mist_goes_on(fx) || fx->duration != 9) {
+    const Character dead(fx.data(FXD_CHAR)); /* nobody once the body is out of it */
+    const bool waits = fx.data(FXD_WAITS) != 0;
+
+    if (waits && fx->duration == MIST_STEPS) {
+        fx->duration = 0;
+    }
+    if (!mist_goes_on(fx) || !dead || (fx->duration != 9 && !waits)) {
         return;
     }
 
-    const Character dead(fx.data(FXD_CHAR));
-    const int m = fx_tile(fx).nr();
-    const auto *spot = std::ranges::find_if(
-            GRAVE_TILES, [&](const auto &o) { return can_bury(dead, Tile(m + o.dx + o.dy * MAPX)); });
-    const bool room = spot != std::end(GRAVE_TILES);
+    const bool to_keep = dead->corpse.was_player && leaves_something(dead);
+    Tile grave = tile_for_grave(dead, fx_tile(fx));
 
-    if (!room && dead->corpse.was_player && leaves_something(dead)) {
-        fx->duration--;
+    if (!grave.nr() && to_keep && make_room_for_grave(dead, fx_tile(fx))) {
+        grave = tile_for_grave(dead, fx_tile(fx));
+    }
+    fx.set_data(FXD_WAITS, !grave.nr() && to_keep);
+    if (fx.data(FXD_WAITS)) {
         return;
     }
+    fx.set_data(FXD_CHAR, 0);
     game().map.remove(dead);
 
-    if (!room) {
+    if (!grave.nr()) {
         chlog(dead.nr(), "could not drop grave");
         make_way(dead, minutes(5), minutes(10));
     } else if (leaves_something(dead)) {
-        const Tile grave(m + spot->dx + spot->dy * MAPX);
-
         grave->flags |= MF_MOVEBLOCK;
         Effect tomb = fx_add_effect(FX_TOMB, 0, grave.x(), grave.y(), dead.nr());
         tomb.set_data(FXD_KILLER, fx.data(FXD_KILLER));

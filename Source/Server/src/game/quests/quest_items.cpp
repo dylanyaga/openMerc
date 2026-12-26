@@ -19,6 +19,7 @@
 #include "app/game.h"
 #include "app/game_log.h"
 #include "core/helper.h"
+#include "game/effects/graves.h"
 #include "game/items/item_data.h"
 #include "game/quests/quest_goals.h"
 #include "game/quests/quest_items.h"
@@ -71,19 +72,6 @@ Item make_for(Character player, int item_template)
         QuestItemData(it).set_owner(player.nr());
     }
     return it;
-}
-
-/* a body is not alive: take() is not for it */
-bool lay_in(Character body, Item it)
-{
-    for (int slot = 0; slot < MAXINV; slot++) {
-        if (!body->item[slot]) {
-            body->item[slot] = (unsigned)it.nr();
-            it->carried = body.nr();
-            return true;
-        }
-    }
-    return false;
 }
 
 bool give_to(Character player, Item it)

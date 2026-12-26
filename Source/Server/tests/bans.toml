@@ -66,7 +66,7 @@ files = ["src/**/*.cpp", "src/**/*.h"]
 pattern = '\bint [a-z][a-z0-9_]* = [^;]*\.nr\(\);'
 instead = "the handle itself; .nr() where a number is stored, logged or sent; left are tile numbers that are counted with, and a template's kind"
 [rule.allowed]
-"src/game/effects/effects.cpp" = 2
+"src/game/effects/effects.cpp" = 1
 "src/game/quests/quest_goals.cpp" = 1
 
 [[rule]]

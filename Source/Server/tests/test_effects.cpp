@@ -514,30 +514,206 @@ TEST_CASE("the grave: with no room for it all he had is lost, and he comes back 
     }
 }
 
-TEST_CASE("the grave: a player's body waits in the mist until there is room for it, and nothing is lost")
-{
-    Dead d;
-    const Item it = carry_item(d.c, Carried::pack, 0);
+namespace {
 
-    d.c->flags &= ~(unsigned long long)CF_RESPAWN;
-    d.c->corpse.was_player = 1;
-    for (const auto &t : near_tiles) {
-        Tile::at(X + t.dx, Y + t.dy)->flags |= MF_MOVEBLOCK;
+/* a player that died where there is no room for a grave: a wall on each of the near tiles but the first `open` around */
+struct DeadPlayer : Dead {
+    Item sword;
+
+    explicit DeadPlayer(size_t open)
+    {
+        sword = carry_item(c, Carried::pack, 0);
+        c->flags &= ~(unsigned long long)CF_RESPAWN;
+        c->corpse.was_player = 1;
+        define_item_template(IT_TOMBSTONE, {.name = "Tombstone", .driver = IDR_TOMB});
+        for (size_t n = 0; n < std::size(near_tiles); n++) {
+            if (n == 0 || n > open) {
+                Tile::at(X + near_tiles[n].dx, Y + near_tiles[n].dy)->flags |= MF_MOVEBLOCK;
+            }
+        }
     }
-    run(50);
-    CHECK(it->used == USE_ACTIVE);
+    bool has_a_grave()
+    {
+        CHECK(sword->used == USE_ACTIVE);
+        CHECK(sword->carried == c.nr());
+        return effects_of(FX_TOMB) == 1;
+    }
+};
+
+/* the grave of a monster, or of a player, on the n-th of the near tiles, with so many things in it */
+struct OldGrave {
+    Item stone;
+    Character body;
+
+    OldGrave(size_t n, int things, int left = 100, bool of_player = false)
+    {
+        const int x = X + near_tiles[n].dx, y = Y + near_tiles[n].dy;
+
+        stone = make_item({.name = "grave", .flags = 0, .driver = IDR_TOMB, .x = x, .y = y});
+        stone->max_age[0] = 1000;
+        stone->current_age[0] = (unsigned)(1000 - left);
+        body = make_npc({.name = "Rat", .x = X + 20 + (int)n, .y = Y + 20});
+        game().map.remove(body);
+        body->x = (short)x;
+        body->y = (short)y;
+        body->temp = MONSTER;
+        body->flags |= CF_BODY | CF_RESPAWN;
+        body->corpse.was_player = of_player;
+        TombData(stone).set_body(body.nr());
+        for (int k = 0; k < things; k++) {
+            carry_item(body, k % 2 ? Carried::worn : Carried::pack, k);
+        }
+    }
+    bool stands() const
+    {
+        return stone->used == USE_ACTIVE && Tile::at(stone->x, stone->y).item() == stone && body->used == USE_ACTIVE;
+    }
+    int things() const
+    {
+        int n = 0;
+
+        for ([[maybe_unused]] auto [slot, it] : body.inventory()) {
+            n++;
+        }
+        for ([[maybe_unused]] auto [slot, it] : body.worn()) {
+            n++;
+        }
+        return n;
+    }
+};
+
+} // namespace
+
+TEST_CASE("the grave: with no room for a player's, the mist plays on and on until there is, and nothing is lost")
+{
+    DeadPlayer d(0);
+
+    for (int n = 1; n <= 50; n++) {
+        INFO("tick ", n);
+        run();
+        CHECK(stage(MF_GFX_DEATH) == (n - 1) % 18 + 1);
+    }
+    CHECK_FALSE(d.has_a_grave());
     CHECK(Tile::at(X, Y)->ch == (unsigned)d.c.nr());
-    CHECK(effects_of(FX_TOMB) == 0);
-    CHECK(effects_of(FX_DEATHMIST) == 1);
 
     Tile::at(X - 2, Y)->flags &= ~MF_MOVEBLOCK;
-    run();
-    CHECK(effects_of(FX_TOMB) == 1);
+    run(); /* the 51st: at once, not only in the middle of the mist */
+    CHECK(d.has_a_grave());
     CHECK(the_effect(FX_TOMB)->data[FXD_X] == (unsigned)(X - 2));
     CHECK(Tile::at(X, Y)->ch == 0);
-    run(10);
+    CHECK(stage(MF_GFX_DEATH) == 15);
+    run(4); /* and then it ends */
     CHECK(effects_of(FX_DEATHMIST) == 0);
-    CHECK(it->used == USE_ACTIVE);
+    CHECK(stage(MF_GFX_DEATH) == 0);
+}
+
+TEST_CASE("the grave: one, wherever in its steps the mist is when there is room at last")
+{
+    for (int step = 1; step <= 18; step++) {
+        INFO("step ", step);
+        DeadPlayer d(0);
+
+        run(18 + step - 1);
+        Tile::at(X - 2, Y)->flags &= ~MF_MOVEBLOCK;
+        Tile::at(X + 2, Y)->flags &= ~MF_MOVEBLOCK;
+        run();
+        CHECK(stage(MF_GFX_DEATH) == step);
+        CHECK(d.has_a_grave());
+        run(18 - step + 1); /* the mist ends */
+        CHECK(effects_of(FX_DEATHMIST) == 0);
+        CHECK(d.has_a_grave());
+    }
+}
+
+TEST_CASE(
+        "making room for a player's grave: an empty one of a monster goes at once, and the monster comes back when it "
+        "would have")
+{
+    DeadPlayer d(3);
+    const OldGrave players(1, 0, 100, true), full(2, 6), empty(3, 0, 700);
+
+    run(8);
+    CHECK(empty.stands());
+    srandom(9);
+    const int roll = RANDOM(minutes(1));
+    srandom(9);
+    run();
+    CHECK(d.has_a_grave());
+    CHECK(the_effect(FX_TOMB)->data[FXD_X] == (unsigned)(X + near_tiles[3].dx));
+    CHECK(the_effect(FX_TOMB)->data[FXD_Y] == (unsigned)(Y + near_tiles[3].dy));
+    CHECK(empty.stone->used == USE_EMPTY);
+    CHECK(empty.body->used == USE_EMPTY);
+    CHECK(the_effect(FX_RESPAWNTIMER)->duration == 700 + minutes(1) + roll - 1); /* its first tick was this one */
+    CHECK(players.stands());
+    CHECK(full.stands());
+}
+
+TEST_CASE("making room for a player's grave: of the nearly empty ones the first to go is put into the last, with its "
+          "money")
+{
+    DeadPlayer d(4);
+    const OldGrave full(1, 6, 10), last(2, 5, 900), first(3, 5, 200), other(4, 1, 300);
+
+    first.body->gold = 70;
+    last.body->gold = 5;
+    run(9);
+    CHECK(d.has_a_grave());
+    CHECK(the_effect(FX_TOMB)->data[FXD_X] == (unsigned)(X + near_tiles[3].dx));
+    CHECK(the_effect(FX_TOMB)->data[FXD_Y] == (unsigned)(Y + near_tiles[3].dy));
+    CHECK(first.stone->used == USE_EMPTY);
+    CHECK(last.stands());
+    CHECK(last.things() == 10);
+    CHECK(last.body->gold == 75);
+    for (auto [slot, it] : last.body.inventory()) {
+        CHECK(it->used == USE_ACTIVE);
+        CHECK(it->carried == last.body.nr());
+    }
+    CHECK(full.stands());
+    CHECK(other.stands());
+}
+
+TEST_CASE("making room for a player's grave: what stays as it is")
+{
+    enum Case {
+        one_alone,
+        both_with_much,
+        of_players,
+        for_a_monster,
+        somebody_on_it
+    };
+
+    for (const Case what : {one_alone, both_with_much, of_players, for_a_monster, somebody_on_it}) {
+        INFO("case ", (int)what);
+        DeadPlayer d(2);
+        const int things = what == both_with_much ? 6 : what == one_alone || what == somebody_on_it ? 2 : 0;
+        const OldGrave a(1, things, 100, what == of_players),
+                b(2, what == one_alone ? 6 : things, 100, what == of_players);
+
+        if (what == for_a_monster) {
+            d.c->corpse.was_player = 0;
+        } else if (what == somebody_on_it) { /* no use to take one away */
+            Tile::at(X + near_tiles[1].dx, Y + near_tiles[1].dy)->to_ch = 4711;
+            Tile::at(X + near_tiles[2].dx, Y + near_tiles[2].dy)->ch = 4711;
+        }
+        run(30);
+        CHECK(a.stands());
+        CHECK(b.stands());
+        CHECK(effects_of(FX_TOMB) == 0);
+        CHECK((d.sword->used == USE_ACTIVE) == (what != for_a_monster));
+    }
+}
+
+TEST_CASE("making room for a player's grave: what a monster left for somebody's quest stays in its own grave")
+{
+    DeadPlayer d(2);
+    const OldGrave quest(1, 1, 100), other(2, 1, 900);
+
+    Item(quest.body->item[0])->driver = IDR_QUESTITEM; /* in the one that would go */
+    run(9);
+    CHECK(d.has_a_grave());
+    CHECK(quest.stands());
+    CHECK(quest.things() == 2);
+    CHECK(other.stone->used == USE_EMPTY);
 }
 
 TEST_CASE("the tomb: it rises through its stages, then the stone stands there with the body and says who, by whom and "

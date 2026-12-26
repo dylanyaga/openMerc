@@ -44,8 +44,9 @@
 * Where somebody died with a shining thing on, it no longer stays darker than it was before.
 * Where somebody died on a trap, or was saved from it by a god, others can walk again at once. The spot was blocked for
   up to a minute, and it stayed darker when they had a light with them.
-* If you die where there is no room for a grave, your body stays there until there is some. Everything you had with you
-  used to be destroyed.
+* If you die where there is no room for a grave, the mist over you goes on until there is some. Everything you had with
+  you used to be destroyed. Room is made as well: an empty grave of a monster close by goes at once, and when several
+  hold only a few things, what is in one of them is put into another.
 * Beside a dead body two people could end up on the same spot, and only one of them could be seen. That is over.
 * Whoever has stood in a campfire heals again as soon as they are out of it. Until something else changed about them,
   their hitpoints did not come back.

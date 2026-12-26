@@ -312,7 +312,10 @@ static int seyan_shrine_use(Character c, Item it)
             return 0;
         }
         SeyanSwordData(sword).set_owner(c.nr());
-        c.receive(sword);
+        if (!c.receive(sword)) {
+            return 0;
+        }
+        in2 = sword.nr();
         c.log(0, "Kwai, the great goddess of war, deemed you worthy to receive a new blade.\n");
         c->luck -= 50;
     }

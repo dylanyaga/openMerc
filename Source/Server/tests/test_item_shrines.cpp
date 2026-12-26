@@ -546,6 +546,39 @@ TEST_CASE("Seyan'Du shrines: one without a sword is given one for fifty luck, or
     CHECK(found);
 }
 
+TEST_CASE("Seyan'Du shrines: the new blade is made strong and bears his name, not what he has in his hand meanwhile")
+{
+    for (bool armed : {false, true}) {
+        INFO("armed ", armed);
+        BlankWorld w;
+        define_item_template(IT_SEYANSWORD, {.name = "Seyan sword", .flags = IF_TAKE, .driver = IDR_SEYANSWORD});
+        Worshipper v = seyan(100);
+        Item it = shrine_item(IDR_SEYANSHRINE);
+        const int empty_record = Item(0)->weapon[0];
+        Item stick;
+
+        if (armed) {
+            stick = carry_item(v.c, Carried::worn, WN_RHAND, {.name = "stick"});
+            stick->weapon[0] = 3;
+            stick->temp = IT_FLASK;
+        }
+        SeyanShrineData(it).set_bit(1);
+        use(v.c, it);
+
+        const Item blade((int)v.c->item[0]);
+        REQUIRE(blade);
+        CHECK(blade->weapon[0] == 15 + 1 * 4);
+        CHECK(blade->temp == 0);
+        CHECK(std::string(blade->description).find("It bears the name Seyan.") != std::string::npos);
+        CHECK(Item(0)->weapon[0] == empty_record);
+        if (armed) {
+            CHECK(stick->weapon[0] == 3);
+            CHECK(stick->temp == IT_FLASK);
+            CHECK(std::string(stick->description).find("Seyan") == std::string::npos);
+        }
+    }
+}
+
 TEST_CASE("Seyan'Du shrines: a new shrine is counted once, gives luck once and strengthens the sword by the shrines "
           "found")
 {

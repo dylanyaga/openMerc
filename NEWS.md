@@ -29,6 +29,8 @@
   or Ice, and " killed you..." without a name when the trap was deadly.
 * Looking at a ghost companion says "It looks somewhat nondescript." The "It" was missing, and some monsters were
   described as "HeIt".
+* A Seyan'Du who gets a new blade at a shrine of Kwai has a strong one with their name on it again. For two days it
+  was a plain one, and the weapon they held was changed in its place.
 
 ## 2026.12.23
 * Fog, rain, snow, cloud shadows, embers and ice crystals stay behind the walls, trees and people that stand

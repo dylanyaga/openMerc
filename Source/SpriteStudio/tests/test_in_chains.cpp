@@ -26,6 +26,7 @@
 #include "figure/irons.h"
 #include "figure/skeleton.h"
 #include "figure/surface.h"
+#include "figure/worn.h"
 
 namespace {
 
@@ -153,6 +154,83 @@ TEST_CASE("irons fit the head, the wrists and the ankles, whatever sticks out of
 
     put_in_irons(nobody);
     CHECK(nobody == plain_figure({tube("Trunk", Bone::Torso, Side::Middle, 0, 100, 5)}));
+}
+
+TEST_CASE("hair on the skull comes out above the iron, however low it ends")
+{
+    const auto in_irons = [](Part hair) {
+        Figure f = prisoner();
+
+        hair.place = Place::Hair;
+        f.parts.push_back(hair);
+        f.worn = {{Place::Hair, "Hair", {}, {}}};
+        f = as_seen(f);
+        put_in_irons(f);
+        return f;
+    };
+    const auto is_seen = [](const Figure &f) {
+        const Part &hair = named(f, "Hair");
+
+        return hair.rings.back().at >= named(f, "Head iron").rings.back().at && hair.round_end > 0.5;
+    };
+    Part low = tube("Hair", Bone::Head, Side::Middle, 0, 70, 3.2);
+
+    low.shift_front = -1;
+    const Figure he = in_irons(low);
+    const Part &hair = named(he, "Hair"), &iron = named(he, "Head iron");
+
+    CHECK(is_seen(he));
+    /* inside the iron, whose lid is seen around it, and in the middle of the head though the hair is behind it */
+    CHECK(hair.rings.back().wide < iron.rings.back().wide - 0.5);
+    CHECK(hair.rings.back().fore + hair.shift_front == doctest::Approx(hair.rings.back().back - hair.shift_front));
+    CHECK(is_seen(in_irons(tube("Hair", Bone::Head, Side::Middle, 0, 40, 3.2))));
+
+    /* a mohawk is above it as it is; a ponytail and braids are not on the skull, nor is long hair on the back */
+    Part tail = tube("Hair", Bone::Head, Side::Middle, -50, 60, 1),
+         braid = tube("Hair", Bone::Head, Side::Both, -50, 60, 1);
+
+    tail.shift_front = -4;
+    braid.shift_out = 3;
+    for (const Part &p : {tube("Hair", Bone::Head, Side::Middle, 30, 130, 1), tail, braid,
+                          tube("Hair", Bone::Torso, Side::Middle, 50, 60, 3)}) {
+        CHECK(named(in_irons(p), "Hair").rings == p.rings);
+    }
+    CHECK(named(he, "Head").rings == named(prisoner(), "Head").rings); /* only the hair */
+}
+
+TEST_CASE("a head without hair on it comes out above the iron itself")
+{
+    const auto in_irons = [](double head_ends, const std::vector<Part> &more) {
+        Figure f = prisoner();
+
+        f.parts[0] = tube("Head", Bone::Head, Side::Middle, 0, head_ends, 3);
+        f.parts.insert(f.parts.end(), more.begin(), more.end());
+        f.worn = {{Place::Hair, "Hair", {}, {}}};
+        f = as_seen(f);
+        put_in_irons(f);
+        return f;
+    };
+    const auto is_seen = [](const Figure &f, const char *name) {
+        const Part &p = named(f, name);
+
+        return p.rings.back().at >= named(f, "Head iron").rings.back().at && p.round_end > 0.5;
+    };
+    Part mohawk = tube("Mohawk", Bone::Head, Side::Middle, 30, 130, 1), nose = mohawk,
+         hair = tube("Hair", Bone::Head, Side::Middle, 0, 70, 3.2);
+
+    mohawk.place = hair.place = Place::Hair;
+    nose = tube("Nose", Bone::Head, Side::Middle, 20, 92, 1);
+    nose.shift_front = 3;
+    CHECK(is_seen(in_irons(90, {}), "Head"));
+    CHECK(is_seen(in_irons(90, {mohawk}), "Head"));
+    CHECK_FALSE_MESSAGE(is_seen(in_irons(90, {hair}), "Head"), "his hair is there");
+    hair.rings.back().at = 120;
+    CHECK_FALSE_MESSAGE(is_seen(in_irons(90, {hair}), "Head"), "so it is when it is high enough by itself");
+    CHECK(is_seen(in_irons(90, {nose}), "Head"));
+    CHECK_FALSE(is_seen(in_irons(90, {nose}), "Nose"));
+    CHECK_FALSE_MESSAGE(is_seen(in_irons(90, {tube("Skull", Bone::Head, Side::Middle, 0, 94, 3)}), "Head"),
+                        "only the highest does");
+    CHECK_MESSAGE(named(in_irons(110, {}), "Head").rings.back().at == 110, "it is above it as it is");
 }
 
 TEST_CASE("who is in chains has neither his hat nor his weapon")
@@ -340,8 +418,8 @@ TEST_CASE("a shoulder piece stays on the shoulder when the arm is raised")
     f.worn = {{Place::Shoulders, "Pad", {}, {}}};
     Figure sleeve = f;
 
-    sleeve.parts[0].place = Place::Body;
-    sleeve.worn.clear();
+    sleeve.parts[0].place = Place::Top;
+    sleeve.worn = {{Place::Top, "Sleeve", {}, {}}};
     const Vec3 joint = place_bones(f.body, {}).bone(Bone::UpperArm, Side::Right).from; /* his right is at y below 0 */
 
     CHECK(length(middle_of(figure_surface(f, {}, {})) - middle_of(figure_surface(sleeve, {}, {}))) < 1e-9);
@@ -354,6 +432,35 @@ TEST_CASE("a shoulder piece stays on the shoulder when the arm is raised")
         CHECK(pad.y > joint.y + 2);
         CHECK(pad.z > joint.z - 1);
     }
+}
+
+TEST_CASE("the muscle of a shoulder does not come out at the armpit when the arm is raised to the side")
+{
+    const auto lowest =
+            [](Place place, double out,
+               double ahead) { /* below the joint, in pixels */
+                               Figure f = plain_figure({tube("Muscle", Bone::UpperArm, Side::Right, -50, 50, 1)});
+                               Pose p;
+
+                               f.parts[0].place = place;
+                               if (place != Place::Body) {
+                                   f.worn = {{place, "Sleeve", {}, {}}};
+                               }
+                               p.right_arm_out = out;
+                               p.right_arm = ahead;
+                               const Vec3 joint = place_bones(f.body, p).bone(Bone::UpperArm, Side::Right).from;
+                               double least = 1000;
+
+                               for (const Surface::Corner &c : figure_surface(f, p, {}).corners) {
+                                   least = std::min(least, c.at.z - joint.z);
+                               }
+                               return -least;
+            };
+
+    CHECK_MESSAGE(lowest(Place::Top, 150, 0) > 2, "a sleeve goes with the arm");
+    CHECK(lowest(Place::Body, 150, 0) < 0);
+    CHECK(lowest(Place::Body, 20, 0) == doctest::Approx(lowest(Place::Top, 20, 0)));
+    CHECK_MESSAGE(lowest(Place::Body, 0, 150) == doctest::Approx(lowest(Place::Top, 0, 150)), "it is seen behind him");
 }
 
 TEST_CASE("the pictures being worked on have those in chains too")

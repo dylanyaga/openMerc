@@ -14,6 +14,7 @@
 #include "figure/irons.h"
 
 #include <algorithm>
+#include <cmath>
 #include <optional>
 
 #include "figure/extent.h"
@@ -40,6 +41,56 @@ double bone_length(const Body &b, Bone bone)
     return bone == Bone::Head ? b.head : bone == Bone::Hand ? b.hand : b.shin;
 }
 
+/* half as high as the band is, in percent of the bone */
+double half_height(const Band &b, const Body &body)
+{
+    return b.high / 2 / bone_length(body, b.bone) * 100;
+}
+
+/* around the middle of the head; not a braid beside it, a ponytail behind it or a nose before it */
+bool on_skull(const Part &p)
+{
+    const Ring &top = p.rings.back();
+
+    return p.bone == Bone::Head && top.wide > std::abs(p.shift_out) && top.fore + p.shift_front > 0 &&
+           top.back - p.shift_front > 0;
+}
+
+/* The band is closed on top, so what ends inside it would not be seen above the forehead. His hair goes on to the top of
+   the band, as wide as the head, and bulges out of it; if none does, being bald or having a mohawk, his skull does. */
+void head_through(Figure &seen, const Band &band)
+{
+    constexpr double BULGE = 2.2; /* pixels */
+    const std::optional<Extent> e = largest_at(seen, band.bone, Side::Right, band.at);
+    const double top = band.at + half_height(band, seen.body);
+    Part *skull = nullptr;
+    bool haired = false;
+    const auto goes_through = [&](Part &p) {
+        p.rings.push_back({top, (e->out + e->in) / 2, e->front - p.shift_front, e->back + p.shift_front});
+        p.round_end = std::max(p.round_end, BULGE);
+    };
+
+    if (!e) {
+        return;
+    }
+    for (Part &p : seen.parts) {
+        if (!on_skull(p)) {
+            continue;
+        }
+        if (p.worn_at != Place::Hair) {
+            skull = skull && skull->rings.back().at >= p.rings.back().at ? skull : &p;
+        } else if (p.rings.back().at < top) {
+            goes_through(p);
+            haired = true;
+        } else {
+            haired = haired || p.rings.back().wide > (e->out + e->in) / 4; /* it covers more than half of him */
+        }
+    }
+    if (skull && !haired && skull->rings.back().at < top) {
+        goes_through(*skull);
+    }
+}
+
 } // namespace
 
 Figure disarmed(Figure figure)
@@ -53,6 +104,7 @@ void put_in_irons(Figure &seen)
 {
     std::vector<Part> bands;
 
+    head_through(seen, BANDS[0]);
     for (const Band &b : BANDS) {
         for (const Side side : {Side::Right, Side::Left}) {
             const std::optional<Extent> e = largest_at(seen, b.bone, side, b.at);
@@ -60,7 +112,7 @@ void put_in_irons(Figure &seen)
             if (!e || (!is_paired(b.bone) && side == Side::Left)) {
                 continue;
             }
-            const double half = b.high / 2 / bone_length(seen.body, b.bone) * 100;
+            const double half = half_height(b, seen.body);
             const double front = e->front + THICK, back = e->back + THICK, out = e->out + THICK, in = e->in + THICK;
             Part p;
 

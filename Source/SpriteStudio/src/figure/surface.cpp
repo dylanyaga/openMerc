@@ -564,14 +564,49 @@ Skin skin_of(const Part &part, const PlacedBone &bone, const Mesh &mesh)
 constexpr double SHOULDER_TILTS = 40;                /* degrees from hanging down */
 constexpr double SHOULDER_IN = 2.5, SHOULDER_UP = 1; /* pixels, once the arm is level */
 
+/* degrees from hanging down */
+double raised_by(const PlacedBone &arm, const PlacedBone &torso)
+{
+    return degrees(std::acos(std::clamp(-dot(arm.along, torso.along), -1.0, 1.0)));
+}
+
+/* 0 as long as the shoulder tilts with the arm, 1 once the arm is level */
+double lifted_by(double raised)
+{
+    return std::clamp((raised - SHOULDER_TILTS) / (90 - SHOULDER_TILTS), 0.0, 1.0);
+}
+
+/* 1 for an arm that goes twice as far to the side as to the front or the back, 0 for one that goes as far there */
+double aside_by(const PlacedBone &arm, const PlacedBone &torso)
+{
+    const double out = dot(arm.along, torso.out), ahead = std::abs(dot(arm.along, torso.front));
+
+    return out > ahead ? std::min(1.0, 2 * (1 - ahead / out)) : 0;
+}
+
+/* A shoulder's muscle, flesh that begins above the joint, makes the shoulder round. Behind an arm that goes to the front
+   it is seen too; under one raised to the side it would come out at the armpit, so it goes into the arm, in the end as
+   far below the joint as it was above. */
+Part muscle_of(Part arm, double lifted)
+{
+    const Ring top = arm.rings.front();
+
+    if (top.at < 0 && lifted > 0) {
+        const Ring now = outline_at(arm.rings, top.at * (1 - 2 * lifted));
+
+        std::erase_if(arm.rings, [&now](const Ring &r) { return r.at <= now.at; });
+        arm.rings.insert(arm.rings.begin(), now);
+        arm.shift_out *= 1 - lifted;
+    }
+    return arm;
+}
+
 PlacedBone on_shoulder(PlacedBone arm, const PlacedBone &torso)
 {
-    const Vec3 down = torso.along * -1;
-    const double raised = degrees(std::acos(std::clamp(dot(arm.along, down), -1.0, 1.0)));
+    const double raised = raised_by(arm, torso), lifted = lifted_by(raised);
 
     if (raised > SHOULDER_TILTS) {
-        const Vec3 back = unit(cross(arm.along, down));
-        const double lifted = std::min(1.0, (raised - SHOULDER_TILTS) / (90 - SHOULDER_TILTS));
+        const Vec3 back = unit(cross(arm.along, torso.along * -1));
 
         for (Vec3 *v : {&arm.along, &arm.front, &arm.out}) {
             *v = turned(*v, back, raised - SHOULDER_TILTS);
@@ -659,11 +694,12 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh)
                 (p.bone == Bone::Spit && skeleton.bone(p.bone, side).length <= 0)) {
                 continue;
             }
-            const bool shoulder = p.worn_at == Place::Shoulders && p.bone == Bone::UpperArm;
-            const PlacedBone bone = shoulder
-                                            ? on_shoulder(skeleton.bone(p.bone, side), skeleton.bone(Bone::Torso, side))
-                                            : skeleton.bone(p.bone, side);
-            const Skin skin = skin_of(p, bone, mesh);
+            const PlacedBone &itself = skeleton.bone(p.bone, side), &torso = skeleton.bone(Bone::Torso, side);
+            const bool arm = p.bone == Bone::UpperArm, flesh = arm && p.worn_at == Place::Body;
+            const PlacedBone bone = arm && p.worn_at == Place::Shoulders ? on_shoulder(itself, torso) : itself;
+            const Skin skin =
+                    skin_of(flesh ? muscle_of(p, lifted_by(raised_by(itself, torso)) * aside_by(itself, torso)) : p,
+                            bone, mesh);
 
             add_skin(s, skin, bone, p, side);
             if (p.bone == Bone::Thigh || p.bone == Bone::Shin) {

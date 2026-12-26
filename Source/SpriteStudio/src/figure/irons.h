@@ -20,8 +20,8 @@
 /* him without his weapon and his hat: nobody in chains has them, and the iron goes around the head itself */
 Figure disarmed(Figure figure);
 
-/* Puts him in irons: a band around his head, one around each wrist and each ankle, over whatever he wears there. `seen`
-   is as as_seen() leaves it. */
+/* Puts him in irons: a band around his head, one around each wrist and each ankle, over whatever he wears there. His
+   hair, or his bald head, comes out above the one around his head. `seen` is as as_seen() leaves it. */
 void put_in_irons(Figure &seen);
 
 #endif

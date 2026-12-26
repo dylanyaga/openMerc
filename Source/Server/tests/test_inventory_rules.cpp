@@ -943,6 +943,9 @@ TEST_CASE("looting: a full backpack and a full hand leave everything on the body
     carry_item(s.shopper, Carried::hand);
     for (int slot = 0; slot < MAXINV; slot++) {
         carry_item(s.shopper, Carried::pack, slot);
+        if (slot) {
+            carry_item(s.keeper, Carried::pack, slot);
+        }
     }
     for (int nr : {0, MAXINV + WN_HEAD, 60}) {
         s.trade(nr);
@@ -952,10 +955,13 @@ TEST_CASE("looting: a full backpack and a full hand leave everything on the body
     CHECK(has(said, "You cannot take the ware because your inventory is full."));
     CHECK(has(said, "You cannot take the helm because your inventory is full."));
     CHECK(has(said, "You cannot take the torch because your inventory is full."));
-    /* all three are still the body's (a refused item comes back into its backpack, not into its slot) */
-    CHECK(pack->carried == (unsigned)s.keeper.nr());
-    CHECK(worn->carried == (unsigned)s.keeper.nr());
-    CHECK(held->carried == (unsigned)s.keeper.nr());
+    /* all three are where they were, although the body's backpack has no room for them either */
+    CHECK(s.keeper->item[0] == (unsigned)pack.nr());
+    CHECK(s.keeper->worn[WN_HEAD] == (unsigned)worn.nr());
+    CHECK(s.keeper.hand().holds(held));
+    for (Item it : {pack, worn, held}) {
+        CHECK(it->carried == (unsigned)s.keeper.nr());
+    }
     CHECK(backpack_count(s.shopper) == MAXINV);
 }
 

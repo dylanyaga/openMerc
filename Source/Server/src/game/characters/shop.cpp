@@ -14,6 +14,8 @@
 /*
  * Shop: trading with merchants and looting bodies (game/characters/shop.h).
  */
+#include <algorithm>
+#include <iterator>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -119,12 +121,12 @@ static bool hand_over(Character co, Character cn, Item thing)
         cn.log(0, "You have all you need of these.\n");
         return true;
     }
-    co.release(thing);
-    if (!cn.take(thing)) {
-        co.take(thing);
+    if (std::ranges::find(cn->item, 0u) == std::end(cn->item)) {
         cn.log(0, "You cannot %s the %s because your inventory is full.\n", bought ? "buy" : "take", thing->reference);
         return true;
     }
+    co.release(thing);
+    cn.take(thing);
     if (!bought) {
         chlog(cn.nr(), "Took %s", thing->name);
         cn.log(1, "You took a %s.\n", thing->reference);

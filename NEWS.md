@@ -36,6 +36,7 @@
   was a plain one, and the weapon they held was changed in its place.
 * Malte, the prisoner in the Black Stronghold, knows again who freed him: he thanks you and gives you his part of
   the coin.
+* What you have no room for stays in the grave. If the dead one's backpack was full as well, it was lost.
 
 ## 2026.12.23
 * Fog, rain, snow, cloud shadows, embers and ice crystals stay behind the walls, trees and people that stand

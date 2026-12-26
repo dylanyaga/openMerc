@@ -986,6 +986,22 @@ TEST_CASE("high driver: a garbage collector goes for a loose item it can reach a
     CHECK_FALSE(high(c));
 }
 
+TEST_CASE("high driver: a garbage collector without a lamp to look after picks up what was made from no template, and "
+          "does not take it for one")
+{
+    BlankWorld w;
+    Character c = caster({});
+    Item stone = make_item({.name = "soulstone", .x = ARENA_X + 3, .y = ARENA_Y + 1});
+
+    c->npc.garbage = 1;
+    stone->temp = 0;
+    globals()->dlight = 150; /* a lamp would have to be lit now, and it still sees the stone */
+    CHECK(high(c));
+    CHECK(c->misc_action == DR_PICKUP);
+    CHECK(c->misc_target1 == ARENA_X + 3);
+    CHECK(c->misc_target2 == ARENA_Y + 1);
+}
+
 TEST_CASE(
         "high driver: a garbage collector does not go for what is indoors when it is outdoors, or the other way round")
 {

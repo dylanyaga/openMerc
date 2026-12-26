@@ -719,7 +719,7 @@ bool look_around(Npc npc)
             if (!it) {
                 continue;
             }
-            if (it->temp == npc->npc.daylight && tend_lamp(npc, it, where)) {
+            if (npc->npc.daylight && it->temp == npc->npc.daylight && tend_lamp(npc, it, where)) {
                 return true;
             }
             if (npc->npc.garbage && (it.has(IF_TAKE) || it->driver == IDR_TOMB) &&

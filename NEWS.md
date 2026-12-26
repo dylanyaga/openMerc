@@ -44,6 +44,8 @@
 * Where somebody died with a shining thing on, it no longer stays darker than it was before.
 * Whoever dies on a trap, or is saved from it by a god, is gone from there at once. For up to a minute they were still
   seen standing on it, and the place stayed darker when they had a light with them.
+* If you die where there is no room for a grave, your body stays there until there is some. Everything you had with you
+  used to be destroyed.
 * Whoever has stood in a campfire heals again as soon as they are out of it. Until something else changed about them,
   their hitpoints did not come back.
 * Grolmy runs as fast as he can from the moment he flees, and is slower as soon as he is tired. His speed used to

@@ -82,13 +82,15 @@ void tick_respawn_timer(Effect fx)
     }
 }
 
-int can_drop(int m)
+/* a grave can be here; the dead one itself is not in the way */
+bool can_bury(Character dead, Tile t)
 {
-    Tile t(m);
-    if (t->ch || t->to_ch || t->it || t.has(MF_MOVEBLOCK) || t.has(MF_DEATHTRAP) || t->fsprite) {
-        return 0;
-    }
-    return 1;
+    const auto someone_else = [dead](Character c) {
+        return c && !(c == dead);
+    };
+
+    return !someone_else(t.character()) && !someone_else(t.to_character()) && !t->it &&
+           !t.has(MF_MOVEBLOCK | MF_DEATHTRAP) && !t->fsprite;
 }
 
 /* the step of a picture that a tile's flags count under the mask (0: gone) */
@@ -123,7 +125,8 @@ bool leaves_something(Character dead)
     return !dead.inventory().empty() || !dead.worn().empty() || !dead.hand().empty() || dead->gold;
 }
 
-/* FX_DEATHMIST: death mist; in the middle of it the body is laid in a grave beside, or gone if it had nothing */
+/* FX_DEATHMIST: death mist; in the middle of it the body is laid in a grave beside, or gone if it had nothing. With no
+   room for a grave a player's body stays in the mist until there is some: all they had is in it */
 void tick_death_mist(Effect fx)
 {
     if (!mist_goes_on(fx) || fx->duration != 9) {
@@ -132,13 +135,17 @@ void tick_death_mist(Effect fx)
 
     const Character dead(fx.data(FXD_CHAR));
     const int m = fx_tile(fx).nr();
+    const auto *spot = std::ranges::find_if(
+            GRAVE_TILES, [&](const auto &o) { return can_bury(dead, Tile(m + o.dx + o.dy * MAPX)); });
+    const bool room = spot != std::end(GRAVE_TILES);
 
+    if (!room && dead->corpse.was_player && leaves_something(dead)) {
+        fx->duration--;
+        return;
+    }
     game().map.remove(dead);
 
-    const auto *spot =
-            std::ranges::find_if(GRAVE_TILES, [m](const auto &o) { return can_drop(m + o.dx + o.dy * MAPX); });
-
-    if (spot == std::end(GRAVE_TILES)) {
+    if (!room) {
         chlog(dead.nr(), "could not drop grave");
         make_way(dead, minutes(5), minutes(10));
     } else if (leaves_something(dead)) {

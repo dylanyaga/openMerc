@@ -514,6 +514,32 @@ TEST_CASE("the grave: with no room for it all he had is lost, and he comes back 
     }
 }
 
+TEST_CASE("the grave: a player's body waits in the mist until there is room for it, and nothing is lost")
+{
+    Dead d;
+    const Item it = carry_item(d.c, Carried::pack, 0);
+
+    d.c->flags &= ~(unsigned long long)CF_RESPAWN;
+    d.c->corpse.was_player = 1;
+    for (const auto &t : near_tiles) {
+        Tile::at(X + t.dx, Y + t.dy)->flags |= MF_MOVEBLOCK;
+    }
+    run(50);
+    CHECK(it->used == USE_ACTIVE);
+    CHECK(Tile::at(X, Y)->ch == (unsigned)d.c.nr());
+    CHECK(effects_of(FX_TOMB) == 0);
+    CHECK(effects_of(FX_DEATHMIST) == 1);
+
+    Tile::at(X - 2, Y)->flags &= ~MF_MOVEBLOCK;
+    run();
+    CHECK(effects_of(FX_TOMB) == 1);
+    CHECK(the_effect(FX_TOMB)->data[FXD_X] == (unsigned)(X - 2));
+    CHECK(Tile::at(X, Y)->ch == 0);
+    run(10);
+    CHECK(effects_of(FX_DEATHMIST) == 0);
+    CHECK(it->used == USE_ACTIVE);
+}
+
 TEST_CASE("the tomb: it rises through its stages, then the stone stands there with the body and says who, by whom and "
           "when")
 {

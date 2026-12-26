@@ -355,6 +355,26 @@ TEST_CASE("explorer points: a point that shares any bit with the explored ones i
     CHECK(v.c->player.explored[3] == 0x2u);
 }
 
+TEST_CASE("explorer points: one without experience still counts, one without a number of its own does nothing")
+{
+    BlankWorld w;
+    Visitor v;
+    Item it =
+            make_item({.name = "pole", .flags = IF_USE | IF_USESPECIAL, .driver = IDR_EXPLORERPOINT, .x = 10, .y = 10});
+    const int luck = v.c->luck;
+
+    use(v.c, it);
+    CHECK(v.c->luck == luck);
+    CHECK_FALSE(said(v.ear, "You found a new exploration point!"));
+
+    ExploreData(it).set_flags(0, 1);
+    v.c->points_tot = 100000;
+    use(v.c, it);
+    CHECK(said(v.ear, "You found a new exploration point!"));
+    CHECK(v.c->luck == luck + 10);
+    CHECK(v.c->points_tot == 100000);
+}
+
 TEST_CASE("teleport scrolls: reading one gives a recall spell to its place, for three minutes")
 {
     BlankWorld w;

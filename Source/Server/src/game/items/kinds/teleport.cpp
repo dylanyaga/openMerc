@@ -186,6 +186,11 @@ static int explorer_point_use(Character c, Item it)
 {
     int exp;
 
+    if (!ExploreData(it).flags(0) && !ExploreData(it).flags(1) && !ExploreData(it).flags(2) &&
+        !ExploreData(it).flags(3)) { /* nothing would remember that he was here */
+        xlog("exploration point %d at %d,%d has no number of its own", it.nr(), it->x, it->y);
+        return 0;
+    }
     if (!(c->player.explored[0] & ExploreData(it).flags(0)) && !(c->player.explored[1] & ExploreData(it).flags(1)) &&
         !(c->player.explored[2] & ExploreData(it).flags(2)) && !(c->player.explored[3] & ExploreData(it).flags(3))) {
         c->player.explored[0] |= ExploreData(it).flags(0);
@@ -196,9 +201,9 @@ static int explorer_point_use(Character c, Item it)
         c.log(0, "You found a new exploration point!\n");
         c->luck += 10;
 
-        exp = ExploreData(it).exp() / 2 + RANDOM(ExploreData(it).exp()); // some randomness
-        exp = min(c->points_tot / 10, exp);                              // not more than 10% of total experience
-        exp += RANDOM(exp / 10 + 1); // some more randomness (needs +1 to avoid division by zero)
+        exp = ExploreData(it).exp() / 2 + RANDOM(max((int)ExploreData(it).exp(), 1)); // some randomness
+        exp = min(c->points_tot / 10, exp); // not more than 10% of total experience
+        exp += RANDOM(exp / 10 + 1);        // some more randomness (needs +1 to avoid division by zero)
 
         xlog("exp point giving %d (%d) exp, char has %d exp", exp, ExploreData(it).exp(), c->points_tot);
         c.give_exp(exp, 0, -1);

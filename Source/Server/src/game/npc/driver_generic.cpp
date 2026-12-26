@@ -175,6 +175,9 @@ void Character::follow_orders() const
             npc_brain(npc).high(npc);
         }
         game().profiler.stop(39, prof);
+        if (!cn.living() || cn.is_body()) { /* its time was up: it goes nowhere any more */
+            return;
+        }
     }
 
     if (cn->use_nr) {

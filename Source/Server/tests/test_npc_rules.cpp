@@ -54,6 +54,7 @@
 
 #include "Common/spell_visuals.h"
 #include "fixture.h"
+#include "world_rules.h"
 #include "knowledge_fixture.h"
 
 namespace {
@@ -181,6 +182,30 @@ TEST_CASE("high driver: a summoned NPC vanishes at its time, saying Free; a smal
     globals()->ticker = 50101;
     CHECK(high(other));
     CHECK(other->used == USE_EMPTY);
+}
+
+TEST_CASE("a turn: an NPC whose time is up goes nowhere any more")
+{
+    for (const bool ghost : {false, true}) { /* one summoned for a while, or a companion without a master */
+        INFO("ghost ", ghost);
+        BlankWorld w;
+        Character c = caster({});
+
+        globals()->ticker = 50000;
+        if (ghost) {
+            c->temp = CT_COMPANION;
+        } else {
+            c->npc.die_at = 49999;
+        }
+        c->dir = DX_RIGHT;
+        c->goto_x = ARENA_X + 5;
+        c->goto_y = ARENA_Y;
+        c.follow_orders();
+        CHECK(c->used == (ghost ? USE_ACTIVE : USE_EMPTY));
+        CHECK(c.is_body() == ghost);
+        CHECK(Tile::at(ARENA_X + 1, ARENA_Y)->to_ch == 0);
+        CHECK(broken_tiles().empty());
+    }
 }
 
 TEST_CASE("high driver: a self-destructing NPC drops what it carried and the enemies who fought it forget it")

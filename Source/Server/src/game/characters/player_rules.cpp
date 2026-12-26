@@ -203,9 +203,9 @@ void note_death(Character co, Character cn)
     co->player.death_area = XY2M(co->x, co->y);
 }
 
-/* to his temple, a little beside it when he died there; with no room at it (or no such place) to the Temple of Skua:
-   put back where he died, on a death trap, he would die again, and again. His body stays where he was, or he could
-   come back onto its tile, and nobody would find him there */
+/* to his temple, a little beside it when he died there; with no room at it (or no such place) to the Temple of Skua,
+   and with none there either beside his body: put back where he died, on a death trap, he would die again, and again.
+   His body stays where he was, or he could come back onto its tile, and nobody would find him there */
 static void back_to_temple(Character co, Character body)
 {
     const int aside = co->x == co->temple_x && co->y == co->temple_y ? 4 : 0;
@@ -214,7 +214,8 @@ static void back_to_temple(Character co, Character body)
     co->status = 0;
     game().map.remove(co);
     Tile(body.pos())->ch = body.nr();
-    if ((SANEXY(x, y) && co.place_about(x, y)) || co.place_about(TEMPLE_OF_SKUA.x, TEMPLE_OF_SKUA.y)) {
+    if ((SANEXY(x, y) && co.place_about(x, y)) || co.place_about(TEMPLE_OF_SKUA.x, TEMPLE_OF_SKUA.y) ||
+        co.place_about(body->x, body->y)) {
         return;
     }
     game().map.place(co);

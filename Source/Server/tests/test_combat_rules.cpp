@@ -918,6 +918,32 @@ TEST_CASE("a player's death beside his temple: he comes back next to his body, n
     CHECK(Tile::at(pl->x, pl->y)->ch == (unsigned)pl.nr());
 }
 
+TEST_CASE("a player's death with no room at any temple: he comes back beside his body")
+{
+    BlankWorld w;
+    Pair p(true);
+    const Character pl = p.co;
+    const int x = pl->x, y = pl->y;
+
+    pl->temple_x = ARENA_X - 40;
+    pl->temple_y = ARENA_Y;
+    for (const Place full : {Place{pl->temple_x, pl->temple_y}, TEMPLE_OF_SKUA}) {
+        for (int tx = full.x - 8; tx <= full.x + 8; tx++) {
+            for (int ty = full.y - 8; ty <= full.y + 8; ty++) {
+                if (abs(tx - x) + abs(ty - y) > 2) { /* (the arena is not far) */
+                    Tile::at(tx, ty)->flags |= MF_MOVEBLOCK;
+                }
+            }
+        }
+    }
+    pl.die(p.cn);
+    const Character body = body_of(pl);
+    REQUIRE(body);
+    CHECK(Tile::at(x, y)->ch == (unsigned)body.nr());
+    CHECK(Tile::at(pl->x, pl->y)->ch == (unsigned)pl.nr());
+    CHECK(abs(pl->x - x) + abs(pl->y - y) <= 2);
+}
+
 TEST_CASE("a player's death: the light of what he wore stays with his body, and goes with it into the grave")
 {
     BlankWorld w;

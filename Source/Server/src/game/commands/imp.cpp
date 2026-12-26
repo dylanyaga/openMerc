@@ -48,7 +48,7 @@ void do_god_give(Character cn, Character co)
         return;
     }
     cn.log(1, "%s given to %s.\n", in->name, co->name);
-    chlog(cn.nr(), "IMP: Gave %s (t=%d) to %s (%d)", in->name, in.nr(), co->name, co.nr());
+    chlog(cn.nr(), "IMP: Gave %s (t=%d) to %s (%d)", in->name, in->temp, co->name, co.nr());
     cn.hand().clear();
 }
 

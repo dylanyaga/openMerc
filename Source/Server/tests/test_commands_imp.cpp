@@ -249,9 +249,14 @@ TEST_CASE("#give: the item under the cursor goes to a character, with nothing th
 
     CHECK(has(imp.say("give " + num(pat)), "You have nothing under your mouse cursor!"));
     Item it = carry_item(imp.c, Carried::hand, 0, {.name = "gem"});
+    it->temp = 4711;
 
     CHECK(has(imp.say("give 0"), "No such character."));
-    CHECK(has(imp.say("give " + num(pat)), "gem given to Pat."));
+    std::string answer;
+    const std::string log = logged([&] { answer = imp.say("give " + num(pat)); });
+
+    CHECK(has(answer, "gem given to Pat."));
+    CHECK(has(log, "IMP: Gave gem (t=4711) to Pat")); /* its template, as in every other line of the log */
     CHECK(imp.c.hand().empty());
     bool found = false;
 

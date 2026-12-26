@@ -136,9 +136,8 @@ static Character asked_for(Character cn, const char *verb, char *spec1, char *sp
 void god_summon(Character cn, char *spec1, char *spec2, char *spec3)
 {
     int x, y, xo, yo;
-    const bool by_name = *spec2 != 0;
     const Character co = asked_for(cn, "summon", spec1, spec2, *spec3 ? max(atoi(spec3), 1) : 1, [&](Character c) {
-        return !invis(cn, c) && !(by_name && c.is_player() && !c.active()); /* nor who sleeps */
+        return !invis(cn, c) && c.active(); /* nor who sleeps */
     });
 
     if (!co) {

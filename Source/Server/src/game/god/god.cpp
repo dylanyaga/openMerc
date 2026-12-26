@@ -70,6 +70,12 @@ void god_goto(Character cn, Character co, const char *cx, const char *cy)
 {
     int xo, yo;
 
+    if (!target_ok(cn, co)) {
+        return;
+    } else if (!co.active()) { /* who sleeps, or a record without anybody, would stand on the map all the same */
+        cn.log(0, "Character %d is not in the game.\n", co.nr());
+        return;
+    }
     xo = co->x;
     yo = co->y;
 
@@ -231,7 +237,10 @@ void god_erase(Character cn, Character co, int erase_player)
         if (co->connection) {
             game().login.log_out(co, co->connection, LO_SHUTDOWN);
         }
-        co->used = USE_EMPTY;
+        if (Tile(co.pos()).character() == co) { /* an NPC somebody played is still there */
+            game().map.remove(co);
+        }
+        co.discard();
         chlog(cn.nr(), "IMP: Erased player %d (%-.20s).", co.nr(), co->name);
         cn.log(1, "Player %d (%-.20s) is no more.\n", co.nr(), co->name);
     } else {

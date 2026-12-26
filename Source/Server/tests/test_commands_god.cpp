@@ -29,6 +29,7 @@
 #include "game/items/item_data.h"
 
 #include "fixture.h"
+#include "world_rules.h"
 #include "command_speaker.h"
 
 namespace {
@@ -175,6 +176,30 @@ TEST_CASE("#erase and #perase: monsters die by #erase, players go by #perase, ea
     CHECK(has(god.say("erase " + num(pat)), "is unused anyway."));
 }
 
+TEST_CASE("#perase: with the player all they had is gone, and their place on the map is free")
+{
+    BlankWorld w;
+    Speaker god({.name = "Zeus", .flags = CF_GOD});
+    Character pat = make_player({.name = "Pat", .x = ARENA_X + 5});
+    const Item things[] = {carry_item(pat, Carried::pack, 0), carry_item(pat, Carried::hand),
+                           carry_item(pat, Carried::worn, WN_HEAD), carry_item(pat, Carried::pack, 1)};
+
+    pat->item[1] = 0; /* the last one is in the depot */
+    pat->depot[0] = (unsigned)things[3].nr();
+    god.say("perase " + num(pat));
+    for (const Item it : things) {
+        CHECK(it->used == USE_EMPTY);
+    }
+    CHECK(Tile::at(ARENA_X + 5, ARENA_Y)->ch == 0);
+    CHECK(broken_rules().empty());
+
+    Character rat = make_npc({.name = "Rat", .x = ARENA_X + 5});
+    rat->flags |= CF_USURP; /* somebody plays it */
+    god.say("perase " + num(rat));
+    CHECK(rat->used == USE_EMPTY);
+    CHECK(Tile::at(ARENA_X + 5, ARENA_Y)->ch == 0);
+}
+
 TEST_CASE("#ggold: gives gold, or gold and silver, to a character and tells them")
 {
     BlankWorld w;
@@ -254,6 +279,22 @@ TEST_CASE("#send: moves a character to another character, or to coordinates")
     CHECK(abs(pat->x - bob->x) <= 1);
     CHECK(abs(pat->y - bob->y) <= 1);
     CHECK(god.c->x == ARENA_X);
+}
+
+TEST_CASE("#send and #summon: whoever is not in the game is not put on the map")
+{
+    BlankWorld w;
+    Speaker god({.name = "Zeus", .flags = CF_GOD});
+    Character pat = make_player({.name = "Pat", .x = ARENA_X + 3});
+    const std::string there = " " + std::to_string(ARENA_X + 20) + " " + std::to_string(ARENA_Y);
+
+    pat.as_played().log_out(0, LO_IDLE);
+    REQUIRE(pat->used == USE_NONACTIVE);
+    CHECK(has(god.say("send " + num(pat) + there), "is not in the game."));
+    CHECK(has(god.say("send 500" + there), "Character 500 is not in the game."));
+    CHECK(has(god.say("send 0" + there), "No such character."));
+    CHECK(has(god.say("summon " + num(pat)), "No such character."));
+    CHECK(broken_tiles().empty());
 }
 
 TEST_CASE("#soulstone: makes a soulstone holding experience, with its rank, into the backpack")

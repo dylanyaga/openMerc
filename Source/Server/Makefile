@@ -133,7 +133,7 @@ OLD_WEB_FILES = bugs.html changes.html contact.html creators.html download.html 
 	gfx/back4.gif gfx/barsmall.gif gfx/bullet.gif gfx/garg3.gif gfx/god.png gfx/logo.gif
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
-.PHONY: format check-format check-headers all clean distclean asan san-bin test-san fuzz-bin fuzz test-deep run deps install install-data test test-serial test-asan check seed testworld \
+.PHONY: format check-format check-headers all clean distclean asan san-bin test-san fuzz-bin fuzz test-deep play run deps install install-data test test-serial test-asan check seed testworld \
 	check-unit check-site check-smoke check-smoke-asan check-bans check-shake check-shake-after \
 	site coverage
 
@@ -192,6 +192,9 @@ TEST_BIN  = $(OBJDIR)/tests/run-tests
 # the runner is the same as in merc-server
 # (their expected texts may be formats made at run time)
 TEST_CXXFLAGS = $(filter-out $(OPT),$(CXXFLAGS)) -Werror -Wno-format-nonliteral -O0
+
+# (the rules look at the whole world after every tick of a random game)
+$(OBJDIR)/tests/world_rules.o $(OBJDIR)/tests/test_random_play.o: TEST_CXXFLAGS += -O2
 
 # the worlds the tests start from (there are no .dat files any more):
 #   seed       merc-server init: content/ loaded into an empty world.db and
@@ -359,16 +362,26 @@ fuzz: fuzz-bin
 		../fuzz_$(FUZZ_TARGET) -fork=$(FUZZ_JOBS) -ignore_crashes=1 -max_len=1024 -rss_limit_mb=4096 \
 		-max_total_time=$(FUZZ_TIME) -timeout=30 -artifact_prefix=crash/ corpus seeds
 
+# random play (tests/test_random_play.cpp) for as long as one likes: make play
+# [FIRST=seed] [GAMES=N] [ACTIONS=N]
+GAMES   ?= 200
+ACTIONS ?= 150
+play: $(TEST_BIN)
+	tests/random_play.sh $(TEST_BIN) $(GAMES) $(ACTIONS) $(FIRST)
+
 # the memory-safety checks too slow for make check (tests/README.MD, user's
 # choice 2026-12-04: run before a push or a milestone): the san build over
 # every unit test, stopping at the first sanitizer
 # report, then a FUZZ_DEEP-second run of each fuzz target, which must leave
-# no new crash file (tests/fuzz/check_fuzz.sh)
+# no new crash file (tests/fuzz/check_fuzz.sh); between them PLAY_DEEP games of
+# random play with new seeds
 FUZZ_DEEP ?= 120
+PLAY_DEEP ?= 60
 DEEP_ENV   = UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ASAN_OPTIONS=detect_leaks=0
 test-deep: san-bin $(TESTWORLD) $(SEED)
 	$(MAKE) $(OBJDIR)/san/tests/run-tests WERROR=-Werror OBJDIR=$(OBJDIR)/san EXTRA_CXXFLAGS="$(SAN_CXXFLAGS)" EXTRA_LDFLAGS="$(SAN_LDFLAGS)"
 	$(DEEP_ENV) tests/run_unit.py -j 6 $(OBJDIR)/san/tests/run-tests
+	$(DEEP_ENV) tests/random_play.sh $(OBJDIR)/san/tests/run-tests $(PLAY_DEEP) $(ACTIONS)
 	tests/fuzz/check_fuzz.sh $(FUZZ_DEEP) $(FUZZ_TARGETS)
 	@echo "test-deep: all passed"
 

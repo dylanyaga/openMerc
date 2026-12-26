@@ -16,10 +16,13 @@ Non-commercial use only, as the original licence asks.
 
 #include <string.h>
 
+#include <algorithm>
+
 #include "core/server.h"
 #include "app/game.h"
 #include "game/quests/quests.h"
 #include "fixture.h"
+#include "world_rules.h"
 
 #include "core/world.h"
 #include "core/helper.h"
@@ -196,8 +199,15 @@ Item carry_item(Character c, Carried where, int slot, const ItemSpec &spec)
 
 void tick(int n)
 {
+    const std::vector<std::string> before = broken_rules(false);
+
     for (int i = 0; i < n; i++) {
         game().step();
+    }
+    for (const std::string &broken : broken_rules(false)) { /* (a scene may be odd from the start) */
+        if (std::find(before.begin(), before.end(), broken) == before.end()) {
+            FAIL_CHECK("after ", n, " ticks: ", broken);
+        }
     }
 }
 

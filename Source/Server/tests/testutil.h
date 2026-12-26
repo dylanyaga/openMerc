@@ -106,6 +106,9 @@ struct LogTo {
     ~LogTo();
 };
 
+/* the state of a fresh process, as every test case starts from it: for a case that plays several games one after another */
+void start_fresh(void);
+
 /* the world in memory as a new world.db in the current directory */
 void make_world_db(void);
 

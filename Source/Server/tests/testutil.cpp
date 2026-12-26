@@ -312,6 +312,19 @@ void write_file(const fs::path &p, const std::string &text)
 /* the server's log goes to a file, not into the test output */
 static std::string test_log;
 
+void start_fresh(void)
+{
+    if (world.is_open()) {
+        world.close();
+    }
+    storage_override(nullptr);
+    Game::reset();
+    App::reset();
+    app().log.open(test_log.c_str(), false);
+    srandom(1);
+    std::signal(SIGCHLD, SIG_DFL); /* a server's start ignores it, and then no child can be waited for */
+}
+
 /* Every test case starts from the state of a fresh process: a new Game and
    App (the log back on the test log), no world open, the real clock, the
    storage selected by server.conf and random() as unseeded. So a case
@@ -321,15 +334,7 @@ struct FreshState : doctest::IReporter {
     {}
     void test_case_start(const doctest::TestCaseData &) override
     {
-        if (world.is_open()) {
-            world.close();
-        }
-        storage_override(nullptr);
-        Game::reset();
-        App::reset();
-        app().log.open(test_log.c_str(), false);
-        srandom(1);
-        std::signal(SIGCHLD, SIG_DFL); /* a server's start ignores it, and then no child can be waited for */
+        start_fresh();
     }
     void report_query(const doctest::QueryData &) override
     {}

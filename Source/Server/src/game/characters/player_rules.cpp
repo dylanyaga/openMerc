@@ -204,14 +204,16 @@ void note_death(Character co, Character cn)
 }
 
 /* to his temple, a little beside it when he died there; with no room at it (or no such place) to the Temple of Skua:
-   put back where he died, on a death trap, he would die again, and again */
-static void back_to_temple(Character co)
+   put back where he died, on a death trap, he would die again, and again. His body stays where he was, or he could
+   come back onto its tile, and nobody would find him there */
+static void back_to_temple(Character co, Character body)
 {
     const int aside = co->x == co->temple_x && co->y == co->temple_y ? 4 : 0;
     const int x = co->temple_x + aside, y = co->temple_y + aside;
 
     co->status = 0;
     game().map.remove(co);
+    Tile(body.pos())->ch = body.nr();
     if ((SANEXY(x, y) && co.place_about(x, y)) || co.place_about(TEMPLE_OF_SKUA.x, TEMPLE_OF_SKUA.y)) {
         return;
     }
@@ -324,7 +326,7 @@ Character leave_body(Character co, Character, int wimp, unsigned long long mf)
 
     body.rec() = co.rec();
     share_things(co, body, wimp);
-    back_to_temple(co);
+    back_to_temple(co, body);
 
     co->a_hp = 10000; // come alive! (10hp)
 

@@ -39,6 +39,8 @@
 * What you have no room for stays in the grave. If the dead one's backpack was full as well, it was lost.
 * With a full backpack, a thing somebody does not want and hands back to you stays in your hand. You used to give it
   to them again and again, and the reward for a thing they did want as well.
+* If you die next to your temple while somebody stands on its spot, you come back beside your body. You could come back
+  on top of it, and then nobody could see you.
 
 ## 2026.12.23
 * Fog, rain, snow, cloud shadows, embers and ice crystals stay behind the walls, trees and people that stand

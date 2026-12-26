@@ -893,6 +893,31 @@ TEST_CASE("a player's death: the minimum of hit points and mana is kept, and a p
     CHECK(pl->y == y + 4);
 }
 
+TEST_CASE("a player's death beside his temple: he comes back next to his body, not onto its tile")
+{
+    BlankWorld w;
+    Pair p(true);
+    Character pl = p.co;
+    const int x = pl->x, y = pl->y;
+
+    pl->temple_x = p.cn->x; /* somebody stands on it, and the tile tried next is where he dies */
+    pl->temple_y = p.cn->y;
+    REQUIRE(x == p.cn->x + 1);
+    REQUIRE(y == p.cn->y);
+    pl.die(p.cn);
+
+    const Character body = body_of(pl);
+    REQUIRE(body);
+    CHECK(body->x == x);
+    CHECK(body->y == y);
+    CHECK(Tile::at(x, y)->ch == (unsigned)body.nr());
+    CHECK(pl->x * MAPX + pl->y != x * MAPX + y);
+    CHECK(abs(pl->x - p.cn->x) + abs(pl->y - p.cn->y) <= 4);
+    CHECK(Tile::at(pl->x, pl->y)->ch == (unsigned)pl.nr());
+    tick(30); /* the body is in its grave */
+    CHECK(Tile::at(pl->x, pl->y)->ch == (unsigned)pl.nr());
+}
+
 TEST_CASE("a player's death: a guardian angel keeps what he has and the loss of points; gods lose no points")
 {
     BlankWorld w;

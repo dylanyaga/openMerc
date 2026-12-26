@@ -319,6 +319,7 @@ struct Part {
     double torn = 0;
     bool loose = false;
     Place worn_at = Place::Body; /* this too: where he wears what it is of, as `place` is his body for all of them */
+    bool hinged = false; /* and this: it ends at the waist, where a cloak goes on around the hips to its other half */
     std::vector<size_t> emblems; /* and this: which of his emblems lie on it, by their order */
     std::vector<Ring> rings;     /* at least two, `at` rising */
 

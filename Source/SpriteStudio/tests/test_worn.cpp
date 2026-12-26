@@ -751,6 +751,127 @@ TEST_CASE("a cloak hangs over what else hangs")
     CHECK_MESSAGE(reach_at(s, 1, 14, FRONT) < 4, "in front it is open");
 }
 
+/* a red trunk under a green cloak of two halves, 4 pixels off the middle; `past` percent they reach past each other */
+Figure cloaked(double past)
+{
+    Figure f = plain_figure({ball(Bone::Torso, Side::Middle, 0, 3)});
+    Part upper;
+
+    f.parts[0].rings.back().at = 70;
+    upper.name = "Cape";
+    upper.place = Place::Back;
+    upper.material = 1;
+    upper.rings = {{-past, 5, 4, 4}, {100, 5, 4, 4}};
+    Part lower = upper;
+
+    lower.name = "Cape below";
+    lower.bone = Bone::Hips;
+    lower.hang = Hang::Open;
+    lower.rings = {{-110, 5, 4, 4}, {past, 5, 4, 4}};
+    f.parts.push_back(upper);
+    f.parts.push_back(lower);
+    f.worn = {{Place::Back, "Cloak", {}, {}}};
+    return f;
+}
+
+TEST_CASE("a cloak goes around the hips in one piece when he bends")
+{
+    for (const double past : {0.0, 20.0}) {
+        for (const double lean : {-10, 0, 30, 60, 85}) {
+            CAPTURE(past);
+            CAPTURE(lean);
+            Pose pose;
+
+            pose.lean = lean;
+            const Figure f = cloaked(past);
+            const Skeleton skeleton = place_bones(f.body, pose);
+            const PlacedBone &hips = skeleton.bone(Bone::Hips, Side::Right),
+                             &torso = skeleton.bone(Bone::Torso, Side::Right);
+            const Surface s = figure_surface(f, pose);
+            double nearest = 100, farthest = 0;
+
+            /* between the halves, straight behind his middle: the skin is cut by rays from his hips */
+            for (double turn = 1; turn < lean; turn += 2) {
+                const Vec3 way = about_y(turn) * Vec3{-1, 0, 0}, across = about_y(turn) * Vec3{0, 0, 1};
+                double far = 0;
+
+                for (const Surface::Triangle &t : s.triangles) {
+                    for (size_t k = 0; k < 3 && t.material == 1; k++) {
+                        const Vec3 a = s.corners[(size_t)t.corners[k]].at - hips.from,
+                                   b = s.corners[(size_t)t.corners[(k + 1) % 3]].at - hips.from;
+                        const double from = dot(a, across), to = dot(b, across);
+
+                        if ((from <= 0) != (to <= 0) && std::abs(a.y) < 0.6) {
+                            far = std::max(far, dot(a + (b - a) * (-from / (to - from)), way));
+                        }
+                    }
+                }
+                nearest = std::min(nearest, far);
+                farthest = std::max(farthest, far);
+            }
+            if (lean > 0) {
+                CHECK(nearest > 3.9);
+                CHECK(farthest < 4.1);
+            }
+            CHECK(reach_at(s, 1, hips.from.z - 8, BACK) == doctest::Approx(4).epsilon(0.05));
+            CHECK(torso.from.z == hips.from.z);
+
+            /* from behind nothing of the trunk is seen */
+            const Picture seen = draw_figure(f, pose, 90);
+            int red = 0;
+
+            for (int i = 0; i < PICTURE_SIZE * PICTURE_SIZE; i++) {
+                const uint8_t *const dot = seen.at(i % PICTURE_SIZE, i / PICTURE_SIZE);
+
+                red += dot[3] && dot[0] > dot[1];
+            }
+            CHECK(red == 0);
+        }
+    }
+}
+
+TEST_CASE("a cloak goes on only from its own upper half")
+{
+    const auto lowest = [](const Figure &f) {
+        const Surface s = figure_surface(f, {});
+        double low = 100;
+
+        for (const Surface::Triangle &t : s.triangles) {
+            for (const int c : t.corners) {
+                low = t.material == 1 ? std::min(low, s.corners[(size_t)c].at.z) : low;
+            }
+        }
+        return low;
+    };
+    Figure f = cloaked(20), alone = f;
+
+    f.parts[1].place = Place::Top; /* a jerkin of the same cloth, which ends below the waist */
+    f.worn = {{Place::Back, "Cloak", {}, {}}, {Place::Top, "Jerkin", {}, {}}};
+    f.parts[2].rings = {{-10, 5, 4, 4}, {20, 5, 4, 4}};
+    alone.parts.erase(alone.parts.begin() + 2);
+    CHECK(lowest(f) == doctest::Approx(lowest(alone)));
+
+    /* halves that do not come to the waist, or lie all on its other side, stay as they are */
+    const std::pair<std::vector<Ring>, std::vector<Ring>> apart[] = {
+            {{{10, 5, 4, 4}, {90, 5, 4, 4}}, {{-60, 5, 4, 4}, {0, 5, 4, 4}}},
+            {{{-40, 5, 4, 4}, {-10, 5, 4, 4}}, {{-60, 5, 4, 4}, {0, 5, 4, 4}}},
+            {{{0, 5, 4, 4}, {90, 5, 4, 4}}, {{-60, 5, 4, 4}, {-10, 5, 4, 4}}},
+            {{{0, 5, 4, 4}, {90, 5, 4, 4}}, {{0, 5, 4, 4}, {30, 5, 4, 4}}},
+    };
+
+    for (const auto &[upper, lower] : apart) {
+        Figure two = cloaked(0), first = two, second = two;
+
+        two.parts[1].rings = first.parts[1].rings = upper;
+        two.parts[2].rings = second.parts[2].rings = lower;
+        first.parts.erase(first.parts.begin() + 2);
+        second.parts.erase(second.parts.begin() + 1);
+        CHECK(figure_surface(two, {}).triangles.size() ==
+              figure_surface(first, {}).triangles.size() + figure_surface(second, {}).triangles.size() -
+                      figure_surface(plain_figure({two.parts[0]}), {}).triangles.size());
+    }
+}
+
 TEST_CASE("cloth does not go into the ground, and its hem goes with the length of the legs")
 {
     const auto hem = [](const Figure &f, const Pose &pose) {

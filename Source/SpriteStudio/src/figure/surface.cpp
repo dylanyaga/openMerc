@@ -62,6 +62,7 @@ struct Slice {
 std::vector<Slice> slices(const Part &p, const Mesh &mesh)
 {
     std::vector<Slice> out;
+    const bool below = p.hinged && p.bone == Bone::Hips, above = p.hinged && !below; /* no end at the waist */
     const auto end = [&](const Ring &r, double bulge, int step) {
         /* a quarter of an ellipse, from the point (step 0) to the full ring */
         const double a = std::numbers::pi / 2 * step / mesh.round_end, w = std::sin(a);
@@ -69,7 +70,7 @@ std::vector<Slice> slices(const Part &p, const Mesh &mesh)
         out.push_back({{r.at, r.wide * w, r.fore * w, r.back * w}, bulge * std::cos(a)});
     };
 
-    for (int i = 0; i < mesh.round_end; i++) {
+    for (int i = 0; i < mesh.round_end && !above; i++) {
         end(p.rings.front(), -p.round_start, i);
     }
     for (size_t i = 0; i + 1 < p.rings.size(); i++) {
@@ -77,7 +78,7 @@ std::vector<Slice> slices(const Part &p, const Mesh &mesh)
             out.push_back({outline_at(p.rings, std::lerp(p.rings[i].at, p.rings[i + 1].at, (double)k / mesh.between))});
         }
     }
-    for (int i = mesh.round_end; i >= 0; i--) {
+    for (int i = mesh.round_end; i >= (below ? mesh.round_end : 0); i--) {
         end(p.rings.back(), p.round_end, i);
     }
     return out;
@@ -344,6 +345,7 @@ Vec3 at_height(const Vec3 &low, const Vec3 &up, double z)
     return low + (up - low) * ((z - low.z) / (up.z - low.z));
 }
 
+constexpr int CLOTH_AROUND = 72; /* corners: the tip of a foot far behind him, which pushes cloth out, is narrow */
 constexpr double CLOTH_THICK = 0.6, GROUND = 0.4; /* pixels: off the legs, off the ground */
 
 /* how far up and down a leg pushes hanging cloth: one that is between two slices pushes both of them */
@@ -414,8 +416,7 @@ Skin flap_of(const Part &part, const PlacedBone &hips, const std::vector<Edge> &
 /* a robe or a cloak: what it hangs over pushes it out; below the hips it trails back, in degrees */
 Skin cloth_of(const Part &part, const PlacedBone &hips, const std::vector<Edge> &under, double trail, const Mesh &mesh)
 {
-    /* the tip of a foot far behind him is narrow */
-    const Mesh fine = mesh_for(part, {72, 5, mesh.round_end}, hips.length);
+    const Mesh fine = mesh_for(part, {CLOTH_AROUND, 5, mesh.round_end}, hips.length);
     const std::vector<Slice> all = slices(part, fine);
     const size_t around = (size_t)fine.around;
     Corners corners = corners_of(all, part, hips, fine.around);
@@ -428,6 +429,7 @@ Skin cloth_of(const Part &part, const PlacedBone &hips, const std::vector<Edge> 
     /* how far out the legs have pushed it higher up: from there it falls straight */
     std::vector<double> above(around, 0), hem(around, 0);
     const double reach_up = reach_of(all, hips.length);
+    const size_t waist = all.size() - 1 - (part.hinged ? 0 : (size_t)fine.round_end); /* above it is only its end */
 
     for (Vec3 &c : corners) {
         c = blown(c);
@@ -439,8 +441,8 @@ Skin cloth_of(const Part &part, const PlacedBone &hips, const std::vector<Edge> 
         std::array<double, WAYS> reach{};
         const bool end = i < (size_t)fine.round_end; /* the lower end closes under the hem */
 
-        if (i >= all.size() - (size_t)fine.round_end - 1) {
-            continue; /* and the upper one is his waist */
+        if (i >= waist) {
+            continue;
         }
         for (const Vec3 &leg : end ? std::vector<Vec3>{} : beside(under, middle, reach_up)) {
             for (size_t w = 0; w < WAYS && (part.hang == Hang::Closed || dot(leg, hips.front) <= 0); w++) {
@@ -483,10 +485,75 @@ Skin cloth_of(const Part &part, const PlacedBone &hips, const std::vector<Edge> 
     return {corners, fine.around, all};
 }
 
+/* the bone `share` of the way from one to the other, which begin at the same place */
+PlacedBone between(const PlacedBone &a, const PlacedBone &b, double share)
+{
+    const auto part_way = [share](const Vec3 &v, const Vec3 &w) {
+        return v + (w - v) * share;
+    };
+    PlacedBone out = a;
+
+    out.along = unit(part_way(a.along, b.along));
+    out.front = part_way(a.front, b.front);
+    out.front = unit(out.front - out.along * dot(out.front, out.along));
+    out.out = cross(out.along, out.front) * (dot(cross(a.along, a.front), a.out) < 0 ? -1 : 1);
+    return out;
+}
+
+/* A cloak is two parts: one leans with the torso, one hangs from the hips. When he bends they open like a book, and the
+   cloth between them goes around the hips in an arc. Seen here from the lower one up. */
+Skin hinge_of(const Part &below, const Part &above, const PlacedBone &hips, const PlacedBone &torso)
+{
+    constexpr int STEPS = 10;
+    const Ring &a = below.rings.back(), &b = above.rings.front();
+    Skin skin{{}, CLOTH_AROUND, {}};
+
+    for (int i = 0; i <= STEPS; i++) {
+        const double t = (double)i / STEPS;
+        Part p = below;
+
+        p.square = std::lerp(below.square, above.square, t);
+        p.shift_front = std::lerp(below.shift_front, above.shift_front, t);
+        p.shift_out = std::lerp(below.shift_out, above.shift_out, t);
+        skin.slices.push_back(
+                {{0, std::lerp(a.wide, b.wide, t), std::lerp(a.fore, b.fore, t), std::lerp(a.back, b.back, t)}});
+        for (const Vec3 &c : corners_of({skin.slices.back()}, p, between(hips, torso, t), CLOTH_AROUND)) {
+            skin.corners.push_back(c);
+        }
+    }
+    return skin;
+}
+
+/* the part on the torso that a hanging cloak goes on from: of the same thing, the one that reaches down to the waist */
+Part *upper_half(std::vector<Part> &parts, const Part &cloak)
+{
+    if (cloak.hang != Hang::Open || cloak.rings.front().at >= 0 || cloak.rings.back().at < 0) {
+        return nullptr;
+    }
+    const auto found = std::ranges::find_if(parts, [&cloak](const Part &p) {
+        return p.bone == Bone::Torso && p.worn_at == cloak.worn_at && p.material == cloak.material &&
+               p.rings.front().at <= 0 && p.rings.back().at > 0;
+    });
+
+    return found == parts.end() ? nullptr : &*found;
+}
+
+/* takes off what reaches past the waist, so that both halves of a cloak end where the hinge begins */
+void end_at_waist(Part &part)
+{
+    const Ring waist = outline_at(part.rings, 0);
+    const bool below = part.bone == Bone::Hips;
+
+    std::erase_if(part.rings, [below](const Ring &r) { return below ? r.at >= 0 : r.at <= 0; });
+    part.rings.insert(below ? part.rings.end() : part.rings.begin(), waist);
+    part.hinged = true;
+}
+
 /* a part that does not hang */
 Skin skin_of(const Part &part, const PlacedBone &bone, const Mesh &mesh)
 {
-    const Mesh fine = mesh_for(part, mesh, bone.length);
+    const Mesh fine =
+            mesh_for(part, part.hinged ? Mesh{CLOTH_AROUND, mesh.between, mesh.round_end} : mesh, bone.length);
     const std::vector<Slice> all = slices(part, fine);
 
     return {corners_of(all, part, bone, fine.around), fine.around, all};
@@ -566,6 +633,21 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh)
     }
     s.materials = figure.materials;
 
+    for (size_t i = 0; i < figure.parts.size(); i++) {
+        Part &below = figure.parts[i];
+
+        if (Part *const above = upper_half(figure.parts, below)) {
+            const PlacedBone &hips = skeleton.bone(Bone::Hips, Side::Right);
+
+            end_at_waist(below);
+            end_at_waist(*above);
+            Part cloth = below;
+
+            cloth.torn = 0;
+            add_skin(s, hinge_of(below, *above, hips, skeleton.bone(Bone::Torso, Side::Right)), hips, cloth,
+                     Side::Middle);
+        }
+    }
     for (const Worn &w : figure.worn) {
         s.emblems.push_back(placed(w, figure, skeleton));
     }

@@ -273,11 +273,15 @@ TEST_CASE("the art library is written and read back; its numbers are not given o
     art.entries.push_back({"Mist", ArtKind::Wall, FIRST_NEW_SPRITE + 10, 2, 0, MF_SIGHTBLOCK});
     art.entries.push_back({"Dwarf", ArtKind::Character, 63440, CHARACTER_BLOCK, 0, 0, {}, "old_dwarf"});
     art.entries.push_back({"Ghost", ArtKind::Character, 62416, CHARACTER_BLOCK, 0, 0, {ArtForm::NoShadow}});
+    art.entries.push_back({"Prisoner", ArtKind::Object, FIRST_NEW_SPRITE + 12, 2, 0, 0, {}, "old_dwarf"});
     REQUIRE(art.save(s.dir.string(), err));
     ArtLibrary again;
 
     REQUIRE(again.load(s.dir.string(), err));
-    REQUIRE(again.entries.size() == 6);
+    REQUIRE(again.entries.size() == 7);
+    CHECK(again.entries[6].figure == "old_dwarf"); /* an object that is somebody has one too */
+    CHECK(again.entries[6].light == ArtLight{});
+    CHECK(again.entries[0].figure.empty());
     CHECK(again.entries[1].figure.empty());
     CHECK(again.entries[4].figure == "old_dwarf"); /* what Sprite Studio draws it from */
     CHECK(again.entries[4].light.form == ArtForm::Thing);
@@ -290,12 +294,17 @@ TEST_CASE("the art library is written and read back; its numbers are not given o
     CHECK(again.entries[0].name == "A \"quoted\" lamp");
     CHECK(again.entries[1].kind == ArtKind::Character);
     CHECK(again.at(FIRST_NEW_SPRITE + 7) == &again.entries[0]);
-    CHECK_FALSE(again.at(FIRST_NEW_SPRITE + 12));
+    CHECK_FALSE(again.at(FIRST_NEW_SPRITE + 14));
     s.write("art.toml", "art = [ [\"x\", \"nothing\", 1, 1, 0] ]\n");
     CHECK_FALSE(again.load(s.dir.string(), err));
     s.write("art.toml", "art = [ [\"x\", \"wall\", 1, 2, 0, \"wind\"] ]\n"); /* no such thing to block */
     CHECK_FALSE(again.load(s.dir.string(), err));
     s.write("art.toml", "art = [ [\"x\", \"character\", 1, 2, 0, 5] ]\n"); /* a figure has a name */
+    CHECK_FALSE(again.load(s.dir.string(), err));
+    s.write("art.toml", "art = [ [\"x\", \"object\", 1, 2, 0, \"thing\", -1, 0, 0, 5] ]\n");
+    CHECK_FALSE(again.load(s.dir.string(), err));
+    s.write("art.toml",
+            "art = [ [\"x\", \"floor\", 1, 2, 0, \"thing\", -1, 0, 0, \"y\"] ]\n"); /* the ground is nobody */
     CHECK_FALSE(again.load(s.dir.string(), err));
     write_test_png(s.dir / "00001.png", 32, 32, 10);
     SpriteFiles files;

@@ -99,10 +99,15 @@ std::string what_it_is(const Art &a)
     if (const ObjectAnim *anim = a.status > 0 ? object_anim(a.status) : nullptr) {
         return std::string("animated object, ") + anim->name;
     }
-    return "still object";
+    return a.count == 1 ? "still object" : "still object, " + std::to_string(a.count) + " pictures";
 }
 
 } // namespace
+
+int still_pictures(const Art &art)
+{
+    return art.kind == ArtKind::Object && !art.status ? art.count : 1;
+}
 
 void art_list(ArtUi &ui, const ArtEnv &env)
 {
@@ -202,6 +207,12 @@ void art_preview(ArtUi &ui, const ArtEnv &env)
             ImGui::SameLine();
             nr += ui.hidden;
         }
+    } else if (still_pictures(*a) > 1) {
+        ImGui::SetNextItemWidth(160);
+        ImGui::SliderInt("which picture", &ui.wall, 0, a->count - 1);
+        ImGui::SameLine();
+        ui.wall = std::clamp(ui.wall, 0, a->count - 1);
+        nr += ui.wall;
     }
     ImGui::SetNextItemWidth(200);
     ImGui::SliderFloat("zoom", &ui.zoom, 1, 6, "%.0fx");

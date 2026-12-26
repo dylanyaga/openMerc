@@ -389,6 +389,9 @@ void use_art(Desk &d, const Art &art)
         d.enter(Workspace::Npcs);
     } else {
         d.picks.item_wizard.next = art;
+        if (still_pictures(art) > 1) { /* the one its page shows */
+            d.picks.item_wizard.next.first += d.art.wall;
+        }
         d.picks.item_wizard.frame.start();
         d.enter(Workspace::Items);
     }

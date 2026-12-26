@@ -73,15 +73,7 @@ int SpriteFiles::next_free(int from, int to) const
 
 int SpriteFiles::next_run(int count, int from, int to) const
 {
-    int run = 0;
-
-    for (int nr = std::max(from, 1); nr <= to && nr < MAX_SPRITE; nr++) {
-        run = has[(size_t)nr] || is_held(nr) ? 0 : run + 1;
-        if (run == count) {
-            return nr - count + 1;
-        }
-    }
-    return -1;
+    return free_run(count, [this](int nr) { return has_file(nr) || is_held(nr); }, from, std::min(to, MAX_SPRITE - 1));
 }
 
 int SpriteFiles::next_character() const

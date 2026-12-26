@@ -607,6 +607,35 @@ TEST_CASE("a ready-made object is picked in Terrain and clicked onto the map, an
     CHECK((s.map().at(604, 700).flags & 3) == MF_MOVEBLOCK);
 }
 
+TEST_CASE("an object with several pictures: the one the Art page shows is used for a new item")
+{
+    Sitting s(Workspace::Art);
+
+    s.project.art.entries = {{"Prisoner", ArtKind::Object, 700, 2, 0, 0, {}, "dwarf"},
+                             {"Lamp", ArtKind::Object, 710, 1, 0},
+                             {"Door", ArtKind::Object, 720, 2, ART_PAIR}};
+    s.desk->art.show(0);
+    s.screen->frame();
+    CHECK(s.screen->has("which picture"));
+    CHECK(s.screen->shows("still object, 2 pictures"));
+    CHECK(s.screen->shows("Resources/Figures/dwarf.toml"));
+    s.desk->art.wall = 1;
+    s.screen->frame();
+    s.screen->click("Use it in a new item...");
+    CHECK(s.desk->workspace == Workspace::Items);
+    CHECK(s.desk->picks.item_wizard.art.first == 701);
+    CHECK(s.project.art.entries[0].first == 700);
+}
+
+TEST_CASE("only a still object has pictures to choose from")
+{
+    CHECK(still_pictures({"Prisoner", ArtKind::Object, 700, 2, 0}) == 2);
+    CHECK(still_pictures({"Lamp", ArtKind::Object, 710, 1, 0}) == 1);
+    CHECK(still_pictures({"Door", ArtKind::Object, 720, 2, ART_PAIR}) == 1);
+    CHECK(still_pictures({"Fire", ArtKind::Object, 730, 8, 2}) == 1);
+    CHECK(still_pictures({"Rock", ArtKind::Wall, 740, 4, 0}) == 1);
+}
+
 TEST_CASE("a character that Sprite Studio puts into the game is there at once, and so is a new picture of it")
 {
     const Scratch graphics("studio-test-follow");

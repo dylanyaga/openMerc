@@ -31,7 +31,7 @@ struct ArtUi {
     bool in_use = false, hidden = false; /* the preview shows a pair's second picture, an animation's lowered ones */
     float zoom = 3;
     int run = -1; /* the animation chosen in a character's grid */
-    int wall = 0; /* which wall of an entry the preview shows */
+    int wall = 0; /* which wall of an entry the preview shows, or which picture of a still object */
     /* "Export a character's pictures" */
     int export_sprite = 0;
     char export_folder[512] = {};
@@ -51,6 +51,9 @@ struct ArtUi {
         note.clear();
     }
 };
+
+/* how many pictures an object has to choose from: one that moves or has two states shows them all by itself */
+int still_pictures(const Art &art);
 
 /* what the workspace works with */
 struct ArtEnv {

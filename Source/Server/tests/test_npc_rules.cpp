@@ -4899,7 +4899,7 @@ TEST_CASE("making an enemy: one of more than twenty-five times its experience an
 }
 
 TEST_CASE("making an enemy: whom it already fights it leaves only for one as near who attacks it while the other does "
-          "not, or for a nearer one when #closenemey is on")
+          "not, or for a nearer one when #closeenemy is on")
 {
     struct Row {
         const char *what;

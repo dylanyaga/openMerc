@@ -204,7 +204,7 @@ extern const ChatCommand tinfo_command;
 extern const ChatCommand unique_command;
 
 /* god_debug.cpp */
-extern const ChatCommand closenemey_command;
+extern const ChatCommand closeenemy_command;
 extern const ChatCommand effect_command;
 extern const ChatCommand init_command;
 extern const ChatCommand pktcl_command;

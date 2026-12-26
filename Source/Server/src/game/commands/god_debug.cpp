@@ -38,18 +38,18 @@ void do_stat(Character cn)
 
 } // namespace
 
-static void run_closenemey(Character c, CommandArgs &a)
+static void run_closeenemy(Character c, CommandArgs &a)
 {
     god_set_gflag(c, GF_CLOSEENEMY);
 }
 
-const ChatCommand closenemey_command{
-        .name = "closenemey",
+const ChatCommand closeenemy_command{
+        .name = "closeenemy",
         .who = Who::god,
         .section = &god_debug_section,
         .summary = "toggle NPCs' nearest enemy",
         .detail = "When on, fighting NPCs turn to the nearest enemy.",
-        .run = run_closenemey,
+        .run = run_closeenemy,
 };
 
 static void run_effect(Character c, CommandArgs &a)

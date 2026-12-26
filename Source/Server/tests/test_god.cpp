@@ -210,7 +210,7 @@ TEST_CASE("#ignore: all ten names of each list are ignored")
     }
 }
 
-TEST_CASE("#closenemey: says what it set")
+TEST_CASE("#closeenemy: says what it set")
 {
     /* god_set_gflag had no name for GF_CLOSEENEMY: "Set unknown to on." */
     BlankWorld w;

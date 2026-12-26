@@ -136,12 +136,12 @@ TEST_CASE("#stat: the counts and the world flags")
     CHECK(has(text, "mayhem=no, looting=yes, close=no, cap=no, speedy=no"));
 }
 
-TEST_CASE("#closenemey, #speedy and #prof: each switches its flag")
+TEST_CASE("#closeenemy, #speedy and #prof: each switches its flag")
 {
     BlankWorld w;
     Speaker god({.name = "Zeus", .flags = CF_GOD});
 
-    CHECK(has(god.say("closenemey"), "Set close enemy to on."));
+    CHECK(has(god.say("closeenemy"), "Set close enemy to on."));
     CHECK((globals()->flags & GF_CLOSEENEMY) != 0);
     CHECK(has(god.say("speedy"), "Set speedy to on."));
     CHECK((globals()->flags & GF_SPEEDY) != 0);

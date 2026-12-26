@@ -52,7 +52,7 @@ const ChatCommand *const commands[] = {
         &cap_command,
         &caution_command,
         &ccp_command,
-        &closenemey_command,
+        &closeenemy_command,
         &create_command,
         &creator_flag_command,
         &deposit_command,

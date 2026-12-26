@@ -112,6 +112,10 @@ template <class CharH, class ItemH, class Array> class SlotRange {
     {
         return iterator(c_, Array::size);
     }
+    bool empty() const
+    {
+        return !(begin() != end());
+    }
 
   private:
     CharH c_;

@@ -566,6 +566,8 @@ class Character : public Handle<Character, CharId, struct character> {
     bool wears(int temp) const;
 
     /* creating (game/characters/creation.cpp) */
+    /* the unused record with the lowest number; none if the table is full */
+    static Character first_free();
     /* a new character from template temp, with a made-up name; with
        withitems its items are made too (else it has none); none if the
        table or the item pool is full (was god_create_char) */

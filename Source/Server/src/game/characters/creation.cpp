@@ -110,21 +110,74 @@ Item Item::create_or_log(int temp, const char *where)
     return in;
 }
 
-Character Character::create(int temp, int withitems)
+Character Character::first_free()
 {
-    int n, m, tmp, flag = 0;
-
-    for (n = 1; n < MAXCHARS; n++) {
-        if (Character(n)->used == USE_EMPTY) {
-            break;
+    for (int n = 1; n < MAXCHARS; n++) {
+        if (!Character(n).used()) {
+            return Character(n);
         }
     }
+    return Character();
+}
 
-    if (n == MAXCHARS) {
+namespace {
+
+/* What someone new has by its template, whose slots hold the numbers of item templates: an item is made for each. An
+   NPC's worn ones may be rare (create_for). False if one could not be made; those that were are in their slots. */
+bool make_items(Character c, bool may_be_rare)
+{
+    bool all = true;
+    const auto made = [&](Item it) {
+        if (it) {
+            it->carried = c.nr();
+        } else {
+            all = false;
+        }
+        return it.nr();
+    };
+
+    for (auto [slot, temp] : c.inventory()) {
+        c->item[slot] = made(Item::create(temp.nr()));
+    }
+    for (auto [slot, temp] : c.worn()) {
+        c->worn[slot] = made(may_be_rare ? Item::create_for(temp.nr(), c) : Item::create(temp.nr()));
+    }
+    if (c->citem) {
+        c->citem = made(Item::create((int)c->citem));
+    }
+    return all;
+}
+
+/* the template's item numbers forgotten: it has nothing */
+void without_items(Character c)
+{
+    for (auto [slot, temp] : c.inventory()) {
+        c->item[slot] = 0;
+    }
+    for (auto [slot, temp] : c.worn()) {
+        c->worn[slot] = 0;
+    }
+    c->citem = 0;
+}
+
+void without_spells(Character c)
+{
+    for (auto [slot, temp] : c.spells()) {
+        c->spell[slot] = 0;
+    }
+}
+
+} // namespace
+
+Character Character::create(int temp, int withitems)
+{
+    int m;
+    const Character c = first_free();
+
+    if (!c) {
         xlog("god_create_char (god.cpp): MAXCHARS reached!");
         return Character();
     }
-    Character c(n);
 
     c.rec() = CharTemplate(temp).rec();
     c->pass1 = RANDOM(0x3fffffff);
@@ -134,7 +187,7 @@ Character Character::create(int temp, int withitems)
     while (1) {
         copy_text(c->name, make_name().c_str());
         for (m = 1; m < MAXCHARS; m++) {
-            if (m == n) {
+            if (m == c.nr()) {
                 continue;
             }
             if (!strcmp(c->name, Character(m)->name)) {
@@ -170,65 +223,15 @@ Character Character::create(int temp, int withitems)
         char_layout::copy_texts(c->npc, npc);
         memcpy(c->npc_state.graves_seen, graves, sizeof(graves));
     }
-    c->attack_cn = 0;
-    c->skill_nr = 0;
-    c->goto_x = 0;
-    c->use_nr = 0;
-    c->misc_action = 0;
+    c.drop_orders();
     c->stunned = 0;
     c->retry = 0;
     c->dir = DX_DOWN;
 
-    for (m = 0; m < MAXINV; m++) {
-        if ((tmp = c->item[m]) != 0) {
-            if (withitems) {
-                tmp = Item::create(tmp).nr();
-                if (!tmp) {
-                    flag = 1;
-                }
-                Item(tmp)->carried = n;
-            } else {
-                tmp = 0;
-            }
-            c->item[m] = tmp;
-        }
-    }
-
-    for (m = 0; m < MAXWORN; m++) {
-        if ((tmp = c->worn[m]) != 0) {
-            if (withitems) {
-                tmp = Item::create(tmp).nr();
-                if (!tmp) {
-                    flag = 1;
-                }
-                Item(tmp)->carried = n;
-            } else {
-                tmp = 0;
-            }
-            c->worn[m] = tmp;
-        }
-    }
-
-    for (m = 0; m < MAXSPELL; m++) {
-        if (c->spell[m] != 0) {
-            c->spell[m] = 0;
-        }
-    }
-
-    if ((tmp = c->citem) != 0) {
-        if (withitems) {
-            tmp = Item::create(tmp).nr();
-            if (!tmp) {
-                flag = 1;
-            }
-            Item(tmp)->carried = n;
-        } else {
-            tmp = 0;
-        }
-        c->citem = tmp;
-    }
-
-    if (flag) {
+    without_spells(c);
+    if (!withitems) {
+        without_items(c);
+    } else if (!make_items(c, false)) {
         c.discard();
         return Character();
     }
@@ -261,47 +264,34 @@ bool Character::place_or_discard(int x, int y) const
 
 void Character::destroy_items() const
 {
-    Character cn = *this;
-    int n, in;
-
-    for (auto [slot, it] : cn.inventory()) {
-        cn->item[slot] = 0;
-        if (it.nr() > 0 && it.nr() < MAXITEM) {
+    const Character c = *this;
+    const auto destroy = [](Item it) {
+        if (it.sane()) { /* else the slot held a number that is no item's */
             it->used = USE_EMPTY;
         }
+    };
+
+    for (auto [slot, it] : c.inventory()) {
+        c->item[slot] = 0;
+        destroy(it);
     }
-    for (n = 0; n < MAXWORN; n++) {
-        if ((in = cn->worn[n]) != 0) {
-            cn->worn[n] = 0;
-            if (in > 0 && in < MAXITEM) {
-                Item(in)->used = USE_EMPTY;
-            }
-        }
-        if ((in = cn->spell[n]) != 0) {
-            cn->spell[n] = 0;
-            if (in > 0 && in < MAXITEM) {
-                Item(in)->used = USE_EMPTY;
-            }
-        }
+    for (auto [slot, it] : c.worn()) {
+        c->worn[slot] = 0;
+        destroy(it);
     }
-    if (!cn.hand().empty()) {
-        in = cn.hand().item().nr();
-        cn.hand().clear();
-        if (in > 0 && in < MAXITEM) {
-            Item(in)->used = USE_EMPTY;
-        }
+    for (auto [slot, it] : c.spells()) {
+        c->spell[slot] = 0;
+        destroy(it);
     }
-    if (cn.is_player()) {
-        for (n = 0; n < MAXDEPOT; n++) {
-            if ((in = cn->depot[n]) != 0) {
-                cn->depot[n] = 0;
-                if (in > 0 && in < MAXITEM) {
-                    Item(in)->used = USE_EMPTY;
-                }
-            }
+    destroy(c.hand().item());
+    c.hand().clear();
+    if (c.is_player()) {
+        for (auto [slot, it] : c.depot()) {
+            c->depot[slot] = 0;
+            destroy(it);
         }
     }
-    cn.update();
+    c.update();
 }
 
 Item Item::create_for(int temp, Character cn)
@@ -335,72 +325,56 @@ Item Item::create_for(int temp, Character cn)
     return Item(in);
 }
 
-Npc Npc::spawn(int n, int drop)
-{
-    int cn, tmp, m, flag = 0, hasitems = 0, chance;
+namespace {
 
-    for (cn = 1; cn < MAXCHARS; cn++) {
-        if (Character(cn)->used == USE_EMPTY) {
-            break;
+/* the first free backpack slot gets, one time in `chance`, what `make` makes */
+void maybe_give(Character c, int chance, Item (Populator::*make)(Character))
+{
+    for (int slot = 0; slot < MAXINV; slot++) {
+        if (c->item[slot]) {
+            continue;
+        }
+        if (RANDOM(chance) == 0) { /* asked here and not where it is made: making it costs time */
+            if (const Item it = (game().populator.*make)(c)) {
+                it->carried = c.nr();
+                c->item[slot] = it.nr();
+            }
+        }
+        return;
+    }
+}
+
+/* an NPC finds a bonus item one time in this many; the more mana it has without meditating, the likelier */
+int bonus_chance(Character c)
+{
+    int chance = 25;
+
+    if (!c->skill[SK_MEDIT][ST_BARE]) {
+        for (int mana : {15, 30, 65}) {
+            chance -= c->a_mana > mana * 100 ? 6 : 0;
         }
     }
-    if (cn == MAXCHARS) {
+    return chance;
+}
+
+} // namespace
+
+Npc Npc::spawn(int n, int drop)
+{
+    const Character c = first_free();
+
+    if (!c) {
         xlog("MAXCHARS reached!\n");
         return Npc();
     }
-    Character c(cn);
 
     c.rec() = CharTemplate(n).rec();
     c->pass1 = RANDOM(0x3fffffff);
     c->pass2 = RANDOM(0x3fffffff);
     c->temp = n;
 
-    for (m = 0; m < MAXINV; m++) {
-        if ((tmp = c->item[m]) != 0) {
-            tmp = Item::create(tmp).nr();
-            if (!tmp) {
-                flag = 1;
-                c->item[m] = 0;
-            } else {
-                Item(tmp)->carried = cn;
-                c->item[m] = tmp;
-                hasitems = 1;
-            }
-        }
-    }
-
-    for (m = 0; m < MAXWORN; m++) {
-        if ((tmp = c->worn[m]) != 0) {
-            tmp = Item::create_for(tmp, c).nr();
-            if (!tmp) {
-                flag = 1;
-                c->worn[m] = 0;
-            } else {
-                Item(tmp)->carried = cn;
-                c->worn[m] = tmp;
-                hasitems = 1;
-            }
-        }
-    }
-
-    for (m = 0; m < MAXSPELL; m++) {
-        if (c->spell[m] != 0) {
-            c->spell[m] = 0;
-        }
-    }
-
-    if ((tmp = c->citem) != 0) {
-        tmp = Item::create(tmp).nr();
-        if (!tmp) {
-            flag = 1;
-            c.hand().clear();
-        } else {
-            Item(tmp)->carried = cn;
-            c->citem = tmp;
-        }
-    }
-
-    if (flag) {
+    without_spells(c);
+    if (!make_items(c, true)) {
         c.discard();
         return Npc();
     }
@@ -415,50 +389,9 @@ Npc Npc::spawn(int n, int drop)
     c->dir = DX_DOWN;
     c->any.awake = minutes(1);
 
-    chance = 25;
-    if (!c->skill[SK_MEDIT][ST_BARE] && c->a_mana > 15 * 100) {
-        chance -= 6;
-    }
-    if (!c->skill[SK_MEDIT][ST_BARE] && c->a_mana > 30 * 100) {
-        chance -= 6;
-    }
-    if (!c->skill[SK_MEDIT][ST_BARE] && c->a_mana > 65 * 100) {
-        chance -= 6;
-    }
-
-    if (c->alignment < 0) {
-        for (m = 0; m < MAXINV; m++) {
-            if (c->item[m] == 0 && hasitems) {
-                // this check placed here for speed reasons
-                // they are the same as in Populator::bonus_belt()
-                if (RANDOM(chance) == 0) {
-                    tmp = game().populator.bonus_item(c).nr();
-                    if (tmp) {
-                        Item(tmp)->carried = cn;
-                        c->item[m] = tmp;
-                    }
-                }
-                break;
-            }
-        }
-
-        /*	Added by SoulHunter  04.04.2000	*/
-        // creating rainbow belts
-        for (m = 0; m < MAXINV; m++) {
-            if (c->item[m] == 0 && hasitems) {
-                //	item will be created with chance 1 from 10000
-                // this check placed here for speed reasons
-                if (RANDOM(10000) == 0) {
-                    tmp = game().populator.bonus_belt(c).nr();
-                    if (tmp) {
-                        Item(tmp)->carried = cn;
-                        c->item[m] = tmp;
-                    }
-                }
-                break;
-            }
-        }
-        /*	--end	*/
+    if (c->alignment < 0 && (!c.inventory().empty() || !c.worn().empty())) {
+        maybe_give(c, bonus_chance(c), &Populator::bonus_item);
+        maybe_give(c, 10000, &Populator::bonus_belt); /* a rainbow belt */
     }
 
     if (drop) {

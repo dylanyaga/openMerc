@@ -229,7 +229,7 @@ static void back_to_temple(Character co)
    comes alive again at his temple */
 Character leave_body(Character co, Character, int wimp, unsigned long long mf)
 {
-    int cc, in, tmp;
+    int in, tmp;
 
     // money in the hand joins the purse first (the item code below would take it for an item number)
     if (co.hand().holds_money()) {
@@ -238,58 +238,54 @@ Character leave_body(Character co, Character, int wimp, unsigned long long mf)
     }
 
     // player death: clone char to resurrect him
-    for (cc = 1; cc < MAXCHARS; cc++) {
-        if (Character(cc)->used == USE_EMPTY) {
-            break;
-        }
-    }
-    if (cc == MAXCHARS) {
+    const Character body = Character::first_free();
+    if (!body) {
         chlog(co.nr(), "could not be cloned, all char slots full!");
         return Character(); // BAD kludge! But what can we do?
     }
 
-    Character(cc).rec() = co.rec();
+    body.rec() = co.rec();
 
     if (co->gold && wimp < RANDOM(100)) {
         co->gold = 0;
     } else {
-        Character(cc)->gold = 0;
+        body->gold = 0;
     }
 
     for (auto [slot, it] : co.inventory()) {
         if (it.is_quest_item()) { /* it stays with him, whatever happens */
-            Character(cc)->item[slot] = 0;
+            body->item[slot] = 0;
             continue;
         }
         if (!it.may_give()) {
             it->used = USE_EMPTY;
             co->item[slot] = 0;
-            Character(cc)->item[slot] = 0;
+            body->item[slot] = 0;
             continue;
         }
         if (wimp <= RANDOM(100)) {
             co->item[slot] = 0;
-            it->carried = cc;
+            it->carried = body.nr();
             chlog(co.nr(), "Dropped %s (t=%d) in Grave", it->name, it->temp);
         } else {
-            Character(cc)->item[slot] = 0;
+            body->item[slot] = 0;
         }
     }
 
     if ((in = co.hand().item().nr()) != 0) {
         if (Item(in).is_quest_item()) {
-            Character(cc).hand().clear();
+            body.hand().clear();
         } else if (!Item(in).may_give()) {
             Item(in)->used = USE_EMPTY;
             co.hand().clear();
-            Character(cc).hand().clear();
+            body.hand().clear();
         } else {
             if (wimp <= RANDOM(100)) {
                 co.hand().clear();
-                Item(in)->carried = cc;
+                Item(in)->carried = body.nr();
                 chlog(co.nr(), "Dropped %s (t=%d) in Grave", Item(in)->name, Item(in)->temp);
             } else {
-                Character(cc).hand().clear();
+                body.hand().clear();
             }
         }
     }
@@ -298,20 +294,20 @@ Character leave_body(Character co, Character, int wimp, unsigned long long mf)
         if (!it.may_give()) {
             it->used = USE_EMPTY;
             co->worn[slot] = 0;
-            Character(cc)->worn[slot] = 0;
+            body->worn[slot] = 0;
             continue;
         }
         if (wimp <= RANDOM(100)) {
             co->worn[slot] = 0;
-            it->carried = cc;
+            it->carried = body.nr();
             chlog(co.nr(), "Dropped %s (t=%d) in Grave", it->name, it->temp);
         } else {
-            Character(cc)->worn[slot] = 0;
+            body->worn[slot] = 0;
         }
     }
 
     for (auto [slot, it] : co.spells()) {
-        co->spell[slot] = Character(cc)->spell[slot] = 0;
+        co->spell[slot] = body->spell[slot] = 0;
         it->used = USE_EMPTY; // destroy spells all the time
     }
 
@@ -358,19 +354,19 @@ Character leave_body(Character co, Character, int wimp, unsigned long long mf)
 
     co.update();
 
-    Character(cc).reset_status();
-    chlog(cc, "new player body");
-    Character(cc)->connection = 0;
-    Character(cc)->flags = CF_BODY;
-    Character(cc)->a_hp = 0;
-    Character(cc)->corpse.owner = co.nr();
-    Character(cc)->corpse.was_player = 1;
-    Character(cc)->corpse.age = 0;
+    body.reset_status();
+    chlog(body.nr(), "new player body");
+    body->connection = 0;
+    body->flags = CF_BODY;
+    body->a_hp = 0;
+    body->corpse.owner = co.nr();
+    body->corpse.was_player = 1;
+    body->corpse.age = 0;
 
-    Character(cc).leave_fight();
-    Character(cc).update();
-    game().map.place(Character(cc));
-    return Character(cc);
+    body.leave_fight();
+    body.update();
+    game().map.place(body);
+    return body;
 }
 
 /* bad luck (below 0): luck / 250 + 1 off */

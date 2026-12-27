@@ -22,6 +22,7 @@
 
 #include "Common/find_folder.h"
 #include "Common/ui_frame.h"
+#include "Common/ui_window.h"
 #include "app/desk.h"
 #include "app/options.h"
 #include "app/project.h"
@@ -31,11 +32,7 @@
 
 namespace {
 
-int failed(const std::string &why)
-{
-    fprintf(stderr, "%s\n", why.c_str());
-    return 1;
-}
+constexpr const char *TITLE = "openMerc Studio";
 
 /* the window icon: the copy the Makefile puts beside the program */
 void set_icon(SDL_Window *window)
@@ -102,7 +99,7 @@ void run(Desk &desk, Studio &studio, const Options &opt)
         last = now;
         if (desk.editor.history.dirty() != was_dirty) {
             was_dirty = desk.editor.history.dirty();
-            SDL_SetWindowTitle(desk.window, was_dirty ? "openMerc Studio *" : "openMerc Studio");
+            SDL_SetWindowTitle(desk.window, was_dirty ? "openMerc Studio *" : TITLE);
         }
 
         ImGui::Render();
@@ -137,63 +134,37 @@ int main(int argc, char **argv)
         usage();
         return 2;
     }
+    const bool box = opt.screenshot.empty();
     const Folders known = find_folders(opt);
     Project project;
     std::string err;
 
     if (known.complete() && !read_project(project, known, err)) {
-        return failed(err);
+        return cannot_go_on(TITLE, err, box);
     }
+    const UiWindow screen(TITLE, "openmerc-studio", opt.window_w, opt.window_h,
+                          opt.screenshot.empty() ? SDL_WINDOW_MAXIMIZED : 0);
 
-    /* before SDL_Init: the app id the desktop matches to openmerc-studio.desktop (its name and icon) */
-    SDL_SetAppMetadata("openMerc Studio", "0.1", "openmerc-studio");
-    if (!SDL_Init(SDL_INIT_VIDEO)) {
-        return failed(std::string("SDL: ") + SDL_GetError());
+    if (!screen.renderer) {
+        return cannot_go_on(TITLE, screen.problem, box);
     }
-    /* hidden until the renderer exists: making it rebuilds the window, and GNOME's dock drops the icon of a
-       launcher's app whose window is rebuilt on screen */
-    SDL_Window *window = SDL_CreateWindow("openMerc Studio", opt.window_w, opt.window_h,
-                                          SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY |
-                                                  (opt.screenshot.empty() ? SDL_WINDOW_MAXIMIZED : 0));
-    SDL_Renderer *renderer = window ? SDL_CreateRenderer(window, nullptr) : nullptr;
+    set_icon(screen.window);
+    AskProject question(project, known, screen.window);
 
-    if (!renderer) {
-        return failed(std::string("SDL: ") + SDL_GetError());
+    if (!known.complete() && !question.ask.wait(screen.renderer, opt.screenshot)) {
+        return box ? 0 : cannot_go_on(TITLE, "No content or no pictures. Name them with --content and --gfx.", false);
     }
-    SDL_SetRenderVSync(renderer, 1);
-    SDL_ShowWindow(window);
-    set_icon(window);
-    ImGui::CreateContext();
-    ImGui::GetIO().IniFilename = nullptr;
-    ImGui::StyleColorsDark();
-    ImGui_ImplSDL3_InitForSDLRenderer(window, renderer);
-    ImGui_ImplSDLRenderer3_Init(renderer);
+    const auto desk = std::make_unique<Desk>(project, screen.window, screen.renderer); /* its textures go first */
+    Studio studio(*desk, settings_path(opt));
 
-    AskProject question(project, known, window);
-    int status = 0;
-
-    if (!known.complete() && !question.ask.wait(renderer, opt.screenshot)) {
-        status = opt.screenshot.empty() ? 0 : failed("no content or no pictures: name them with --content and --gfx");
-    } else { /* the desk's textures go before the renderer */
-        const auto desk = std::make_unique<Desk>(project, window, renderer);
-        Studio studio(*desk, settings_path(opt));
-
-        if (!known.complete()) {
-            studio.remember(known.content.empty() ? project.content : "", known.gfx.empty() ? project.gfx : "");
-        }
-        desk->icons.load(renderer, icons_folder({project.content, project.gfx}));
-        if (set_scene(*desk, opt, err)) {
-            desk->greet();
-            run(*desk, studio, opt);
-        } else {
-            status = failed(err);
-        }
+    if (!known.complete()) {
+        studio.remember(known.content.empty() ? project.content : "", known.gfx.empty() ? project.gfx : "");
     }
-    ImGui_ImplSDLRenderer3_Shutdown();
-    ImGui_ImplSDL3_Shutdown();
-    ImGui::DestroyContext();
-    SDL_DestroyRenderer(renderer);
-    SDL_DestroyWindow(window);
-    SDL_Quit();
-    return status;
+    desk->icons.load(screen.renderer, icons_folder({project.content, project.gfx}));
+    if (!set_scene(*desk, opt, err)) {
+        return cannot_go_on(TITLE, err, box);
+    }
+    desk->greet();
+    run(*desk, studio, opt);
+    return 0;
 }

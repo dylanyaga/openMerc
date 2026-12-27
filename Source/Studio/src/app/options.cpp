@@ -113,7 +113,7 @@ bool set_scene(Desk &d, const Options &o, std::string &err)
     Workspace start = workspace_for(o);
 
     if (!o.workspace.empty() && !workspace_named(o.workspace, start)) {
-        err = "no workspace named " + o.workspace;
+        err = "There is no workspace named " + o.workspace + ".";
         return false;
     }
     d.picks.areas.selected = o.area;

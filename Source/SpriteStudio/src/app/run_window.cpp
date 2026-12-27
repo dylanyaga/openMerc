@@ -16,72 +16,16 @@
 #include <filesystem>
 #include <optional>
 
-#include "imgui.h"
-#include "imgui_impl_sdl3.h"
-#include "imgui_impl_sdlrenderer3.h"
-
 #include "Common/ask_folder.h"
 #include "Common/find_folder.h"
 #include "Common/ui_frame.h"
+#include "Common/ui_window.h"
 #include "app/window.h"
 #include "edit/resources.h"
 
 namespace {
 
-int failed(const std::string &why)
-{
-    fprintf(stderr, "%s\n", why.c_str());
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "openMerc Sprite Studio", why.c_str(), nullptr);
-    return 1;
-}
-
-/* SDL's window with ImGui on it, for as long as this is there */
-struct Screen {
-    SDL_Window *window = nullptr;
-    SDL_Renderer *renderer = nullptr;
-
-    Screen(int width, int height)
-    {
-        SDL_SetAppMetadata("openMerc Sprite Studio", "0.1", "openmerc-sprite-studio");
-        if (!SDL_Init(SDL_INIT_VIDEO)) {
-            return;
-        }
-        window = SDL_CreateWindow("openMerc Sprite Studio", width, height,
-                                  SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
-        renderer = window ? SDL_CreateRenderer(window, nullptr) : nullptr;
-        if (!renderer) {
-            return;
-        }
-        SDL_SetRenderVSync(renderer, 1);
-        SDL_ShowWindow(window);
-        ImGui::CreateContext();
-        ImGui::GetIO().IniFilename = nullptr;
-        ImGui::StyleColorsDark();
-        ImGui_ImplSDL3_InitForSDLRenderer(window, renderer);
-        ImGui_ImplSDLRenderer3_Init(renderer);
-    }
-    ~Screen()
-    {
-        if (renderer) {
-            ImGui_ImplSDLRenderer3_Shutdown();
-            ImGui_ImplSDL3_Shutdown();
-            ImGui::DestroyContext();
-            SDL_DestroyRenderer(renderer);
-        }
-        if (window) {
-            SDL_DestroyWindow(window);
-        }
-        SDL_Quit();
-    }
-    Screen(const Screen &) = delete;
-    Screen &operator=(const Screen &) = delete;
-
-    /* false: SDL_GetError() says why */
-    bool works() const
-    {
-        return renderer != nullptr;
-    }
-};
+constexpr const char *TITLE = "openMerc Sprite Studio";
 
 void loop(Window &app, SDL_Window *window, SDL_Renderer *renderer, const std::string &screenshot)
 {
@@ -102,7 +46,7 @@ void loop(Window &app, SDL_Window *window, SDL_Renderer *renderer, const std::st
         });
         app.running = app.running && !save;
 
-        const std::string wanted = std::string("openMerc Sprite Studio") + (app.document.dirty() ? " *" : "");
+        const std::string wanted = std::string(TITLE) + (app.document.dirty() ? " *" : "");
 
         if (title != wanted) {
             title = wanted;
@@ -146,10 +90,11 @@ bool ask_folder(WindowOptions &options, SDL_Window *window, SDL_Renderer *render
 
 int run_window(WindowOptions options)
 {
-    const Screen screen(options.width, options.height);
+    const bool box = options.screenshot.empty();
+    const UiWindow screen(TITLE, "openmerc-sprite-studio", options.width, options.height);
 
-    if (!screen.works()) {
-        return failed(std::string("SDL: ") + SDL_GetError());
+    if (!screen.renderer) {
+        return cannot_go_on(TITLE, screen.problem, box);
     }
     if ((options.figures.empty() || options.graphics.empty()) && !ask_folder(options, screen.window, screen.renderer)) {
         return options.screenshot.empty() ? 0 : 1; /* the picture is not the one that was asked for */
@@ -162,7 +107,7 @@ int run_window(WindowOptions options)
     }
     if (!app.open(options.open.empty() ? first_character(options.figures) : options.open, err) ||
         !app.compare_with(options.compare, err)) {
-        return failed(err);
+        return cannot_go_on(TITLE, err, box);
     }
     loop(app, screen.window, screen.renderer, options.screenshot);
     return 0;

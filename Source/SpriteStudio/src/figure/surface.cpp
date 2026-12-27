@@ -703,6 +703,21 @@ Part *upper_half(std::vector<Part> &parts, const Part &cloak)
     return found == parts.end() ? nullptr : &*found;
 }
 
+/* His trunk, if this is a robe, a dress or a tunic that covers it as well: it hangs all around him from the hips on, and
+   above them his trunk has its cloth. */
+const Part *trunk_in(const std::vector<Part> &parts, const Part &robe)
+{
+    if (robe.hang != Hang::Closed || robe.rings.front().at >= 0 || robe.rings.back().at < 0) {
+        return nullptr;
+    }
+    const auto found = std::ranges::find_if(parts, [&robe](const Part &p) {
+        return p.bone == Bone::Torso && p.worn_at == Place::Body && p.cloth_of == robe.cloth_of &&
+               p.material == robe.material && p.rings.front().at <= 0 && p.rings.back().at > 0;
+    });
+
+    return found == parts.end() ? nullptr : &*found;
+}
+
 /* takes off what reaches past the waist, so that both halves of a cloak end where the hinge begins */
 void end_at_waist(Part &part)
 {
@@ -712,6 +727,17 @@ void end_at_waist(Part &part)
     std::erase_if(part.rings, [below](const Ring &r) { return below ? r.at >= 0 : r.at <= 0; });
     part.rings.insert(below ? part.rings.end() : part.rings.begin(), waist);
     part.hinged = true;
+}
+
+/* the upper end of a robe that ends at the waist, as wide on his trunk as it is there */
+Part end_on_trunk(const Part &robe)
+{
+    Part end = robe;
+    const Ring waist = robe.rings.back();
+
+    end.bone = Bone::Torso;
+    end.rings = {waist, {100, waist.wide, waist.fore, waist.back}};
+    return end;
 }
 
 /* Where the things worn over a part end on it, and just beyond: it is pressed in under a boot and free above it, and what
@@ -829,7 +855,10 @@ void press_under_hinge(std::vector<Dressed> &all, const Part &below, const Part 
     const PlacedBone &hips = skeleton.bone(Bone::Hips, Side::Right), &torso = skeleton.bone(Bone::Torso, Side::Right);
 
     for (Dressed &inner : all) {
-        if (!covers(above, Side::Middle, *inner.part, inner.side)) {
+        const Part &p = *inner.part;
+        const bool his_seat = above.hang == Hang::Closed && p.bone == Bone::Hips && p.worn_at == Place::Body;
+
+        if (!his_seat && !covers(above, Side::Middle, p, inner.side)) {
             continue;
         }
         const double by = pressed_by(above, *inner.part);
@@ -891,6 +920,14 @@ void add_part(Surface &surface, const Part &part, const PlacedBone &bone, const 
 
 namespace {
 
+/* A robe that covers his trunk too goes on from the hips to there, around his seat, when he bends. */
+struct Robe {
+    const Part *below;
+    Part whole; /* as it was: by its length go the holes of one in tatters */
+    Part above; /* its upper end, as it is on the trunk */
+    Skin hinge;
+};
+
 /* a cloak of two halves, which end at the waist, and the cloth between them */
 struct Cloak {
     const Part *below, *above;
@@ -937,6 +974,7 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh, 
     Skeleton skeleton = spider ? place_spider(figure.spider, pose) : place_bones(figure.body, pose);
     std::vector<Edge> under;
     std::vector<Cloak> cloaks;
+    std::vector<Robe> robes;
     std::vector<Arm> arms(2); /* right and left */
     Surface s;
 
@@ -958,6 +996,19 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh, 
             end_at_waist(below);
             end_at_waist(*above);
             cloaks.push_back({&below, above, hinge_of(below, *above, hips, torso), {}});
+        }
+        if (const Part *const trunk = trunk_in(figure.parts, below)) {
+            const Part was = below;
+
+            end_at_waist(below);
+            const Part end = end_on_trunk(below);
+            Skin hinge = hinge_of(below, end, hips, torso);
+
+            hinge.slices.push_back({outline_at(trunk->rings, 0)}); /* and in to him */
+            for (const Vec3 &c : corners_of({hinge.slices.back()}, *trunk, torso, hinge.around)) {
+                hinge.corners.push_back(c);
+            }
+            robes.push_back({&below, was, end, hinge});
         }
     }
     for (const Worn &w : figure.worn) {
@@ -1010,6 +1061,9 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh, 
         for (const Cloak &c : cloaks) {
             press_under_hinge(dressed, *c.below, *c.above, skeleton);
         }
+        for (const Robe &r : robes) {
+            press_under_hinge(dressed, *r.below, r.above, skeleton);
+        }
     }
     for (Dressed &d : dressed) {
         if (d.part->worn_at == Place::Hair || d.part->worn_at == Place::Beard) {
@@ -1049,16 +1103,19 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh, 
             Skin skin =
                     p.hang == Hang::Flap ? flap_of(p, hips, under, mesh) : cloth_of(p, hips, under, pose.cape, mesh);
             const auto cloak = std::ranges::find(cloaks, &p, &Cloak::below);
+            const auto robe = std::ranges::find(robes, &p, &Robe::below);
+            Part seam = p; /* the cloth around his seat is never in tatters */
 
+            seam.torn = 0;
             if (cloak != cloaks.end()) {
-                Part seam = p; /* the cloth between the halves is never in tatters */
-
-                seam.torn = 0;
                 lay_on_him(*cloak, skin, arms, hips, torso);
                 add_skin(s, cloak->hinge, hips, seam, Side::Middle);
                 add_skin(s, cloak->upper, torso, *cloak->above, Side::Right); /* as all that does not hang */
             }
-            add_skin(s, skin, hips, p, Side::Middle);
+            if (robe != robes.end()) {
+                add_skin(s, robe->hinge, hips, seam, Side::Middle);
+            }
+            add_skin(s, skin, hips, robe != robes.end() ? robe->whole : p, Side::Middle);
             hangs_over(more, skin);
         }
         under.insert(under.end(), more.begin(), more.end());

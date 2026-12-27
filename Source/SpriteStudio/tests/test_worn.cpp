@@ -801,6 +801,27 @@ Figure cloaked(double past)
     return f;
 }
 
+/* how far what `which` takes of a surface reaches out from his hips, straight behind his middle, `turn` degrees up from
+   level: its skin is cut there */
+template <class Which> double behind_him(const Surface &s, const PlacedBone &hips, double turn, const Which &which)
+{
+    const Vec3 way = about_y(turn) * Vec3{-1, 0, 0}, across = about_y(turn) * Vec3{0, 0, 1};
+    double far = 0;
+
+    for (const Surface::Triangle &t : s.triangles) {
+        for (size_t k = 0; k < 3 && which(t); k++) {
+            const Vec3 a = s.corners[(size_t)t.corners[k]].at - hips.from,
+                       b = s.corners[(size_t)t.corners[(k + 1) % 3]].at - hips.from;
+            const double from = dot(a, across), to = dot(b, across);
+
+            if ((from <= 0) != (to <= 0) && std::abs(a.y) < 0.6) {
+                far = std::max(far, dot(a + (b - a) * (-from / (to - from)), way));
+            }
+        }
+    }
+    return far;
+}
+
 TEST_CASE("a cloak goes around the hips in one piece when he bends")
 {
     for (const double past : {0.0, 20.0}) {
@@ -817,22 +838,11 @@ TEST_CASE("a cloak goes around the hips in one piece when he bends")
             const Surface s = figure_surface(f, pose);
             double nearest = 100, farthest = 0;
 
-            /* between the halves, straight behind his middle: the skin is cut by rays from his hips */
+            /* between the halves */
             for (double turn = 1; turn < lean; turn += 2) {
-                const Vec3 way = about_y(turn) * Vec3{-1, 0, 0}, across = about_y(turn) * Vec3{0, 0, 1};
-                double far = 0;
+                const double far =
+                        behind_him(s, hips, turn, [](const Surface::Triangle &t) { return t.material == 1; });
 
-                for (const Surface::Triangle &t : s.triangles) {
-                    for (size_t k = 0; k < 3 && t.material == 1; k++) {
-                        const Vec3 a = s.corners[(size_t)t.corners[k]].at - hips.from,
-                                   b = s.corners[(size_t)t.corners[(k + 1) % 3]].at - hips.from;
-                        const double from = dot(a, across), to = dot(b, across);
-
-                        if ((from <= 0) != (to <= 0) && std::abs(a.y) < 0.6) {
-                            far = std::max(far, dot(a + (b - a) * (-from / (to - from)), way));
-                        }
-                    }
-                }
                 nearest = std::min(nearest, far);
                 farthest = std::max(farthest, far);
             }
@@ -896,6 +906,120 @@ TEST_CASE("a cloak goes on only from its own upper half")
         CHECK(figure_surface(two, {}).triangles.size() ==
               figure_surface(first, {}).triangles.size() + figure_surface(second, {}).triangles.size() -
                       figure_surface(plain_figure({two.parts[0]}), {}).triangles.size());
+    }
+}
+
+/* a trunk and a seat that stands out behind him, over them a robe that hangs from the hips; does it cover them too? */
+Figure robed(bool covers, double torn = 0)
+{
+    Figure f = plain_figure(
+            {named("Trunk", ball(Bone::Torso, Side::Middle, 0, 3)), named("Seat", ball(Bone::Hips, Side::Both, 0, 2))});
+    Part robe = named("Robe", ball(Bone::Hips, Side::Middle, 0, 3));
+
+    f.parts[0].rings = {{-10, 4, 3, 3}, {90, 4, 3, 3}};
+    f.parts[1].shift_front = -3; /* farther than the robe is wide */
+    f.parts[1].shift_out = 1;
+    robe.place = Place::Top;
+    robe.material = 1;
+    robe.hang = Hang::Closed;
+    robe.rings = {{-120, 8, 7, 7}, {5, 5, 4, 4}};
+    f.parts.push_back(robe);
+    f.worn = {{Place::Top, "Robe", {}, {}, torn}};
+    if (covers) {
+        f.worn[0].covers = {{"Trunk", 1}, {"Seat", 1}};
+    }
+    return f;
+}
+
+/* the pieces a surface has of a part */
+std::vector<size_t> pieces_of(const Surface &s, const std::string &name)
+{
+    std::vector<size_t> out;
+
+    for (size_t i = 0; i < s.pieces.size(); i++) {
+        if (s.pieces[i].name == name) {
+            out.push_back(i);
+        }
+    }
+    return out;
+}
+
+TEST_CASE("a robe goes on over his seat to his back in one piece when he bends")
+{
+    for (const double lean : {-10, 0, 30, 60, 85}) {
+        Pose pose;
+
+        pose.lean = lean;
+        Figure f = robed(true);
+        Part breeches = named("Breeches", ball(Bone::Hips, Side::Middle, 0, 5));
+
+        breeches.place = Place::Legs;
+        f.parts.insert(f.parts.begin(), breeches);
+        f.worn.push_back({Place::Legs, "Breeches", {}, {}});
+        const PlacedBone hips = place_bones(f.body, pose).bone(Bone::Hips, Side::Right);
+        const Surface s = figure_surface(f, pose);
+        const auto reach = [&](double turn, const std::string &name) {
+            return behind_him(s, hips, turn,
+                              [&](const Surface::Triangle &t) { return s.pieces[(size_t)t.piece].name == name; });
+        };
+
+        CAPTURE(lean);
+        for (double turn = 1; turn < lean - 1; turn += 2) {
+            CAPTURE(turn);
+            CHECK(reach(turn, "Robe") == doctest::Approx(4).epsilon(0.05)); /* as wide as at the waist, not the hem */
+            CHECK(reach(turn, "Seat") < reach(turn, "Robe"));
+            CHECK(reach(turn, "Breeches") < reach(turn, "Robe"));
+        }
+        double nearest = 100; /* it goes in to him, or one could look into it from above */
+
+        for (const Surface::Triangle &t : s.triangles) {
+            for (const int c : t.corners) {
+                if (t.piece == (int)pieces_of(s, "Robe").front()) {
+                    nearest = std::min(nearest, length(s.corners[(size_t)c].at - hips.from));
+                }
+            }
+        }
+        CHECK(nearest == doctest::Approx(3).epsilon(0.05));
+    }
+}
+
+TEST_CASE("a skirt that is not of the cloth of his trunk ends at his hips")
+{
+    CHECK(pieces_of(figure_surface(robed(true), {}), "Robe").size() == 2);
+    CHECK(pieces_of(figure_surface(robed(false), {}), "Robe").size() == 1);
+
+    Figure other = robed(true), above = other, below = other;
+
+    other.materials.push_back(plain("wool", {90, 90, 90}));
+    other.worn[0].covers[0].material = other.materials.size() - 1;
+    CHECK(pieces_of(figure_surface(other, {}), "Robe").size() == 1);
+    above.parts[2].rings.front().at = 0; /* it does not hang below the waist, or does not come up to it */
+    below.parts[2].rings.back().at = -5;
+    CHECK(pieces_of(figure_surface(above, {}), "Robe").size() == 1);
+    CHECK(pieces_of(figure_surface(below, {}), "Robe").size() == 1);
+
+    Figure flap = robed(true), kilt = flap;
+
+    flap.parts[2].hang = Hang::Flap;
+    CHECK(pieces_of(figure_surface(flap, {}), "Robe").size() == 1);
+    kilt.parts[2].place = Place::Legs; /* of the same stuff as what is on his trunk, but another thing */
+    kilt.worn.push_back({Place::Legs, "Kilt", {}, {}});
+    CHECK(pieces_of(figure_surface(kilt, {}), "Robe").size() == 1);
+}
+
+TEST_CASE("a torn robe is whole around his seat, and torn as it was elsewhere")
+{
+    const Surface s = figure_surface(robed(true, 40), {}), alone = figure_surface(robed(false, 40), {});
+    const std::vector<size_t> pieces = pieces_of(s, "Robe");
+
+    REQUIRE(pieces.size() == 2);
+    CHECK(s.pieces[pieces[0]].torn != s.pieces[pieces[1]].torn);
+    CHECK(ups_and_downs(s) > 1);
+    const std::vector<double> now = hems(s, 1), was = hems(alone, 1);
+
+    for (size_t i = 0; i < now.size(); i++) {
+        CAPTURE(i);
+        CHECK(std::abs(now[i] - was[i]) < 0.05); /* pixels: its cross-sections are a little closer to each other */
     }
 }
 

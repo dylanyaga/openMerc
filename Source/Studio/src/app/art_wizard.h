@@ -44,6 +44,7 @@ struct ArtWizard {
     char path[512] = {};            /* the folder, sheet or pack */
     int cols = 4, rows = 1, pack_first = 1, pack_count = 1;
     bool paired = false;                     /* walls: every second picture is the lowered one */
+    bool lowers = true;                      /* walls: one is cut from each picture; false: they have none (tables) */
     int shown_one = 0;                       /* walls: which one the preview shows */
     bool hidden = false;                     /* walls: the preview shows the lowered picture */
     std::vector<SDL_Surface *> read, fitted; /* the pictures as read, and as they will be saved */

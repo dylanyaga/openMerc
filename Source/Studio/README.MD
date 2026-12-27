@@ -120,8 +120,9 @@ ground with them so you can see where the edges meet.
 Studio cuts it from yours: *Height when walls are hidden*, in the *Fit* step, says how much of it stays. If you have
 lowered pictures of your own, tick *Every second picture is the lowered version of the one before*. New walls keep their
 placing unless you ask for the edges to be trimmed. A wall only blocks on tiles with the sight and move flags: paint
-those in the Flags workspace. **Objects get no lowered picture**: a lamp or a campfire looks the same, and goes on
-burning, while walls are hidden.
+those in the Flags workspace. For a table, take the tick from *Lower it while walls are hidden*:
+it then looks the same all the time. **Objects never get a lowered picture**: a lamp or a campfire looks the same, and
+goes on burning, while walls are hidden.
 
 *Paint in Terrain Builder* takes a new tile or wall into the brush; they also lead that tab's sprite grid.
 

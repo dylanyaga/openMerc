@@ -339,7 +339,7 @@ TEST_CASE("a spawner calls up kinds; an NPC protects one that lives under its nu
     CHECK(offers(char_entries(map), 1024));      /* called up: lives under the kind's number */
 }
 
-TEST_CASE("add new art: walls get a lowered picture after each of theirs, unless they were given")
+TEST_CASE("add new art: walls get a lowered picture after each of theirs, unless they were given or are to have none")
 {
     ArtWizard w;
     ArtWizardEnv env;
@@ -380,8 +380,18 @@ TEST_CASE("add new art: walls get a lowered picture after each of theirs, unless
     CHECK_FALSE(cut(1));
     CHECK_FALSE(screen.has(HOW_HIGH));
 
+    REQUIRE(fit(WIZARD_WALL, 2, false) == 4);
+    screen.click("Lower it while walls are hidden");
+    screen.frame();
+    CHECK(w.fitted.size() == 2); /* two tables */
+    CHECK_FALSE(cut(1));
+    CHECK_FALSE(screen.has(HOW_HIGH));
+    CHECK_FALSE(screen.has("Walls hidden"));
+    REQUIRE(fit(WIZARD_WALL, 1, false) == 2); /* the next one is asked anew */
+
     REQUIRE(fit(0, 1, false) == 1);
     CHECK_FALSE(screen.has(HOW_HIGH));
+    CHECK_FALSE(screen.has("Lower it while walls are hidden"));
 
     const std::vector<ObjectAnim> &anims = object_anims();
 

@@ -191,18 +191,20 @@ TomlTable lines_saying(NamedSprite sprite, const std::vector<PartFacts> &picture
     return sprite.own;
 }
 
-/* what the new asset's pictures are called, in the order of their numbers: a wall and its lowered one, at rest and in use,
-   an animation's one after the other */
-std::vector<std::string> names_for(const SpriteBook &book, const Art &art, const std::string &wanted, int count)
+/* what the new asset's pictures are called, in the order of their numbers: a wall and its lowered one (or each a wall), at
+   rest and in use, an animation's one after the other */
+std::vector<std::string> names_for(const SpriteBook &book, const Art &art, const std::string &wanted, int count,
+                                   int each_wall)
 {
-    const bool has_low = art.kind == ArtKind::Wall;
     std::vector<std::string> out;
 
     for (int i = 0; i < count; i++) {
-        const std::string number = std::to_string(has_low ? i / 2 + 1 : i + 1), low = has_low && i % 2 ? ".low" : "";
+        const std::string number = std::to_string(i + 1);
 
         if (art.kind == ArtKind::Wall) {
-            out.push_back(free_sprite_name(book, wanted + (count > 2 ? "_" + number : "")) + low);
+            const std::string which = count > each_wall ? "_" + std::to_string(i / each_wall + 1) : "";
+
+            out.push_back(free_sprite_name(book, wanted + which) + (i % each_wall ? ".low" : ""));
         } else if (art.status == ART_PAIR) {
             out.push_back(free_sprite_name(book, wanted) + (i ? ".active" : ""));
         } else {
@@ -223,7 +225,7 @@ const NamedSprite &sprite_of(const SpriteFiles &files, const Art &art)
 } // namespace
 
 int add_art(SpriteFiles &files, ArtLibrary &library, const Art &art, const std::vector<SDL_Surface *> &pics,
-            std::string &err)
+            std::string &err, int each_wall)
 {
     const std::string wanted = sprite_path(art_folder(art.kind), art.name);
     const int count = (int)pics.size(), first = files.next_run(count);
@@ -238,7 +240,7 @@ int add_art(SpriteFiles &files, ArtLibrary &library, const Art &art, const std::
         err = "There is no run of " + std::to_string(count) + " free sprite numbers left.";
         return -1;
     }
-    const std::vector<std::string> names = names_for(files.sprites().book(), art, wanted, count);
+    const std::vector<std::string> names = names_for(files.sprites().book(), art, wanted, count, each_wall);
 
     for (int i = 0; i < count; i++) {
         const std::string &name = names[(size_t)i], part = picture_part(name);

@@ -557,6 +557,12 @@ TEST_CASE("what kind of art is added says what its pictures are called and what 
           Names{"scenery/hedge_1", "scenery/hedge_1.low", "scenery/hedge_2", "scenery/hedge_2.low"});
     CHECK(f.text("scenery/hedge_1") == "blocks = \"sight\"\n");
     CHECK(f.text("scenery/hedge_2") == "blocks = \"sight\"\n");
+
+    const int table = add_art(o.files, o.library, {"Desk", ArtKind::Wall}, {pics[0], pics[1]}, o.err, 1);
+    CHECK(o.name_of(table) == "scenery/desk_1");
+    CHECK(o.name_of(table + 1) == "scenery/desk_2");
+    CHECK(o.files.sprites().low(table) == table);
+    CHECK(o.name_of(add_art(o.files, o.library, {"Bench", ArtKind::Wall}, {pics[0]}, o.err, 1)) == "scenery/bench");
     CHECK(added({"Fire", ArtKind::Object, 0, 0, 2, 0, {ArtForm::Thing, 9}}, 4) ==
           Names{"things/fire.1", "things/fire.2", "things/fire.3", "things/fire.4"});
     CHECK(f.text("things/fire") == "flame = 9\nplays = 2\n");

@@ -33,9 +33,10 @@ std::vector<SDL_Surface *> read_sheet(const std::string &file, int cols, int row
 std::vector<SDL_Surface *> read_pack(const std::string &folder, int first, int count, std::string &err);
 
 /* makes a sprite of the pictures, in the folder of its kind and with a run of new numbers; several walls are a sprite each.
-   `art` says what it is and what somebody typed as its name. All or none. The first number, or -1 with err. */
+   `art` says what it is and what somebody typed as its name. All or none. The first number, or -1 with err.
+   `each_wall`: 2 if a lowered picture comes after each wall's own, 1 if they have none (tables). */
 int add_art(SpriteFiles &files, ArtLibrary &library, const Art &art, const std::vector<SDL_Surface *> &pics,
-            std::string &err);
+            std::string &err, int each_wall = 2);
 /* a picture that is to be a sprite of its own */
 struct Import {
     std::string name; /* as typed; things/ goes before it if it does not begin with that or with items/ */

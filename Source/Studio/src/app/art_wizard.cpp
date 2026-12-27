@@ -80,7 +80,13 @@ bool have_pictures(const ArtWizard &w)
    thing looks the same while walls are hidden */
 bool cuts_lowered(const ArtWizard &w)
 {
-    return w.kind == WIZARD_WALL && !w.paired;
+    return w.kind == WIZARD_WALL && !w.paired && w.lowers;
+}
+
+/* how many pictures a wall has */
+int each_wall(const ArtWizard &w)
+{
+    return w.paired || w.lowers ? 2 : 1;
 }
 
 void drop_read(ArtWizard &w)
@@ -229,8 +235,7 @@ void kind_step(ArtWizard &w)
            "The map's background: grass, floors, paths. One tile or many, cut to the game's diamond.");
     choice(WIZARD_WALL, "Walls and trees",
            "The map's foreground. While walls are hidden the game shows a lowered picture of each: it is cut from "
-           "yours, or "
-           "you bring your own.");
+           "yours, or you bring your own.");
     choice(WIZARD_CHARACTER, "Character", "A person or monster with all its animations: 392 numbered pictures");
     if (w.kind == WIZARD_CHARACTER || w.kind == WIZARD_WALL) {
         w.fit.trim = false; /* each picture keeps its own place, or a swung sword would move the body */
@@ -445,6 +450,12 @@ void fit_step(ArtWizard &w, const ArtWizardEnv &env)
     changed |= ImGui::SliderInt("Move right", &w.fit.move_x, -64, 64);
     ImGui::SetNextItemWidth(200);
     changed |= ImGui::SliderInt("Move up", &w.fit.lift, -64, 64);
+    if (w.kind == WIZARD_WALL && !w.paired) {
+        changed |= ImGui::Checkbox("Lower it while walls are hidden", &w.lowers);
+        help_marker(
+                "For walls and trees: a picture is cut from yours for that. Not for a table: only its legs would be "
+                "left.");
+    }
     if (cuts_lowered(w)) {
         ImGui::SetNextItemWidth(200);
         changed |= ImGui::SliderInt("Height when walls are hidden", &w.keep, 4, 64);
@@ -461,16 +472,20 @@ void fit_step(ArtWizard &w, const ArtWizardEnv &env)
 
     scene.thing = playing(w);
     if (w.kind == WIZARD_WALL && !w.shown.empty()) {
-        const int walls = (int)w.shown.size() / 2;
+        const int each = each_wall(w), walls = (int)w.shown.size() / each;
 
-        ImGui::Checkbox("Walls hidden", &w.hidden);
+        if (each == 2) {
+            ImGui::Checkbox("Walls hidden", &w.hidden);
+        }
         if (walls > 1) {
-            ImGui::SameLine();
+            if (each == 2) {
+                ImGui::SameLine();
+            }
             ImGui::SetNextItemWidth(200);
             ImGui::SliderInt("Wall", &w.shown_one, 0, walls - 1);
         }
         w.shown_one = std::clamp(w.shown_one, 0, walls - 1);
-        scene.thing = &w.shown[(size_t)(w.shown_one * 2 + w.hidden)];
+        scene.thing = &w.shown[(size_t)(w.shown_one * each + (each == 2 && w.hidden))];
         scene.row = true;
     }
     ImGui::SetNextItemWidth(200);
@@ -696,6 +711,8 @@ int art_wizard(ArtWizard &w, const ArtWizardEnv &env)
         w.run = -1;
         w.path[0] = w.name[0] = 0;
         w.blocks = MF_MOVEBLOCK | MF_SIGHTBLOCK;
+        w.paired = false;
+        w.lowers = true;
         w.light = ArtLight();
         w.fit = FitOptions();
         w.fit.trim = true;
@@ -786,7 +803,7 @@ int art_wizard(ArtWizard &w, const ArtWizardEnv &env)
             by_offset[w.offsets[i]] = w.fitted[i];
         }
         const int first = is_character ? add_character(*env.files, *env.library, w.name, by_offset, err)
-                                       : add_art(*env.files, *env.library, art, w.fitted, err);
+                                       : add_art(*env.files, *env.library, art, w.fitted, err, each_wall(w));
 
         if (first > 0) {
             made = first;

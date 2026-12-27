@@ -62,7 +62,7 @@ std::vector<const Figure *> Wardrobe::pieces(Place place, BodyKind kind) const
     std::vector<const Figure *> out;
 
     for (const Figure &f : things) {
-        if (fits(f.kind, kind) && fitting(f, place)) {
+        if (fits(f.kind, kind, place) && fitting(f, place)) {
             out.push_back(&f);
         }
     }

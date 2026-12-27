@@ -350,17 +350,20 @@ TEST_CASE("the window: each limb is flesh, rotten or bones, and what can be torn
     CHECK_FALSE_MESSAGE(p.screen->has("##torn"), "nor is what he holds");
 }
 
-TEST_CASE("the window: only a lizard is offered a lizard's parts, and what people wear too")
+TEST_CASE("the window: a lizard is offered what is a lizard's and all weapons, and nobody else its parts")
 {
     Program p;
-    Figure lizard = plain_figure({ball(Bone::Torso, Side::Middle, 50, 5)}), tail;
+    Figure lizard = plain_figure({ball(Bone::Torso, Side::Middle, 50, 5)}), tail, claws;
 
-    lizard.kind = tail.kind = BodyKind::Lizard;
+    lizard.kind = tail.kind = claws.kind = BodyKind::Lizard;
     lizard.name = "Scaly";
     tail.name = "Tail of his";
     tail.worn = {{Place::Tail, "Tail of his", {}, {}}};
     std::ofstream(p.scratch.file("scaly.toml")) << figure_toml(lizard);
     std::ofstream(p.scratch.file("wardrobe/tail.toml")) << look_toml(tail);
+    claws.name = "Claws of his";
+    claws.worn = {{Place::Arms, "Claws of his", {}, {}}};
+    std::ofstream(p.scratch.file("wardrobe/claws.toml")) << look_toml(claws);
     std::ofstream(p.scratch.file("presets/tail.toml")) << look_toml(tail);
     p.begin();
     const Document &d = p.window->document;
@@ -374,9 +377,18 @@ TEST_CASE("the window: only a lizard is offered a lizard's parts, and what peopl
 
     REQUIRE_MESSAGE(p.window->open(p.scratch.file("scaly.toml"), p.err), p.err);
     p.wait();
-    CHECK(p.screen->has("Janitor"));
+    CHECK_FALSE(p.screen->has("Janitor"));
     CHECK(p.screen->has("Tail of his"));
+    p.screen->click("Limbs");
+    CHECK_FALSE_MESSAGE(p.screen->has("Bare leg"), "that is a man's");
+    CHECK_FALSE(p.screen->has("Left leg"));
+    p.screen->click("Emblems");
+    CHECK(p.screen->has("Chest"));
     p.screen->click("Clothes");
+    CHECK_FALSE_MESSAGE(p.screen->has("Cloak"), "there is none for a lizard");
+    p.screen->click("Arms");
+    CHECK(p.screen->has("Claws of his"));
+    p.screen->click("Weapon");
     p.screen->click("Broom");
     p.screen->click("Tail");
     p.screen->click("Tail of his");

@@ -33,7 +33,7 @@ struct PlaceRow {
     bool bare;  /* there may be nothing */
     int facing; /* where it is seen best from */
     Cut cut;
-    BodyKind kind = BodyKind::Person; /* who can have something there */
+    BodyKind kind = BodyKind::Person; /* who has this place even if there is nothing for it */
 };
 
 namespace {
@@ -361,7 +361,8 @@ void Window::things_panel(std::span<const PlaceRow> rows, Place &chosen_place)
 {
     const BodyKind kind = document.figure().kind;
     const auto has = [&](const PlaceRow &r) {
-        return fits(r.kind, kind) || worn_at(document.figure(), r.place);
+        return fits(r.kind, kind, r.place) || !wardrobe.pieces(r.place, kind).empty() ||
+               worn_at(document.figure(), r.place);
     };
     const PlaceRow *row = &*std::ranges::find(rows, chosen_place, &PlaceRow::place);
 
@@ -501,7 +502,7 @@ void Window::presets_panel()
     const Figure *chosen = nullptr;
 
     for (const Figure &look : wardrobe.presets()) {
-        if (fits(look.kind, document.figure().kind)) {
+        if (look.kind == document.figure().kind) {
             all.push_back(&look);
         }
     }

@@ -97,18 +97,12 @@ inline constexpr SpiderMeasure SPIDER_MEASURES[] = {
 enum class BodyKind {
     Person,
     Spider,
-    Lizard, /* a person, but for the claws, the head and the tail that only his kind can have */
+    Lizard, /* moves like a person, but wears only what is made for lizards */
     Count
 };
 
 inline constexpr int KINDS = (int)BodyKind::Count;
 inline constexpr const char *KIND_NAMES[KINDS] = {"person", "spider", "lizard"};
-
-/* can somebody of this kind have what is made for that one? A lizard wears what people do, but not the other way round. */
-inline constexpr bool fits(BodyKind made_for, BodyKind who)
-{
-    return made_for == who || (made_for == BodyKind::Person && who == BodyKind::Lizard);
-}
 
 /* What a part can hang on. Each has a direction (`along`) and a front:
    Hips, Torso, Neck and Head go up, their front is his front. Thigh, Shin, arms and hands go down to their end, their
@@ -291,6 +285,14 @@ inline constexpr bool is_limb(Place p)
 inline constexpr bool is_emblem(Place p)
 {
     return p >= Place::OnChest && p < Place::Count;
+}
+
+/* Can somebody of this kind have at this place what is made for that one? Everybody has only his own, but a lizard wields
+   what people do, and an emblem is paint. */
+inline constexpr bool fits(BodyKind made_for, BodyKind who, Place place)
+{
+    return made_for == who ||
+           (made_for == BodyKind::Person && who == BodyKind::Lizard && (place == Place::Weapon || is_emblem(place)));
 }
 inline constexpr bool is_sleeve(Place p)
 {

@@ -17,7 +17,8 @@ style.
   legs, feet and cloaks. They fit every shape by themselves, and a skeleton too. The **torn** slider puts holes into
   anything he wears and leaves its edge in rags.
 - **Lizards**: open `lizard.toml` for one. Its head, claws, tail, shoulder spikes and the frill down its back are for
-  lizards only, and so is the Lizardman preset. A lizard can wear and wield everything people can.
+  lizards only, and so is the Lizardman preset. A lizard wears no hair, clothes or armour of people, but it wields every
+  weapon they do, and an emblem on its scales is war paint.
 - **Emblems**: a star, a cross or a skull on the chest, the back or a sleeve, at the size and in the colour you like. It
   lies on whatever he wears there and moves along with it; on bare skin it is war paint.
   **Draw your own...** opens a small grid to paint one yourself, with the character wearing it beside the grid.

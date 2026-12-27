@@ -964,16 +964,17 @@ TEST_CASE("a torn thing is seen from inside too, and torn alike however he moves
     }
 }
 
-TEST_CASE("a lizard wears what people do, but only a lizard has a lizard's parts")
+TEST_CASE("a lizard wears only what is a lizard's, and nobody else does; weapons and emblems of people are for it too")
 {
-    const Figure hat = thing(Place::Hat, "Wide hat", {}, {});
+    const Figure hat = thing(Place::Hat, "Wide hat", {}, {}), broom = thing(Place::Weapon, "Broom", {}, {});
+    Figure star = thing(Place::OnChest, "Star", {}, {});
     Figure claws = thing(Place::Arms, "Claws", {}, {}), man = somebody(), lizard = man, spider = man;
 
     claws.kind = lizard.kind = BodyKind::Lizard;
     claws.shape[(size_t)Shape::Size] = 120;
     spider.kind = BodyKind::Spider;
     for (const Figure *who : {&man, &lizard, &spider}) {
-        const bool scaly = who == &lizard, person = who != &spider;
+        const bool scaly = who == &lizard, man_too = who == &man;
         Figure he = *who;
 
         CAPTURE(KIND_NAMES[(int)who->kind]);
@@ -985,7 +986,15 @@ TEST_CASE("a lizard wears what people do, but only a lizard has a lizard's parts
         CHECK((worn_at(he, Place::Arms) != nullptr) == scaly);
         CHECK((he == *who) == !scaly);
         put_on(he, hat, Place::Hat);
-        CHECK((worn_at(he, Place::Hat) && worn_at(he, Place::Hat)->name == "Wide hat") == person);
+        CHECK((worn_at(he, Place::Hat) && worn_at(he, Place::Hat)->name == "Wide hat") == man_too);
+        put_on(he, broom, Place::Weapon);
+        CHECK((worn_at(he, Place::Weapon) && worn_at(he, Place::Weapon)->name == "Broom") == (man_too || scaly));
+        put_on(he, star, Place::OnChest);
+        CHECK((worn_at(he, Place::OnChest) != nullptr) == (man_too || scaly));
+        he = *who;
+        take_look(he, broom, {true, true, true});
+        CHECK_MESSAGE((worn_at(he, Place::Weapon) && worn_at(he, Place::Weapon)->name == "Broom") == man_too,
+                      "a whole look is for its own kind");
         CHECK_MESSAGE(he.kind == who->kind, "nobody becomes another by what he wears");
     }
 
@@ -996,13 +1005,17 @@ TEST_CASE("a lizard wears what people do, but only a lizard has a lizard's parts
     std::filesystem::create_directories(s.dir / "wardrobe");
     std::ofstream(s.dir / "wardrobe/claws.toml") << look_toml(claws);
     std::ofstream(s.dir / "wardrobe/hat.toml") << look_toml(hat);
+    std::ofstream(s.dir / "wardrobe/broom.toml") << look_toml(broom);
     REQUIRE_MESSAGE(w.load(s.dir.string(), err), err);
     CHECK(w.pieces(Place::Arms, BodyKind::Lizard).size() == 1);
     CHECK(w.pieces(Place::Arms, BodyKind::Person).empty());
     CHECK(w.pieces(Place::Arms, BodyKind::Spider).empty());
-    CHECK(w.pieces(Place::Hat, BodyKind::Lizard).size() == 1);
+    CHECK(w.pieces(Place::Hat, BodyKind::Lizard).empty());
     CHECK(w.pieces(Place::Hat, BodyKind::Person).size() == 1);
     CHECK(w.pieces(Place::Hat, BodyKind::Spider).empty());
+    CHECK(w.pieces(Place::Weapon, BodyKind::Lizard).size() == 1);
+    CHECK(w.pieces(Place::Weapon, BodyKind::Person).size() == 1);
+    CHECK(w.pieces(Place::Weapon, BodyKind::Spider).empty());
 }
 
 TEST_CASE("the wardrobe reads its folders, and what is broken does not keep the rest away")
@@ -1077,12 +1090,10 @@ TEST_CASE("the wardrobe that comes with the program fits the characters that do"
     REQUIRE_MESSAGE(w.load(folder, err), err);
     REQUIRE_MESSAGE(load_figure(folder + "/mercenary.toml", f, poses, err), err);
     for (int place = 1; place < PLACES; place++) {
-        const std::vector<const Figure *> all = w.pieces((Place)place, BodyKind::Lizard);
+        const std::vector<const Figure *> all = w.pieces((Place)place, BodyKind::Person);
 
         CAPTURE(PLACE_NAMES[place]);
-        CHECK_FALSE(all.empty());
-        CHECK_MESSAGE(w.pieces((Place)place, BodyKind::Person).empty() == ((Place)place == Place::Tail),
-                      "only a lizard has a tail");
+        CHECK_MESSAGE(all.empty() == ((Place)place == Place::Tail), "only a lizard has a tail");
         for (const Figure *look : all) {
             CAPTURE(look->name);
             REQUIRE(look->worn.size() == 1);

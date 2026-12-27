@@ -343,7 +343,7 @@ TEST_CASE("exhaustion: a spell of the strongest power that hinders the next cast
     REQUIRE(it);
     CHECK(std::string(it->name) == "Spell Exhaustion");
     CHECK(it.has(IF_SPELL));
-    CHECK(it->sprite[1] == 97);
+    CHECK(it->sprite[1] == game().sprites.number(Picture::exhaustion));
     CHECK(it->duration == 50);
     CHECK(it->active == 50);
     CHECK(it->power == 255);
@@ -480,7 +480,7 @@ TEST_CASE("the spell an item gives: twenty stronger spells keep it off, and the 
     Item given = spell_on(mage.c, SK_ITEMSPELL);
     REQUIRE(given);
     CHECK(given->active == 500);
-    CHECK(given->sprite[1] == 93);
+    CHECK(given->sprite[1] == game().sprites.number(Picture::item_spell));
     CHECK(given->attrib[AT_BRAVE][IB_ACTIVE] == 4);
     CHECK(given->attrib[AT_STREN][IB_ACTIVE] == 5);
     CHECK(given->skill[SK_HAND][IB_ACTIVE] == 6);
@@ -709,14 +709,14 @@ TEST_CASE("warcry: stuns those around for three seconds and frightens them for a
     REQUIRE(stun);
     CHECK(std::string(stun->name) == "Warcry Stun");
     CHECK(stun.has(IF_SPELL));
-    CHECK(stun->sprite[1] == 91);
+    CHECK(stun->sprite[1] == game().sprites.number(Picture::stun));
     CHECK(stun->duration == (unsigned)seconds(3));
     CHECK(stun->active == (unsigned)seconds(3));
     CHECK(stun->power == 100);
     REQUIRE(fear);
     CHECK(std::string(fear->name) == "Warcry Fear");
     CHECK(fear.has(IF_SPELL));
-    CHECK(fear->sprite[1] == 89);
+    CHECK(fear->sprite[1] == game().sprites.number(Picture::curse));
     CHECK(fear->duration == (unsigned)minutes(1));
     CHECK(fear->active == (unsigned)minutes(1));
     CHECK(fear->power == 50);

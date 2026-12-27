@@ -25,12 +25,12 @@
 #include "core/helper.h"
 #include "game/effects/effect_kind.h"
 
-Item create_special_item(int temp)
+Item create_special_item(const SpecialArmor &kind)
 {
-    int mul = 1, spr;
+    int mul = 1;
     const char *pref, *suffix;
 
-    const Item in = Item::create(temp);
+    const Item in = Item::create(kind.item);
     if (!in) {
         return in;
     }
@@ -89,49 +89,9 @@ Item create_special_item(int temp)
         break; // not reached!
     }
 
-    switch (temp) {
-    case IT_BRONZE_HELMET:
-        spr = 840;
-        break;
-    case IT_BRONZE_ARMOR:
-        spr = 845;
-        break;
-    case IT_STEEL_HELMET:
-        spr = 830;
-        break;
-    case IT_STEEL_ARMOR:
-        spr = 835;
-        break;
-    case IT_GOLDEN_HELMET:
-        spr = 870;
-        break;
-    case IT_GOLDEN_ARMOR:
-        spr = 875;
-        break;
-    case IT_CRYSTAL_HELMET:
-        spr = 850;
-        break;
-    case IT_CRYSTAL_ARMOR:
-        spr = 855;
-        break;
-    case IT_TITANIUM_HELMET:
-        spr = 860;
-        break;
-    case IT_TITANIUM_ARMOR:
-        spr = 865;
-        break;
-    case IT_EMERALD_HELMET:
-        spr = 16860;
-        break; // DY - Fix Special Emerald Helm
-    case IT_EMERALD_ARMOR:
-        spr = 16865;
-        break; // DY - Special Emerald Armor
-    default:
-        spr = in->sprite[0];
-        break;
+    if (const int sprite = game().sprites.number(kind.sprite); sprite) {
+        in->sprite[0] = (unsigned short)sprite;
     }
-
-    in->sprite[0] = spr;
     in->max_damage = 0;
 
     const std::string name = in->name;

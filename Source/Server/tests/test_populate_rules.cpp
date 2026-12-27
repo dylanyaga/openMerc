@@ -239,7 +239,7 @@ TEST_CASE("rainbow belt: none for a private; for the others a belt that is forgo
 
     REQUIRE(belt);
     CHECK(belt->temp == 0);
-    CHECK(belt->sprite[0] == 16964);
+    CHECK(belt->sprite[0] == game().sprites.number(Picture::rainbow_belt));
     CHECK(std::string(belt->name) == "Rainbow Belt");
     CHECK(std::string(belt->reference) == "rainbow belt");
     CHECK(std::string(belt->description) == "An ancient belt. It seems to be highly magical");

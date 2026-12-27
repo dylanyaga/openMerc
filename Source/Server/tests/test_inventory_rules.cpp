@@ -23,6 +23,7 @@ Non-commercial use only, as the original licence asks.
 #include <string.h>
 
 #include <map>
+#include <optional>
 #include <string>
 
 #include "core/server.h"
@@ -2024,10 +2025,23 @@ TEST_CASE(
     carry_item(s.keeper, Carried::worn, WN_HEAD, {.sprite = 11});
     carry_item(s.keeper, Carried::hand, 0, {.sprite = 12});
     struct Row {
-        int gold, sprite;
+        int gold;
+        std::optional<Picture> heap;
     };
-    const Row rows[] = {{0, 0},     {1, 37},    {9, 37},     {10, 38},    {99, 38},      {100, 39},     {999, 39},
-                        {1000, 40}, {9999, 40}, {10000, 41}, {99999, 41}, {100000, 120}, {999999, 120}, {1000000, 121}};
+    const Row rows[] = {{0, {}},
+                        {1, Picture::silver_1},
+                        {9, Picture::silver_1},
+                        {10, Picture::silver_10},
+                        {99, Picture::silver_10},
+                        {100, Picture::gold_1},
+                        {999, Picture::gold_1},
+                        {1000, Picture::gold_10},
+                        {9999, Picture::gold_10},
+                        {10000, Picture::gold_100},
+                        {99999, Picture::gold_100},
+                        {100000, Picture::gold_1000},
+                        {999999, Picture::gold_1000},
+                        {1000000, Picture::gold_10000}};
 
     pack->sprite[0] = 10;
     for (const Row &r : rows) {
@@ -2048,7 +2062,7 @@ TEST_CASE(
         CHECK(slots[1].price == 0u); /* a body's things are free */
         CHECK(slots[MAXINV + WN_HEAD].sprite == 11u);
         CHECK(slots[60].sprite == 12u);
-        CHECK(slots[61].sprite == (unsigned)r.sprite);
+        CHECK(slots[61].sprite == (r.heap ? (unsigned)game().sprites.number(*r.heap) : 0u));
     }
 }
 

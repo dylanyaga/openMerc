@@ -66,6 +66,6 @@ skill               = [
 ]
 duration            = 10080
 power               = 100
-sprite              = [1845, 0]
+sprite              = [1845, 96]
 min_rank            = 2
-data                = [96, 254, 0, 0, 0, 0, 0, 0, 0, 0]
+data                = [0, 254, 0, 0, 0, 0, 0, 0, 0, 0]

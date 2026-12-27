@@ -2406,21 +2406,14 @@ TEST_CASE("a death cry: the grolm and the gargoyle have their own, everything el
     Character c = make_npc({.name = "Cry", .x = ARENA_X, .y = ARENA_Y});
     const int plain = c.sound_of(SND_DEATH);
 
-    c->sprite = 2000 + 10 * 1024; /* a grolm's first sprite */
+    c->sprite = (unsigned short)game().sprites.number(Picture::grolm);
     CHECK(c.death_cry() == 17);
-    c->sprite = 2000 + 11 * 1024 - 1;
-    CHECK(c.death_cry() == 17);
-    c->sprite = 2000 + 16 * 1024;
+    c->sprite = (unsigned short)game().sprites.number(Picture::gargoyle);
     CHECK(c.death_cry() == 18);
-    c->sprite = 2000 + 17 * 1024 - 1;
-    CHECK(c.death_cry() == 18);
-    c->sprite = 2000 + 17 * 1024;
-    CHECK(c.death_cry() == plain);
-    c->sprite = 2000 + 10 * 1024 - 1;
-    CHECK(c.death_cry() == plain);
     c->sprite = 2000;
     CHECK(c.death_cry() == plain);
-    c->sprite = 1999;
+    game().sprites = {}; /* a world that knows no sprites */
+    c->sprite = 0;
     CHECK(c.death_cry() == plain);
 }
 

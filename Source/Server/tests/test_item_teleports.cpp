@@ -21,7 +21,7 @@
 #include <string>
 
 #include "core/server.h"
-#include "game/skills/spell_icons.h"
+#include "Common/pictures.h"
 #include "app/game.h"
 #include "game/items/item_data.h"
 #include "game/items/kinds/kinds.h"
@@ -398,7 +398,7 @@ TEST_CASE("teleport scrolls: reading one gives a recall spell to its place, for 
     CHECK(std::string(spell->name) == "Teleport");
     CHECK(spell->temp == SK_RECALL);
     CHECK(spell->power == 33u);
-    CHECK(spell->sprite[1] == ICON_RECALL);
+    CHECK(spell->sprite[1] == game().sprites.number(Picture::recall));
     CHECK(spell->active == 180u);
     CHECK(spell->duration == 180u);
     CHECK(RecallData(spell).x() == (unsigned)FAR_X);

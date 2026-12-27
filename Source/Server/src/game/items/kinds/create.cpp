@@ -15,6 +15,8 @@
  * Item kinds (game/items/kinds/item_kind.h): chests, tombstones, candles and others that
  * hand out or take items.
  */
+#include <algorithm>
+
 #include "core/server.h"
 #include "game/items/kinds/kinds.h"
 #include "game/items/items.h"
@@ -110,26 +112,9 @@ static int treasure_chest_use(Character c, Item it)
         return 0;
     }
 
-    switch (n) {
-    case IT_BRONZE_HELMET:
-    case IT_BRONZE_ARMOR:
-    case IT_STEEL_HELMET:
-    case IT_STEEL_ARMOR:
-    case IT_GOLDEN_HELMET:
-    case IT_GOLDEN_ARMOR:
-    case IT_CRYSTAL_HELMET:
-    case IT_CRYSTAL_ARMOR:
-    case IT_TITANIUM_HELMET:
-    case IT_TITANIUM_ARMOR:
-    case IT_EMERALD_HELMET:
-    case IT_EMERALD_ARMOR:
-        found = create_special_item(n);
-        break;
+    const auto special = std::ranges::find(game().tables.special_armor, n, &SpecialArmor::item);
 
-    default:
-        found = Item::create(n);
-        break;
-    }
+    found = special != game().tables.special_armor.end() ? create_special_item(*special) : Item::create(n);
 
     if (!found) {
         c.log(1, "It's empty...\n");

@@ -67,5 +67,5 @@ skill               = [
 ]
 duration            = 3020
 power               = 15
-sprite              = [16970, 1184]
+sprite              = [16970, 0]
 data                = [0, 254, 0, 0, 0, 0, 0, 0, 0, 0]

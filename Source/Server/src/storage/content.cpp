@@ -227,7 +227,11 @@ KnowledgeNames knowledge_names()
 
 TableNames table_names()
 {
-    return {.item = nullptr, .npc = nullptr, .item_name = template_name, .npc_name = quest_names().character_name};
+    return {.item = nullptr,
+            .npc = nullptr,
+            .item_name = template_name,
+            .npc_name = quest_names().character_name,
+            .sprite = nullptr};
 }
 
 /* how many files are other than they were, new or gone */
@@ -591,15 +595,14 @@ void apply_rules(ContentFiles &files, LoadCounts &n)
         n.recipe_files_changed += !(*now[b].book == *from[b].book);
     }
     if (files.sprites) {
-        SpriteTable sprites;
+        const SpriteTable &sprites = *files.sprites;
 
-        sprites.take(*files.sprites);
         n.sprites_found = true;
         n.sprites_changed = (int)std::ranges::count_if(
                 sprites.names(), [](const auto &s) { return game().sprites.name(s.first) != s.second; });
         n.sprites_changed += (int)std::ranges::count_if(game().sprites.names(),
                                                         [&](const auto &s) { return sprites.name(s.first).empty(); });
-        game().sprites = std::move(sprites);
+        game().sprites = std::move(*files.sprites);
     }
 
     n.recipe_files_changed += game().recipes.soulstone_equipment != files.recipes.soulstone_equipment;

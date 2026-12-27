@@ -17,7 +17,7 @@
  */
 #include "Common/spell_visuals.h"
 #include "core/server.h"
-#include "game/skills/spell_icons.h"
+#include "Common/pictures.h"
 #include "game/skills/abilities.h"
 #include "game/skills/spell.h"
 #include "game/effects/effect_kind.h"
@@ -164,7 +164,7 @@ void RecallSpell::use(Character c) const
 
     copy_text(spell_item->name, "Recall");
     spell_item->flags |= IF_SPELL;
-    spell_item->sprite[1] = ICON_RECALL;
+    spell_item->sprite[1] = (unsigned short)game().sprites.number(Picture::recall);
     spell_item->duration = spell_item->active = max(TICKS / 2, 60 - (c->skill[SK_RECALL][ST_TOTAL] / 4));
     spell_item->temp = SK_RECALL;
     spell_item->power = c->skill[SK_RECALL][ST_TOTAL];
@@ -323,7 +323,7 @@ void WimpySpell::use(Character c) const
     angel->hp[IB_WORN] = -1;
     angel->end[IB_WORN] = -1;
     angel->mana[IB_WORN] = -1;
-    angel->sprite[1] = ICON_GUARDIAN_ANGEL;
+    angel->sprite[1] = (unsigned short)game().sprites.number(Picture::guardian_angel);
     angel->duration = angel->active = hours(2);
     angel->temp = SK_WIMPY;
     angel->power = c->skill[SK_WIMPY][ST_TOTAL];

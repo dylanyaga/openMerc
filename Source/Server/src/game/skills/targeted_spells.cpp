@@ -17,7 +17,7 @@
  * and heal.
  */
 #include "core/server.h"
-#include "game/skills/spell_icons.h"
+#include "Common/pictures.h"
 #include "game/skills/abilities.h"
 #include "game/skills/targeted.h"
 #include "Common/spell_visuals.h"
@@ -30,9 +30,9 @@ namespace {
 
 /* what the spell item of a buff is */
 struct BuffItem {
-    /* the spell item's name and sprite[1] */
+    /* the spell's name and its picture */
     const char *name;
-    int sprite;
+    Picture picture;
     /* named in the log when no item could be made */
     const char *where;
     /* weakened to what the target can bear (spellpower) */
@@ -116,7 +116,7 @@ int BuffSpell::cast(Character c, Character target, int power) const
 
     copy_text(spell_item->name, p_.item.name);
     spell_item->flags |= IF_SPELL;
-    spell_item->sprite[1] = p_.item.sprite;
+    spell_item->sprite[1] = (unsigned short)game().sprites.number(p_.item.picture);
     spell_item->temp = p_.targeted.skill;
     power = fill(spell_item, c, power);
 
@@ -171,7 +171,7 @@ const BuffSpell light{{
                      .visual = SPELL_VISUAL_LIGHT},
         .queue_flag = SP_LIGHT,
         .item = {.name = "Light",
-                 .sprite = ICON_LIGHT,
+                 .picture = Picture::light,
                  .where = "skill_light",
                  .capped = false,
                  .duration = minutes(30)},
@@ -190,7 +190,7 @@ const BuffSpell protect{{
                      .chlog_self = "Cast Protect",
                      .visual = SPELL_VISUAL_PROTECT},
         .queue_flag = SP_PROTECT,
-        .item = {.name = "Protection", .sprite = ICON_PROTECT, .where = "skill_protect"},
+        .item = {.name = "Protection", .picture = Picture::protection, .where = "skill_protect"},
         .apply = [](Item it, int power) { it->armor[1] = power / 4 + 4; },
 }};
 
@@ -206,7 +206,7 @@ const BuffSpell enhance{{
                      .chlog_self = "Cast Enhance",
                      .visual = SPELL_VISUAL_ENHANCE},
         .queue_flag = SP_ENHANCE,
-        .item = {.name = "Enhance Weapon", .sprite = ICON_ENHANCE, .where = "skill_enhance"},
+        .item = {.name = "Enhance Weapon", .picture = Picture::enhance_weapon, .where = "skill_enhance"},
         .apply = [](Item it, int power) { it->weapon[1] = power / 4 + 4; },
 }};
 
@@ -222,7 +222,7 @@ const BuffSpell bless{{
                      .chlog_self = "Cast Bless",
                      .visual = SPELL_VISUAL_BLESS},
         .queue_flag = SP_BLESS,
-        .item = {.name = "Bless", .sprite = ICON_BLESS, .where = "skill_bless"},
+        .item = {.name = "Bless", .picture = Picture::bless, .where = "skill_bless"},
         .apply =
                 [](Item it, int power) {
                     for (int n = 0; n < MAXATTRIB; n++) {
@@ -244,7 +244,7 @@ const BuffSpell magic_shield{{
                      .chlog_on = "Cast Magic Shield on %s",
                      .chlog_self = "Cast Magic Shield",
                      .visual = SPELL_VISUAL_MSHIELD},
-        .item = {.name = "Magic Shield", .sprite = ICON_MAGIC_SHIELD, .where = "skill_mshield", .capped = false},
+        .item = {.name = "Magic Shield", .picture = Picture::magic_shield, .where = "skill_mshield", .capped = false},
         .fill =
                 [](Item it, Character c, int power) {
                     it->duration = it->active = spell_race_mod(power * 256, c->kindred);

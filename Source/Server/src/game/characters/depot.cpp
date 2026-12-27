@@ -215,7 +215,7 @@ void Depot::show(Character cn) const
 
         l.worn_count = 14;
         for (n = 0; n < 14; n++) {
-            l.worn[n] = 35;
+            l.worn[n] = (unsigned)game().sprites.number(Picture::unseen_place);
         }
         l.sprite = co->sprite;
         l.points = co->points_tot;

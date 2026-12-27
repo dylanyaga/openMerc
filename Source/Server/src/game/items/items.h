@@ -18,6 +18,7 @@
 #ifndef OPENMERC_ITEMS_H
 #define OPENMERC_ITEMS_H
 
+#include "Common/game_tables.h"
 #include "game/items/kinds/item_kind.h"
 
 struct Stat;
@@ -25,10 +26,10 @@ struct Stat;
 /* the pentagram tick (item_pentagram.cpp), run by ItemTicker::expire_row() */
 void pentagram(Item it);
 
-/* a random "special" item made from template temp: a random prefix (Shining,
+/* a random "special" item made from a kind of armour: a random prefix (Shining,
    Godly) and suffix (of the Lion, ...) add light or attribute bonuses
    (item_create.cpp; treasure chests) */
-Item create_special_item(int temp);
+Item create_special_item(const SpecialArmor &kind);
 
 /* a new soulstone that holds so much experience, in nobody's hands yet; none when there is no room for an item
    (crafting.cpp) */

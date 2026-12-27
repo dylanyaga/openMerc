@@ -22,7 +22,9 @@
 #include <map>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
+#include "Common/pictures.h"
 #include "Common/sprite_numbers.h"
 
 class SpriteTable {
@@ -40,6 +42,19 @@ class SpriteTable {
     const std::string &name(int number) const;
     /* 0: there is no such sprite */
     int number(const std::string &name) const;
+    /* one the code names; 0 in a world that knows no sprites */
+    int number(Picture p) const
+    {
+        return number(name_of(p));
+    }
+    /* whether the number is this one's */
+    bool is(int number, Picture p) const
+    {
+        return number && number == this->number(p);
+    }
+
+    /* the names that begin with a folder's ("characters/"), without it, by the alphabet */
+    std::vector<std::string> in_folder(const std::string &folder) const;
 
     /* the picture after it in its row (a sword's stages of wear); itself if it is the last, or in no row */
     int next(int number) const;

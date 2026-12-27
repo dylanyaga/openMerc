@@ -884,24 +884,25 @@ TEST_CASE("dropping money: a heap that shows about how much it is, and can be ta
 {
     Doer t;
     const struct {
-        int silver, sprite;
+        int silver;
+        Picture picture;
         const char *text;
     } rows[] = {
-            {1, 37, "A lonely silver coin"},
-            {2, 37, "A couple of silver coins"},
-            {3, 37, "A few silver coins"},
-            {9, 37, "A few silver coins"},
-            {10, 38, "A pile of silver coins"},
-            {99, 38, "A pile of silver coins"},
-            {100, 39, "Some gold coins"},
-            {999, 39, "Some gold coins"},
-            {1000, 40, "A small pile of gold coins"},
-            {9999, 40, "A small pile of gold coins"},
-            {10000, 41, "A large pile of gold coins"},
-            {99999, 41, "A large pile of gold coins"},
-            {100000, 120, "A very large pile of gold coins"},
-            {999999, 120, "A very large pile of gold coins"},
-            {1000000, 121, "A huge pile of gold coins"},
+            {1, Picture::silver_1, "A lonely silver coin"},
+            {2, Picture::silver_1, "A couple of silver coins"},
+            {3, Picture::silver_1, "A few silver coins"},
+            {9, Picture::silver_1, "A few silver coins"},
+            {10, Picture::silver_10, "A pile of silver coins"},
+            {99, Picture::silver_10, "A pile of silver coins"},
+            {100, Picture::gold_1, "Some gold coins"},
+            {999, Picture::gold_1, "Some gold coins"},
+            {1000, Picture::gold_10, "A small pile of gold coins"},
+            {9999, Picture::gold_10, "A small pile of gold coins"},
+            {10000, Picture::gold_100, "A large pile of gold coins"},
+            {99999, Picture::gold_100, "A large pile of gold coins"},
+            {100000, Picture::gold_1000, "A very large pile of gold coins"},
+            {999999, Picture::gold_1000, "A very large pile of gold coins"},
+            {1000000, Picture::gold_10000, "A huge pile of gold coins"},
     };
 
     define_item_template(IT_BLANK, {.name = "blank", .flags = 0});
@@ -917,7 +918,7 @@ TEST_CASE("dropping money: a heap that shows about how much it is, and can be ta
         REQUIRE(heap);
         CHECK(std::string(heap->description) == r.text);
         CHECK(std::string(heap->reference) == "some money");
-        CHECK(heap->sprite[0] == r.sprite);
+        CHECK(heap->sprite[0] == game().sprites.number(r.picture));
         CHECK(heap->flags == (IF_TAKE | IF_LOOK | IF_MONEY));
         t.does(ACT_PICKUP);
         CHECK(t.c->gold == r.silver);

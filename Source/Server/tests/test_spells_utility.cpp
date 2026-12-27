@@ -314,7 +314,7 @@ TEST_CASE("recall: a spell that will take the caster to his temple, the sooner t
     CHECK(h.text.empty());
     CHECK(std::string(it->name) == "Recall");
     CHECK(it.has(IF_SPELL));
-    CHECK(it->sprite[1] == 90);
+    CHECK(it->sprite[1] == game().sprites.number(Picture::recall));
     CHECK(it->power == 100);
     CHECK(it->duration == 35u);
     CHECK(it->active == 35u);
@@ -657,7 +657,7 @@ TEST_CASE("guardian angel: a spell of two hours that costs endurance and a littl
     CHECK(it->hp[IB_WORN] == -1);
     CHECK(it->end[IB_WORN] == -1);
     CHECK(it->mana[IB_WORN] == -1);
-    CHECK(it->sprite[1] == 94);
+    CHECK(it->sprite[1] == game().sprites.number(Picture::guardian_angel));
     CHECK(it->duration == (unsigned)hours(2));
     CHECK(it->active == (unsigned)hours(2));
     CHECK(it->power == 100);

@@ -85,20 +85,31 @@ TEST_CASE("#slap: nobody, an unused number, a god and a character who is not aro
     CHECK(has(imp.say("slap " + std::to_string(MAXCHARS)), "No such character."));
 }
 
-TEST_CASE("#sprite: an imp changes a monster's sprite base, within bounds; a player's only a god may change")
+TEST_CASE("#sprite: an imp gives a monster another look by its name; a player's only a god may change")
 {
     BlankWorld w;
     Speaker imp({.name = "Ivy", .flags = CF_IMP});
     Character rat = make_npc({.name = "Rat", .x = ARENA_X + 3});
     Character pat = make_player({.name = "Pat", .x = ARENA_X + 5});
 
+    game().sprites = {};
+    game().sprites.add(2000, "characters/ratling");
+    game().sprites.add(7000, "characters/skeleton");
+    game().sprites.add(8000, "characters/templar_m");
+    game().sprites.add(300, "items/skeleton_key");
     rat->sprite = 2000;
-    CHECK(has(imp.say("sprite " + num(rat) + " 5"), "former sprite base was 0."));
-    CHECK(rat->sprite == 5 * 1024 + 2000);
-    CHECK(has(imp.say("sprite " + num(rat) + " 32"), "Sprite base out of bounds."));
-    CHECK(has(imp.say("sprite " + num(rat) + " 14"), "Sprite base 14 is not a character"));
-    CHECK(rat->sprite == 5 * 1024 + 2000);
-    CHECK(has(imp.say("sprite " + num(pat) + " 5"), "Sorry, you cannot change a player's sprite."));
+    pat->sprite = 2000;
+    CHECK(has(imp.say("sprite " + num(rat) + " skeleton"), "former sprite was characters/ratling."));
+    CHECK(rat->sprite == 7000);
+    for (const char *none : {" bone", " skeleton_key", " 5", ""}) {
+        INFO(none);
+        CHECK(has(imp.say("sprite " + num(rat) + none), "There are: ratling, skeleton, templar_m."));
+    }
+    CHECK(rat->sprite == 7000);
+    CHECK(has(imp.say("sprite " + num(rat) + " templar_m"), "former sprite was characters/skeleton."));
+    CHECK(rat->sprite == 8000);
+    CHECK(has(imp.say("sprite " + num(pat) + " skeleton"), "Sorry, you cannot change a player's sprite."));
+    CHECK(pat->sprite == 2000);
 }
 
 TEST_CASE("#name: a god renames anyone, an imp only his own thralls, and the name is three to thirty-five letters")

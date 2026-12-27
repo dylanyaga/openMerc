@@ -115,3 +115,44 @@ TEST_CASE("the sprites that go with a folder of content: server.conf's, those be
     REQUIRE(app().config.load("server.conf") == 0); /* for the cases after this one */
     CHECK(fs::canonical(sprites_folder("tree/Source/Server/content")) == here / "tree/Source/Server/sprites");
 }
+
+TEST_CASE("sprite table: a folder's sprites, by the alphabet")
+{
+    SpriteTable t;
+
+    t.add(5, "characters/skeleton");
+    t.add(6, "characters/grolm");
+    t.add(4, "items/ring");
+    CHECK(t.in_folder("characters/") == std::vector<std::string>{"grolm", "skeleton"});
+    CHECK(t.in_folder("ground/").empty());
+}
+
+TEST_CASE("sprite table: the pictures the code names are found by it, and none in a world that knows none")
+{
+    SpriteTable t;
+
+    CHECK(t.number(Picture::bless) == 0);
+    CHECK_FALSE(t.is(0, Picture::bless));
+    t.add(70, "icons/bless");
+    CHECK(t.number(Picture::bless) == 70);
+    CHECK(t.is(70, Picture::bless));
+    CHECK_FALSE(t.is(71, Picture::bless));
+}
+
+TEST_SUITE_BEGIN("content");
+
+TEST_CASE("the pictures the code names are in the folder of sprites")
+{
+    NumberedSprites folder;
+    SpriteTable t;
+    std::string err;
+
+    REQUIRE_MESSAGE(folder.load((source_dir() / "../../Resources/Sprites").string(), err), err);
+    t.take(folder);
+    for (const char *name : PICTURE_NAMES) {
+        INFO(name);
+        CHECK(t.number(name) != 0);
+    }
+}
+
+TEST_SUITE_END();

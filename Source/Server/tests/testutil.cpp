@@ -111,8 +111,9 @@ namespace {
    not pay for the copy */
 int worlds_opened = 0;
 std::vector<std::vector<char>> world_cache;
-Recipes recipes_cache; /* and its recipes and zones (Game::reset() empties them) */
+Recipes recipes_cache; /* and its recipes, zones and sprites (Game::reset() empties them) */
 Zones zones_cache;
+SpriteTable sprites_cache;
 
 std::vector<RecordRegion *> world_parts(void)
 {
@@ -153,11 +154,13 @@ OpenWorld::OpenWorld() : cwd((copy_world(dir.path), dir.path))
         }
         recipes_cache = game().recipes;
         zones_cache = game().zones;
+        sprites_cache = game().sprites;
     } else {
         size_t n = 0;
 
         game().recipes = recipes_cache;
         game().zones = zones_cache;
+        game().sprites = sprites_cache;
 
         for (RecordRegion *r : world_parts()) {
             memcpy(r->data_ptr(), world_cache[n++].data(), r->bytes());

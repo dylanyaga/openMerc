@@ -125,8 +125,4 @@ struct cplayer {
 
 #define SPR_GROUND1 1008
 
-#define SPR_TEMPLAR 2000
-#define SPR_LIZARD  (SPR_TEMPLAR + 1024)
-#define SPR_HARAKIM (SPR_LIZARD + 1024)
-
 #endif

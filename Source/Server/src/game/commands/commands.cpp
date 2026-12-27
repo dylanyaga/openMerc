@@ -147,7 +147,7 @@ void Character::command(char *ptr) const
                 ptr++;
             }
         } else {
-            while (isalnum((unsigned char)*ptr) && m < 39) {
+            while ((isalnum((unsigned char)*ptr) || *ptr == '_') && m < 39) {
                 arg[n][m++] = *ptr++;
             }
         }

@@ -70,7 +70,7 @@ TEST_CASE("special items: a long template name is cut to fit, the description ke
     /* "Shining " + 37 characters + " of the Weasel" is 59: more than a name holds */
     define_item_template(IT_TITANIUM_HELMET, {.name = "Exceedingly Long Titanium Helmet Name"});
     for (int k = 0; k < 40; k++) {
-        const int in = create_special_item(IT_TITANIUM_HELMET).nr();
+        const int in = create_special_item({IT_TITANIUM_HELMET, ""}).nr();
         REQUIRE(in);
         const struct item &it = world.items[in];
         std::string desc(it.description, strnlen(it.description, sizeof(it.description)));

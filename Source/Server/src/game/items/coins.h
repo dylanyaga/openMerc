@@ -17,22 +17,24 @@
 #ifndef OPENMERC_COINS_H
 #define OPENMERC_COINS_H
 
+#include "Common/pictures.h"
+
 struct CoinPile {
     int from; /* this much and more */
-    short sprite;
+    Picture picture;
     const char *description;
 };
 
 inline constexpr CoinPile COIN_PILES[] = {
-        {1000000, 121, "A huge pile of gold coins"},
-        {100000, 120, "A very large pile of gold coins"},
-        {10000, 41, "A large pile of gold coins"},
-        {1000, 40, "A small pile of gold coins"},
-        {100, 39, "Some gold coins"},
-        {10, 38, "A pile of silver coins"},
-        {3, 37, "A few silver coins"},
-        {2, 37, "A couple of silver coins"},
-        {1, 37, "A lonely silver coin"},
+        {1000000, Picture::gold_10000, "A huge pile of gold coins"},
+        {100000, Picture::gold_1000, "A very large pile of gold coins"},
+        {10000, Picture::gold_100, "A large pile of gold coins"},
+        {1000, Picture::gold_10, "A small pile of gold coins"},
+        {100, Picture::gold_1, "Some gold coins"},
+        {10, Picture::silver_10, "A pile of silver coins"},
+        {3, Picture::silver_1, "A few silver coins"},
+        {2, Picture::silver_1, "A couple of silver coins"},
+        {1, Picture::silver_1, "A lonely silver coin"},
 };
 
 /* the pile for an amount above 0 */

@@ -85,7 +85,8 @@ const Table &item_help()
                                            "by potions and spells that change the look)"}},
             {"sprite",
              {"Picture",
-              "The sprites it is drawn with: the first while it is not in use, the second while it is active"}},
+              "The sprites it is drawn with: the first while it is not in use, the second while it is active. "
+              "For a thing that casts a spell when it is used up, the second is the spell's icon (0 = the usual one)"}},
             {"status",
              {"Animation", "Which animation the picture plays: the first number while it is not in use, the second "
                            "while it is active (0 = a still picture)"}},

@@ -411,7 +411,7 @@ struct Delta {
         if (cpl->citem != held || (!ch.hand().holds_money() && (in->flags & IF_UPDATE))) {
             const int money = ch.hand().money();
             const SlotLook look(in);
-            const unsigned short sprite = ch.hand().holds_money() ? coin_pile(money).sprite : look.sprite;
+            const int sprite = ch.hand().holds_money() ? game().sprites.number(coin_pile(money).picture) : look.sprite;
 
             if (in) {
                 in->flags &= ~IF_UPDATE;

@@ -28,10 +28,10 @@
 #include "Common/content_read.h"
 #include "Common/game_tables.h"
 #include "Common/knowledge_data.h"
-#include "Common/sprite_numbers.h"
 #include "core/server.h"
 #include "game/quests/quest_book.h"
 #include "game/world/recipes.h"
+#include "game/world/sprite_table.h"
 #include "game/world/zones.h"
 
 inline constexpr int CHUNK = CHUNK_TILES;
@@ -58,10 +58,12 @@ struct ContentFiles {
     QuestBook quests;
     Knowledge knowledge;
     GameTables tables;
-    std::optional<NumberedSprites> sprites; /* none: no folder of them was found, the world keeps the ones it knows */
+    std::optional<SpriteTable> sprites;     /* none: no folder of them was found, the world keeps the ones it knows */
     std::optional<std::vector<Area>> areas; /* none: a folder without areas.toml leaves the areas as they are */
 
   private:
+    /* of the folder, or else of the world; one that knows none at all cannot tell */
+    bool knows_sprite(const std::string &name) const;
     bool read_sprites(const std::filesystem::path &dir, std::string &err);
     bool read_templates(const std::filesystem::path &dir, std::string &err);
     bool read_npcs(const std::filesystem::path &dir, std::string &err);

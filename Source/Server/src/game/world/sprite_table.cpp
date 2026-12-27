@@ -66,6 +66,19 @@ int SpriteTable::number(const std::string &name) const
     return at == numbers_.end() ? 0 : at->second;
 }
 
+std::vector<std::string> SpriteTable::in_folder(const std::string &folder) const
+{
+    std::vector<std::string> found;
+
+    for (const auto &[number, name] : names_) {
+        if (name.starts_with(folder)) {
+            found.push_back(name.substr(folder.size()));
+        }
+    }
+    std::ranges::sort(found);
+    return found;
+}
+
 int SpriteTable::next(int number) const
 {
     const std::string &its = name(number), row = row_of(its);

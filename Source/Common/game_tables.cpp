@@ -122,6 +122,14 @@ struct Reader {
         }
         return wrong("expected a skill's name");
     }
+    bool sprite(const TomlValue &v, std::string &out)
+    {
+        if (v.type != Type::string || v.string.empty()) {
+            return wrong("expected a sprite's name");
+        }
+        out = v.string;
+        return !names.sprite || names.sprite(out) || wrong("there is no sprite " + out);
+    }
     bool items(const TomlValue &v, std::vector<int> &out)
     {
         if (v.type != Type::array || v.array.empty()) {
@@ -193,6 +201,10 @@ struct Reader {
             }
         }
         return true;
+    }
+    bool read(const Row &r, SpecialArmor &a)
+    {
+        return columns(r, 2, "armour, the sprite of a special one") && item(r[0], a.item) && sprite(r[1], a.sprite);
     }
     bool read(const Row &r, LabyrinthPart &p)
     {
@@ -318,6 +330,19 @@ std::string rare_weapons_toml(const GameTables &t, const TableNames &names)
                 "rare_weapons", lines);
 }
 
+std::string special_armor_toml(const GameTables &t, const TableNames &names)
+{
+    std::vector<Line> lines;
+
+    for (const SpecialArmor &r : t.special_armor) {
+        lines.push_back({std::to_string(r.item) + ", " + toml_quote(r.sprite), names_of({r.item}, names.item_name)});
+    }
+    return rows(
+            "the armour a treasure chest always gives as a special piece (Godly, of the Lion, ...), and what it looks "
+            "like then",
+            "special_armor", lines);
+}
+
 std::string labyrinth_toml(const GameTables &t, const TableNames &names)
 {
     std::vector<Line> lines;
@@ -355,11 +380,9 @@ std::string soulstone_toml(const GameTables &t, const TableNames &names)
 
 std::map<std::string, std::string> table_files(const GameTables &t, const TableNames &names)
 {
-    return {{"treasures", treasures_toml(t, names)},
-            {"gear", gear_toml(t, names)},
-            {"rare-weapons", rare_weapons_toml(t, names)},
-            {"labyrinth", labyrinth_toml(t, names)},
-            {"soulstone", soulstone_toml(t, names)}};
+    return {{"treasures", treasures_toml(t, names)},       {"gear", gear_toml(t, names)},
+            {"rare-weapons", rare_weapons_toml(t, names)}, {"special-armor", special_armor_toml(t, names)},
+            {"labyrinth", labyrinth_toml(t, names)},       {"soulstone", soulstone_toml(t, names)}};
 }
 
 bool read_table_file(const std::string &name, const TomlTable &t, const TableNames &names, GameTables &out,
@@ -381,6 +404,8 @@ bool read_table_file(const std::string &name, const TomlTable &t, const TableNam
             ok = r.list("weapons", v, out.weapons);
         } else if (name == "rare-weapons" && key == "rare_weapons") {
             ok = r.list("rare_weapons", v, out.rare_weapons);
+        } else if (name == "special-armor" && key == "special_armor") {
+            ok = r.list("special_armor", v, out.special_armor);
         } else if (name == "labyrinth" && key == "parts") {
             ok = r.list("parts", v, out.labyrinth);
         } else if (name == "soulstone" && key == "changes") {
@@ -395,8 +420,8 @@ bool read_table_file(const std::string &name, const TomlTable &t, const TableNam
             return false;
         }
     }
-    if (name != "treasures" && name != "gear" && name != "rare-weapons" && name != "labyrinth" && name != "soulstone") {
-        err = "not a file of tables: treasures, gear, rare-weapons, labyrinth, soulstone";
+    if (!table_files({}, {}).contains(name)) {
+        err = "not a file of tables: treasures, gear, rare-weapons, special-armor, labyrinth, soulstone";
         return false;
     }
     return true;

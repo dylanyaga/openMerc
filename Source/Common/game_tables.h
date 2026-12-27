@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /* Small tables of the game that are content (content/tables/): what creatures and stone piles may hold, what a crystal's
-   creatures wear, the rare weapons, the parts of the Labyrinth and what a soulstone does. Their files are read and written here, for the server
+   creatures wear, the rare weapons, the special armour of treasure chests, the parts of the Labyrinth and what a soulstone does. Their files are read and written here, for the server
    and whoever edits them. */
 #pragma once
 
@@ -70,6 +70,14 @@ struct RareWeapon {
     bool operator==(const RareWeapon &) const = default;
 };
 
+/* armour a treasure chest gives as a special piece (Godly, of the Lion, ...), and the look it has then */
+struct SpecialArmor {
+    int item = 0;
+    std::string sprite;
+
+    bool operator==(const SpecialArmor &) const = default;
+};
+
 /* a part of the Labyrinth: where it begins, and who guards the way out (a character template; 0: nobody) */
 struct LabyrinthPart {
     int x = 0, y = 0;
@@ -93,6 +101,7 @@ struct GameTables {
     std::vector<ArmorTier> armor;
     std::vector<WeaponTier> weapons;
     std::vector<RareWeapon> rare_weapons;
+    std::vector<SpecialArmor> special_armor;
     std::vector<LabyrinthPart> labyrinth;
     std::vector<SoulstoneChange> soulstone_changes;
     std::vector<int> soulstone_skills; /* SK_*: what its power in a weapon or armour can raise, each as likely */
@@ -100,10 +109,11 @@ struct GameTables {
     bool operator==(const GameTables &) const = default;
 };
 
-/* which templates there are, and their names for the comments (none: any will do, no comments) */
+/* which templates and sprites there are, and the templates' names for the comments (none: any will do, no comments) */
 struct TableNames {
     std::function<bool(int)> item, npc;
     std::function<std::string(int)> item_name, npc_name;
+    std::function<bool(const std::string &)> sprite;
 };
 
 /* every file's text, by its name without ".toml" */

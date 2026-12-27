@@ -285,7 +285,7 @@ Item Populator::bonus_belt(Character c)
         return belt;
     }
     belt->temp = 0; /* of no template: a reset would give it the plain belt's values */
-    belt->sprite[0] = 16964;
+    belt->sprite[0] = (unsigned short)game().sprites.number(Picture::rainbow_belt);
     copy_text(belt->name, "Rainbow Belt");
     copy_text(belt->description, "An ancient belt. It seems to be highly magical");
     copy_text(belt->reference, "rainbow belt");

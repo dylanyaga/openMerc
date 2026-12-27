@@ -560,30 +560,35 @@ void god_slap(Character cn, Character co)
     co.slap(cn);
 }
 
-void god_spritechange(Character cn, Character co, int sprite)
+void god_spritechange(Character cn, Character co, const char *name)
 {
+    const std::string folder = "characters/";
+    const int sprite = game().sprites.number(folder + name);
+
     if (!target_ok(cn, co)) {
         return;
     } else if (!co.used()) {
         cn.log(0, "Character %d is not active.\n", co.nr());
         return;
-    } else if (sprite > 31 || sprite < 0) {
-        cn.log(0, "Sprite base out of bounds.\n");
-        return;
-    } else if (sprite == 14) {
-        // set 14's image block (16336-17359) is world graphics (mine walls,
-        // doors, furniture), not a character: docs/original-notes/README.MD
-        cn.log(0, "Sprite base 14 is not a character (world graphics).\n");
-        return;
     } else if (co.is_player() && !cn.is_god()) {
         cn.log(0, "Sorry, you cannot change a player's sprite.\n");
         return;
+    } else if (!sprite) {
+        std::string all;
+
+        for (const std::string &one : game().sprites.in_folder(folder)) {
+            all += (all.empty() ? "" : ", ") + one;
+        }
+        cn.log(0, "There is no character sprite \"%s\". There are: %s.\n", name, all.c_str());
+        return;
     }
 
-    chlog(cn.nr(), "IMP: changed sprite of %s (%d) from %d to %d", co->name, co.nr(), (co->sprite - 2000) / 1024,
-          sprite);
-    cn.log(0, "%s former sprite base was %d.\n", co->name, (co->sprite - 2000) / 1024);
-    co->sprite = sprite * 1024 + 2000;
+    const std::string before = game().sprites.name(co->sprite);
+
+    chlog(cn.nr(), "IMP: changed sprite of %s (%d) from %s to %s", co->name, co.nr(), before.c_str(),
+          game().sprites.name(sprite).c_str());
+    cn.log(0, "%s former sprite was %s.\n", co->name, before.c_str());
+    co->sprite = (unsigned short)sprite;
 }
 
 void god_luck(Character cn, Character co, int val)

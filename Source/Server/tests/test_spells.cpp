@@ -419,7 +419,7 @@ TEST_CASE("buffs: what each spell gives, for how long, and its icon")
 
     Item it = on_self(SK_LIGHT, 40);
     CHECK(std::string(it->name) == "Light");
-    CHECK(it->sprite[1] == 85);
+    CHECK(it->sprite[1] == game().sprites.number(Picture::light));
     CHECK(it->light[1] == 160);
     CHECK(it->power == 40);
     CHECK(it->active == (unsigned)minutes(30));
@@ -428,21 +428,21 @@ TEST_CASE("buffs: what each spell gives, for how long, and its icon")
 
     it = on_self(SK_PROTECT, 100);
     CHECK(std::string(it->name) == "Protection");
-    CHECK(it->sprite[1] == 86);
+    CHECK(it->sprite[1] == game().sprites.number(Picture::protection));
     CHECK(it->armor[1] == 29);
     CHECK(it->power == 100);
     CHECK(it->active == (unsigned)minutes(10));
 
     it = on_self(SK_ENHANCE, 100);
     CHECK(std::string(it->name) == "Enhance Weapon");
-    CHECK(it->sprite[1] == 87);
+    CHECK(it->sprite[1] == game().sprites.number(Picture::enhance_weapon));
     CHECK(it->weapon[1] == 29);
     CHECK(it->power == 100);
     CHECK(it->active == (unsigned)minutes(10));
 
     it = on_self(SK_BLESS, 100);
     CHECK(std::string(it->name) == "Bless");
-    CHECK(it->sprite[1] == 88);
+    CHECK(it->sprite[1] == game().sprites.number(Picture::bless));
     for (int n = 0; n < MAXATTRIB; n++) {
         CHECK(it->attrib[n][IB_ACTIVE] == 23);
     }
@@ -452,7 +452,7 @@ TEST_CASE("buffs: what each spell gives, for how long, and its icon")
     /* the shield lasts by its power, and is as strong as it lasts */
     it = on_self(SK_MSHIELD, 100);
     CHECK(std::string(it->name) == "Magic Shield");
-    CHECK(it->sprite[1] == 95);
+    CHECK(it->sprite[1] == game().sprites.number(Picture::magic_shield));
     CHECK(it->armor[1] == 26);
     CHECK(it->power == 100);
     CHECK(it->active == 25600u);
@@ -626,7 +626,7 @@ TEST_CASE("curse: takes a third of its power from every attribute for two minute
     REQUIRE(it);
     CHECK(std::string(it->name) == "Curse");
     CHECK(it.has(IF_SPELL));
-    CHECK(it->sprite[1] == 89);
+    CHECK(it->sprite[1] == game().sprites.number(Picture::curse));
     CHECK(it->power == 100);
     CHECK(it->duration == (unsigned)minutes(2));
     CHECK(it->active == (unsigned)minutes(2));
@@ -659,7 +659,7 @@ TEST_CASE("stun: lasts a second longer than its power in ticks")
     REQUIRE(it);
     CHECK(std::string(it->name) == "Stun");
     CHECK(it.has(IF_SPELL));
-    CHECK(it->sprite[1] == 91);
+    CHECK(it->sprite[1] == game().sprites.number(Picture::stun));
     CHECK(it->power == 100);
     CHECK(it->duration == 118u);
     CHECK(it->active == 118u);

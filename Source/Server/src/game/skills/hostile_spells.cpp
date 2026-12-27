@@ -17,7 +17,7 @@
  * stun), and blast.
  */
 #include "core/server.h"
-#include "game/skills/spell_icons.h"
+#include "Common/pictures.h"
 #include "game/skills/abilities.h"
 #include "game/skills/hostile.h"
 #include "Common/spell_visuals.h"
@@ -42,9 +42,9 @@ class AfflictionSpell final : public Spell {
         int exhaust;
         /* Spell::queue_flag() */
         int queue_flag;
-        /* the spell item's name and sprite[1] */
+        /* the spell's name and its picture */
         const char *item_name;
-        int sprite;
+        Picture picture;
         /* named in the log when no item could be made */
         const char *where;
         /* what it takes and how long, on the item, at this power */
@@ -167,7 +167,7 @@ int AfflictionSpell::cast(Character c, Character target, int power) const
     power = spell_race_mod(power, c->kindred);
     copy_text(spell_item->name, p_.item_name);
     spell_item->flags |= IF_SPELL;
-    spell_item->sprite[1] = p_.sprite;
+    spell_item->sprite[1] = (unsigned short)game().sprites.number(p_.picture);
     spell_item->temp = p_.hostile.skill;
     spell_item->power = power;
     p_.apply(spell_item, power);
@@ -204,7 +204,7 @@ const AfflictionSpell curse{{
         .exhaust = seconds(4),
         .queue_flag = SP_CURSE,
         .item_name = "Curse",
-        .sprite = ICON_CURSE,
+        .picture = Picture::curse,
         .where = "spell_curse",
         .apply =
                 [](Item it, int power) {
@@ -230,7 +230,7 @@ const AfflictionSpell stun{{
         .exhaust = seconds(3),
         .queue_flag = SP_STUN,
         .item_name = "Stun",
-        .sprite = ICON_STUN,
+        .picture = Picture::stun,
         .where = "skill_stun",
         .apply = [](Item it, int power) { it->duration = it->active = power + TICKS; },
         .cast_on_you = "%s cast stun on you.\n",

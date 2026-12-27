@@ -276,7 +276,16 @@ bool ContentFiles::read_sprites(const fs::path &dir, std::string &err)
 {
     const fs::path folder = sprites_folder(dir);
 
-    return folder.empty() || sprites.emplace().load(folder.string(), err);
+    NumberedSprites pictures;
+
+    if (folder.empty()) {
+        return true;
+    }
+    if (!pictures.load(folder.string(), err)) {
+        return false;
+    }
+    sprites.emplace().take(pictures);
+    return true;
 }
 
 bool ContentFiles::read_templates(const fs::path &dir, std::string &err)
@@ -545,12 +554,21 @@ bool ContentFiles::read_knowledge(const fs::path &dir, std::string &err)
            (finish_knowledge(knowledge, why) || fail(dir, why, err));
 }
 
+bool ContentFiles::knows_sprite(const std::string &name) const
+{
+    if (sprites) {
+        return sprites->number(name) != 0;
+    }
+    return game().sprites.names().empty() || game().sprites.number(name) != 0;
+}
+
 bool ContentFiles::read_tables(const fs::path &dir, std::string &err)
 {
     const TableNames names = {.item = [this](int n) { return item_templates.count((size_t)n) != 0; },
                               .npc = [this](int n) { return char_templates.count((size_t)n) != 0; },
                               .item_name = nullptr,
-                              .npc_name = nullptr};
+                              .npc_name = nullptr,
+                              .sprite = [this](const std::string &s) { return knows_sprite(s); }};
 
     return read_each(dir, err, [&](const std::string &name, const TomlTable &t, std::string &wrong) {
         return read_table_file(name, t, names, tables, wrong);

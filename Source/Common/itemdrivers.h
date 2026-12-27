@@ -166,9 +166,8 @@ enum {
     IDD_EYES_NEED1ST = 0, /* 0-8: eye templates still missing */
     IDD_EYES_RESULT = 9,  /* template of the finished item */
     /* IDR_SKUAWEAPON, IDR_PURPLEWEAPON */
-    IDD_WEAPON_SPELLSPRITE = 0, /* sprite of the protection spell, 0 = default */
-    IDD_WEAPON_SPELLTEMP = 1,   /* spell template, 0 = default */
-    IDD_WEAPON_REPLACE = 2,     /* template of the common weapon it is replaced by */
+    IDD_WEAPON_SPELLTEMP = 1, /* spell template, 0 = default */
+    IDD_WEAPON_REPLACE = 2,   /* template of the common weapon it is replaced by */
     /* IDR_LEVER */
     IDD_LEVER_TARGET = 0, /* position of the item it switches */
     /* IDR_SPAWN */

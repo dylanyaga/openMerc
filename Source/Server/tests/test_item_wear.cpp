@@ -264,7 +264,7 @@ TEST_CASE("a spell out of an item: it has the item's active values and its time,
         it->attrib[0][IB_WORN] = 66;
         it->sprite_override = 1234;
         if (own_look) {
-            WeaponData(it).set_spellsprite(88);
+            it->sprite[1] = 88;
             WeaponData(it).set_spelltemp(SK_BLESS);
         }
         u.use(it, true);
@@ -284,7 +284,7 @@ TEST_CASE("a spell out of an item: it has the item's active values and its time,
         CHECK(spell->skill[MAXSKILL - 1][IB_ACTIVE] == 9);
         CHECK(spell->attrib[0][IB_WORN] == 0);
         CHECK(spell->sprite_override == 1234);
-        CHECK(spell->sprite[1] == (own_look ? 88 : 93));
+        CHECK(spell->sprite[1] == (own_look ? 88 : game().sprites.number(Picture::item_spell)));
         CHECK(spell->temp == (own_look ? SK_BLESS : SK_ITEMSPELL));
         CHECK(u.heard() == "You feel changed.\n");
     }

@@ -762,17 +762,18 @@ const ChatCommand slap_command{
 
 static void run_sprite(Character c, CommandArgs &a)
 {
-    god_spritechange(c, Character(dbatoi(a.arg[1])), atoi(a.arg[2]));
+    god_spritechange(c, Character(dbatoi(a.arg[1])), a.arg[2]);
 }
 
 const ChatCommand sprite_command{
         .name = "sprite",
         .who = Who::god_imp_usurp,
         .section = &imp_section,
-        .args = "<char> <0-31>",
+        .args = "<char> <name>",
         .summary = "change an NPC's look",
-        .detail = "Gives the character another sprite set (not 14, which is world graphics). Gods may change players "
-                  "too.",
+        .detail = "Gives the character another sprite, by its name (skeleton, templar_f); without a name it lists "
+                  "them. Gods "
+                  "may change players too.",
         .run = run_sprite,
 };
 

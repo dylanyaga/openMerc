@@ -21,6 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -138,7 +139,7 @@ TEST_CASE("a look: of one made out badly the clothes are not told and the values
         const Look l = v.look(true);
         REQUIRE(l.windows == 1);
         for (int k = 0; k < 14; k++) {
-            CHECK(l.at.worn[k] == 35u);
+            CHECK(l.at.worn[k] == (unsigned)game().sprites.number(Picture::unseen_place));
         }
         CHECK((int)l.at.hp == 200 + hp);
         CHECK((int)l.at.end == 150 + end);
@@ -158,7 +159,7 @@ TEST_CASE("a look: of one made out badly the clothes are not told and the values
         std::set<unsigned> hps;
         for (int look = 0; look < 20; look++) {
             const Look l = v.look(true);
-            CHECK((l.at.worn[0] != 35u) == clear);
+            CHECK((l.at.worn[0] != (unsigned)game().sprites.number(Picture::unseen_place)) == clear);
             hps.insert(l.at.hp);
         }
         CHECK((hps == std::set<unsigned>{200u}) == clear);
@@ -200,9 +201,21 @@ TEST_CASE("a look: into a body: all it carries, wears and holds, for nothing, an
 {
     const struct {
         int gold;
-        unsigned sprite;
-    } heaps[] = {{0, 0},     {1, 37},    {9, 37},     {10, 38},    {99, 38},      {100, 39},     {999, 39},
-                 {1000, 40}, {9999, 40}, {10000, 41}, {99999, 41}, {100000, 120}, {999999, 120}, {1000000, 121}};
+        std::optional<Picture> heap;
+    } heaps[] = {{0, {}},
+                 {1, Picture::silver_1},
+                 {9, Picture::silver_1},
+                 {10, Picture::silver_10},
+                 {99, Picture::silver_10},
+                 {100, Picture::gold_1},
+                 {999, Picture::gold_1},
+                 {1000, Picture::gold_10},
+                 {9999, Picture::gold_10},
+                 {10000, Picture::gold_100},
+                 {99999, Picture::gold_100},
+                 {100000, Picture::gold_1000},
+                 {999999, Picture::gold_1000},
+                 {1000000, Picture::gold_10000}};
     CharSpec spec = beside;
     spec.flags = CF_BODY;
     Viewing v(spec);
@@ -231,7 +244,7 @@ TEST_CASE("a look: into a body: all it carries, wears and holds, for nothing, an
             } else if (n == MAXINV + MAXWORN) {
                 want = 13;
             } else if (n == MAXINV + MAXWORN + 1) {
-                want = h.sprite;
+                want = h.heap ? (unsigned)game().sprites.number(*h.heap) : 0;
             }
             INFO("slot ", n);
             CHECK(l.slots[(size_t)n].sprite == want);
@@ -281,7 +294,7 @@ TEST_CASE("the depot's window: the owner's own values, each thing with its rent 
         CHECK(l.at.a_mana == 20u);
         REQUIRE(l.at.worn_count == 14);
         for (int k = 0; k < 14; k++) {
-            CHECK(l.at.worn[k] == 35u);
+            CHECK(l.at.worn[k] == (unsigned)game().sprites.number(Picture::unseen_place));
         }
         CHECK(l.at.pl_price == (holds ? (unsigned)TICKS * 21 : 0u));
         REQUIRE(l.slots.size() == (size_t)MAXDEPOT);

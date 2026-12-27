@@ -257,13 +257,16 @@ TEST_CASE("treasure chests: an empty chest, a switched-on chest and a bad number
     CHECK(has(v.heard(), "Your backpack is full, so you can't take anything."));
 }
 
-TEST_CASE("treasure chests: armour and helmets come out as made-up special items with their template number cleared")
+TEST_CASE(
+        "treasure chests: the armour of the table comes out as a made-up special item with its template number cleared")
 {
     BlankWorld w;
     Finder v;
 
     define_item_template(IT_BRONZE_HELMET, {.name = "bronze helmet", .flags = IF_TAKE});
     ItemTemplate(IT_BRONZE_HELMET)->max_damage = 5000;
+    game().tables.special_armor = {{IT_BRONZE_HELMET, "items/helmet_godly"}};
+    game().sprites.add(840, "items/helmet_godly");
     Item chest = fixture_at(IDR_TREASURECHEST, 10, 10);
 
     chest->data[0] = IT_BRONZE_HELMET;
@@ -276,6 +279,12 @@ TEST_CASE("treasure chests: armour and helmets come out as made-up special items
     REQUIRE(made);
     CHECK(made->temp == 0);
     CHECK(made->max_damage == 0); /* it does not wear */
+    CHECK(made->sprite[0] == 840);
+
+    game().tables.special_armor.clear(); /* in no table: a plain one */
+    CHECK(v.count_of(IT_BRONZE_HELMET) == 0);
+    CHECK(use(v.c, chest) == 1);
+    CHECK(v.count_of(IT_BRONZE_HELMET) == 1);
 }
 
 TEST_CASE(
@@ -478,39 +487,25 @@ TEST_CASE("treasure chests: a template that cannot be made leaves the chest empt
     CHECK(v.count_of(IT_BRONZE_HELMET) == 0);
 }
 
-TEST_CASE("special items: every kind of armour piece gets its own sprite, a name with a prefix and a suffix, and one "
-          "bonus")
+TEST_CASE("special items: one gets the look its kind has for it, a name with a suffix, and does not wear")
 {
-    struct Row {
-        int temp, sprite;
-    };
-    const Row rows[] = {{IT_BRONZE_HELMET, 840},  {IT_BRONZE_ARMOR, 845},     {IT_STEEL_HELMET, 830},
-                        {IT_STEEL_ARMOR, 835},    {IT_GOLDEN_HELMET, 870},    {IT_GOLDEN_ARMOR, 875},
-                        {IT_CRYSTAL_HELMET, 850}, {IT_CRYSTAL_ARMOR, 855},    {IT_TITANIUM_HELMET, 860},
-                        {IT_TITANIUM_ARMOR, 865}, {IT_EMERALD_HELMET, 16860}, {IT_EMERALD_ARMOR, 16865}};
-
-    for (const Row &r : rows) {
-        BlankWorld w;
-
-        define_item_template(r.temp, {.name = "plate", .flags = IF_TAKE, .sprite = 7});
-        const Item it = create_special_item(r.temp);
-
-        INFO(r.temp);
-        REQUIRE(it);
-
-        CHECK(it->temp == 0);
-        CHECK(it->sprite[0] == r.sprite);
-        CHECK(it->max_damage == 0u);
-        CHECK(std::string(it->name).find("late") != std::string::npos);
-        CHECK(std::string(it->name)[0] == std::toupper(std::string(it->name)[0]));
-    }
-
-    /* an item that is none of them keeps its own picture */
     BlankWorld w;
 
-    define_item_template(GOODS, {.name = "plain", .flags = IF_TAKE, .sprite = 7});
-    CHECK(create_special_item(GOODS)->sprite[0] == 7);
-    CHECK_FALSE(create_special_item(GOODS - 1)); /* no such template */
+    define_item_template(GOODS, {.name = "plate", .flags = IF_TAKE, .sprite = 7});
+    ItemTemplate(GOODS)->max_damage = 5000;
+    game().sprites.add(840, "items/plate_godly");
+    const Item it = create_special_item({GOODS, "items/plate_godly"});
+
+    REQUIRE(it);
+    CHECK(it->temp == 0);
+    CHECK(it->sprite[0] == 840);
+    CHECK(it->max_damage == 0u);
+    CHECK(std::string(it->name).find("late of ") != std::string::npos);
+    CHECK(std::string(it->name)[0] == std::toupper(std::string(it->name)[0]));
+
+    CHECK(create_special_item({GOODS, "items/unknown"})->sprite[0] ==
+          7);                                                           /* the world lacks that sprite: its own look */
+    CHECK_FALSE(create_special_item({GOODS - 1, "items/plate_godly"})); /* no such template */
 }
 
 TEST_CASE("special items: the prefix and suffix each come with their own bonus, doubled by Godly")
@@ -531,7 +526,7 @@ TEST_CASE("special items: the prefix and suffix each come with their own bonus, 
 
     define_item_template(IT_STEEL_ARMOR, {.name = "plate", .flags = IF_TAKE});
     for (int n = 0; n < 400; n++) {
-        const Item it = create_special_item(IT_STEEL_ARMOR);
+        const Item it = create_special_item({IT_STEEL_ARMOR, ""});
 
         REQUIRE(it);
         const std::string name = it->name;

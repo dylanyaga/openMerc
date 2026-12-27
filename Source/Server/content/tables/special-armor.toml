@@ -1,0 +1,15 @@
+# the armour a treasure chest always gives as a special piece (Godly, of the Lion, ...), and what it looks like then
+special_armor = [
+  [57, "items/armor/bronze_helmet_godly.1"], # Bronze Helmet
+  [59, "items/armor/bronze_armor_godly.1"], # Bronze Armor (59)
+  [63, "items/armor/steel_helmet_godly.1"], # Steel Helmet
+  [65, "items/armor/steel_armor_godly.1"], # Steel Armor
+  [69, "items/armor/golden_helmet_godly.1"], # Golden Helmet
+  [71, "items/armor/golden_armor_godly.1"], # Golden Armor
+  [75, "items/armor/crystal_helmet_godly.1"], # Crystal Helmet
+  [76, "items/armor/crystal_armor_godly.1"], # Crystal Armor
+  [94, "items/armor/titanium_helmet_godly"], # Titanium Helmet
+  [95, "items/armor/titanium_armor_godly"], # Titanium Armor
+  [981, "items/armor/emerald_helmet_godly.1"], # Emerald Helmet
+  [982, "items/armor/emerald_armor_godly.1"], # Emerald Armor
+]

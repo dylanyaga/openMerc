@@ -38,6 +38,10 @@ BlankWorld::BlankWorld() : cwd((fs::create_directories(dir.path / ".save"), dir.
     game().visibility.init();
     game().areas = {};
     *game().quests = {};
+    game().sprites = {};
+    for (size_t n = 0; n < std::size(PICTURE_NAMES); n++) { /* those the code names, under numbers of the tests' own */
+        game().sprites.add(60000 + (int)n, PICTURE_NAMES[n]);
+    }
 }
 
 BlankWorld::~BlankWorld()

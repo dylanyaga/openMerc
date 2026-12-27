@@ -553,15 +553,6 @@ class WeaponData {
   public:
     constexpr explicit WeaponData(Item h) : h_(h)
     {}
-    /* sprite of the protection spell, 0 = default */
-    unsigned int spellsprite() const
-    {
-        return h_->data[IDD_WEAPON_SPELLSPRITE];
-    }
-    void set_spellsprite(unsigned int v) const
-    {
-        h_->data[IDD_WEAPON_SPELLSPRITE] = v;
-    }
     /* spell template, 0 = default */
     unsigned int spelltemp() const
     {

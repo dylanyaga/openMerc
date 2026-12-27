@@ -211,16 +211,9 @@
 #define IT_TITANIUM_SWORD     524 /* Titanium Sword */
 #define IT_BRONZE_HELMET      57  /* Bronze Helmet */
 #define IT_BRONZE_ARMOR       59  /* Bronze Armor */
-#define IT_STEEL_HELMET       63  /* Steel Helmet */
 #define IT_STEEL_ARMOR        65  /* Steel Armor */
-#define IT_GOLDEN_HELMET      69  /* Golden Helmet */
-#define IT_GOLDEN_ARMOR       71  /* Golden Armor */
-#define IT_CRYSTAL_HELMET     75  /* Crystal Helmet */
-#define IT_CRYSTAL_ARMOR      76  /* Crystal Armor */
 #define IT_TITANIUM_HELMET    94  /* Titanium Helmet */
 #define IT_TITANIUM_ARMOR     95  /* Titanium Armor */
-#define IT_EMERALD_HELMET     981 /* Emerald Helmet */
-#define IT_EMERALD_ARMOR      982 /* Emerald Armor */
 
 /* more plain weapons and armor (titem.dat): what a soulstone enhances */
 #define IT_CLOTH_HELMET      39  /* Cloth Helmet */

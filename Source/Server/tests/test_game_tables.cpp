@@ -33,16 +33,18 @@ GameTables some_tables()
     t.armor = {{40, {30, 31, 32, 33, 34, 35}}};
     t.weapons = {{SK_SWORD, 12, 13, 14, 36}};
     t.rare_weapons = {{36, {41, 42, 43, 44}}};
+    t.special_armor = {{57, "items/helmet_godly.1"}, {59, "items/armor_godly"}};
     t.labyrinth = {{50, 60, 7}, {70, 80, 0}};
     t.soulstone_changes = {{50, 51, 10, 20}};
     t.soulstone_skills = {SK_SWORD, SK_BLESS};
     return t;
 }
 
-/* items 1 to 99 and characters 1 to 9 are there */
+/* items 1 to 99, characters 1 to 9 and the sprites in items/ are there */
 const TableNames names{[](int n) { return n > 0 && n < 100; }, [](int n) { return n > 0 && n < 10; },
                        [](int n) { return "Item " + std::to_string(n); },
-                       [](int n) { return "Npc " + std::to_string(n); }};
+                       [](int n) { return "Npc " + std::to_string(n); },
+                       [](const std::string &s) { return s.starts_with("items/"); }};
 
 /* why a file with this text is refused; empty when it is not */
 std::string refused(const char *file, const std::string &text)
@@ -78,6 +80,7 @@ TEST_CASE("game tables: a row says what its numbers are, each once")
     const auto files = table_files(some_tables(), names);
 
     CHECK(files.at("treasures").find("[500, [20], [20, 21, 20]], # Item 20, Item 21\n") != std::string::npos);
+    CHECK(files.at("special-armor").find("[57, \"items/helmet_godly.1\"], # Item 57\n") != std::string::npos);
     CHECK(files.at("labyrinth").find("[50, 60, 7], # Npc 7\n") != std::string::npos);
     CHECK(files.at("labyrinth").find("[70, 80, 0],\n") != std::string::npos);
 }
@@ -98,6 +101,9 @@ TEST_CASE("game tables: a file with a mistake is refused, and the reason names t
             {"soulstone", "skills = [\"Sword\", 3]", "skills: expected a skill's name"},
             {"soulstone", "changes = [[50, 100, 0, 0]]", "changes, row 1: there is no item template 100"},
             {"rare-weapons", "rare_weapons = [[36, 41, 42, 43]]", "rare_weapons, row 1: expected [plain weapon"},
+            {"special-armor", "special_armor = [[57, \"icons/bow\"]]",
+             "special_armor, row 1: there is no sprite icons/bow"},
+            {"special-armor", "special_armor = [[57, 840]]", "special_armor, row 1: expected a sprite's name"},
             {"labyrinth", "parts = [[50, 60, 10]]", "parts, row 1: there is no character template 10"},
             {"labyrinth", "parts = [[0, 60, 7]]", "parts, row 1: x: a number from 1"},
             {"labyrinth", "treasures = []", "not a table this file has: treasures"},

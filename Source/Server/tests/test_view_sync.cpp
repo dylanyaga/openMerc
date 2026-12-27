@@ -370,11 +370,14 @@ TEST_CASE("view sync: the cursor: a picture for how much money is held, or the i
     Rig rig;
     struct Purse {
         unsigned amount;
-        int sprite;
+        Picture picture;
     };
-    static const Purse purses[] = {{1, 37},       {9, 37},       {10, 38},       {99, 38},      {100, 39},
-                                   {999, 39},     {1000, 40},    {9999, 40},     {10000, 41},   {99999, 41},
-                                   {100000, 120}, {999999, 120}, {1000000, 121}, {5000000, 121}};
+    static const Purse purses[] = {
+            {1, Picture::silver_1},         {9, Picture::silver_1},        {10, Picture::silver_10},
+            {99, Picture::silver_10},       {100, Picture::gold_1},        {999, Picture::gold_1},
+            {1000, Picture::gold_10},       {9999, Picture::gold_10},      {10000, Picture::gold_100},
+            {99999, Picture::gold_100},     {100000, Picture::gold_1000},  {999999, Picture::gold_1000},
+            {1000000, Picture::gold_10000}, {5000000, Picture::gold_10000}};
 
     for (const Purse &p : purses) {
         INFO("amount ", p.amount);
@@ -383,7 +386,7 @@ TEST_CASE("view sync: the cursor: a picture for how much money is held, or the i
 
         REQUIRE(e);
         CHECK(e->body.hand.money == p.amount);
-        CHECK(e->body.hand.sprite == p.sprite);
+        CHECK(e->body.hand.sprite == game().sprites.number(p.picture));
     }
 
     Item gem = make_item({.name = "gem", .placement = PL_NECK, .sprite = 55, .sprite_active = 56, .carrier = rig.me});

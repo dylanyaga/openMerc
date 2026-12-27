@@ -89,7 +89,8 @@ std::string int2str(int val);
 void god_force(Character cn, char *whom, char *text);
 void do_enemy(Character cn, char *npc, char *victim);
 void god_exit_usurp(Character cn);
-void god_spritechange(Character cn, Character co, int sprite);
+/* name: a sprite in characters/, without the folder */
+void god_spritechange(Character cn, Character co, const char *name);
 int god_change_pass(Character cn, Character co, char *pass);
 void god_implist(Character cn);
 void god_set_gflag(Character cn, int flag);

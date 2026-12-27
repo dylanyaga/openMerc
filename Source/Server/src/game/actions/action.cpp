@@ -351,7 +351,7 @@ void drop_finish(Character cn)
         in->value = money;
         copy_text(in->reference, "some money");
         copy_text(in->description, pile.description);
-        in->sprite[0] = pile.sprite;
+        in->sprite[0] = (unsigned short)game().sprites.number(pile.picture);
 
         chlog(cn.nr(), "Dropped %dG %dS", money / 100, money % 100);
     } else {

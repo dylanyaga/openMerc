@@ -17,7 +17,7 @@
  */
 #include "Common/spell_visuals.h"
 #include "core/server.h"
-#include "game/skills/spell_icons.h"
+#include "Common/pictures.h"
 #include "game/skills/abilities.h"
 #include "game/skills/skill.h"
 #include "game/effects/effect_kind.h"
@@ -183,7 +183,7 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
 
     copy_text(stun->name, "Warcry Stun");
     stun->flags |= IF_SPELL;
-    stun->sprite[1] = ICON_STUN;
+    stun->sprite[1] = (unsigned short)game().sprites.number(Picture::stun);
     stun->duration = stun->active = seconds(3);
     stun->temp = SK_WARCRY_STUN;
     stun->power = power;
@@ -200,7 +200,7 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
     for (n = 0; n < MAXATTRIB; n++) {
         fear->attrib[n][IB_ACTIVE] = -15;
     }
-    fear->sprite[1] = ICON_CURSE;
+    fear->sprite[1] = (unsigned short)game().sprites.number(Picture::curse);
     fear->duration = fear->active = minutes(1);
     fear->temp = SK_WARCRY_FEAR;
     fear->power = power / 2;

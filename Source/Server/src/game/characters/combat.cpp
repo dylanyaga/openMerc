@@ -92,7 +92,7 @@ void Character::sense_corpse(Character co, const char *msg) const
 
 // note: cn may be zero!!
 /* the sound a dying character makes: Grolms and Gargoyles (by what they
-   look like: sprite sets 10 and 16) have their own cries, 17 and 18; the
+   look like) have their own cries, 17 and 18; the
    rest use their sound group's death cry (sound + 2). The original gave the
    species cries only to the pentagram/arena Grolms and Gargoyles (templates
    364-381); a data fix can't do it, as `sound` is the base of a whole
@@ -100,15 +100,12 @@ void Character::sense_corpse(Character co, const char *msg) const
 int Character::death_cry() const
 {
     Character co = *this;
-    int sprite = co->sprite;
 
-    if (sprite >= 2000) {
-        switch ((sprite - 2000) / 1024) {
-        case 10:
-            return 17; // Grolm
-        case 16:
-            return 18; // Gargoyle
-        }
+    if (game().sprites.is(co->sprite, Picture::grolm)) {
+        return 17;
+    }
+    if (game().sprites.is(co->sprite, Picture::gargoyle)) {
+        return 18;
     }
     return co.sound_of(SND_DEATH);
 }

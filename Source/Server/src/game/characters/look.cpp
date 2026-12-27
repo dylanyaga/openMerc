@@ -193,7 +193,8 @@ static void describe_framed(Character cn, Character co, int p, int autoflag, boo
 
     l.worn_count = 14;
     for (int w = 0; w < 14; w++) {
-        l.worn[w] = p <= 75 ? (co->worn[w] ? Item(co->worn[w])->sprite[0] : 0) : 35;
+        l.worn[w] = p <= 75 ? (co->worn[w] ? Item(co->worn[w])->sprite[0] : 0)
+                            : game().sprites.number(Picture::unseen_place);
     }
     l.sprite = co->sprite;
     l.points = co->points_tot;
@@ -244,7 +245,7 @@ static void describe_framed(Character cn, Character co, int p, int autoflag, boo
         sprite[60] = in->sprite[0];
     }
     if (co->gold && co.is_body() && what.may_search(cn)) {
-        sprite[61] = coin_pile(co->gold).sprite;
+        sprite[61] = game().sprites.number(coin_pile(co->gold).picture);
     }
     send_look_slots(nr, sprite, price, MAXSHOP);
 }

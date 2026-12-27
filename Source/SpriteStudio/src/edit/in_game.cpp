@@ -71,6 +71,60 @@ const Art *entry_of(const std::vector<Art> &art, const std::string &figure, Cast
     return at == art.end() ? nullptr : &*at;
 }
 
+/* Pictures on their way to the game: all are written beside the files they are to be first, so that a full disk costs
+   nothing. */
+class NewPictures {
+  public:
+    /* `replaces`: the files are there already */
+    explicit NewPictures(bool replaces) : over_old(replaces)
+    {}
+
+    bool write(const Picture &picture, const fs::path &file, std::string &err)
+    {
+        files.push_back({file.string() + ".tmp", file});
+        return save_png(picture, files.back().written.string(), err);
+    }
+    bool put_in_place(std::string &err)
+    {
+        for (const File &f : files) {
+            std::error_code failed;
+
+            fs::rename(f.written, f.final, failed);
+            if (failed) {
+                err = f.final.string() + ": " + failed.message();
+                if (over_old) {
+                    err += " (" + std::to_string(placed) + " of " + std::to_string(files.size()) + " pictures are new)";
+                }
+                return false;
+            }
+            placed++;
+        }
+        return true;
+    }
+    /* removes what is there because of us; one that has replaced an old picture stays */
+    void take_back()
+    {
+        std::error_code ec;
+
+        for (size_t i = 0; i < files.size(); i++) {
+            if (i >= placed) {
+                fs::remove(files[i].written, ec);
+            } else if (!over_old) {
+                fs::remove(files[i].final, ec);
+            }
+        }
+    }
+
+  private:
+    struct File {
+        fs::path written, final;
+    };
+
+    bool over_old;
+    std::vector<File> files;
+    size_t placed = 0;
+};
+
 } // namespace
 
 PictureSet draw_cast(const Figure &figure, const PoseSet &poses, CastAs as)
@@ -103,17 +157,14 @@ bool put_in_game(const PictureSet &pictures, const std::string &graphics, const 
 {
     const Entry &what = ENTRIES[(int)as];
     std::vector<Art> art; /* as it is now: Studio may have changed it */
-    std::vector<std::pair<fs::path, fs::path>> files;
-    std::error_code ec;
-    size_t placed = 0;
 
     if (!load_art(graphics, art, err)) {
         return false;
     }
     const Art *entry = entry_of(art, figure, as);
-    const bool is_new = !entry;
+    NewPictures files(entry != nullptr);
 
-    if (is_new) {
+    if (!entry) {
         const std::vector<int> free = free_places(graphics, art, as);
 
         if (free.empty()) {
@@ -129,44 +180,15 @@ bool put_in_game(const PictureSet &pictures, const std::string &graphics, const 
                        .figure = figure});
         entry = &art.back();
     }
-    const auto take_back = [&] {
-        for (size_t i = 0; i < files.size(); i++) {
-            if (i >= placed) {
-                fs::remove(files[i].first, ec);
-            } else if (is_new) {
-                fs::remove(files[i].second, ec);
-            }
-        }
-    };
+    const bool written = std::ranges::all_of(pictures, [&](const auto &p) {
+        const auto &[offset, picture] = p;
 
-    for (const auto &[offset, picture] : pictures) {
-        const fs::path file = fs::path(graphics) / sprite_file(entry->first + offset - what.first_offset);
+        return files.write(picture, fs::path(graphics) / sprite_file(entry->first + offset - what.first_offset), err);
+    });
 
-        files.push_back({file.string() + ".tmp", file});
-        if (!save_png(picture, files.back().first.string(), err)) {
-            take_back();
-            return false;
-        }
-    }
-    for (const auto &[made, file] : files) {
-        std::error_code failed;
-
-        fs::rename(made, file, failed);
-        if (failed) {
-            err = file.string() + ": " + failed.message();
-            if (!is_new) {
-                err += " (" + std::to_string(placed) + " of " + std::to_string(files.size()) + " pictures are new)";
-            }
-            take_back();
-            return false;
-        }
-        placed++;
-    }
-    /* last, and also if it says nothing new: Studio looks at the pictures again when this file is written */
-    if (!save_art(graphics, art, err)) {
-        if (is_new) {
-            take_back();
-        }
+    /* the list last, and also if it says nothing new: Studio looks at the pictures again when this file is written */
+    if (!written || !files.put_in_place(err) || !save_art(graphics, art, err)) {
+        files.take_back();
         return false;
     }
     out = {.first = entry->first, .name = entry->name, .places = (int)free_places(graphics, art, as).size()};

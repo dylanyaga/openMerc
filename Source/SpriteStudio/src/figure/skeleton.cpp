@@ -95,68 +95,85 @@ Skeleton place_bones(const Body &body, const Pose &pose)
     return s;
 }
 
+namespace {
+
+/* the bone from one point to another */
+PlacedBone from_to(const Vec3 &a, const Vec3 &b)
+{
+    const Vec3 way = b - a, along = unit(way), front = unit(cross(along, Vec3{0.001, 0.002, 1}));
+
+    return {a, along, front, cross(along, front), std::sqrt(dot(way, way))};
+}
+
+/* one of a spider's legs: where it stands, and how it moves from there */
+struct SpiderLeg {
+    double angle, knee_out, knee_up, foot_out;
+    double swing, lift, reach;
+};
+
+constexpr int SPIDER_PAIRS = 4;
+
+/* pair by pair from the front, the right one first */
+std::array<std::array<SpiderLeg, 2>, SPIDER_PAIRS> spider_legs(const SpiderBody &b, const Pose &p)
+{
+    return {{{{{b.angle1, b.knee_out1, b.knee_up1, b.foot_out1, p.right_swing1, p.right_lift1, p.right_reach1},
+               {b.angle1, b.knee_out1, b.knee_up1, b.foot_out1, p.left_swing1, p.left_lift1, p.left_reach1}}},
+             {{{b.angle2, b.knee_out2, b.knee_up2, b.foot_out2, p.right_swing2, p.right_lift2, p.right_reach2},
+               {b.angle2, b.knee_out2, b.knee_up2, b.foot_out2, p.left_swing2, p.left_lift2, p.left_reach2}}},
+             {{{b.angle3, b.knee_out3, b.knee_up3, b.foot_out3, p.right_swing3, p.right_lift3, p.right_reach3},
+               {b.angle3, b.knee_out3, b.knee_up3, b.foot_out3, p.left_swing3, p.left_lift3, p.left_reach3}}},
+             {{{b.angle4, b.knee_out4, b.knee_up4, b.foot_out4, p.right_swing4, p.right_lift4, p.right_reach4},
+               {b.angle4, b.knee_out4, b.knee_up4, b.foot_out4, p.left_swing4, p.left_lift4, p.left_reach4}}}}};
+}
+
+/* its three bones, from its root down; `side`: of y */
+std::array<PlacedBone, 3> placed_leg(const SpiderLeg &leg, const Vec3 &root, double side, double ground)
+{
+    constexpr double MIDDLE_OUT = 0.18; /* how far the middle joint bows out */
+    const double a = radians(leg.angle - leg.swing);
+    const Vec3 way{std::cos(a), std::sin(a) * side, 0};
+    const Vec3 knee = root + way * (leg.knee_out + leg.reach / 2) + Vec3{0, 0, leg.knee_up + leg.lift / 2};
+    Vec3 tip = root + way * (leg.foot_out + leg.reach);
+
+    tip.z = ground + leg.lift;
+    const Vec3 middle = knee + (tip - knee) * 0.5 + way * (leg.knee_out * MIDDLE_OUT);
+
+    return {from_to(root, knee), from_to(knee, middle), from_to(middle, tip)};
+}
+
+} // namespace
+
 Skeleton place_spider(const SpiderBody &body, const Pose &pose)
 {
-    constexpr double HIPS_LONG = 10, MIDDLE_OUT = 0.18; /* how far the middle joint of a leg bows out */
+    constexpr double HIPS_LONG = 10;
     Skeleton s;
     const Vec3 moved{pose.forward, 0, pose.rise};
     const Vec3 under = moved + Vec3{0, 0, body.ground + body.height}, joints = under + Vec3{0, 0, body.hips};
-    const auto from_to = [](const Vec3 &a, const Vec3 &b) {
-        const Vec3 way = b - a, along = unit(way), front = unit(cross(along, Vec3{0.001, 0.002, 1}));
+    const Vec3 head = under + Vec3{body.front + 1.1, 0, 0};
+    const auto legs = spider_legs(body, pose);
 
-        return PlacedBone{a, along, front, cross(along, front), std::sqrt(dot(way, way))};
-    };
-    const struct {
-        double angle, knee_out, knee_up, foot_out;
-    } pairs[] = {{body.angle1, body.knee_out1, body.knee_up1, body.foot_out1},
-                 {body.angle2, body.knee_out2, body.knee_up2, body.foot_out2},
-                 {body.angle3, body.knee_out3, body.knee_up3, body.foot_out3},
-                 {body.angle4, body.knee_out4, body.knee_up4, body.foot_out4}};
-
-    const struct {
-        double swing, lift, reach;
-    } moves[4][2] = {{{pose.right_swing1, pose.right_lift1, pose.right_reach1},
-                      {pose.left_swing1, pose.left_lift1, pose.left_reach1}},
-                     {{pose.right_swing2, pose.right_lift2, pose.right_reach2},
-                      {pose.left_swing2, pose.left_lift2, pose.left_reach2}},
-                     {{pose.right_swing3, pose.right_lift3, pose.right_reach3},
-                      {pose.left_swing3, pose.left_lift3, pose.left_reach3}},
-                     {{pose.right_swing4, pose.right_lift4, pose.right_reach4},
-                      {pose.left_swing4, pose.left_lift4, pose.left_reach4}}};
-
-    for (int i = 0; i < 2; i++) {
-        const double side = i ? 1 : -1; /* of y */
-        const auto put = [&s, i](int b, const PlacedBone &p) {
-            s.bones[b][i] = p;
+    for (const Side which : {Side::Right, Side::Left}) {
+        const double side = which == Side::Left ? 1 : -1; /* of y */
+        const auto forwards = [side](const Vec3 &from, double length) {
+            return PlacedBone{from, {1, 0, 0}, {0, 0, 1}, {0, side, 0}, length};
         };
+        PlacedBone &abdomen = s.bone(Bone::Abdomen, which);
 
-        put((int)Bone::Hips, {under, {1, 0, 0}, {0, 0, 1}, {0, side, 0}, HIPS_LONG * body.trunk});
-        const Vec3 head = under + Vec3{body.front + 1.1, 0, 0};
-
-        put((int)Bone::Head, {head, {1, 0, 0}, {0, 0, 1}, {0, side, 0}, HIPS_LONG * body.head});
-        PlacedBone abdomen = from_to(joints, joints + Vec3{-body.abdomen, 0, 0.6});
-
+        s.bone(Bone::Hips, which) = forwards(under, HIPS_LONG * body.trunk);
+        s.bone(Bone::Head, which) = forwards(head, HIPS_LONG * body.head);
+        s.bone(Bone::Spit, which) = forwards(head + Vec3{2.9, 0, 1.5} * body.head, std::max(0.0, pose.spit));
+        abdomen = from_to(joints, joints + Vec3{-body.abdomen, 0, 0.6});
         abdomen.out = {0, -1, 0}; /* its front is its back, as of the head, so a marking there is on top */
         abdomen.front = unit(cross(abdomen.along, abdomen.out));
-        put((int)Bone::Abdomen, abdomen);
-        for (int leg = 0; leg < 4; leg++) {
-            const double a = radians(pairs[leg].angle - moves[leg][i].swing), lift = moves[leg][i].lift,
-                         reach = moves[leg][i].reach;
-            const Vec3 way{std::cos(a), std::sin(a) * side, 0};
-            const Vec3 hip = joints + Vec3{body.front * (0.75 - 0.25 * leg), side * body.leg_root, 0};
-            const Vec3 knee = hip + way * (pairs[leg].knee_out + reach / 2) + Vec3{0, 0, pairs[leg].knee_up + lift / 2};
-            Vec3 tip = hip + way * (pairs[leg].foot_out + reach);
+        for (int pair = 0; pair < SPIDER_PAIRS; pair++) {
+            const Vec3 root = joints + Vec3{body.front * (0.75 - 0.25 * pair), side * body.leg_root, 0};
+            const SpiderLeg &leg = legs[(size_t)pair][which == Side::Left ? 1 : 0];
+            int bone = (int)Bone::Upper1 + 3 * pair;
 
-            tip.z = body.ground + moved.z + lift;
-            const Vec3 middle = knee + (tip - knee) * 0.5 + way * (pairs[leg].knee_out * MIDDLE_OUT);
-            const int first = (int)Bone::Upper1 + 3 * leg;
-
-            put(first, from_to(hip, knee));
-            put(first + 1, from_to(knee, middle));
-            put(first + 2, from_to(middle, tip));
+            for (const PlacedBone &placed : placed_leg(leg, root, side, body.ground + moved.z)) {
+                s.bone((Bone)bone++, which) = placed;
+            }
         }
-        put((int)Bone::Spit,
-            {head + Vec3{2.9, 0, 1.5} * body.head, {1, 0, 0}, {0, 0, 1}, {0, side, 0}, std::max(0.0, pose.spit)});
     }
     const Turn spun = about_z(pose.spin); /* about where it stands */
     const Vec3 floor = moved + Vec3{0, 0, body.ground};

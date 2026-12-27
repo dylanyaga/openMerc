@@ -165,8 +165,68 @@ void draw_triangle(Large &large, int number, const Vec3 &a, const Vec3 &b, const
     }
 }
 
-/* `colour_of` gives a dot its colour */
-template <class ColourOf> Picture make_small(const Large &large, double cut, const ColourOf &colour_of)
+/* a surface as the eye sees it */
+struct Seen {
+    const Surface &surface;
+    std::vector<Corner> corners;
+    Vec3 light;
+    bool inside = true; /* all of it is in the picture */
+
+    Seen(const Surface &s, double yaw, const View &view) : surface(s), light(unit(view.light))
+    {
+        const Eye eye(view, yaw);
+
+        corners.reserve(surface.corners.size());
+        for (const Surface::Corner &c : surface.corners) {
+            const Vec3 p = eye.place(c.at);
+
+            corners.push_back({{p.x * view.fine, p.y * view.fine, p.z}, eye.direction(c.normal)});
+            inside = inside && p.x >= 0 && p.y >= 0 && p.x <= PICTURE_SIZE && p.y <= PICTURE_SIZE;
+        }
+    }
+
+    /* `moved` to the right and down by so many pixels */
+    void draw(Large &large, int moved) const
+    {
+        const Vec3 by = Vec3{(double)moved, (double)moved, 0} * large.fine;
+
+        for (size_t i = 0; i < surface.triangles.size(); i++) {
+            const auto &[a, b, c] = surface.triangles[i].corners;
+
+            draw_triangle(large, (int)i, corners[(size_t)a].at + by, corners[(size_t)b].at + by,
+                          corners[(size_t)c].at + by);
+        }
+    }
+
+    Vec3 colour_of(const Dot &d) const
+    {
+        const Surface::Triangle &t = surface.triangles[(size_t)d.triangle];
+        const auto between = [&](const auto &all, auto what) {
+            return all[(size_t)t.corners[0]].*what * d.u + all[(size_t)t.corners[1]].*what * d.v +
+                   all[(size_t)t.corners[2]].*what * (1 - d.u - d.v);
+        };
+        const auto on_part = [&](double Surface::Corner::*way) {
+            return between(surface.corners, way);
+        };
+        const int material =
+                t.emblem < 0 ? t.material
+                             : surface.emblems[(size_t)t.emblem].material_at(
+                                       on_part(&Surface::Corner::aside), on_part(&Surface::Corner::down), t.material);
+        const Material &m = surface.materials[(size_t)material];
+        const Vec3 colour = lit(m, unit(between(corners, &Corner::normal)), light);
+
+        if (!m.grain && m.pattern == Pattern::Plain) {
+            return colour;
+        }
+        const double aside = on_part(&Surface::Corner::aside), down = on_part(&Surface::Corner::down);
+        const double by = (1 + m.grain / 100 * speck(aside, down)) *
+                          (1 + m.marked / 100 * mark(m.pattern, aside + on_part(&Surface::Corner::ahead), down));
+
+        return {std::min(colour.x * by, 255.0), std::min(colour.y * by, 255.0), std::min(colour.z * by, 255.0)};
+    }
+};
+
+Picture make_small(const Large &large, double cut, const Seen &seen)
 {
     const int in_pixel = large.fine * large.fine;
     Picture out;
@@ -178,7 +238,7 @@ template <class ColourOf> Picture make_small(const Large &large, double cut, con
             if (covered && covered >= cut * in_pixel) {
                 Vec3 sum;
 
-                large.each_dot(x, y, [&](const Dot &d) { sum += colour_of(d); });
+                large.each_dot(x, y, [&](const Dot &d) { sum += seen.colour_of(d); });
                 const auto mean = [in_pixel](double v) {
                     return (uint8_t)std::lround(v / in_pixel);
                 };
@@ -192,6 +252,27 @@ template <class ColourOf> Picture make_small(const Large &large, double cut, con
         }
     }
     return out;
+}
+
+/* how many pixels it has beyond the edge of the picture: drawn once more, with room around it */
+int pixels_outside(const Seen &seen, const View &view)
+{
+    constexpr int ROOM = 32, ALL = PICTURE_SIZE + 2 * ROOM;
+    const auto in_picture = [](int at) {
+        return at >= ROOM && at < ROOM + PICTURE_SIZE;
+    };
+    Large wide(view.fine, ALL);
+    int outside = 0;
+
+    seen.draw(wide, ROOM);
+    for (int y = 0; y < ALL; y++) {
+        for (int x = 0; x < ALL; x++) {
+            const int covered = in_picture(x) && in_picture(y) ? 0 : wide.covered(x, y);
+
+            outside += covered && covered >= view.cut * view.fine * view.fine;
+        }
+    }
+    return outside;
 }
 
 } // namespace
@@ -222,79 +303,13 @@ Picture draw_figure(const Figure &figure, const Pose &pose, double yaw, const Vi
 
 Picture draw_surface(const Surface &surface, double yaw, const View &view)
 {
-    const Eye eye(view, yaw);
-    const Vec3 light = unit(view.light);
-    std::vector<Corner> corners;
-    bool inside = true;
-
-    corners.reserve(surface.corners.size());
-    for (const Surface::Corner &c : surface.corners) {
-        const Vec3 p = eye.place(c.at);
-
-        corners.push_back({{p.x * view.fine, p.y * view.fine, p.z}, eye.direction(c.normal)});
-        inside = inside && p.x >= 0 && p.y >= 0 && p.x <= PICTURE_SIZE && p.y <= PICTURE_SIZE;
-    }
-    const auto corner = [&corners](const Surface::Triangle &t, size_t k) -> const Corner & {
-        return corners[(size_t)t.corners[k]];
-    };
-
-    /* the figure, `moved` to the right and down by so many pixels */
-    const auto draw = [&](Large &large, int moved) {
-        const Vec3 by = Vec3{(double)moved, (double)moved, 0} * view.fine;
-
-        for (size_t i = 0; i < surface.triangles.size(); i++) {
-            const Surface::Triangle &t = surface.triangles[i];
-
-            draw_triangle(large, (int)i, corner(t, 0).at + by, corner(t, 1).at + by, corner(t, 2).at + by);
-        }
-    };
+    const Seen seen(surface, yaw, view);
     Large large(view.fine, PICTURE_SIZE);
 
-    draw(large, 0);
-    Picture out = make_small(large, view.cut, [&](const Dot &d) {
-        const Surface::Triangle &t = surface.triangles[(size_t)d.triangle];
-        const Vec3 normal =
-                corner(t, 0).normal * d.u + corner(t, 1).normal * d.v + corner(t, 2).normal * (1 - d.u - d.v);
-        const auto on_part = [&](double Surface::Corner::*way) {
-            return surface.corners[(size_t)t.corners[0]].*way * d.u + surface.corners[(size_t)t.corners[1]].*way * d.v +
-                   surface.corners[(size_t)t.corners[2]].*way * (1 - d.u - d.v);
-        };
-        const int material =
-                t.emblem < 0 ? t.material
-                             : surface.emblems[(size_t)t.emblem].material_at(
-                                       on_part(&Surface::Corner::aside), on_part(&Surface::Corner::down), t.material);
+    seen.draw(large, 0);
+    Picture out = make_small(large, view.cut, seen);
 
-        const Material &m = surface.materials[(size_t)material];
-        const Vec3 colour = lit(m, unit(normal), light);
-
-        if (!m.grain && m.pattern == Pattern::Plain) {
-            return colour;
-        }
-        const double aside = on_part(&Surface::Corner::aside), down = on_part(&Surface::Corner::down);
-        const double by = (1 + m.grain / 100 * speck(aside, down)) *
-                          (1 + m.marked / 100 * mark(m.pattern, aside + on_part(&Surface::Corner::ahead), down));
-
-        return Vec3{std::min(colour.x * by, 255.0), std::min(colour.y * by, 255.0), std::min(colour.z * by, 255.0)};
-    });
-
-    if (!inside) { /* once more, with room around the picture */
-        constexpr int ROOM = 32, ALL = PICTURE_SIZE + 2 * ROOM;
-        Large wide(view.fine, ALL);
-        const auto in_picture = [](int at) {
-            return at >= ROOM && at < ROOM + PICTURE_SIZE;
-        };
-
-        draw(wide, ROOM);
-        for (int i = 0; i < ALL * ALL; i++) {
-            const int x = i % ALL, y = i / ALL;
-
-            if (!in_picture(x) || !in_picture(y)) {
-                const int covered = wide.covered(x, y);
-
-                out.lost += covered && covered >= view.cut * view.fine * view.fine;
-            }
-        }
-    }
+    out.lost = seen.inside ? 0 : pixels_outside(seen, view);
     return out;
 }
 

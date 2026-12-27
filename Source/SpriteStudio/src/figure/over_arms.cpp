@@ -116,78 +116,104 @@ template <class Tell> void behind(const Beside &r, const std::vector<Line> &line
     }
 }
 
-} // namespace
-
-void lie_over(const std::vector<ClothRing> &cloth, const std::vector<Lines> &arms)
+/* the cross-sections of the cloth, each beside the one above it by so many pixels (0 at the last) */
+std::vector<Beside> beside_each_other(const std::vector<ClothRing> &cloth, const std::vector<double> &gap)
 {
-    const size_t n = cloth.size();
-    std::vector<Beside> rings;
-    std::vector<Across> pushed(n);
-    std::vector<double> gap(n, 0); /* pixels to the next one up */
+    std::vector<Beside> out;
 
-    for (size_t i = 0; i < n; i++) {
-        pushed[i].fill(0);
-        if (i + 1 < n) {
-            gap[i] = length(cloth[i + 1].middle() - cloth[i].middle());
-        }
-        rings.push_back({cloth[i], back_of(cloth[i]), seen_from(cloth[i], cloth[i].middle()).up,
-                         std::max({LEAST_REACH, gap[i] / 2, i > 0 ? gap[i - 1] / 2 : 0})});
+    for (size_t i = 0; i < cloth.size(); i++) {
+        out.push_back({cloth[i], back_of(cloth[i]), seen_from(cloth[i], cloth[i].middle()).up,
+                       std::max({LEAST_REACH, gap[i] / 2, i > 0 ? gap[i - 1] / 2 : 0})});
     }
-    for (const Lines &arm : arms) {
-        double most = 0;
+    return out;
+}
 
-        for (const Beside &r : rings) {
-            behind(r, arm, [&](size_t k, double by) {
-                if (inside(r.back, k)) {
-                    most = std::max(most, by);
-                }
-            });
-        }
-        const double share = std::min(1.0, most / GIVEN); /* it gives way little by little, or it would jump */
+/* how far this arm alone pushes the cloth back; `pushed` is by how much what was there before does */
+void push(std::vector<Across> &pushed, const std::vector<Beside> &rings, const Lines &arm)
+{
+    double most = 0;
 
-        for (size_t i = 0; i < n && share > 0; i++) {
-            behind(rings[i], arm,
-                   [&](size_t k, double by) { pushed[i][k] = std::max(pushed[i][k], share * (by + CLOTH_THICK)); });
-        }
+    for (const Beside &r : rings) {
+        behind(r, arm, [&](size_t k, double by) {
+            if (inside(r.back, k)) {
+                most = std::max(most, by);
+            }
+        });
     }
+    const double share = std::min(1.0, most / GIVEN); /* it gives way little by little, or it would jump */
+
+    for (size_t i = 0; i < rings.size() && share > 0; i++) {
+        behind(rings[i], arm,
+               [&](size_t k, double by) { pushed[i][k] = std::max(pushed[i][k], share * (by + CLOTH_THICK)); });
+    }
+}
+
+/* What is pushed takes the cloth around it along: all that is below, as it falls straight, and at a slant what is beside
+   and above. */
+void smooth_out(std::vector<Across> &pushed, const std::vector<double> &gap)
+{
     double from_top = 0;
 
-    for (size_t i = n; i-- > 0;) {
-        if (i + 1 < n) {
+    for (size_t i = pushed.size(); i-- > 0;) {
+        Across &here = pushed[i];
+
+        if (i + 1 < pushed.size()) {
             from_top += gap[i];
             for (size_t k = 0; k < COUNT; k++) {
-                pushed[i][k] = std::max(pushed[i][k], pushed[i + 1][k]);
+                here[k] = std::max(here[k], pushed[i + 1][k]);
             }
         }
-        for (size_t k = 0; k < COUNT; k++) { /* it stays on his shoulders */
-            pushed[i][k] = std::min(pushed[i][k], STEEP * from_top);
+        for (double &by : here) { /* it stays on his shoulders */
+            by = std::min(by, STEEP * from_top);
         }
         for (size_t k = 1; k < COUNT; k++) {
-            pushed[i][k] = std::max(pushed[i][k], pushed[i][k - 1] - STEEP * STEP);
+            here[k] = std::max(here[k], here[k - 1] - STEEP * STEP);
         }
         for (size_t k = COUNT - 1; k-- > 0;) {
-            pushed[i][k] = std::max(pushed[i][k], pushed[i][k + 1] - STEEP * STEP);
+            here[k] = std::max(here[k], here[k + 1] - STEEP * STEP);
         }
     }
-    for (size_t i = 0; i + 1 < n; i++) {
+    for (size_t i = 0; i + 1 < pushed.size(); i++) {
         for (size_t k = 0; k < COUNT; k++) {
             pushed[i + 1][k] = std::max(pushed[i + 1][k], pushed[i][k] - STEEP * gap[i]);
         }
     }
-    for (size_t i = 0; i < n; i++) {
-        const ClothRing &r = cloth[i];
+}
 
-        for (size_t k = 0; k < r.around; k++) {
-            const Spot p = seen_from(r, r.corners[k]);
-            const double by = between(pushed[i], p.out);
+/* moves the corners of a cross-section back */
+void move_back(const Beside &r, const Across &pushed)
+{
+    for (size_t k = 0; k < r.ring.around; k++) {
+        const Spot p = seen_from(r.ring, r.ring.corners[k]);
+        const double by = between(pushed, p.out);
 
-            if (by <= 0) {
-                continue;
-            }
-            const double outside = rings[i].back[(size_t)std::lround(at_place(p.out))];
-            const double thin = std::max(p.back, outside - CLOTH_THICK);
-
-            r.corners[k] += r.front * -(by + (thin - p.back) * std::min(1.0, by / THIN));
+        if (by <= 0) {
+            continue;
         }
+        const double outside = r.back[(size_t)std::lround(at_place(p.out))];
+        const double thin = std::max(p.back, outside - CLOTH_THICK);
+
+        r.ring.corners[k] += r.ring.front * -(by + (thin - p.back) * std::min(1.0, by / THIN));
+    }
+}
+
+} // namespace
+
+void lie_over(const std::vector<ClothRing> &cloth, const std::vector<Lines> &arms)
+{
+    std::vector<double> gap(cloth.size(), 0); /* pixels to the next one up */
+
+    for (size_t i = 0; i + 1 < cloth.size(); i++) {
+        gap[i] = length(cloth[i + 1].middle() - cloth[i].middle());
+    }
+    const std::vector<Beside> rings = beside_each_other(cloth, gap);
+    std::vector<Across> pushed(cloth.size(), Across{});
+
+    for (const Lines &arm : arms) {
+        push(pushed, rings, arm);
+    }
+    smooth_out(pushed, gap);
+    for (size_t i = 0; i < rings.size(); i++) {
+        move_back(rings[i], pushed[i]);
     }
 }

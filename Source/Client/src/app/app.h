@@ -54,14 +54,14 @@ class App {
     SetupScreen setup_screen;
     GameScreen game_screen;
 
-    NumberedSprites sprites; /* the game's pictures: the folder sprites/, read at the start */
+    NumberedSprites sprites; /* the game's pictures (sprites_folder()), read at the start */
 
     int quit = 0;         /* leave the program (setup's Quit, the frame loop's end) */
     int init_done = 0;    /* engine() has set up: the mouse may act on the game */
     int game_started = 0; /* the game itself runs (after the setup screen) */
 
-    /* the game folder the graphics are read from, with a '/' at the end
-       (-d; empty = the current folder). Last, so gcc's string-length checks
+    /* the folder whose sprites/ the pictures are read from, with a '/' at the
+       end (-d; empty: sprites_folder() looks for them). Last, so gcc's string-length checks
        bound it by the object's end */
     char data_dir[256] = "";
 

@@ -123,6 +123,10 @@ build the client for your server and pack it in `dist/`:
   built for on your machine; PLAYERS.txt states the version (the program alone needs 2.34).
 * Windows: `openMerc-windows-<server>.zip` (with `SDL3.dll`).
 
+A package is all a player needs: the pictures are in its folder `sprites/`, a copy of `Resources/Sprites`. A client that
+runs in this source tree reads `Resources/Sprites` itself, so a picture you changed or added is in the game at its next
+start; `-d .` makes it read its own copy as a player's does.
+
 Both hold the game files, `PLAYERS.txt` (how to start it, the server, `-h`/`-p`) and the licences
 (Mercenaries of Astonia, SDL3), and never your own `merc.toml` or `.moa` files. Attach them to a
 GitHub Release or share them however you like.

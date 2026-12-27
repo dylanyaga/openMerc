@@ -64,7 +64,8 @@ from 34768 up; Studio and Sprite Studio write the line.
 Studio's Art workspace adds, renames and removes sprites and sets what they are to the light, and Sprite Studio puts its
 characters here. What they remove goes to `.removed/`, which is not committed. To repaint a picture, save over its file.
 
-The client's `make package` copies this folder into the package as `sprites/`.
+The client reads this folder when it runs in the source tree: start it again to see what you changed. For players, `make
+package` and `make dist` put a copy into the client's own folder, `sprites/`.
 
 ## Where some of them come from
 

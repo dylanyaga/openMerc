@@ -311,7 +311,6 @@ int main(int argc, char **argv)
     app().renderer = &screen;
     app().socket = &socket;
     app().init_done = 1;
-    snprintf(app().data_dir, sizeof(app().data_dir), "%s/", argv[1]);
     platform.window_create();
     if (const int code = screen.init(1920, 1080)) {
         screen.init_failure_text(code, why, sizeof why);

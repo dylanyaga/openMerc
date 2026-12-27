@@ -148,7 +148,7 @@ bow or wave); the game draws nothing where a picture is missing. To start from a
 
 *Create NPC...* opens the NPC wizard with the new character. *Create item...* opens the item wizard with the picture (and the animation) already set. An object of several pictures, such as
 somebody in chains from Sprite Studio (one for each wall), has a slider beside it: the picture you see is the one that is used. The pictures are
-written to `Resources/Sprites` at once ([what is in that folder](../../Resources/Sprites/README.MD)). Build the client again to
+written to `Resources/Sprites` at once ([what is in that folder](../../Resources/Sprites/README.MD)). Start the client again to
 see new pictures in the game.
 
 **Names**: a new picture is saved under the name you type, in the folder of its kind: "Lamps/Old lantern" for an object

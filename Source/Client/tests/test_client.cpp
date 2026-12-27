@@ -258,6 +258,27 @@ TEST_CASE("command line: the built-in server and -h/-p/-d")
     CHECK(parse_cmd("server") == -2); /* not an option */
 }
 
+TEST_CASE("the pictures come from the source tree if there is one, else from the program's own copy")
+{
+    const TempFolder tree;
+    const std::string source = "../../../../Resources/Sprites";
+
+    app().data_dir[0] = 0; /* no -d (another case gives one) */
+    fs::create_directories("Source/Client/build/linux/sprites");
+    fs::current_path("Source/Client/build/linux");
+    CHECK(sprites_folder() == "sprites"); /* downloaded: nothing else is there */
+
+    fs::create_directories(source);
+    CHECK(sprites_folder() == "sprites"); /* a folder of that name that holds something else */
+
+    std::ofstream(fs::path(source) / "numbers.toml") << "";
+    CHECK(sprites_folder() == source);
+
+    REQUIRE(parse_cmd("-d .") == 1); /* asked for its own */
+    CHECK(sprites_folder() == "./sprites");
+    app().data_dir[0] = 0;
+}
+
 /* every case runs on a NullPlatform and a NullRenderer (null_platform.h,
    null_renderer.h) */
 TEST_CASE("text file: it is replaced only when all of it could be written")

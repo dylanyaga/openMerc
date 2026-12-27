@@ -11,7 +11,7 @@
 
  **************************************************************************/
 /*
- * The GPU renderer's textures: pictures read from the game folder's sprites/
+ * The GPU renderer's textures: pictures read from the folder of app().sprites
  * when they are first drawn, and ones made in memory (the minimap, the weather's
  * grids). Pictures of one size lie in the layers of common textures: nearly all
  * sprites have one of three sizes, so that whole rows of tiles are one drawing.

@@ -173,7 +173,7 @@ void GpuTextures::load(Slot &slot, const std::string &file, bool grey)
         return;
     }
     slot.tried = true;
-    SDL_Surface *read = SDL_LoadPNG((std::string(app().data_dir) + "sprites/" + file + ".png").c_str());
+    SDL_Surface *read = SDL_LoadPNG((app().sprites.folder() + "/" + file + ".png").c_str());
     SDL_Surface *s = read ? SDL_ConvertSurface(read, SDL_PIXELFORMAT_RGBA32) : nullptr;
 
     SDL_DestroySurface(read);

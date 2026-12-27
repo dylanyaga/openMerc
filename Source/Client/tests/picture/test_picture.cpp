@@ -1535,8 +1535,7 @@ TEST_CASE("show a spell" * doctest::skip())
 
     std::string err;
 
-    snprintf(app().data_dir, sizeof(app().data_dir), "%s/", getenv("SHOW_GAME"));
-    REQUIRE_MESSAGE(app().sprites.load(std::string(app().data_dir) + "sprites", err), err);
+    REQUIRE_MESSAGE(app().sprites.load(std::string(getenv("SHOW_GAME")) + "/sprites", err), err);
     client().layout = Layout{};
     layout_modern(1920, 1080);
     client().world.map = tiles;

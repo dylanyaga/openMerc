@@ -10,19 +10,13 @@
    Non-commercial use only, as the original licence asks.
 
  **************************************************************************/
-/* A button for one of several things to choose from: it stays bright while it is the chosen one. */
-#ifndef FIGURES_CHOICE_H
-#define FIGURES_CHOICE_H
 
-#include "imgui.h"
+/* The sliders for the shape of his body. */
+#ifndef FIGURES_SHAPE_PANEL_H
+#define FIGURES_SHAPE_PANEL_H
 
-inline bool choice(const char *name, bool chosen, ImVec2 size = {0, 0})
-{
-    ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(chosen ? ImGuiCol_ButtonActive : ImGuiCol_Button));
-    const bool clicked = ImGui::Button(name, size);
+#include "edit/document.h"
 
-    ImGui::PopStyleColor();
-    return clicked;
-}
+void shape_panel(Document &document);
 
 #endif

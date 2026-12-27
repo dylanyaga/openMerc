@@ -15,22 +15,21 @@
 #ifndef FIGURES_WINDOW_H
 #define FIGURES_WINDOW_H
 
-#include <span>
 #include <string>
 #include <vector>
 
-#include "app/cut_out.h"
+#include "app/colours_panel.h"
+#include "app/comparison.h"
 #include "app/draw_emblem.h"
 #include "app/hand_over.h"
+#include "app/name_dialog.h"
+#include "app/stage_view.h"
 #include "app/textures.h"
+#include "app/wearing_panel.h"
 #include "edit/character_files.h"
 #include "edit/document.h"
-#include "edit/fittings.h"
-#include "edit/pictures.h"
 #include "edit/stage.h"
 #include "edit/wardrobe.h"
-
-struct PlaceRow;
 
 class Window {
   public:
@@ -57,58 +56,77 @@ class Window {
         Emblems,
         Presets
     };
-    enum class Ask {
-        Nothing,
+    enum class Dialog {
+        None,
+        Open,
+        Compare,
+        NewCharacter,
+        NewPreset,
+        DrawEmblem,
+        Game,
+        GameInChains,
+        Folder,
+        NotSaved
+    };
+    /* what a dialog is called, what is done as it comes up (nullptr: nothing), and what it shows */
+    struct DialogRow {
+        Dialog dialog;
+        const char *title;
+        void (Window::*begin)();
+        void (Window::*show)();
+    };
+    static const DialogRow DIALOGS[];
+    /* what somebody wants to do who may have something to save first */
+    enum class Leave {
         Quit,
         Open
     };
 
     void menus();
+    void file_menu();
     void keys();
+    void tabs();
     void left_panel();
-    void shape_panel();
-    void things_panel(std::span<const PlaceRow> rows, Place &chosen_place);
-    void torn_slider(Place place);
-    void emblem_sliders(Place place);
-    void presets_panel();
-    void look_panel();
-    void material(size_t which, const std::vector<std::string> &on);
-    void middle();
-    void ground(ImVec2 centre, float zoom);
-    void person(const char *place, const Picture &picture, ImVec2 centre, float zoom, const char *name);
-    void motions();
-    bool can_be_chained() const;
-    void ways();
-    void popups();
-    void choose_character();
-    void choose_original();
+    void right_panel();
+    void dialogs();
     void save();
-    void lose(Ask what);
+    void leave(Leave how);
+    void leave_now();
 
-    std::string figures, graphics;
+    void begin_open();
+    void begin_new_character();
+    void begin_new_preset();
+    void begin_game();
+    void begin_game_in_chains();
+    void begin_folder();
+    void begin_not_saved();
+    void show_open();
+    void show_compare();
+    void show_new_character();
+    void show_new_preset();
+    void show_draw_emblem();
+    void show_game();
+    void show_folder();
+    void show_not_saved();
+
+    std::string figures;
     Textures textures;
-    Pictures pictures;
     Wardrobe wardrobe;
-    Fittings fittings;
     HandOver hand_over;
     DrawEmblem draw_emblem;
+    StageView stage_view;
+    WearingPanel wearing;
+    ColoursPanel colours;
+    Comparison comparison;
+    NameDialog new_character, new_preset;
     bool game_changed = false; /* some of its pictures are others since the last frame */
     Tab tab = Tab::Shape;
-    /* whose things are shown */
-    Place chosen_clothes = Place::Weapon, chosen_limb = Place::Head, chosen_emblem = Place::OnChest;
-    Taken preset_parts; /* what is taken from a preset */
-    PictureSet original;
-    int compared = 0;
-    int floor = 0;
-    Ask ask = Ask::Nothing;
-    std::string wanted;       /* the file to open once the question is answered */
-    std::string save_problem; /* why it could not be saved before that */
-    std::string open_next;    /* a popup's name */
-    std::string new_name, new_preset, problem;
-    bool preset_there = false; /* there is one of the name `new_preset` */
-    std::vector<CharacterFile> characters;
-    std::vector<std::vector<std::string>> made_of; /* seen_on() the character at this revision */
-    unsigned made_of_revision = 0;
+    Dialog next = Dialog::None; /* comes up in this frame */
+    Leave leaving = Leave::Quit;
+    std::string wanted;                    /* the file to open */
+    std::string problem;                   /* what went wrong last */
+    std::string save_problem;              /* why it could not be saved before that */
+    std::vector<CharacterFile> characters; /* there are to open */
 };
 
 /* Opens the window and shows it until it is closed; the program's exit status. Without `figures` or `graphics` it asks

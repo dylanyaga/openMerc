@@ -14,8 +14,6 @@
 #ifndef FIGURES_CUT_OUT_H
 #define FIGURES_CUT_OUT_H
 
-#include <utility>
-
 #include "imgui.h"
 #include "draw/picture.h"
 
@@ -27,7 +25,20 @@ enum class Cut {
     Middle /* all of his height, only as wide as he is standing */
 };
 
-/* the corners of that part of his picture, as shares of it */
-std::pair<ImVec2, ImVec2> cut_out(const Picture &picture, Cut cut);
+/* the corners of a part of a picture, as shares of it */
+struct CutOut {
+    ImVec2 from, to;
+};
+
+/* the one between these pixels */
+inline constexpr CutOut cut_between(int left, int top, int right, int bottom)
+{
+    constexpr auto SIZE = (float)PICTURE_SIZE;
+
+    return {ImVec2((float)left / SIZE, (float)top / SIZE), ImVec2((float)right / SIZE, (float)bottom / SIZE)};
+}
+
+/* that part of his picture */
+CutOut cut_out(const Picture &picture, Cut cut);
 
 #endif

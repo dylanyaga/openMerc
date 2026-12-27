@@ -1,0 +1,49 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/* A character of the game that stands beside ours, to compare them. */
+#ifndef FIGURES_COMPARISON_H
+#define FIGURES_COMPARISON_H
+
+#include <string>
+
+#include "app/textures.h"
+#include "draw/character_set.h"
+
+class Comparison {
+  public:
+    explicit Comparison(std::string graphics_folder) : graphics(std::move(graphics_folder))
+    {}
+
+    /* the one whose first picture this is; 0 for nobody */
+    bool with(int first, std::string &err);
+    int first() const
+    {
+        return compared;
+    }
+    const PictureSet &pictures() const
+    {
+        return original;
+    }
+    /* who it is, in a panel; true when another is to be chosen */
+    bool panel(Textures &textures, std::string &err);
+    /* the dialog with all there are to choose from */
+    void choose(Textures &textures, std::string &err);
+
+  private:
+    std::string graphics;
+    PictureSet original;
+    int compared = 0;
+};
+
+#endif

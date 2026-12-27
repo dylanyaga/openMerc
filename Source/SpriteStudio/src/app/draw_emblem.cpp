@@ -17,12 +17,10 @@
 #include <cstdio>
 #include <iterator>
 
-#include "app/choice.h"
 #include "app/colour_editor.h"
-#include "app/colours.h"
 #include "app/cut_out.h"
-#include "app/help.h"
 #include "app/undo_keys.h"
+#include "app/widgets.h"
 #include "draw/character_set.h"
 #include "edit/stage.h"
 #include "figure/worn.h"
@@ -30,8 +28,8 @@
 namespace {
 
 constexpr float GRID = 416, BESIDE = 328, COLOURS = 264;
-constexpr ImU32 GROUND = IM_COL32(24, 24, 32, 255), LINE = IM_COL32(52, 54, 68, 255),
-                MIDDLE = IM_COL32(110, 114, 140, 255), UNDER_MOUSE = IM_COL32(255, 210, 90, 255);
+constexpr ImU32 LINE = IM_COL32(52, 54, 68, 255), MIDDLE = IM_COL32(110, 114, 140, 255),
+                UNDER_MOUSE = IM_COL32(255, 210, 90, 255);
 
 /* the facing beside this one */
 int a_little_to_the_side(int facing)
@@ -93,7 +91,7 @@ void DrawEmblem::grid()
         return ImVec2(from.x + std::round((float)cx * square), from.y + std::round((float)cy * square));
     };
 
-    d.AddRectFilled(from, corner(side, side), GROUND);
+    d.AddRectFilled(from, corner(side, side), PICTURE_BACK);
     for (int cy = 0; cy < side; cy++) {
         for (int cx = 0; cx < side; cx++) {
             if (const char c = board.at(cx, cy); c != DrawingBoard::EMPTY) {
@@ -160,9 +158,7 @@ void DrawEmblem::tools()
 
     int side = board.side();
 
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("squares");
-    ImGui::SameLine(72);
+    label("squares", 72);
     ImGui::SetNextItemWidth(-1);
     if (ImGui::SliderInt("##squares", &side, DrawingBoard::LEAST, MOST_CELLS, "%d", ImGuiSliderFlags_NoInput)) {
         board.resize(side);
@@ -230,9 +226,7 @@ void DrawEmblem::colours()
 
 void DrawEmblem::begin_with(const Wardrobe &wardrobe)
 {
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("start from");
-    ImGui::SameLine(88);
+    label("start from", 88);
     ImGui::SetNextItemWidth(-1);
     if (ImGui::BeginCombo("##start", "choose...")) {
         if (ImGui::Selectable("an empty grid")) {
@@ -266,7 +260,7 @@ void DrawEmblem::on_him(const Document &document, Textures &textures)
         const ImVec2 at = ImGui::GetCursorScreenPos();
         ImDrawList *const d = ImGui::GetWindowDrawList();
 
-        d->AddRectFilled(at, ImVec2(at.x + size.x, at.y + size.y), GROUND);
+        d->AddRectFilled(at, ImVec2(at.x + size.x, at.y + size.y), PICTURE_BACK);
         {
             const Sharp sharp(d);
 
@@ -314,21 +308,18 @@ bool DrawEmblem::show(Document &document, Wardrobe &wardrobe, Textures &textures
     ImGui::EndChild();
     ImGui::Separator();
 
-    char text[40];
+    const Typed typed = text_box("##name", "its name", name, 200, 40);
 
-    snprintf(text, sizeof(text), "%s", name.c_str());
-    ImGui::SetNextItemWidth(200);
-    const bool enter =
-            ImGui::InputTextWithHint("##name", "its name", text, sizeof(text), ImGuiInputTextFlags_EnterReturnsTrue);
-
-    name = text;
-    if (ImGui::IsWindowAppearing() || ImGui::IsItemEdited()) {
+    if (ImGui::IsWindowAppearing() || typed != Typed::Nothing) {
         there = wardrobe.piece_named(name);
     }
+    const bool ready = !board.empty() && !name.empty() && there != Wardrobe::Named::Clothes;
+
     ImGui::SameLine();
-    ImGui::BeginDisabled(board.empty() || name.empty() || there == Wardrobe::Named::Clothes);
+    ImGui::BeginDisabled(!ready);
+    /* Enter is not enough to replace something */
     if (ImGui::Button(there == Wardrobe::Named::Emblem ? "Replace it" : "Save it") ||
-        (enter && there == Wardrobe::Named::No && !board.empty() && !name.empty())) {
+        (typed == Typed::Entered && ready && there == Wardrobe::Named::No)) {
         saved = save(document, wardrobe);
     }
     ImGui::EndDisabled();

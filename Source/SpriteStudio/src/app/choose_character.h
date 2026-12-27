@@ -10,12 +10,18 @@
    Non-commercial use only, as the original licence asks.
 
  **************************************************************************/
-/* The colours of what the window says: well done, and what is wrong. */
-#ifndef FIGURES_COLOURS_H
-#define FIGURES_COLOURS_H
 
-#include "imgui.h"
+/* The dialog with the characters there are, to open one. */
+#ifndef FIGURES_CHOOSE_CHARACTER_H
+#define FIGURES_CHOOSE_CHARACTER_H
 
-inline constexpr ImVec4 GOOD(0.5f, 1, 0.5f, 1), BAD(1, 0.5f, 0.4f, 1);
+#include <string>
+#include <vector>
+
+#include "app/textures.h"
+#include "edit/character_files.h"
+
+/* The file of the one that is clicked, and the dialog closes; empty until then. `open`: the one that is open now. */
+std::string choose_character(const std::vector<CharacterFile> &characters, const std::string &open, Textures &textures);
 
 #endif

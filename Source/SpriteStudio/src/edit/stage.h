@@ -20,10 +20,28 @@
 
 #include "Common/character_codes.h"
 
-/* what he can be asked to do, by the names people have for it */
-inline constexpr const char *STAGE_MOTIONS[] = {"Stand",         "Walk",         "Turn round", "Attack",
-                                                "Attack around", "Other attack", "Pick up",    "Bow",
-                                                "Wave",          "Give",         "Use skill",  "In chains"};
+/* what he can be asked to do */
+struct StageMotion {
+    enum class Kind {
+        Stand,
+        Walk,
+        Turn,
+        Act,
+        InChains
+    };
+
+    const char *name; /* people have for it */
+    Kind kind;
+    int action = 0; /* which of them an Act is: its place in ACTION_NAMES */
+};
+
+inline constexpr StageMotion STAGE_MOTIONS[] = {
+        {"Stand", StageMotion::Kind::Stand},          {"Walk", StageMotion::Kind::Walk},
+        {"Turn round", StageMotion::Kind::Turn},      {"Attack", StageMotion::Kind::Act, 0},
+        {"Attack around", StageMotion::Kind::Act, 2}, {"Other attack", StageMotion::Kind::Act, 3},
+        {"Pick up", StageMotion::Kind::Act, 1},       {"Bow", StageMotion::Kind::Act, 4},
+        {"Wave", StageMotion::Kind::Act, 5},          {"Give", StageMotion::Kind::Act, 6},
+        {"Use skill", StageMotion::Kind::Act, 7},     {"In chains", StageMotion::Kind::InChains}};
 inline constexpr int STAGE_MOTION_COUNT = (int)std::size(STAGE_MOTIONS);
 inline constexpr int STAGE_IN_CHAINS = STAGE_MOTION_COUNT - 1; /* only who has that pose */
 
@@ -31,8 +49,8 @@ inline constexpr int STAGE_IN_CHAINS = STAGE_MOTION_COUNT - 1; /* only who has t
 inline constexpr int STAGE_FACINGS[] = {DX_LEFTDOWN, DX_DOWN, DX_RIGHTDOWN, DX_RIGHT,
                                         DX_RIGHTUP,  DX_UP,   DX_LEFTUP,    DX_LEFT};
 
-/* The offsets of the pictures he shows, one after the other, in this motion while he looks that way (DX_*). An action
-   that has no pictures for a way between two sides is shown from the next side. */
+/* The offsets of the pictures he shows, one after the other, in this motion (its place in STAGE_MOTIONS) while he looks
+   that way (DX_*). An action that has no pictures for a way between two sides is shown from the next side. */
 std::vector<int> motion_pictures(int motion, int facing);
 
 /* whether there are pictures of this motion for exactly this way */

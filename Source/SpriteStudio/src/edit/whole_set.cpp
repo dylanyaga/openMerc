@@ -58,7 +58,7 @@ std::string losses(const PictureSet &pictures)
             }
         }
         if (!cut.empty()) {
-            out += (out.empty() ? "" : "\n") + std::string(STAGE_MOTIONS[motion]) + ": " +
+            out += (out.empty() ? "" : "\n") + std::string(STAGE_MOTIONS[motion].name) + ": " +
                    count(cut.size(), "picture") + ", " + (cut.size() > 1 ? "up to " : "") +
                    count((size_t)most, "pixel");
         }

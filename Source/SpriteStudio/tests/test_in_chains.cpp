@@ -327,7 +327,7 @@ TEST_CASE("the stage shows somebody in chains from the nearer of the two sides")
         ways += has_facing(STAGE_IN_CHAINS, way);
     }
     CHECK(ways == 2);
-    CHECK(std::string(STAGE_MOTIONS[STAGE_IN_CHAINS]) == "In chains");
+    CHECK(std::string(STAGE_MOTIONS[STAGE_IN_CHAINS].name) == "In chains");
 }
 
 TEST_CASE("an arm in front of the body goes around it, not through it")

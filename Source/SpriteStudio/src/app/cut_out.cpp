@@ -14,15 +14,15 @@
 
 #include <algorithm>
 
-std::pair<ImVec2, ImVec2> cut_out(const Picture &picture, Cut cut)
+CutOut cut_out(const Picture &picture, Cut cut)
 {
     int top = 0;
 
     if (cut == Cut::All) {
-        return {ImVec2(5 / 64.f, 2 / 64.f), ImVec2(59 / 64.f, 1)};
+        return cut_between(5, 2, 59, PICTURE_SIZE);
     }
     if (cut == Cut::Middle) {
-        return {ImVec2(14 / 64.f, 0), ImVec2(50 / 64.f, 1)};
+        return cut_between(14, 0, 50, PICTURE_SIZE);
     }
     const auto empty = [&picture](int y) {
         for (int x = 24; x < 40; x++) {
@@ -37,5 +37,5 @@ std::pair<ImVec2, ImVec2> cut_out(const Picture &picture, Cut cut)
         top++;
     }
     top = std::max(0, cut == Cut::Head ? top - 2 : top + 3);
-    return {ImVec2(18 / 64.f, (float)top / 64), ImVec2(46 / 64.f, (float)(top + 32) / 64)};
+    return cut_between(18, top, 46, top + 32);
 }

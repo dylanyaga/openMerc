@@ -14,8 +14,7 @@
 
 #include <filesystem>
 
-#include "app/colours.h"
-#include "imgui.h"
+#include "app/widgets.h"
 
 namespace fs = std::filesystem;
 
@@ -66,9 +65,7 @@ const PictureSet *HandOver::drawn()
                     "A pixel or two does no harm. For more, make the character smaller or the weapon shorter.");
         }
     }
-    if (!problem.empty()) {
-        ImGui::TextColored(BAD, "%s", problem.c_str());
-    }
+    show_problem(problem);
     return pictures;
 }
 
@@ -140,8 +137,6 @@ bool HandOver::game(Document &document)
 
 void HandOver::folder(const Document &document)
 {
-    char text[1024];
-
     if (std::vector<std::string> chosen; dialog.chosen(chosen)) { /* they are many: they get a folder of their own */
         into = (fs::path(chosen[0]) / figure_of(document)).string();
     }
@@ -153,11 +148,7 @@ void HandOver::folder(const Document &document)
     }
     ImGui::TextUnformatted("All pictures of the character, each a file: to paint on them, to give them to someone,\n"
                            "or for \"Add new art\" in Studio.");
-    snprintf(text, sizeof(text), "%s", into.c_str());
-    ImGui::SetNextItemWidth(420);
-    if (ImGui::InputText("##folder", text, sizeof(text))) {
-        into = text;
-    }
+    text_box("##folder", nullptr, into, 420, 1024);
     ImGui::SameLine();
     if (ImGui::Button("Browse...")) {
         dialog.folder(SDL_GetRenderWindow(renderer));

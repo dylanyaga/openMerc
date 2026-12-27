@@ -130,7 +130,7 @@ TEST_CASE("the window: a motion is chosen by its button, a side by its picture")
     Program p;
 
     p.screen->click("Bow");
-    CHECK(std::string(STAGE_MOTIONS[p.window->stage.motion]) == "Bow");
+    CHECK(std::string(STAGE_MOTIONS[p.window->stage.motion].name) == "Bow");
     CHECK_MESSAGE(!p.screen->has("way " + std::to_string(DX_LEFTUP)), "an action has four sides");
     p.screen->click("way " + std::to_string(DX_RIGHT));
     CHECK(p.window->stage.facing == DX_RIGHT);

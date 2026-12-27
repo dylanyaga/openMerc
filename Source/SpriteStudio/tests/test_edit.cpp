@@ -673,7 +673,7 @@ TEST_CASE("the stage shows the pictures of the motion asked for, from the side a
                                                         {"Use skill", "skill"}};
 
     for (int motion = 0; motion < STAGE_IN_CHAINS; motion++) {
-        const std::string name = STAGE_MOTIONS[motion];
+        const std::string name = STAGE_MOTIONS[motion].name;
 
         CAPTURE(name);
         for (const int way : STAGE_FACINGS) {

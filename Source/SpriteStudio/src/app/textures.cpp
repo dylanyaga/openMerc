@@ -12,6 +12,8 @@
  **************************************************************************/
 #include "app/textures.h"
 
+#include "Common/sprite_numbers.h"
+
 ImTextureID Textures::in_place(const std::string &place, const Picture &picture)
 {
     if (!renderer) {
@@ -32,16 +34,16 @@ ImTextureID Textures::in_place(const std::string &place, const Picture &picture)
     return (ImTextureID)(intptr_t)p.texture.get();
 }
 
-Textures::Loaded Textures::file(const std::string &path)
+Textures::Loaded Textures::sprite(int number)
 {
     if (!renderer) {
         return {1, 32, 32};
     }
-    const auto [at, is_new] = files.try_emplace(path);
+    const auto [at, is_new] = files.try_emplace(number);
     auto &[texture, loaded] = at->second;
 
     if (is_new) {
-        if (SDL_Surface *s = SDL_LoadPNG(path.c_str())) {
+        if (SDL_Surface *s = SDL_LoadPNG((graphics + "/" + sprite_file(number)).c_str())) {
             texture.reset(SDL_CreateTextureFromSurface(renderer, s));
             loaded = {(ImTextureID)(intptr_t)texture.get(), (float)s->w, (float)s->h};
             SDL_DestroySurface(s);

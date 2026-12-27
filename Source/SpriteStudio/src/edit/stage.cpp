@@ -20,11 +20,7 @@
 
 namespace {
 
-using Kind = CharMotion::Kind;
-
-/* the kind of action behind the names in STAGE_MOTIONS, from the first action on: its place in the set */
-constexpr int FIRST_ACTION = 3;
-constexpr int ACTION_PLACE[] = {0, 2, 3, 1, 4, 5, 6, 7};
+using Kind = StageMotion::Kind;
 
 /* the side next to a way between two sides */
 int side_of(int facing)
@@ -57,46 +53,67 @@ void add(std::vector<int> &out, const CharMotion &m, int beyond = 0)
     }
 }
 
-} // namespace
-
-bool has_facing(int motion, int facing)
-{
-    if (motion == STAGE_IN_CHAINS) {
-        return std::ranges::find(CHAINED_FACINGS, facing) != std::end(CHAINED_FACINGS);
-    }
-    return motion < FIRST_ACTION || side_of(facing) == facing;
-}
-
-std::vector<int> motion_pictures(int motion, int facing)
+/* the pictures of the set's motions of this kind that begin this way */
+std::vector<int> pictures_of(CharMotion::Kind kind, int facing, int beyond = 0)
 {
     std::vector<int> out;
 
-    if (motion == STAGE_IN_CHAINS) {
-        return {chained_picture(facing)};
-    }
-    if (motion == 2) { /* once round, eighth by eighth: the turns that lead on from where the last one ended */
-        for (int eighth = 0, from = facing, came = 0; eighth < 8; eighth++) {
-            for (const CharMotion &m : CHAR_MOTIONS) {
-                if (m.kind == Kind::Turn && m.from == from && m.to != came) {
-                    add(out, m);
-                    came = from;
-                    from = m.to;
-                    break;
-                }
-            }
-        }
-        return out;
-    }
-    const Kind kind = motion == 0 ? Kind::Stand : motion == 1 ? Kind::Walk : Kind::Act;
-    const int beyond = motion >= FIRST_ACTION ? ACT_PICTURES * ACTION_PLACE[motion - FIRST_ACTION] : 0;
-    const int way = kind == Kind::Act ? side_of(facing) : facing;
-
     for (const CharMotion &m : CHAR_MOTIONS) {
-        if (m.kind == kind && m.from == way) {
+        if (m.kind == kind && m.from == facing) {
             add(out, m, beyond);
         }
     }
     return out;
+}
+
+/* once round, eighth by eighth: the turns that lead on from where the last one ended */
+std::vector<int> once_round(int facing)
+{
+    std::vector<int> out;
+
+    for (int eighth = 0, from = facing, came = 0; eighth < 8; eighth++) {
+        const auto on = std::ranges::find_if(CHAR_MOTIONS, [&](const CharMotion &m) {
+            return m.kind == CharMotion::Kind::Turn && m.from == from && m.to != came;
+        });
+
+        add(out, *on);
+        came = from;
+        from = on->to;
+    }
+    return out;
+}
+
+} // namespace
+
+bool has_facing(int motion, int facing)
+{
+    switch (STAGE_MOTIONS[motion].kind) {
+    case Kind::InChains:
+        return std::ranges::find(CHAINED_FACINGS, facing) != std::end(CHAINED_FACINGS);
+    case Kind::Act:
+        return side_of(facing) == facing;
+    default:
+        return true;
+    }
+}
+
+std::vector<int> motion_pictures(int motion, int facing)
+{
+    const StageMotion &m = STAGE_MOTIONS[motion];
+
+    switch (m.kind) {
+    case Kind::Stand:
+        return pictures_of(CharMotion::Kind::Stand, facing);
+    case Kind::Walk:
+        return pictures_of(CharMotion::Kind::Walk, facing);
+    case Kind::Turn:
+        return once_round(facing);
+    case Kind::Act:
+        return pictures_of(CharMotion::Kind::Act, side_of(facing), ACT_PICTURES * m.action);
+    case Kind::InChains:
+        break;
+    }
+    return {chained_picture(facing)};
 }
 
 void Stage::pass(double seconds)

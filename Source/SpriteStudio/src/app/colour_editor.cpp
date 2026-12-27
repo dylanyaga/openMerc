@@ -14,10 +14,9 @@
 
 #include <algorithm>
 #include <cmath>
-#include <string_view>
 #include <vector>
 
-#include "app/help.h"
+#include "app/widgets.h"
 
 namespace {
 
@@ -26,10 +25,12 @@ struct Finish {
     const char *name;
     double ambient, diffuse, shine, sharpness;
 };
+constexpr Finish SKIN = {"Skin", 29, 86, 17, 9}, HAIR = {"Hair", 52, 36, 10, 9}, FUR = {"Fur", 26, 70, 10, 7},
+                 METAL = {"Metal", 12, 65, 61, 12};
 constexpr Finish FINISHES[] = {
-        {"Skin", 29, 86, 17, 9},          {"Cloth", 34, 62, 4, 6},   {"Leather", 32, 52, 12, 14},
-        {"Shiny leather", 8, 7, 108, 22}, {"Metal", 12, 65, 61, 12}, {"Bright metal", 25, 70, 40, 10},
-        {"Wood", 22, 62, 14, 6},          {"Hair", 52, 36, 10, 9},   {"Fur", 26, 70, 10, 7}};
+        SKIN,  {"Cloth", 34, 62, 4, 6},          {"Leather", 32, 52, 12, 14}, {"Shiny leather", 8, 7, 108, 22},
+        METAL, {"Bright metal", 25, 70, 40, 10}, {"Wood", 22, 62, 14, 6},     HAIR,
+        FUR};
 
 void finish(Material &m, const Finish &f)
 {
@@ -43,13 +44,13 @@ struct Paint {
 };
 struct Paints {
     const char *kind;
-    const char *finish; /* the surface that goes with them, or nullptr: it stays as it is */
+    const Finish *finish; /* the surface that goes with them, or nullptr: it stays as it is */
     std::vector<Paint> colours;
 };
 const std::vector<Paints> &paints()
 {
     static const std::vector<Paints> all = {{"Skin",
-                                             "Skin",
+                                             &SKIN,
                                              {{"pale skin", {236, 196, 176}},
                                               {"light skin", {213, 157, 136}},
                                               {"tanned skin", {188, 128, 96}},
@@ -59,7 +60,7 @@ const std::vector<Paints> &paints()
                                               {"grey skin", {150, 156, 148}},
                                               {"blue skin", {112, 142, 186}}}},
                                             {"Hair",
-                                             "Hair",
+                                             &HAIR,
                                              {{"black hair", {44, 38, 40}},
                                               {"dark brown hair", {84, 54, 36}},
                                               {"brown hair", {128, 80, 46}},
@@ -69,7 +70,7 @@ const std::vector<Paints> &paints()
                                               {"grey hair", {146, 146, 150}},
                                               {"white hair", {226, 226, 232}}}},
                                             {"Fur",
-                                             "Fur",
+                                             &FUR,
                                              {{"brown fur", {166, 136, 100}},
                                               {"dark fur", {104, 78, 58}},
                                               {"black fur", {58, 52, 54}},
@@ -88,7 +89,7 @@ const std::vector<Paints> &paints()
                                               {"purple", {110, 60, 150}},
                                               {"brown", {116, 78, 48}}}},
                                             {"Metal",
-                                             "Metal",
+                                             &METAL,
                                              {{"steel", {150, 154, 170}},
                                               {"dark iron", {92, 94, 106}},
                                               {"bronze", {170, 116, 66}},
@@ -113,9 +114,7 @@ void surface(Material &m)
     };
 
     ImGui::SeparatorText("How it shines");
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("like");
-    ImGui::SameLine(50);
+    label("like", 50);
     ImGui::SetNextItemWidth(130);
     if (ImGui::BeginCombo("##surface", now == std::end(FINISHES) ? "Custom" : now->name)) {
         for (const Finish &s : FINISHES) {
@@ -126,9 +125,7 @@ void surface(Material &m)
         ImGui::EndCombo();
     }
     help("Leather, metal, hair...: what it looks like it is made of. The colour stays");
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("marks");
-    ImGui::SameLine(50);
+    label("marks", 50);
     ImGui::SetNextItemWidth(130);
     if (ImGui::BeginCombo("##pattern", PATTERN_NAMES[(size_t)m.pattern])) {
         for (int i = 0; i < PATTERNS; i++) {
@@ -169,7 +166,7 @@ void colour_editor(Material &m)
             if (ImGui::ColorButton(p.name, shown(p.colour), ImGuiColorEditFlags_NoTooltip)) {
                 c = p.colour;
                 if (row.finish) {
-                    finish(m, *std::ranges::find(FINISHES, std::string_view(row.finish), &Finish::name));
+                    finish(m, *row.finish);
                 }
             }
             help(p.name);

@@ -44,17 +44,18 @@ class Sharp {
 
 class Textures {
   public:
-    explicit Textures(SDL_Renderer *r) : renderer(r)
+    /* `graphics`: the folder with the game's pictures */
+    Textures(SDL_Renderer *r, std::string graphics_folder) : renderer(r), graphics(std::move(graphics_folder))
     {}
 
     /* the picture in a place of the window, which shows one after the other */
     ImTextureID in_place(const std::string &place, const Picture &picture);
-    /* a file's picture and its size; nothing (0) if it can't be read */
+    /* a picture of the game and its size; nothing (0) if it can't be read */
     struct Loaded {
         ImTextureID id = 0;
         float w = 0, h = 0;
     };
-    Loaded file(const std::string &path);
+    Loaded sprite(int number);
     /* the files may be others now. Not while a picture of them is still to be drawn. */
     void forget_files()
     {
@@ -75,8 +76,9 @@ class Textures {
     };
 
     SDL_Renderer *renderer;
+    std::string graphics;
     std::map<std::string, Place> places;
-    std::map<std::string, std::pair<Texture, Loaded>> files;
+    std::map<int, std::pair<Texture, Loaded>> files;
 };
 
 #endif

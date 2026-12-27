@@ -10,17 +10,23 @@
    Non-commercial use only, as the original licence asks.
 
  **************************************************************************/
-/* What is said about a widget while the mouse rests on it. */
-#ifndef FIGURES_HELP_H
-#define FIGURES_HELP_H
 
-#include "imgui.h"
+/* The colours of the character, each with what is made of it. */
+#ifndef FIGURES_COLOURS_PANEL_H
+#define FIGURES_COLOURS_PANEL_H
 
-inline void help(const char *tip)
-{
-    if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-        ImGui::SetTooltip("%s", tip);
-    }
-}
+#include <string>
+#include <vector>
+
+#include "edit/document.h"
+
+class ColoursPanel {
+  public:
+    void show(Document &document);
+
+  private:
+    std::vector<std::vector<std::string>> made_of; /* seen_on() the character at this revision */
+    unsigned revision = 0;
+};
 
 #endif

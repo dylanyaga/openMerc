@@ -27,13 +27,6 @@
 
 namespace {
 
-Part named(const std::string &name, Part p, Place place = Place::Body)
-{
-    p.name = name;
-    p.place = place;
-    return p;
-}
-
 /* red all over, with a green hat */
 Figure somebody()
 {

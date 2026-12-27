@@ -149,7 +149,7 @@ void WearingPanel::pieces(const PlaceRow &row, Document &document, Textures &tex
                   [&](size_t i, Figure &figure) { put_on(figure, *all[i], row.place); });
 
     const Worn *worn = worn_at(document.figure(), row.place);
-    const std::string now = worn ? worn->name : "";
+    const std::string wearing = worn ? worn->name : "";
     const Figure *chosen = nullptr;
 
     for (size_t i = 0; i < all.size(); i++) {
@@ -157,7 +157,7 @@ void WearingPanel::pieces(const PlaceRow &row, Document &document, Textures &tex
         const char *const nothing = is_limb(row.place) ? "Flesh" : "Nothing";
 
         if (tile(i, name.empty() ? nothing : name, textures.in_place("tile " + std::to_string(i), fittings.at(i)),
-                 cut_out(fittings.at(i), row.cut), name == now)) {
+                 cut_out(fittings.at(i), row.cut), name == wearing)) {
             chosen = all[i];
         }
     }
@@ -182,14 +182,14 @@ bool WearingPanel::things(std::span<const PlaceRow> rows, Place &chosen, Documen
         if (!has(r)) {
             continue;
         }
-        const Worn *now = worn_at(document.figure(), r.place);
+        const Worn *const worn = worn_at(document.figure(), r.place);
 
         if (ImGui::Selectable(r.name, r.place == row->place)) {
             row = &r;
         }
         ImGui::SameLine(100);
-        if (now) {
-            ImGui::TextUnformatted(now->name.c_str());
+        if (worn) {
+            ImGui::TextUnformatted(worn->name.c_str());
         } else {
             ImGui::TextDisabled("%s", is_limb(r.place) ? "flesh" : "nothing");
         }

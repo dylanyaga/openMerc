@@ -86,6 +86,13 @@ void DrawEmblem::grid()
         board.settle();
     }
 
+    draw_grid(from, square, ImGui::IsItemHovered() ? x : -1, y);
+}
+
+/* `x`, `y`: the square under the mouse */
+void DrawEmblem::draw_grid(ImVec2 from, float square, int x, int y) const
+{
+    const int side = board.side();
     ImDrawList &d = *ImGui::GetWindowDrawList();
     const auto corner = [&](int cx, int cy) {
         return ImVec2(from.x + std::round((float)cx * square), from.y + std::round((float)cy * square));
@@ -111,7 +118,7 @@ void DrawEmblem::grid()
     /* the middle, or the squares in the middle, to draw around */
     lines(side / 2, MIDDLE);
     lines((side + 1) / 2, MIDDLE);
-    if (ImGui::IsItemHovered() && x >= 0 && x < side && y >= 0 && y < side) {
+    if (x >= 0 && x < side && y >= 0 && y < side) {
         d.AddRect(corner(x, y), corner(x + 1, y + 1), UNDER_MOUSE);
         if (board.mirrored) {
             d.AddRect(corner(side - 1 - x, y), corner(side - x, y + 1), UNDER_MOUSE);
@@ -207,6 +214,12 @@ void DrawEmblem::colours()
     if (ImGui::Button("Change this colour...") || change) {
         ImGui::OpenPopup("colour");
     }
+    change_colour();
+}
+
+/* the editor of the chosen colour, once its popup is open */
+void DrawEmblem::change_colour()
+{
     /* beside the grid's window: what is drawn changes with it */
     ImGui::SetNextWindowPos(ImVec2(std::min(ImGui::GetIO().DisplaySize.x / 2 + (GRID + BESIDE) / 2 + 28,
                                             ImGui::GetIO().DisplaySize.x - COLOURS),
@@ -243,19 +256,19 @@ void DrawEmblem::begin_with(const Wardrobe &wardrobe)
 }
 
 /* the character with it on */
-void DrawEmblem::on_him(const Document &document, Textures &textures)
+void DrawEmblem::preview(const Document &document, Textures &textures)
 {
     if (drawn != board.revision()) {
-        Figure he = document.figure();
+        Figure with_it = document.figure();
 
-        put_drawing_on(he, board.look("New", true), place);
-        const Surface surface = figure_surface(he, document.poses().stand);
+        put_drawing_on(with_it, board.look("New", true), place);
+        const Surface surface = figure_surface(with_it, document.poses().stand);
 
         straight = draw_surface(surface, facing_yaw(facing));
         turned = draw_surface(surface, facing_yaw(a_little_to_the_side(facing)));
         drawn = board.revision();
     }
-    const auto show_him = [&](const char *where, const Picture &p, Cut cut, ImVec2 size) {
+    const auto show_picture = [&](const char *where, const Picture &p, Cut cut, ImVec2 size) {
         const auto [from, to] = cut_out(p, cut);
         const ImVec2 at = ImGui::GetCursorScreenPos();
         ImDrawList *const d = ImGui::GetWindowDrawList();
@@ -270,11 +283,11 @@ void DrawEmblem::on_him(const Document &document, Textures &textures)
     };
 
     ImGui::SeparatorText("On him");
-    show_him("emblem straight", straight, Cut::Trunk, ImVec2(140, 160));
+    show_picture("emblem straight", straight, Cut::Trunk, ImVec2(140, 160));
     ImGui::SameLine(0, 4);
-    show_him("emblem turned", turned, Cut::Trunk, ImVec2(140, 160));
+    show_picture("emblem turned", turned, Cut::Trunk, ImVec2(140, 160));
     ImGui::SameLine(0, 4);
-    show_him("emblem small", straight, Cut::Middle, ImVec2(36, 64));
+    show_picture("emblem small", straight, Cut::Middle, ImVec2(36, 64));
     help("As large as in the game");
 }
 
@@ -303,7 +316,7 @@ bool DrawEmblem::show(Document &document, Wardrobe &wardrobe, Textures &textures
         tools();
         begin_with(wardrobe);
         colours();
-        on_him(document, textures);
+        preview(document, textures);
     }
     ImGui::EndChild();
     ImGui::Separator();
@@ -311,15 +324,15 @@ bool DrawEmblem::show(Document &document, Wardrobe &wardrobe, Textures &textures
     const Typed typed = text_box("##name", "its name", name, 200, 40);
 
     if (ImGui::IsWindowAppearing() || typed != Typed::Nothing) {
-        there = wardrobe.piece_named(name);
+        name_used_by = wardrobe.piece_named(name);
     }
-    const bool ready = !board.empty() && !name.empty() && there != Wardrobe::Named::Clothes;
+    const bool ready = !board.empty() && !name.empty() && name_used_by != Wardrobe::Named::Clothes;
 
     ImGui::SameLine();
     ImGui::BeginDisabled(!ready);
     /* Enter is not enough to replace something */
-    if (ImGui::Button(there == Wardrobe::Named::Emblem ? "Replace it" : "Save it") ||
-        (typed == Typed::Entered && ready && there == Wardrobe::Named::No)) {
+    if (ImGui::Button(name_used_by == Wardrobe::Named::Emblem ? "Replace it" : "Save it") ||
+        (typed == Typed::Entered && ready && name_used_by == Wardrobe::Named::No)) {
         saved = save(document, wardrobe);
     }
     ImGui::EndDisabled();
@@ -330,9 +343,9 @@ bool DrawEmblem::show(Document &document, Wardrobe &wardrobe, Textures &textures
     ImGui::SameLine();
     if (!problem.empty()) {
         ImGui::TextColored(BAD, "%s", problem.c_str());
-    } else if (there == Wardrobe::Named::Emblem) {
+    } else if (name_used_by == Wardrobe::Named::Emblem) {
         ImGui::TextColored(BAD, "There is an emblem of this name.");
-    } else if (there == Wardrobe::Named::Clothes) {
+    } else if (name_used_by == Wardrobe::Named::Clothes) {
         ImGui::TextColored(BAD, "A piece of clothing has this name.");
     } else {
         ImGui::TextDisabled("%s", board.empty() ? "Draw something first." : name.empty() ? "It needs a name." : "");

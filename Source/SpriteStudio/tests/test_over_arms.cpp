@@ -86,7 +86,7 @@ Sheet over(const std::vector<Lines> &arms)
 {
     Sheet s;
 
-    lie_over(s.rings(), arms);
+    fall_behind(s.rings(), arms);
     return s;
 }
 
@@ -279,7 +279,7 @@ TEST_CASE("cloth that hangs at a slant is as far back at each place as it is the
             }
             rings.push_back({cloth[i].data(), was.size(), {}, {0, 0, 1}, {1, 0, 0}, {0, 1, 0}});
         }
-        lie_over(rings, {arm_at(out, back, back)});
+        fall_behind(rings, {arm_at(out, back, back)});
         for (const std::vector<Vec3> &ring : cloth) {
             for (size_t k = 0; k < was.size(); k++) {
                 moved = moved || back_of(ring[k]) != back_of(was[k]);
@@ -300,31 +300,20 @@ TEST_CASE("a cloth of one cross-section or of none is no mistake")
     Sheet s;
     std::vector<ClothRing> one = {s.rings()[LOW]};
 
-    lie_over({}, {arm_at(0, 9, 9)});
-    lie_over(one, {arm_at(0, 9, 9)});
+    fall_behind({}, {arm_at(0, 9, 9)});
+    fall_behind(one, {arm_at(0, 9, 9)});
     CHECK_MESSAGE(moved(s) == 0, "it is his shoulders");
 }
 
 namespace {
 
 /* on a bone of either side */
-Part tube(const std::string &name, Bone bone, double radius, Side side = Side::Both)
-{
-    Part p;
-
-    p.name = name;
-    p.bone = bone;
-    p.side = side;
-    p.rings = {{0, radius, radius, radius}, {100, radius, radius, radius}};
-    return p;
-}
-
 constexpr double WIDE = 9; /* pixels the cloak goes to either side: he has his arms before it */
 
 /* somebody with these parts under a cloak of two halves */
 Figure cloaked(const std::vector<Part> &under = {}, double wide = WIDE)
 {
-    Part upper = tube("Cape", Bone::Torso, 0, Side::Middle);
+    Part upper = tube("Cape", Bone::Torso, Side::Middle, 0, 100, 0);
 
     upper.place = Place::Back;
     upper.material = 1;
@@ -396,8 +385,9 @@ double cloak_behind(const Surface &s, const Vec3 &place)
     return back;
 }
 
-const std::vector<Part> ARM = {tube("Upper arm", Bone::UpperArm, 1), tube("Forearm", Bone::Forearm, 1),
-                               tube("Hand", Bone::Hand, 1)};
+const std::vector<Part> ARM = {tube("Upper arm", Bone::UpperArm, Side::Both, 0, 100, 1),
+                               tube("Forearm", Bone::Forearm, Side::Both, 0, 100, 1),
+                               tube("Hand", Bone::Hand, Side::Both, 0, 100, 1)};
 
 Pose swung(double Pose::*arm, double back)
 {
@@ -510,14 +500,14 @@ TEST_CASE("each part of an arm moves the cloak, with what is worn on it, but not
     for (const Part &part : ARM) {
         CHECK(cloak_moved({part}, p) > 1);
     }
-    Part sleeve = tube("Sleeve", Bone::UpperArm, 3), pad = sleeve;
+    Part sleeve = tube("Sleeve", Bone::UpperArm, Side::Both, 0, 100, 3), pad = sleeve;
 
     sleeve.place = Place::Arms;
     pad.place = Place::Shoulders;
     CHECK(cloak_moved({ARM[0], sleeve}, p) > cloak_moved({ARM[0]}, p) + 1);
     CHECK_MESSAGE(cloak_moved({pad}, p) == 0, "it stays on the shoulder");
-    CHECK(cloak_moved({tube("Seat", Bone::Hips, 6, Side::Middle)}, p) == 0);
-    CHECK(cloak_moved({tube("Head", Bone::Head, 6, Side::Middle)}, p, "Cape") == 0);
+    CHECK(cloak_moved({tube("Seat", Bone::Hips, Side::Middle, 0, 100, 6)}, p) == 0);
+    CHECK(cloak_moved({tube("Head", Bone::Head, Side::Middle, 0, 100, 6)}, p, "Cape") == 0);
 }
 
 TEST_CASE("the holes in a torn cloak are where they are in its upper half alone, and its seam has none")

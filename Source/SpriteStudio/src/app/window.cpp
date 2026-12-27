@@ -102,7 +102,7 @@ void Window::save()
 
 void Window::file_menu()
 {
-    const bool there = document.is_open();
+    const bool is_open = document.is_open();
     const auto item = [&](const char *name, const char *keys, Dialog dialog, bool enabled) {
         if (ImGui::MenuItem(name, keys, false, enabled)) {
             next = dialog;
@@ -113,11 +113,11 @@ void Window::file_menu()
     if (ImGui::MenuItem("Save", "Ctrl+S", false, document.dirty())) {
         save();
     }
-    item("New from this one...", nullptr, Dialog::NewCharacter, there);
+    item("New from this one...", nullptr, Dialog::NewCharacter, is_open);
     ImGui::Separator();
-    item("Put in the game...", "Ctrl+E", Dialog::Game, there);
-    item("Put in the game in chains...", nullptr, Dialog::GameInChains, there && document.poses().in_chains);
-    item("Save pictures to a folder...", nullptr, Dialog::Folder, there);
+    item("Put in the game...", "Ctrl+E", Dialog::Game, is_open);
+    item("Put in the game in chains...", nullptr, Dialog::GameInChains, is_open && document.poses().in_chains);
+    item("Save pictures to a folder...", nullptr, Dialog::Folder, is_open);
     ImGui::Separator();
     if (ImGui::MenuItem("Quit")) {
         quit();

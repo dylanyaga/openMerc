@@ -26,19 +26,6 @@
 namespace {
 
 /* round, as thick from one place on the bone to the other */
-Part tube(const std::string &name, Bone bone, Side side, double from, double to, double radius,
-          Place worn_at = Place::Body)
-{
-    Part p;
-
-    p.name = name;
-    p.bone = bone;
-    p.side = side;
-    p.worn_at = worn_at;
-    p.rings = {{from, radius, radius, radius}, {to, radius, radius, radius}};
-    return p;
-}
-
 /* arms a pixel thick to each side, and this */
 Figure with(std::vector<Part> parts)
 {
@@ -248,7 +235,7 @@ TEST_CASE("a raised arm goes beside the head and the hat; hair and a beard give 
 {
     const Pose up = raised();
     const auto with_hat = [](Place place) {
-        return with({tube("Hat", Bone::Head, Side::Middle, 0, 200, 4, place)});
+        return with({tube("Hat", Bone::Head, Side::Middle, 0, 200, 4, 0, place)});
     };
     const Figure hatted = with_hat(Place::Hat);
 
@@ -357,7 +344,7 @@ std::vector<Pose> wave()
 
 Figure in_a_hat()
 {
-    return with({tube("Hat", Bone::Head, Side::Middle, 0, 200, 4, Place::Hat)});
+    return with({tube("Hat", Bone::Head, Side::Middle, 0, 200, 4, 0, Place::Hat)});
 }
 
 } // namespace

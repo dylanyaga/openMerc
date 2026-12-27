@@ -150,10 +150,10 @@ bool hides(const Worn &w, const std::string &part)
 
 class Dressing {
   public:
-    explicit Dressing(const Figure &shaped_figure) : he(shaped_figure)
+    explicit Dressing(const Figure &shaped_figure) : figure(shaped_figure)
     {
-        for (const Part &p : he.parts) {
-            const Worn *w = worn_at(he, p.place);
+        for (const Part &p : figure.parts) {
+            const Worn *w = worn_at(figure, p.place);
 
             if (!w) {
                 body_part(p);
@@ -163,7 +163,7 @@ class Dressing {
                 out.push_back({torn(p, *w), w});
             }
         }
-        for (const Worn &w : he.worn) {
+        for (const Worn &w : figure.worn) {
             if (!is_limb(w.place)) {
                 std::erase_if(out, [&w](const Seen &s) { return s.part.place != w.place && hides(w, s.part.name); });
             }
@@ -171,7 +171,7 @@ class Dressing {
         head_under_hat();
         size_t number = 0; /* among the emblems */
 
-        for (const Worn &w : he.worn) {
+        for (const Worn &w : figure.worn) {
             for (Seen &s : out) {
                 if (is_emblem(w.place) && lies_on(w.place, s)) {
                     s.part.emblems.push_back(number);
@@ -193,14 +193,14 @@ class Dressing {
     {
         std::vector<Part> hat;
 
-        for (const Part &p : he.parts) {
+        for (const Part &p : figure.parts) {
             if (p.place == Place::Hat && p.bone == Bone::Head) {
                 hat.push_back(p);
             }
         }
         for (Seen &s : out) {
             if (s.part.bone == Bone::Head && s.part.place == Place::Head) {
-                s.part = under_hat(s.part, hat, he.body.head);
+                s.part = under_hat(s.part, hat, figure.body.head);
             }
         }
     }
@@ -213,10 +213,10 @@ class Dressing {
        his skin; not on a belt or a buckle, which are of another material than the cloth. */
     bool lies_on(Place emblem, const Seen &s) const
     {
-        const Worn *const cloak = emblem == Place::OnBack ? worn_at(he, Place::Back) : nullptr;
-        const Worn *const top = worn_at(he, Place::Top);
+        const Worn *const cloak = emblem == Place::OnBack ? worn_at(figure, Place::Back) : nullptr;
+        const Worn *const top = worn_at(figure, Place::Top);
 
-        if (he.kind == BodyKind::Spider) {
+        if (figure.kind == BodyKind::Spider) {
             return emblem == Place::OnBack && s.part.bone == Bone::Abdomen;
         }
         if (is_sleeve(emblem) ? s.part.bone != Bone::UpperArm : !is_trunk(s.part.bone)) {
@@ -225,12 +225,12 @@ class Dressing {
         if (cloak) {
             return s.of == cloak;
         }
-        const Worn *const over = is_sleeve(emblem) ? nullptr : worn_at(he, Place::Over);
+        const Worn *const over = is_sleeve(emblem) ? nullptr : worn_at(figure, Place::Over);
 
         if (over) { /* its cloth is what its first part is made of */
-            const auto first = std::ranges::find(he.parts, Place::Over, &Part::place);
+            const auto first = std::ranges::find(figure.parts, Place::Over, &Part::place);
 
-            return s.of == over && first != he.parts.end() && s.part.material == first->material;
+            return s.of == over && first != figure.parts.end() && s.part.material == first->material;
         }
         if (!s.of || is_limb(s.of->place)) {
             return !top || !covers(*top, s.part.name);
@@ -242,7 +242,7 @@ class Dressing {
     {
         const Bone next = below(part.bone);
 
-        return next != part.bone && part.hang == Hang::No && std::ranges::any_of(he.parts, [&](const Part &p) {
+        return next != part.bone && part.hang == Hang::No && std::ranges::any_of(figure.parts, [&](const Part &p) {
                    return p.bone == next &&
                           (p.place == Place::Body ? covers(w, p.name) : p.place == w.place && !is_limb(w.place));
                });
@@ -257,7 +257,7 @@ class Dressing {
     {
         Part made = torn(p, by);
 
-        if (!is_limb(by.place) || he.materials[p.material].name == SKIN) {
+        if (!is_limb(by.place) || figure.materials[p.material].name == SKIN) {
             made.material = std::ranges::find(by.covers, p.name, &Cover::part)->material;
         }
         return made;
@@ -265,12 +265,12 @@ class Dressing {
     /* the limb of rot or bones this part of his flesh is on, on this side */
     const Worn *limb_of(const Part &p, Side side) const
     {
-        const auto found = std::ranges::find_if(he.worn, [&](const Worn &w) {
+        const auto found = std::ranges::find_if(figure.worn, [&](const Worn &w) {
             return is_limb(w.place) && (covers(w, p.name) || hides(w, p.name)) &&
                    (side_of(w.place) == Side::Both || side_of(w.place) == side);
         });
 
-        return found == he.worn.end() ? nullptr : &*found;
+        return found == figure.worn.end() ? nullptr : &*found;
     }
     void body_part(const Part &p)
     {
@@ -287,7 +287,7 @@ class Dressing {
     {
         const Worn *cloth = nullptr; /* the last thing that covers it */
 
-        for (const Worn &w : he.worn) {
+        for (const Worn &w : figure.worn) {
             if (!is_limb(w.place) && covers(w, p.name)) {
                 cloth = &w;
             }
@@ -309,7 +309,7 @@ class Dressing {
         }
     }
 
-    const Figure &he;
+    const Figure &figure;
     std::vector<Seen> out;
 };
 
@@ -417,11 +417,11 @@ Figure as_seen(const Figure &figure)
     return out;
 }
 
-std::vector<std::vector<std::string>> seen_on(const Figure &figure)
+std::vector<std::vector<std::string>> seen_on(const Figure &whole)
 {
-    std::vector<std::vector<std::string>> out(figure.materials.size());
-    const Figure he = shaped(figure);
-    const Dressing dressing(he);
+    std::vector<std::vector<std::string>> out(whole.materials.size());
+    const Figure figure = shaped(whole);
+    const Dressing dressing(figure);
     const auto add = [&out](size_t material, const std::string &name) {
         if (std::ranges::find(out[material], name) == out[material].end()) {
             out[material].push_back(name);
@@ -435,7 +435,7 @@ std::vector<std::vector<std::string>> seen_on(const Figure &figure)
             }
         }
     }
-    for (const Worn &w : he.worn) {
+    for (const Worn &w : figure.worn) {
         for (const size_t m : w.drawing.materials) {
             add(m, w.name);
         }

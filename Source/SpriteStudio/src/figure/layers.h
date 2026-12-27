@@ -29,7 +29,7 @@ int layer_of(const Part &part);
 
 /* does this part cover that one where both are: over it, on the same bone or both on his trunk? Not a plate or a flap, which
    lie on one side only. `side` is which of his two the parts are on. */
-bool covers(const Part &outer, Side outer_side, const Part &inner, Side inner_side);
+bool lies_over(const Part &outer, Side outer_side, const Part &inner, Side inner_side);
 
 /* pixels: so far inside the outer one it is then, the farther the more layers are between them */
 double pressed_by(const Part &outer, const Part &inner);

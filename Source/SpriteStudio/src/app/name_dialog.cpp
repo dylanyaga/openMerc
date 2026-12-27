@@ -33,14 +33,14 @@ bool NameDialog::show(const Wording &wording, const std::function<bool(const std
     const Typed typed = text_box("name", nullptr, name, 260);
 
     if (appears || typed != Typed::Nothing) {
-        there = is_taken(name);
+        taken = is_taken(name);
     }
-    if (there) {
+    if (taken) {
         ImGui::TextColored(BAD, "%s", wording.taken);
     }
     show_problem(problem);
     /* Enter is not enough to replace something */
-    if (ImGui::Button(there ? wording.replace : wording.save) || (typed == Typed::Entered && !there)) {
+    if (ImGui::Button(taken ? wording.replace : wording.save) || (typed == Typed::Entered && !taken)) {
         problem.clear();
         saved = save(name, problem);
     }

@@ -27,26 +27,14 @@ namespace {
 constexpr double RADIUS = 5; /* of what is in its way */
 const double HIGH = place_bones(Body{}, Pose{}).bone(Bone::Hips, Side::Right).from.z;
 
-Part tube(Bone bone, Side side, double from, double to, double radius, Place worn_at = Place::Body)
-{
-    Part p;
-
-    p.name = "Tube";
-    p.bone = bone;
-    p.side = side;
-    p.worn_at = worn_at;
-    p.rings = {{from, radius, radius, radius}, {to, radius, radius, radius}};
-    return p;
-}
-
 /* a man of nothing but these, with a stick */
 Figure with(std::vector<Part> parts, double stick = 0.5, Side hand = Side::Right)
 {
-    parts.push_back(tube(Bone::Weapon, hand, 0, 100, stick));
+    parts.push_back(tube("Tube", Bone::Weapon, hand, 0, 100, stick));
     return plain_figure(std::move(parts));
 }
 
-const Part TRUNK = tube(Bone::Hips, Side::Middle, -100, 200, RADIUS);
+const Part TRUNK = tube("Tube", Bone::Hips, Side::Middle, -100, 200, RADIUS);
 
 PlacedBone &weapon_of(Skeleton &s, Side side = Side::Right)
 {
@@ -177,7 +165,7 @@ TEST_CASE("a weapon goes around his head, his legs and his other arm")
                           {Bone::Forearm, Side::Left, 2},
                           {Bone::Hand, Side::Left, 2},
                           {Bone::UpperArm, Side::Right, 2}}) {
-        const Figure he = with({tube(c.bone, c.side, 0, 100, c.radius)});
+        const Figure he = with({tube("Tube", c.bone, c.side, 0, 100, c.radius)});
         const PlacedBone bone = place_bones(he.body, {}).bone(c.bone, c.side);
         const Vec3 at = bone.point(50);
         const Skeleton was = holding(he, {at.x + 11, at.y, at.z}, {at.x, at.y + 0.5, at.z}), is = cleared(he, was);
@@ -203,7 +191,7 @@ TEST_CASE("a weapon goes around his head, his legs and his other arm")
 TEST_CASE("the arm that holds it is not in its way, nor is the other hand at the hilt")
 {
     for (const Bone bone : {Bone::Forearm, Bone::Hand}) {
-        const Figure he = with({tube(bone, Side::Both, 0, 100, 2)});
+        const Figure he = with({tube("Tube", bone, Side::Both, 0, 100, 2)});
         const PlacedBone own = place_bones(he.body, {}).bone(bone, Side::Right);
         const PlacedBone other = place_bones(he.body, {}).bone(bone, Side::Left);
         const Vec3 at = own.point(50), there = other.point(50);
@@ -219,7 +207,7 @@ TEST_CASE("the arm that holds it is not in its way, nor is the other hand at the
 
 TEST_CASE("near the hand only his other arm may be where the weapon is")
 {
-    const Figure he = with({tube(Bone::Hips, Side::Middle, -100, 200, 1.5)});
+    const Figure he = with({tube("Tube", Bone::Hips, Side::Middle, -100, 200, 1.5)});
     const Skeleton was = holding(he, {0, -4, HIGH}, {0.2, 0, HIGH}), is = cleared(he, was);
 
     CHECK(nearest(is.bone(Bone::Weapon, Side::Right), is.bone(Bone::Hips, Side::Right)) > 1.2);
@@ -247,10 +235,10 @@ TEST_CASE("a cloak, hair and a beard give way to a weapon, a robe does not")
 TEST_CASE("over a shin a robe is in the way too, if it is that long")
 {
     const auto distance = [](double down) {
-        Part robe = tube(Bone::Hips, Side::Middle, down, 0, 0.1);
+        Part robe = tube("Tube", Bone::Hips, Side::Middle, down, 0, 0.1);
 
         robe.hang = Hang::Closed;
-        const Figure he = with({tube(Bone::Shin, Side::Right, 0, 100, 2), robe});
+        const Figure he = with({tube("Tube", Bone::Shin, Side::Right, 0, 100, 2), robe});
         const PlacedBone shin = place_bones(he.body, {}).bone(Bone::Shin, Side::Right);
         const Vec3 at = shin.point(50);
         const Skeleton is = cleared(he, holding(he, {at.x + 11, at.y, at.z}, {at.x, at.y - 0.5, at.z}));
@@ -265,7 +253,7 @@ TEST_CASE("a long weapon is looked at from one end to the other")
 {
     /* something thin, wherever along the stick it is */
     for (double away = 8; away <= 38; away += 0.5) {
-        Figure he = with({tube(Bone::Hips, Side::Middle, -100, 200, 1.2)});
+        Figure he = with({tube("Tube", Bone::Hips, Side::Middle, -100, 200, 1.2)});
 
         he.body.weapon = 40;
         const Skeleton was = holding(he, {0, -away, HIGH}, {0.2, 0, HIGH}), is = cleared(he, was);
@@ -305,7 +293,7 @@ TEST_CASE("what is in his left hand goes around him as well, and each hand's thi
 
 TEST_CASE("a weapon is turned by 60 degrees at most")
 {
-    const Figure he = with({tube(Bone::Hips, Side::Middle, -100, 200, 11.4)});
+    const Figure he = with({tube("Tube", Bone::Hips, Side::Middle, -100, 200, 11.4)});
     const Skeleton was = holding(he, BESIDE, {0.1, 0, HIGH}), is = cleared(he, was);
 
     CHECK(turned_by(is.bone(Bone::Weapon, Side::Right), was.bone(Bone::Weapon, Side::Right)) <= 60.01);
@@ -341,5 +329,5 @@ TEST_CASE("the pictures show the weapon where it was turned to")
         return all * (1.0 / corners);
     };
 
-    CHECK(length(middle_of_stick({tube(Bone::Hips, Side::Middle, -100, 200, 4)}) - middle_of_stick({})) > 1);
+    CHECK(length(middle_of_stick({tube("Tube", Bone::Hips, Side::Middle, -100, 200, 4)}) - middle_of_stick({})) > 1);
 }

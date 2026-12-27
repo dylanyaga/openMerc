@@ -170,7 +170,7 @@ TEST_CASE("a flat strip is as ragged as a round part of its width")
     for (Vec3 &c : flat) {
         c.x *= 0.1;
     }
-    const Pelt strip(flat), tube(circle(4));
+    const Pelt strip(flat), whole(circle(4));
     double of_strip = -9, of_tube = -9, most = -9, least = 9;
 
     for (size_t k = 0; k < AROUND; k++) {
@@ -180,7 +180,7 @@ TEST_CASE("a flat strip is as ragged as a round part of its width")
         most = std::max(most, seen);
         least = std::min(least, seen);
         of_strip = std::max(of_strip, strip.hangs(k));
-        of_tube = std::max(of_tube, tube.hangs(k));
+        of_tube = std::max(of_tube, whole.hangs(k));
     }
     CHECK(of_strip > 1.5);
     CHECK(of_tube > 1.5);
@@ -318,17 +318,6 @@ TEST_CASE("a cloak shorter than what is cut off keeps a little, and one of no le
 
 namespace {
 
-Part tube(const std::string &name, Bone bone, Side side, double radius)
-{
-    Part p;
-
-    p.name = name;
-    p.bone = bone;
-    p.side = side;
-    p.rings = {{0, radius, radius, radius}, {100, radius, radius, radius}};
-    return p;
-}
-
 /* somebody in these parts, all at one place; his fur is the second material */
 Figure wearing(std::vector<Part> parts, Place place = Place::Back)
 {
@@ -352,7 +341,8 @@ Figure without_fur(Figure f)
 
 std::vector<Part> cloak(bool pointed = false)
 {
-    Part upper = tube("Cape", Bone::Torso, Side::Middle, 1), lower = tube("Cape below", Bone::Hips, Side::Middle, 1);
+    Part upper = tube("Cape", Bone::Torso, Side::Middle, 0, 100, 1),
+         lower = tube("Cape below", Bone::Hips, Side::Middle, 0, 100, 1);
 
     upper.rings = {{0, 7, 0, 4.5}, {100, 5, 0, 3}};
     lower.rings = {{-110, 7, 0, 5}, {0, 7, 0, 4.5}};
@@ -407,7 +397,7 @@ TEST_CASE("a part of fur is ragged at its lower edge, up or down as its bone lea
                  {Bone::Forearm, Side::Left, false}};
 
     for (const auto &b : bones) {
-        const Figure f = wearing({tube("Fur", b.bone, b.side, 4)});
+        const Figure f = wearing({tube("Fur", b.bone, b.side, 0, 100, 4)});
         const Surface with = figure_surface(f, {}), plain = figure_surface(without_fur(f), {});
         const Reach up = reach(places(with, "Fur"), &Vec3::z), was = reach(places(plain, "Fur"), &Vec3::z);
         const Reach out = reach(places(with, "Fur"), &Vec3::y), out_was = reach(places(plain, "Fur"), &Vec3::y);
@@ -432,7 +422,7 @@ TEST_CASE("a part of fur is ragged at its lower edge, up or down as its bone lea
 
 TEST_CASE("his own skin has tufts where it is fur, but no edge that hangs")
 {
-    Figure f = plain_figure({tube("Trunk", Bone::Torso, Side::Middle, 5)});
+    Figure f = plain_figure({tube("Trunk", Bone::Torso, Side::Middle, 0, 100, 5)});
 
     f.materials[0].pattern = Pattern::Fur;
     const Surface s = figure_surface(f, {});
@@ -445,7 +435,7 @@ TEST_CASE("his own skin has tufts where it is fur, but no edge that hangs")
 
 TEST_CASE("fur moves with him: each tuft is the same however he stands")
 {
-    const Figure f = wearing({tube("Fur", Bone::Shin, Side::Right, 3)});
+    const Figure f = wearing({tube("Fur", Bone::Shin, Side::Right, 0, 100, 3)});
     Pose step;
 
     step.right_leg = 40;
@@ -519,7 +509,7 @@ TEST_CASE("the teeth are at the very edge of a part, whether its end is flat or 
 {
     for (const Bone bone : {Bone::Torso, Bone::Shin}) {
         for (const double round : {0.0, 3.0}) {
-            Part p = tube("Fur", bone, bone == Bone::Torso ? Side::Middle : Side::Right, 4);
+            Part p = tube("Fur", bone, bone == Bone::Torso ? Side::Middle : Side::Right, 0, 100, 4);
 
             p.round_start = p.round_end = round;
             const Figure f = wearing({p});
@@ -543,7 +533,7 @@ TEST_CASE("the teeth are at the very edge of a part, whether its end is flat or 
 
 TEST_CASE("a part of fur is made of corners close enough to show a tuft")
 {
-    const Surface s = figure_surface(wearing({tube("Fur", Bone::Torso, Side::Middle, 5)}), {});
+    const Surface s = figure_surface(wearing({tube("Fur", Bone::Torso, Side::Middle, 0, 100, 5)}), {});
 
     for (const Surface::Triangle &t : s.triangles) {
         const Vec3 &a = s.corners[(size_t)t.corners[0]].at, &b = s.corners[(size_t)t.corners[1]].at;
@@ -558,7 +548,7 @@ TEST_CASE("a part of fur is made of corners close enough to show a tuft")
 
 TEST_CASE("the light on a fur has its tufts, the more the stronger it is")
 {
-    Figure f = wearing({tube("Fur", Bone::Torso, Side::Middle, 6)});
+    Figure f = wearing({tube("Fur", Bone::Torso, Side::Middle, 0, 100, 6)});
     const auto shades = [&f](double strength) {
         std::set<int> seen;
 

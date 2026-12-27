@@ -192,10 +192,10 @@ void pull_in_rim(Figure &f, const Figure &was)
         return falls(p) ? 0 : ramp(NARROWS, now.rings.front().at, at);
     };
     const auto by = [&](double Ring::*way) {
-        const double is = reach(now, now.rings.front(), way),
+        const double stands_out = reach(now, now.rings.front(), way),
                      least = legs_reach(f, way) + reach(before, before.rings.front(), way) - legs_reach(was, way);
 
-        return least > 0 && is > least ? least / is : 1;
+        return least > 0 && stands_out > least ? least / stands_out : 1;
     };
 
     broaden(f, by(&Ring::wide), share);

@@ -76,14 +76,14 @@ std::string Wardrobe::piece_path(const std::string &name) const
 
 Wardrobe::Named Wardrobe::piece_named(const std::string &name) const
 {
-    Figure there;
+    Figure piece;
     std::string err;
     std::error_code ec;
 
     if (file_name(name).empty() || !fs::exists(piece_path(name), ec)) {
         return Named::No;
     }
-    return load_look(piece_path(name), there, err) && fitting(there, Place::OnChest) ? Named::Emblem : Named::Clothes;
+    return load_look(piece_path(name), piece, err) && fitting(piece, Place::OnChest) ? Named::Emblem : Named::Clothes;
 }
 
 bool Wardrobe::save_emblem(const Figure &look, std::string &err)

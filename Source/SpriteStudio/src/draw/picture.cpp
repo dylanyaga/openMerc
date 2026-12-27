@@ -71,7 +71,7 @@ struct Large {
     }
 };
 
-struct Corner {
+struct SeenCorner {
     Vec3 at, normal; /* the place in dots; both as the eye sees them */
 };
 
@@ -126,14 +126,15 @@ double mark(Pattern pattern, double round, double down)
     }
 }
 
-double side_of(const Vec3 &a, const Vec3 &b, double x, double y)
+/* of the triangle a, b and x, y; under 0 if they go around it the other way */
+double twice_area(const Vec3 &a, const Vec3 &b, double x, double y)
 {
     return (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x);
 }
 
 void draw_triangle(Large &large, int number, const Vec3 &a, const Vec3 &b, const Vec3 &c)
 {
-    const double area = side_of(a, b, c.x, c.y);
+    const double area = twice_area(a, b, c.x, c.y);
 
     if (area >= 0) { /* seen from behind: the front of the same part hides it */
         return;
@@ -149,7 +150,7 @@ void draw_triangle(Large &large, int number, const Vec3 &a, const Vec3 &b, const
     const double u_step = (b.y - c.y) / area, v_step = (c.y - a.y) / area;
 
     for (int y = std::max(0, within(top)); y <= std::min(large.width - 1, within(bottom)); y++) {
-        double u = side_of(b, c, from + 0.5, y + 0.5) / area, v = side_of(c, a, from + 0.5, y + 0.5) / area;
+        double u = twice_area(b, c, from + 0.5, y + 0.5) / area, v = twice_area(c, a, from + 0.5, y + 0.5) / area;
         Dot *d = &large.dots[(size_t)(y * large.width + from)];
 
         for (int x = from; x <= to; x++, d++, u += u_step, v += v_step) {
@@ -166,13 +167,13 @@ void draw_triangle(Large &large, int number, const Vec3 &a, const Vec3 &b, const
 }
 
 /* a surface as the eye sees it */
-struct Seen {
+struct SeenSurface {
     const Surface &surface;
-    std::vector<Corner> corners;
+    std::vector<SeenCorner> corners;
     Vec3 light;
     bool inside = true; /* all of it is in the picture */
 
-    Seen(const Surface &s, double yaw, const View &view) : surface(s), light(unit(view.light))
+    SeenSurface(const Surface &s, double yaw, const View &view) : surface(s), light(unit(view.light))
     {
         const Eye eye(view, yaw);
 
@@ -213,7 +214,7 @@ struct Seen {
                              : surface.emblems[(size_t)t.emblem].material_at(
                                        on_part(&Surface::Corner::aside), on_part(&Surface::Corner::down), t.material);
         const Material &m = surface.materials[(size_t)material];
-        const Vec3 colour = lit(m, unit(between(corners, &Corner::normal)), light);
+        const Vec3 colour = lit(m, unit(between(corners, &SeenCorner::normal)), light);
 
         if (!m.grain && m.pattern == Pattern::Plain) {
             return colour;
@@ -226,7 +227,7 @@ struct Seen {
     }
 };
 
-Picture make_small(const Large &large, double cut, const Seen &seen)
+Picture make_small(const Large &large, double cut, const SeenSurface &seen)
 {
     const int in_pixel = large.fine * large.fine;
     Picture out;
@@ -255,7 +256,7 @@ Picture make_small(const Large &large, double cut, const Seen &seen)
 }
 
 /* how many pixels it has beyond the edge of the picture: drawn once more, with room around it */
-int pixels_outside(const Seen &seen, const View &view)
+int pixels_outside(const SeenSurface &seen, const View &view)
 {
     constexpr int ROOM = 32, ALL = PICTURE_SIZE + 2 * ROOM;
     const auto in_picture = [](int at) {
@@ -303,7 +304,7 @@ Picture draw_figure(const Figure &figure, const Pose &pose, double yaw, const Vi
 
 Picture draw_surface(const Surface &surface, double yaw, const View &view)
 {
-    const Seen seen(surface, yaw, view);
+    const SeenSurface seen(surface, yaw, view);
     Large large(view.fine, PICTURE_SIZE);
 
     seen.draw(large, 0);

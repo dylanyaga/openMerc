@@ -33,7 +33,7 @@ class Tatters {
         double around, up, wide, high; /* share of the way around; the others in pixels */
     };
 
-    double between(double least, double most);
+    double thrown(double least, double most); /* the next number of the dice */
 
     double length;
     bool loose;

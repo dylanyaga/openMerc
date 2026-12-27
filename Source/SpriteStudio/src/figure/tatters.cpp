@@ -33,14 +33,14 @@ Tatters::Tatters(const Part &part, Side side, double bone_length)
     const int tongues = std::max(2, (int)std::lround(girth / 5));
 
     for (int i = 0; i < tongues; i++) { /* deep and shallow by turns */
-        edge.push_back(long_is * share * between(0.55, 1));
-        edge.push_back(long_is * share * between(0, 0.3));
+        edge.push_back(long_is * share * thrown(0.55, 1));
+        edge.push_back(long_is * share * thrown(0, 0.3));
     }
     const auto count = (int)std::lround(share * long_is * girth / 32);
 
     for (int i = 0; i < count; i++) {
-        holes.push_back({between(0, 1), long_is * between(0.1, 0.92), between(0.8, 1.4) * (1 + share),
-                         between(1.1, 2.2) * (1 + share)});
+        holes.push_back({thrown(0, 1), long_is * thrown(0.1, 0.92), thrown(0.8, 1.4) * (1 + share),
+                         thrown(1.1, 2.2) * (1 + share)});
     }
 }
 
@@ -59,7 +59,7 @@ bool Tatters::gone(double around, double at) const
     });
 }
 
-double Tatters::between(double least, double most)
+double Tatters::thrown(double least, double most)
 {
     dice = dice * 1664525u + 1013904223u;
     return least + (most - least) * (double)(dice >> 16) / 65536;

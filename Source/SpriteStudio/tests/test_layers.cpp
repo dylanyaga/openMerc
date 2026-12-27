@@ -25,18 +25,6 @@
 namespace {
 
 /* round, as thick from one place on the bone to the other */
-Part tube(const std::string &name, Bone bone, Side side, double from, double to, double radius, size_t material = 0)
-{
-    Part p;
-
-    p.name = name;
-    p.bone = bone;
-    p.side = side;
-    p.material = material;
-    p.rings = {{from, radius, radius, radius}, {to, radius, radius, radius}};
-    return p;
-}
-
 /* put on him: the parts are the thing's own; `covers` are the parts of his body it gives its own colour, `dyed` */
 Figure wearing(Figure f, Place place, std::vector<Part> parts, const std::string &covers = "", size_t dyed = 1)
 {

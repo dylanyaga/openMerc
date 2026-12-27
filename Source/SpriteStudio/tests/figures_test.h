@@ -65,6 +65,29 @@ inline Part ball(Bone bone, Side side, double at, double radius, size_t material
     return p;
 }
 
+/* as wide everywhere, `from` and `to` percent of the bone */
+inline Part tube(const std::string &name, Bone bone, Side side, double from, double to, double radius,
+                 size_t material = 0, Place worn_at = Place::Body)
+{
+    Part p;
+
+    p.name = name;
+    p.bone = bone;
+    p.side = side;
+    p.material = material;
+    p.worn_at = worn_at;
+    p.rings = {{from, radius, radius, radius}, {to, radius, radius, radius}};
+    return p;
+}
+
+/* the same part under another name, and what it belongs to */
+inline Part named(const std::string &name, Part p, Place place = Place::Body)
+{
+    p.name = name;
+    p.place = place;
+    return p;
+}
+
 /* a plain red and a plain green, the same from everywhere */
 inline Figure plain_figure(std::vector<Part> parts)
 {

@@ -193,12 +193,12 @@ Pose stepping(Pose p, int frame, bool right_first)
 }
 
 /* an arm, by the names of the pose's values */
-struct Arm {
+struct ArmValues {
     std::vector<std::string> turns, bends, holds; /* holds: what is in its hand */
 };
 
-const Arm ARMS[] = {{{"right_arm", "right_arm_out", "right_arm_turn"}, {"right_elbow"}, {"weapon", "weapon_out"}},
-                    {{"left_arm", "left_arm_out", "left_arm_turn"}, {"left_elbow"}, {}}};
+const ArmValues ARMS[] = {{{"right_arm", "right_arm_out", "right_arm_turn"}, {"right_elbow"}, {"weapon", "weapon_out"}},
+                          {{"left_arm", "left_arm_out", "left_arm_turn"}, {"left_elbow"}, {}}};
 
 /* the knobs with these names, for long steps */
 std::vector<Knob> named(const std::vector<Knob> &knobs, const std::vector<std::string> &names)
@@ -497,7 +497,7 @@ class MotionRound {
             const SearchOptions all = options(frame, effort.steps, effort.workers);
             Pose pose = look(frame, good ? before[frame] : last, {{}, TO_GUESS, true}, all).pose;
 
-            for (const Arm &arm : ARMS) {
+            for (const ArmValues &arm : ARMS) {
                 pose = elsewhere(pose, frame, arm);
             }
             found[frame] = {look(frame, pose, {{}, TO_GUESS, true}, all)};
@@ -560,7 +560,7 @@ class MotionRound {
         return {score, (*frames_of(s.poses, motion))[frame]};
     }
     /* the same with the arm somewhere else, if that is clearly better */
-    Pose elsewhere(const Pose &now, size_t frame, const Arm &arm) const
+    Pose elsewhere(const Pose &now, size_t frame, const ArmValues &arm) const
     {
         constexpr double CLEARLY = 0.002;
         constexpr size_t FOLLOWED = 10, CHOSEN = 5; /* so many throws are searched on from, so many of those finely */

@@ -353,20 +353,21 @@ struct Part {
     double round_start = 0, round_end = 0; /* pixels its ends bulge out; 0 = flat */
     double shift_front = 0, shift_out = 0; /* pixels off the bone, to its front and away from the middle */
     Hang hang = Hang::No;
-    bool pointed = false; /* only what hangs open: its lower edge runs down to a point behind him */
-    bool edge = false;    /* only of a weapon: its front is an edge, which is turned to whoever is before him */
-    bool plate = false;   /* it lies on one side only: what it is worn over is seen beside it (a greave, a claw) */
-    /* Worked out by as_seen() from what the part belongs to, not written into a file. Percent: so much of its length hangs
-       in tongues if its lower end is loose, and the more, the more holes there are in it. */
-    double torn = 0;
-    bool loose = false;
-    bool furry = false;          /* this too: what it is made of has the pattern Fur */
-    Place worn_at = Place::Body; /* this too: where he wears what it is of, as `place` is his body for all of them */
-    Place cloth_of =
-            Place::Body; /* and this: the same, but a part of his body that a thing covers counts as that thing */
-    bool hinged = false; /* and this: it ends at the waist, where a cloak goes on around the hips to its other half */
-    std::vector<size_t> emblems; /* and this: which of his emblems lie on it, by their order */
-    std::vector<Ring> rings;     /* at least two, `at` rising */
+    bool pointed = false;    /* only what hangs open: its lower edge runs down to a point behind him */
+    bool edge = false;       /* only of a weapon: its front is an edge, which is turned to whoever is before him */
+    bool plate = false;      /* it lies on one side only: what it is worn over is seen beside it (a greave, a claw) */
+    std::vector<Ring> rings; /* at least two, `at` rising */
+
+    /* The rest is not in a file. as_seen() works it out from what the part belongs to, and makes `place` his body. */
+
+    double torn = 0;    /* percent: so much of its length hangs in tongues, if `loose`; and it has the more holes */
+    bool loose = false; /* its lower end hangs free */
+    bool furry = false; /* its material has the pattern Fur */
+    Place worn_at = Place::Body;  /* what `place` was */
+    Place cloth_of = Place::Body; /* the same, but a part of his body that a thing covers counts as that thing */
+    std::vector<size_t> emblems;  /* those that lie on it, by their order in Figure::worn */
+    /* only while a surface is made: it ends at the waist, where cloth goes on around the hips to its other half */
+    bool hinged = false;
 
     bool operator==(const Part &) const = default;
 };

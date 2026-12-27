@@ -32,7 +32,7 @@ class NameDialog {
 
   private:
     std::string name, problem;
-    bool there = false;
+    bool taken = false; /* there is one of this name */
 };
 
 #endif

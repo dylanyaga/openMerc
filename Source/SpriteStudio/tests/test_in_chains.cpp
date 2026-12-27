@@ -31,17 +31,6 @@
 namespace {
 
 /* a round part as wide everywhere from one end to the other */
-Part tube(const char *name, Bone bone, Side side, double from, double to, double wide)
-{
-    Part p;
-
-    p.name = name;
-    p.bone = bone;
-    p.side = side;
-    p.rings = {{from, wide, wide, wide}, {to, wide, wide, wide}};
-    return p;
-}
-
 /* a head, hands and shins to put irons on */
 Figure prisoner()
 {

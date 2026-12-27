@@ -107,7 +107,7 @@ int layer_of(const Part &part)
     return layer_of(part.cloth_of);
 }
 
-bool covers(const Part &outer, Side outer_side, const Part &inner, Side inner_side)
+bool lies_over(const Part &outer, Side outer_side, const Part &inner, Side inner_side)
 {
     const bool same = outer.bone == inner.bone && (!is_paired(outer.bone) || outer_side == inner_side);
 

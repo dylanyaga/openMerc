@@ -29,23 +29,11 @@ constexpr double MOST = 3;            /* pixels a piece is moved at most */
 constexpr double SEEN = 0.3;          /* pixels: less of it in his head does not count */
 constexpr double STEP = 0.25;
 
-Part tube(Bone bone, Side side, double from, double to, double radius, Place worn_at)
-{
-    Part p;
-
-    p.name = "Tube";
-    p.bone = bone;
-    p.side = side;
-    p.worn_at = worn_at;
-    p.rings = {{from, radius, radius, radius}, {to, radius, radius, radius}};
-    return p;
-}
-
-const Part SKULL = tube(Bone::Head, Side::Middle, 0, 100, HEAD, Place::Body);
+const Part SKULL = tube("Tube", Bone::Head, Side::Middle, 0, 100, HEAD);
 
 Part piece(Side side = Side::Both, double radius = PIECE)
 {
-    return tube(Bone::UpperArm, side, -10, 10, radius, Place::Shoulders);
+    return tube("Tube", Bone::UpperArm, side, -10, 10, radius, 0, Place::Shoulders);
 }
 
 PlacedBone &arm_of(Skeleton &s, Side side)
@@ -105,14 +93,14 @@ TEST_CASE("a shoulder piece beside his head stays where it is")
 
 TEST_CASE("a shoulder piece stays on the shoulder, however large the head is")
 {
-    const Figure f = plain_figure({tube(Bone::Head, Side::Middle, 0, 100, 20, Place::Body), piece()});
+    const Figure f = plain_figure({tube("Tube", Bone::Head, Side::Middle, 0, 100, 20), piece()});
 
     CHECK(length(moved(f, beside_head(f, 10))) == doctest::Approx(MOST));
 }
 
 TEST_CASE("a round chin and a hat are of his head, hair gives way")
 {
-    Part chin = tube(Bone::Head, Side::Middle, 60, 100, HEAD, Place::Body);
+    Part chin = tube("Tube", Bone::Head, Side::Middle, 60, 100, HEAD);
     const Skeleton low = beside_head(plain_figure({chin, piece()}), 3, 45);
 
     CHECK(length(moved(plain_figure({chin, piece()}), low)) == 0);
@@ -120,16 +108,17 @@ TEST_CASE("a round chin and a hat are of his head, hair gives way")
     CHECK(length(moved(plain_figure({chin, piece()}), low)) > 1);
     /* the chin gets thinner towards its end: here a thin piece is beside it */
     const double chin_ends = 60 - 100 * chin.round_start / low.bone(Bone::Head, Side::Right).length;
-    const Figure thin = plain_figure({chin, tube(Bone::UpperArm, Side::Both, 0, 0.1, 0.1, Place::Shoulders)});
+    const Figure thin =
+            plain_figure({chin, tube("Tube", Bone::UpperArm, Side::Both, 0, 0.1, 0.1, 0, Place::Shoulders)});
 
     CHECK(length(moved(thin, beside_head(thin, HEAD - 1, chin_ends + 1))) == 0);
     CHECK(length(moved(thin, beside_head(thin, HEAD - 1, 59))) > 0);
-    CHECK_MESSAGE(arm_in_body(plain_figure({chin, tube(Bone::UpperArm, Side::Both, 0, 100, 1, Place::Body)}),
+    CHECK_MESSAGE(arm_in_body(plain_figure({chin, tube("Tube", Bone::UpperArm, Side::Both, 0, 100, 1)}),
                               beside_head(thin, 0, 55), Side::Right) == 0,
                   "an arm is not turned for a chin");
 
     for (const auto &[worn_at, moves] : {std::pair{Place::Hat, true}, {Place::Hair, false}, {Place::Beard, false}}) {
-        const Figure f = plain_figure({tube(Bone::Head, Side::Middle, 0, 100, HEAD, worn_at), piece()});
+        const Figure f = plain_figure({tube("Tube", Bone::Head, Side::Middle, 0, 100, HEAD, 0, worn_at), piece()});
 
         CHECK((length(moved(f, beside_head(f, HEAD))) > 0) == moves);
     }
@@ -144,12 +133,13 @@ TEST_CASE("the pieces on one shoulder are moved together, and only for what is i
     CHECK(length(moved(f, s, Side::Left)) > 0);
 
     /* his trunk is not in their way */
-    const Figure stout = plain_figure({tube(Bone::Torso, Side::Middle, 0, 200, 20, Place::Body), piece()});
+    const Figure stout = plain_figure({tube("Tube", Bone::Torso, Side::Middle, 0, 200, 20), piece()});
 
     CHECK(length(moved(stout, beside_head(stout, 5))) == 0);
 
     /* a sleeve is where the arm is */
-    const Figure sleeve = plain_figure({SKULL, tube(Bone::UpperArm, Side::Both, -10, 10, PIECE, Place::Arms)});
+    const Figure sleeve =
+            plain_figure({SKULL, tube("Tube", Bone::UpperArm, Side::Both, -10, 10, PIECE, 0, Place::Arms)});
 
     CHECK(length(moved(sleeve, beside_head(sleeve, HEAD))) == 0);
 }
@@ -248,7 +238,7 @@ TEST_CASE("the pictures have a shoulder piece beside his head, and the arm where
         Part pad = ball(Bone::UpperArm, Side::Right, 0, PIECE), arm = ball(Bone::UpperArm, Side::Right, 100, 1, 1);
 
         pad.place = Place::Shoulders;
-        Figure f = plain_figure({tube(Bone::Head, Side::Middle, -100, 100, head, Place::Body), pad, arm});
+        Figure f = plain_figure({tube("Tube", Bone::Head, Side::Middle, -100, 100, head), pad, arm});
 
         f.worn = {{Place::Shoulders, "Pad", {}, {}}};
         f.body.shoulder = 6;

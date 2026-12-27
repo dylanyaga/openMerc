@@ -61,11 +61,11 @@ class DrawingBoard {
 
     bool can_undo() const
     {
-        return is > 0;
+        return shown > 0;
     }
     bool can_redo() const
     {
-        return is + 1 < states.size();
+        return shown + 1 < states.size();
     }
     void undo();
     void redo();
@@ -97,7 +97,7 @@ class DrawingBoard {
 
     const State &now() const
     {
-        return states[is];
+        return states[shown];
     }
     State &step();
     /* what the emblem is on the board; nullptr: nothing */
@@ -105,7 +105,7 @@ class DrawingBoard {
     void set(State &on, int x, int y, char colour) const;
 
     std::vector<State> states = {{}};
-    size_t is = 0;
+    size_t shown = 0; /* which of them is on the board */
     Doing doing = Doing::Nothing;
     Place place = Place::OnChest;
     double up = 0, aside = 0;

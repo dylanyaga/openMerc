@@ -27,13 +27,6 @@ using Names = std::vector<std::string>;
 
 constexpr double TO_THE_EYE = -90, AWAY = 90, TO_THE_RIGHT = 0, TO_THE_LEFT = 180;
 
-Part named(const std::string &name, Part p, Place place = Place::Body)
-{
-    p.name = name;
-    p.place = place;
-    return p;
-}
-
 /* red all over: a trunk and two arms */
 Figure somebody()
 {

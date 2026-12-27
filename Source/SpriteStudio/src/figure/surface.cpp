@@ -247,7 +247,7 @@ class Dressing {
     void press_under(const Part &outer, Side side, const PlacedBone &bone)
     {
         for (Dressed &inner : dressed) {
-            if (covers(outer, side, *inner.part, inner.side)) {
+            if (lies_over(outer, side, *inner.part, inner.side)) {
                 press_in(inner.skin.corners, outer, bone, pressed_by(outer, *inner.part));
             }
         }
@@ -260,7 +260,7 @@ class Dressing {
             const Part &p = *inner.part;
             const bool his_seat = above.hang == Hang::Closed && p.bone == Bone::Hips && p.worn_at == Place::Body;
 
-            if (his_seat || covers(above, Side::Middle, p, inner.side)) {
+            if (his_seat || lies_over(above, Side::Middle, p, inner.side)) {
                 press_under_arc(inner.skin.corners, below, above, hips, torso, pressed_by(above, p));
             }
         }

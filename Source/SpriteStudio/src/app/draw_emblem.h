@@ -37,10 +37,12 @@ class DrawEmblem {
     };
 
     void grid();
+    void draw_grid(ImVec2 from, float square, int x, int y) const;
     void tools();
     void colours();
+    void change_colour();
     void begin_with(const Wardrobe &wardrobe);
-    void on_him(const Document &document, Textures &textures);
+    void preview(const Document &document, Textures &textures);
     bool save(Document &document, Wardrobe &wardrobe);
 
     DrawingBoard board;
@@ -48,7 +50,7 @@ class DrawEmblem {
     int facing = 0;
     BodyKind kind = BodyKind::Person; /* of who it is drawn for */
     std::string name, problem;
-    Wardrobe::Named there = Wardrobe::Named::No; /* what there is of this name */
+    Wardrobe::Named name_used_by = Wardrobe::Named::No;
     Tool tool = Tool::Draw;
     size_t colour = 0;          /* that is drawn with */
     int last_x = 0, last_y = 0; /* the square the mouse was on */

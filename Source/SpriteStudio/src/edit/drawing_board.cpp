@@ -70,7 +70,7 @@ void DrawingBoard::begin(const Figure &figure, Place at, bool with_his)
     up = his ? his->drawing.up : 0;
     aside = his ? his->drawing.aside : 0;
     states = {from(with_his ? his : nullptr, figure.materials)};
-    is = 0;
+    shown = 0;
     doing = Doing::Nothing;
     changes++;
 }
@@ -95,11 +95,11 @@ bool DrawingBoard::empty() const
 /* what comes next begins as it is now */
 DrawingBoard::State &DrawingBoard::step()
 {
-    states.resize(is + 1);
+    states.resize(shown + 1);
     states.push_back(states.back());
-    is++;
+    shown++;
     changes++;
-    return states[is];
+    return states[shown];
 }
 
 void DrawingBoard::set(State &on, int x, int y, char colour) const
@@ -131,7 +131,7 @@ void DrawingBoard::line(int x0, int y0, int x1, int y1, char colour)
         step();
         doing = Doing::Line;
     }
-    states[is] = next;
+    states[shown] = next;
     changes++;
 }
 
@@ -173,10 +173,10 @@ void DrawingBoard::resize(int to)
         step();
         doing = Doing::Resize;
     }
-    const State &before = states[is - 1];
+    const State &before = states[shown - 1];
 
-    states[is].rows = on_side(before.rows, to);
-    states[is].wide = before.wide * to / (double)before.rows.size();
+    states[shown].rows = on_side(before.rows, to);
+    states[shown].wide = before.wide * to / (double)before.rows.size();
     changes++;
 }
 
@@ -193,7 +193,7 @@ size_t DrawingBoard::add_colour()
 
 void DrawingBoard::set_colour(size_t which, const Material &value)
 {
-    states[is].colours[which] = value;
+    states[shown].colours[which] = value;
     changes++;
 }
 
@@ -206,7 +206,7 @@ void DrawingBoard::undo()
 {
     if (can_undo()) {
         settle();
-        is--;
+        shown--;
         changes++;
     }
 }
@@ -215,7 +215,7 @@ void DrawingBoard::redo()
 {
     if (can_redo()) {
         settle();
-        is++;
+        shown++;
         changes++;
     }
 }

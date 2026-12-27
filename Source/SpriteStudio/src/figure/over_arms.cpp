@@ -34,11 +34,11 @@ constexpr double NOT_THERE = -std::numeric_limits<double>::infinity();
 
 using Across = std::array<double, COUNT>;
 
-struct Spot {
+struct Position {
     double out, back, up;
 };
 
-Spot seen_from(const ClothRing &r, const Vec3 &at)
+Position seen_from(const ClothRing &r, const Vec3 &at)
 {
     const Vec3 d = at - r.from;
 
@@ -50,7 +50,7 @@ double at_place(double out)
     return std::clamp(out / STEP + MIDDLE, 0.0, COUNT - 1.0);
 }
 
-double between(const Across &a, double out)
+double pushed_at(const Across &a, double out)
 {
     const double at = at_place(out);
     const size_t i = std::min((size_t)at, (size_t)COUNT - 2);
@@ -65,7 +65,7 @@ Across back_of(const ClothRing &r)
 
     back.fill(NOT_THERE);
     for (size_t k = 0; k < r.around; k++) {
-        Spot a = seen_from(r, r.corners[k]), b = seen_from(r, r.corners[(k + 1) % r.around]);
+        Position a = seen_from(r, r.corners[k]), b = seen_from(r, r.corners[(k + 1) % r.around]);
 
         if (a.out > b.out) {
             std::swap(a, b);
@@ -97,7 +97,7 @@ bool inside(const Across &back, size_t k)
 template <class Tell> void behind(const Beside &r, const std::vector<Line> &lines, const Tell &tell)
 {
     for (const Line &l : lines) {
-        Spot a = seen_from(r.ring, l.a), b = seen_from(r.ring, l.b);
+        Position a = seen_from(r.ring, l.a), b = seen_from(r.ring, l.b);
 
         if (a.up > b.up) {
             std::swap(a, b);
@@ -184,8 +184,8 @@ void smooth_out(std::vector<Across> &pushed, const std::vector<double> &gap)
 void move_back(const Beside &r, const Across &pushed)
 {
     for (size_t k = 0; k < r.ring.around; k++) {
-        const Spot p = seen_from(r.ring, r.ring.corners[k]);
-        const double by = between(pushed, p.out);
+        const Position p = seen_from(r.ring, r.ring.corners[k]);
+        const double by = pushed_at(pushed, p.out);
 
         if (by <= 0) {
             continue;
@@ -199,7 +199,7 @@ void move_back(const Beside &r, const Across &pushed)
 
 } // namespace
 
-void lie_over(const std::vector<ClothRing> &cloth, const std::vector<Lines> &arms)
+void fall_behind(const std::vector<ClothRing> &cloth, const std::vector<Lines> &arms)
 {
     std::vector<double> gap(cloth.size(), 0); /* pixels to the next one up */
 

@@ -46,6 +46,6 @@ using Lines = std::vector<Line>;
 /* Moves the corners back where an arm has gone behind the cloth; one that hangs beside it only touches its edge. `cloth`:
    all of the cloak, the lowest first; `arms`: for each the lines on its skin and on what is worn on it. Below an arm the
    cloth falls straight. */
-void lie_over(const std::vector<ClothRing> &cloth, const std::vector<Lines> &arms);
+void fall_behind(const std::vector<ClothRing> &cloth, const std::vector<Lines> &arms);
 
 #endif

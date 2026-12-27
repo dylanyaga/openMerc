@@ -29,7 +29,7 @@ constexpr double GROUND = 0.4; /* pixels: cloth is off the ground */
 /* How far an outline around 0, 0 reaches into each of these directions when it goes tightly around the points and is
    nowhere hollow. */
 constexpr int WAYS = 32;
-using Reach = std::array<double, WAYS>;
+using Outline = std::array<double, WAYS>;
 
 struct Way {
     double x, y;
@@ -53,23 +53,23 @@ const std::array<Way, WAYS> &ways()
 
 /* the outline around what is under a cross-section, `legs` as seen from its middle; an open cloak is pushed only by what
    is behind him */
-Reach reach_around(const std::vector<Vec3> &legs, Hang hang, const Vec3 &front)
+Outline outline_around(const std::vector<Vec3> &legs, Hang hang, const Vec3 &front)
 {
-    Reach reach{};
+    Outline outline{};
 
     for (const Vec3 &leg : legs) {
         if (hang != Hang::Closed && dot(leg, front) > 0) {
             continue;
         }
         for (size_t w = 0; w < WAYS; w++) {
-            reach[w] = std::max(reach[w], leg.x * ways()[w].x + leg.y * ways()[w].y + CLOTH_THICK);
+            outline[w] = std::max(outline[w], leg.x * ways()[w].x + leg.y * ways()[w].y + CLOTH_THICK);
         }
     }
-    return reach;
+    return outline;
 }
 
 /* how far out the outline is in this direction */
-double pushed_out(const Reach &reach, double x, double y)
+double pushed_out(const Outline &outline, double x, double y)
 {
     double out = LONGEST;
 
@@ -77,7 +77,7 @@ double pushed_out(const Reach &reach, double x, double y)
         const double toward = x * ways()[w].x + y * ways()[w].y;
 
         if (toward > 0.05) {
-            out = std::min(out, reach[w] / toward);
+            out = std::min(out, outline[w] / toward);
         }
     }
     return out;
@@ -224,7 +224,8 @@ Skin cloth_of(const Part &part, const PlacedBone &hips, const Lines &under, doub
     for (size_t i = waist; i-- > 0;) {
         const Vec3 middle = blown(hips.point(all[i].ring.at) + hips.front * part.shift_front);
         const bool end = i < round_end; /* the lower end closes under the hem */
-        const Reach reach = end ? Reach{} : reach_around(beside(under, middle, reach_up), part.hang, hips.front);
+        const Outline outline =
+                end ? Outline{} : outline_around(beside(under, middle, reach_up), part.hang, hips.front);
 
         for (size_t k = 0; k < around; k++) {
             Vec3 &c = corners[i * around + k];
@@ -241,7 +242,7 @@ Skin cloth_of(const Part &part, const PlacedBone &hips, const Lines &under, doub
             if (end) {
                 out = hem[k] * std::sin(std::numbers::pi / 2 * (double)i / fine.round_end);
             } else {
-                above[k] = std::max(above[k], pushed_out(reach, x, y));
+                above[k] = std::max(above[k], pushed_out(outline, x, y));
                 out = hem[k] = std::max(rest, above[k]);
             }
             c.x = middle.x + x * out;
@@ -268,5 +269,5 @@ void lay_on_him(Cloak &cloak, Skin &lower, const std::vector<Lines> &arms, const
     cloth_rings(rings, cloak.hinge, [&](size_t i) { return bone_between(hips, torso, (double)i / last); });
     cloth_rings(rings, cloak.upper, [&](size_t) { return torso; });
     slant_to_hips(rings, lower.slices.size() - 1);
-    lie_over(rings, arms);
+    fall_behind(rings, arms);
 }

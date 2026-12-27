@@ -155,15 +155,15 @@ void HandOver::folder(const Document &document)
     }
     const PictureSet *pictures = drawn();
     std::error_code ec;
-    const bool there = !into.empty() && fs::exists(fs::path(into) / "000.png", ec);
+    const bool replaces = !into.empty() && fs::exists(fs::path(into) / "000.png", ec);
 
-    if (there) {
+    if (replaces) {
         ImGui::TextColored(BAD, "There are pictures of a character in this folder.");
     }
     ImGui::BeginDisabled(!pictures || into.empty());
-    if (ImGui::Button(there ? "Replace them" : "Save them")) {
+    if (ImGui::Button(replaces ? "Replace them" : "Save them")) {
         problem.clear();
-        done = save_set(*pictures, into, there, problem);
+        done = save_set(*pictures, into, replaces, problem);
     }
     ImGui::EndDisabled();
     ImGui::SameLine();

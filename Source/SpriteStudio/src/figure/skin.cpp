@@ -200,7 +200,7 @@ std::vector<double> rims_on(const Part &part, Side side, const std::vector<Part>
     std::vector<double> out;
 
     for (const Part &p : all) {
-        if (p.bone == part.bone && covers(p, side, part, side)) {
+        if (p.bone == part.bone && lies_over(p, side, part, side)) {
             const double low = p.rings.front().at, high = p.rings.back().at;
 
             out.insert(out.end(), {low - off, low, high, high + off});

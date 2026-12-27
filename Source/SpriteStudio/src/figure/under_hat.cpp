@@ -28,7 +28,7 @@ struct Reach {
     double out, front, back;
 };
 
-Reach reach(const Part &p, const Ring &r)
+Reach reach_of(const Part &p, const Ring &r)
 {
     return {r.wide, p.shift_front + r.fore, r.back - p.shift_front};
 }
@@ -41,8 +41,8 @@ std::optional<Reach> hat_at(const std::vector<Part> &hat, double at, double leng
     for (const Part &p : hat) {
         const std::optional<Ring> r = p.side == Side::Middle ? whole_outline_at(p, at, length) : std::nullopt;
 
-        if (r && (!widest || reach(p, *r).out > widest->out)) {
-            widest = reach(p, *r);
+        if (r && (!widest || reach_of(p, *r).out > widest->out)) {
+            widest = reach_of(p, *r);
         }
     }
     return widest;
@@ -73,7 +73,7 @@ Part under_hat(const Part &part, const std::vector<Part> &hat, double length)
         const bool first = !under, was_open = !closed;
 
         under = true;
-        closed = closed || (over && over->front >= std::min(reach(part, r).front, over->out * CLOSED));
+        closed = closed || (over && over->front >= std::min(reach_of(part, r).front, over->out * CLOSED));
 
         /* how wide it may be: under 0 not even its middle is inside */
         const double wide = above ? -1 : over->out - INSIDE - part.shift_out,

@@ -23,7 +23,7 @@ namespace {
 using Kind = StageMotion::Kind;
 
 /* the side next to a way between two sides */
-int side_of(int facing)
+int action_facing(int facing)
 {
     switch (facing) {
     case DX_LEFTUP:
@@ -91,7 +91,7 @@ bool has_facing(int motion, int facing)
     case Kind::InChains:
         return std::ranges::find(CHAINED_FACINGS, facing) != std::end(CHAINED_FACINGS);
     case Kind::Act:
-        return side_of(facing) == facing;
+        return action_facing(facing) == facing;
     default:
         return true;
     }
@@ -109,7 +109,7 @@ std::vector<int> motion_pictures(int motion, int facing)
     case Kind::Turn:
         return once_round(facing);
     case Kind::Act:
-        return pictures_of(CharMotion::Kind::Act, side_of(facing), ACT_PICTURES * m.action);
+        return pictures_of(CharMotion::Kind::Act, action_facing(facing), ACT_PICTURES * m.action);
     case Kind::InChains:
         break;
     }

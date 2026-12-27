@@ -58,6 +58,8 @@
   point weaker.
 * In one of the swings of Seyan'Du, Mercenaries, Warriors and Sorcerers the blade went behind the arm and came out at
   the back, as if it went through the body. It passes in front of it now.
+* The arms of Sorcerers, Warriors, Arch-Templars and others no longer stick out through their capes, and the ragged
+  edges of the capes are smoother.
 
 ## 2026.12.23
 * Fog, rain, snow, cloud shadows, embers and ice crystals stay behind the walls, trees and people that stand

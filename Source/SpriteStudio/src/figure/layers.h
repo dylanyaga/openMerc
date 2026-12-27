@@ -42,4 +42,10 @@ Vec3 pressed_in(const Vec3 &at, const PlacedBone &bone, const Part &outer, const
    a hip that turns in the trousers */
 void press_in(std::vector<Vec3> &corners, const Part &outer, const PlacedBone &bone, double by);
 
+/* A braid, a ponytail and a long beard are of one piece with the head. Where they hang down on him, before him or
+   behind him, their outer side stays outside of his trunk and of what is on it; from there down they fall straight.
+   `corners`: `around` to a cross-section, the lowest first. */
+void lay_on_trunk(std::vector<Vec3> &corners, size_t around, const Part &hair, const Figure &seen,
+                  const Skeleton &skeleton);
+
 #endif

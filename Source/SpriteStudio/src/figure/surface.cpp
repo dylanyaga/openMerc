@@ -820,7 +820,10 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh)
             press_under_hinge(dressed, below, above, skeleton);
         }
     }
-    for (const Dressed &d : dressed) {
+    for (Dressed &d : dressed) {
+        if (d.part->worn_at == Place::Hair || d.part->worn_at == Place::Beard) {
+            lay_on_trunk(d.skin.corners, (size_t)d.skin.around, *d.part, figure, skeleton);
+        }
         add_skin(s, d.skin, d.bone, *d.part, d.side);
         if (d.part->bone == Bone::Thigh || d.part->bone == Bone::Shin) {
             hangs_over(under, d.skin);

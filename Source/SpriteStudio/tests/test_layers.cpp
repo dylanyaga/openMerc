@@ -11,7 +11,7 @@
 
  **************************************************************************/
 
-/* What is worn over something covers it. */
+/* What is worn over something covers it, and what hangs from his head lies on him. */
 #include "figures_test.h"
 
 #include <algorithm>
@@ -336,4 +336,94 @@ TEST_CASE("that a part lies on one side only is kept in the file")
     REQUIRE_MESSAGE(figure_from_toml(text, back, err), err);
     CHECK(back == f);
     CHECK(text.find(", \"plate\",\n") != std::string::npos);
+}
+
+namespace {
+
+/* how far the lowest end of what hangs from his head is before his torso's middle */
+double tip_before(const Figure &f, const Pose &pose)
+{
+    const Surface s = figure_surface(f, pose);
+    const Skeleton bones = place_bones(f.body, pose);
+    const PlacedBone &torso = bones.bone(Bone::Torso, Side::Right), &head = bones.bone(Bone::Head, Side::Right);
+    double lowest = 1000, before = 0;
+
+    for (const Surface::Triangle &t : s.triangles) {
+        for (const int c : t.corners) {
+            const Vec3 &at = s.corners[(size_t)c].at;
+
+            if (const double up = dot(at - head.from, head.along);
+                s.pieces[(size_t)t.piece].name == "Braid" && up < lowest) {
+                lowest = up;
+                before = dot(at - torso.from, torso.front);
+            }
+        }
+    }
+    return before;
+}
+
+/* a thin braid down to there (percent of the head), so far before the head or behind it */
+Figure braided(double down, double before, Place place = Place::Hair)
+{
+    Part braid = tube("Braid", Bone::Head, Side::Middle, down, 0, 0.3, 1);
+
+    braid.shift_front = before;
+    return wearing(bare(tube("Trunk", Bone::Torso, Side::Middle, 0, 100, 4)), place, {braid});
+}
+
+} // namespace
+
+TEST_CASE("a braid lies on his chest or his back and never goes through him")
+{
+    CHECK(tip_before(braided(-150, 2), UPRIGHT) > 4);
+    CHECK(tip_before(braided(-150, -2), UPRIGHT) < -4);
+    CHECK_MESSAGE(tip_before(braided(-150, 6), UPRIGHT) == doctest::Approx(6).epsilon(0.06), "it has room there");
+
+    CHECK_MESSAGE(tip_before(braided(-150, 2, Place::Beard), UPRIGHT) > 4, "a beard does the same");
+
+    /* a pixel of it lies on him, however thick it is */
+    for (const double side : {1.0, -1.0}) {
+        Figure thick_one = braided(-150, 2 * side);
+
+        for (Ring &r : thick_one.parts[1].rings) {
+            r.wide = r.fore = r.back = 1.5;
+        }
+        CHECK(farthest(thick_one, UPRIGHT, "Braid", side) == doctest::Approx(5).epsilon(0.03));
+    }
+    /* from where he is the thickest it falls straight */
+    Figure stout = braided(-250, 2);
+
+    stout.parts[0].rings = {{0, 2, 2, 2}, {40, 2, 2, 2}, {60, 5, 5, 5}, {100, 5, 5, 5}};
+    CHECK(tip_before(stout, UPRIGHT) > 5);
+
+    /* the head bent back over a trunk: stiff, the braid before him would come out of his back */
+    Pose looks_up;
+
+    looks_up.nod = -60;
+    CHECK(tip_before(braided(-150, 2), looks_up) > 4);
+    looks_up.nod = 60;
+    CHECK(tip_before(braided(-150, 2), looks_up) > 4);
+    CHECK(tip_before(braided(-150, -2), looks_up) < -4);
+}
+
+TEST_CASE("hair that only goes down to the neck stays with the head, and so does what is on the trunk")
+{
+    CHECK(tip_before(braided(-40, 2), UPRIGHT) < 2.4);
+
+    Figure long_hair = braided(-150, 2);
+
+    long_hair.parts[1] = tube("Long hair", Bone::Torso, Side::Middle, -60, 100, 1, 1);
+    long_hair.parts[1].place = Place::Hair;
+    CHECK(thick(long_hair, UPRIGHT, "Long hair", Bone::Torso, 40, 100) == doctest::Approx(1));
+}
+
+TEST_CASE("a braid lies over what he wears, and over a cloak only behind him")
+{
+    const auto clad = [](double before, Place place, double radius) {
+        return wearing(braided(-150, before), place, {tube("Cloth", Bone::Torso, Side::Middle, 0, 100, radius)});
+    };
+
+    CHECK(tip_before(clad(2, Place::Top, 5), UPRIGHT) > 5);
+    CHECK(tip_before(clad(-2, Place::Back, 5), UPRIGHT) < -5);
+    CHECK(tip_before(clad(2, Place::Back, 7), UPRIGHT) < 6);
 }

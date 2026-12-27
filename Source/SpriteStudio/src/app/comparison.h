@@ -16,9 +16,11 @@
 #define FIGURES_COMPARISON_H
 
 #include <string>
+#include <vector>
 
 #include "app/textures.h"
 #include "draw/character_set.h"
+#include "edit/in_game.h"
 
 class Comparison {
   public:
@@ -37,6 +39,8 @@ class Comparison {
     }
     /* who it is, in a panel; true when another is to be chosen */
     bool panel(Textures &textures, std::string &err);
+    /* the dialog comes up: looks up which characters the game has */
+    void begin();
     /* the dialog with all there are to choose from */
     void choose(Textures &textures, std::string &err);
 
@@ -44,6 +48,9 @@ class Comparison {
     std::string graphics;
     PictureSet original;
     int compared = 0;
+    std::string name; /* what the game calls it */
+    std::vector<Art> all;
+    std::string problem; /* why there are none */
 };
 
 #endif

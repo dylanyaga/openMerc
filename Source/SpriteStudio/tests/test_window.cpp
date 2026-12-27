@@ -314,13 +314,45 @@ TEST_CASE("the window: a character of the game stands beside ours")
 {
     Program p;
 
-    CHECK_FALSE(p.screen->shows("Original"));
+    CHECK_FALSE(p.screen->shows("Picture 2000"));
     CHECK_FALSE(p.window->compare_with(3024, p.err));
     REQUIRE_MESSAGE(p.window->compare_with(2000, p.err), p.err);
     p.screen->frame();
-    CHECK(p.screen->shows("Character 2000"));
+    CHECK(p.screen->shows("Picture 2000"));
     p.screen->click("None");
-    CHECK_FALSE(p.screen->shows("Character 2000"));
+    CHECK_FALSE(p.screen->shows("Picture 2000"));
+}
+
+TEST_CASE("the window: only what the game calls a character can stand beside ours")
+{
+    Program p;
+    const std::string dialog = "There are no characters in ";
+
+    std::filesystem::copy(p.scratch.file("graphics/02000.png"), p.scratch.file("graphics/03024.png"));
+    p.screen->click("Choose a game character...");
+    CHECK_FALSE_MESSAGE(p.screen->has("2000"), "nothing says that it is one");
+    CHECK(p.screen->shows(dialog));
+    p.screen->click("Cancel");
+
+    REQUIRE(save_art(p.scratch.file("graphics"),
+                     {{.name = "Wall of a mine", .kind = ArtKind::Wall, .first = 3024},
+                      {.name = "Guard", .kind = ArtKind::Character, .first = 2000, .count = 1024}},
+                     p.err));
+    p.screen->click("Choose a game character...");
+    CHECK_FALSE(p.screen->shows(dialog));
+    CHECK_FALSE_MESSAGE(p.screen->has("3024"), "a set could begin there, but it is a wall");
+    p.screen->click("2000");
+    CHECK(p.screen->shows("Guard"));
+    CHECK(p.screen->shows("Picture 2000"));
+}
+
+TEST_CASE("the window: a list of art that can't be read is told where a character is chosen")
+{
+    Program p;
+
+    std::ofstream(p.scratch.file("graphics/art.toml")) << "art = [";
+    p.screen->click("Choose a game character...");
+    CHECK(p.screen->shows("art.toml"));
 }
 
 TEST_CASE("the window: something is put on by its picture and taken off again")

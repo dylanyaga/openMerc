@@ -321,3 +321,23 @@ TEST_CASE("a whole set is drawn beside the window, as the character was when it 
     set.draw(document);
     CHECK(set.cut_off().empty());
 }
+
+TEST_CASE("the game's characters are those its list of art names, by number")
+{
+    Game g;
+    std::vector<int> numbers;
+    std::vector<Art> art = g.art();
+
+    std::ranges::reverse(art);
+    art.push_back({.name = "Wall of a mine", .kind = ArtKind::Wall, .first = 16336});
+    REQUIRE(save_art(g.folder, art, g.err));
+    for (const Art &a : characters_of_game(g.folder, g.err)) {
+        numbers.push_back(a.first);
+    }
+    CHECK(numbers == std::vector{5072, 64464});
+    CHECK(g.err.empty());
+
+    std::ofstream(g.scratch.file("art.toml")) << "art = [";
+    CHECK(characters_of_game(g.folder, g.err).empty());
+    CHECK_FALSE(g.err.empty());
+}

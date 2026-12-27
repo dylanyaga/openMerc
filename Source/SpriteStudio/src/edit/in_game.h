@@ -16,7 +16,9 @@
 #define FIGURES_IN_GAME_H
 
 #include <string>
+#include <vector>
 
+#include "Common/art_text.h"
 #include "draw/character_set.h"
 
 /* As what: one figure can be both, and each is an entry of its own. */
@@ -30,6 +32,10 @@ struct InGame {
     std::string name; /* what Studio calls it */
     int places = 0; /* how many more characters the game has room for; of things that stand there: 1 if one has room */
 };
+
+/* The characters the list of art names, by number: not every picture where a set could begin is one of them (the walls of
+   the mines begin at such a number). None with err when the list can't be read. */
+std::vector<Art> characters_of_game(const std::string &graphics, std::string &err);
 
 /* the pictures for it; none if the figure can't be that */
 PictureSet draw_cast(const Figure &figure, const PoseSet &poses, CastAs as);

@@ -12,6 +12,8 @@
  **************************************************************************/
 #include "app/comparison.h"
 
+#include <algorithm>
+
 #include "app/widgets.h"
 #include "fit/compare.h"
 
@@ -33,8 +35,13 @@ bool Comparison::with(int first, std::string &err)
     if (!load_original(graphics, first, loaded, err)) {
         return false;
     }
+    std::string unlisted;
+    const std::vector<Art> listed = characters_of_game(graphics, unlisted);
+    const auto at = std::ranges::find(listed, first, &Art::first);
+
     original = std::move(loaded);
     compared = first;
+    name = at == listed.end() ? "Character" : at->name;
     return true;
 }
 
@@ -48,7 +55,8 @@ bool Comparison::panel(Textures &textures, std::string &err)
 
     ImGui::SameLine();
     ImGui::BeginGroup();
-    ImGui::Text("Character %d", compared);
+    ImGui::TextUnformatted(name.c_str());
+    ImGui::TextDisabled("Picture %d", compared); /* the commands go by this number */
     another |= ImGui::Button("Change...");
     if (ImGui::Button("None")) {
         with(0, err);
@@ -57,14 +65,23 @@ bool Comparison::panel(Textures &textures, std::string &err)
     return another;
 }
 
+void Comparison::begin()
+{
+    problem.clear();
+    all = characters_of_game(graphics, problem);
+    if (all.empty() && problem.empty()) {
+        problem = "There are no characters in " + graphics + "/art.toml";
+    }
+}
+
 void Comparison::choose(Textures &textures, std::string &err)
 {
     constexpr int IN_ROW = 8;
     int shown = 0;
 
-    if (ImGui::BeginChild("all", ImVec2(IN_ROW * 78, 460))) {
-        for (int first = 2000; first < 65000; first += 1024) {
-            const Textures::Loaded t = textures.sprite(first);
+    if (ImGui::BeginChild("all", ImVec2(IN_ROW * 78 + ImGui::GetStyle().ScrollbarSize, 460))) {
+        for (const Art &a : all) {
+            const Textures::Loaded t = textures.sprite(a.first);
 
             if (!t.id) {
                 continue;
@@ -72,14 +89,16 @@ void Comparison::choose(Textures &textures, std::string &err)
             if (shown++ % IN_ROW) {
                 ImGui::SameLine();
             }
-            if (picture_button(std::to_string(first).c_str(), t.id, ImVec2(70, 96), first == compared, NARROW)) {
+            if (picture_button(std::to_string(a.first).c_str(), t.id, ImVec2(70, 96), a.first == compared, NARROW)) {
                 err.clear();
-                with(first, err);
+                with(a.first, err);
                 ImGui::CloseCurrentPopup();
             }
+            help(a.name.c_str());
         }
     }
     ImGui::EndChild();
+    show_problem(problem);
     if (ImGui::Button("Cancel")) {
         ImGui::CloseCurrentPopup();
     }

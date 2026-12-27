@@ -94,6 +94,7 @@ class Window {
     void leave_now();
 
     void begin_open();
+    void begin_compare();
     void begin_new_character();
     void begin_new_preset();
     void begin_game();

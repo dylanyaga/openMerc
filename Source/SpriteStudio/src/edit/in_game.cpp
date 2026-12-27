@@ -15,9 +15,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <iterator>
-#include <vector>
 
-#include "Common/art_text.h"
 #include "Common/sprite_numbers.h"
 
 namespace fs = std::filesystem;
@@ -136,6 +134,16 @@ PictureSet draw_cast(const Figure &figure, const PoseSet &poses, CastAs as)
 std::string cast_name(const Figure &figure, CastAs as)
 {
     return figure.name + (as == CastAs::Character ? "" : " in chains");
+}
+
+std::vector<Art> characters_of_game(const std::string &graphics, std::string &err)
+{
+    std::vector<Art> art;
+
+    load_art(graphics, art, err);
+    std::erase_if(art, [](const Art &a) { return a.kind != ArtKind::Character; });
+    std::ranges::sort(art, {}, &Art::first);
+    return art;
 }
 
 bool find_in_game(const std::string &graphics, const std::string &figure, CastAs as, InGame &out, std::string &err)

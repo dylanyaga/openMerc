@@ -41,7 +41,7 @@ template <class F> void panel(const char *id, ImVec2 at, ImVec2 size, F contents
 
 const Window::DialogRow Window::DIALOGS[] = {
         {Dialog::Open, "Open character", &Window::begin_open, &Window::show_open},
-        {Dialog::Compare, "Compare with", nullptr, &Window::show_compare},
+        {Dialog::Compare, "Compare with", &Window::begin_compare, &Window::show_compare},
         {Dialog::NewCharacter, "New character", &Window::begin_new_character, &Window::show_new_character},
         {Dialog::NewPreset, "New preset", &Window::begin_new_preset, &Window::show_new_preset},
         {Dialog::DrawEmblem, "Draw emblem", nullptr, &Window::show_draw_emblem},
@@ -268,6 +268,11 @@ void Window::show_open()
         wanted = path;
         leave(Leave::Open);
     }
+}
+
+void Window::begin_compare()
+{
+    comparison.begin();
 }
 
 void Window::show_compare()

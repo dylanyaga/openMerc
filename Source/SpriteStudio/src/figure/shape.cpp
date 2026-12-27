@@ -20,6 +20,8 @@
 
 namespace {
 
+constexpr double BELLY = 18; /* percent of the torso: there it is thickest */
+
 /* 0 up to `from`, 1 beyond `to`, smooth between; the other way round if `from` is the larger */
 double ramp(double from, double to, double at)
 {
@@ -75,7 +77,13 @@ template <class Which> void thicken_all(Figure &f, double by, Which which)
     }
 }
 
-/* The front or the back of the trunk comes out, `share(at)` of it. It is the outline that grows, so a part that lies on
+/* Where on his trunk the cloth at this place falls from: what hangs does not follow him in again below his belly. */
+double falls_from(const Part &p, double at)
+{
+    return p.hang != Hang::No || p.place == Place::Back ? std::max(at, BELLY) : at;
+}
+
+/* The front or the back of the trunk comes out, `share(part, at)` of it. It is the outline that grows, so a part that lies on
    another (a belly under a belt) keeps its place on it. */
 template <class Share> void bring_out(Figure &f, double by, double Ring::*side, Share share)
 {
@@ -86,20 +94,36 @@ template <class Share> void bring_out(Figure &f, double by, double Ring::*side, 
             for (Ring &r : p.rings) {
                 const double least = std::min(0.0, r.*side); /* it may already end behind the bone */
 
-                r.*side = std::max(least, (r.*side + off) * std::pow(by, share(r.at)) - off);
+                r.*side = std::max(least, (r.*side + off) * std::pow(by, share(p, r.at)) - off);
             }
         }
     }
 }
 
-/* the trunk gets broader, `share(at)` of it, and what lies beside its middle goes along */
+/* the trunk gets broader, `share(part, at)` of it, and what lies beside its middle goes along */
 template <class Share> void broaden(Figure &f, double by, Share share)
 {
     for (Part &p : f.parts) {
         if (is_outline(p)) {
-            p.shift_out *= std::pow(by, share((p.rings.front().at + p.rings.back().at) / 2));
+            p.shift_out *= std::pow(by, share(p, (p.rings.front().at + p.rings.back().at) / 2));
             for (Ring &r : p.rings) {
-                r.wide *= std::pow(by, share(r.at));
+                r.wide *= std::pow(by, share(p, r.at));
+            }
+        }
+    }
+}
+
+/* His thighs begin as thick as his hips are broad, and are as they were at the knee. Like the hips they do not come out in
+   front: they would go through a skirt or an armour there. */
+void thicken_thighs(Figure &f, double by)
+{
+    for (Part &p : f.parts) {
+        if (p.bone == Bone::Thigh) {
+            for (Ring &r : p.rings) {
+                const double here = std::pow(by, ramp(100, 0, r.at));
+
+                r.wide *= here;
+                r.back *= here;
             }
         }
     }
@@ -126,10 +150,13 @@ void move_hem(Figure &f, double by)
 
 void apply(Figure &f, Shape slider, double by)
 {
-    const auto at_top = [](double at) {
+    const auto at_top = [](const Part &, double at) {
         return ramp(40, 75, at);
     };
-    const auto at_bottom = [](double at) {
+    const auto at_belly = [](const Part &p, double at) {
+        return bump(BELLY, 45, falls_from(p, at));
+    };
+    const auto at_bottom = [](const Part &, double at) {
         return ramp(45, 10, at);
     };
 
@@ -160,16 +187,19 @@ void apply(Figure &f, Shape slider, double by)
         broaden(f, by, at_top);
         break;
     case Shape::Chest:
-        bring_out(f, by, &Ring::fore, [](double at) { return bump(70, 32, at); });
+        bring_out(f, by, &Ring::fore, [](const Part &, double at) { return bump(70, 32, at); });
         break;
     case Shape::Belly:
-        bring_out(f, by, &Ring::fore, [](double at) { return bump(18, 45, at); });
-        broaden(f, std::sqrt(by), [](double at) { return bump(18, 45, at); });
+        bring_out(f, by, &Ring::fore, at_belly);
+        broaden(f, std::sqrt(by), at_belly);
         break;
     case Shape::Hips:
         lengthen(f, by, {&Body::hip});
         broaden(f, by, at_bottom);
         bring_out(f, by, &Ring::back, at_bottom);
+        if (f.kind != BodyKind::Lizard) { /* its thighs come out beyond its hips as they are */
+            thicken_thighs(f, by);
+        }
         break;
     case Shape::Torso:
         lengthen(f, by, {&Body::torso});

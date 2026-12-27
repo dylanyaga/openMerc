@@ -12,6 +12,7 @@
  **************************************************************************/
 #include "figures_test.h"
 
+#include <cmath>
 #include <fstream>
 #include <set>
 #include <sstream>
@@ -131,7 +132,7 @@ TEST_CASE("each slider changes its own part of the body")
     CHECK(lengths_changed(Shape::Shoulders) == Lengths{"shoulder"});
     CHECK(parts_changed(Shape::Chest) == Parts{BREAST});
     CHECK(parts_changed(Shape::Belly) == Parts{BELLY, HIPS});
-    CHECK(parts_changed(Shape::Hips) == Parts{BELLY, HIPS});
+    CHECK(parts_changed(Shape::Hips) == Parts{BELLY, HIPS}); /* and the thighs, which he does not have here */
     CHECK(lengths_changed(Shape::Hips) == Lengths{"hip"});
     CHECK(parts_changed(Shape::ArmWidth) == Parts{ARM});
     CHECK(parts_changed(Shape::LegWidth) == Parts{LEG});
@@ -168,6 +169,53 @@ TEST_CASE("twice the size is twice everything, and twice the belly comes out twi
     CHECK(front(fat.parts[BELLY]) == doctest::Approx(2 * front(was.parts[BELLY])).epsilon(0.01));
     CHECK(fat.parts[BELLY].rings[0].back == was.parts[BELLY].rings[0].back);
     CHECK(fat.parts[BREAST] == was.parts[BREAST]);
+}
+
+TEST_CASE("what hangs falls straight from his belly, and what does not hang follows him in below it")
+{
+    Part skirt = ball(Bone::Hips, Side::Middle, 0, 3), stiff, cape;
+
+    skirt.rings = {{-130, 5, 3, 4}, {0, 5, 3, 4}};
+    cape = stiff = skirt;
+    skirt.hang = Hang::Closed;
+    cape.place = Place::Back; /* the upper half of a cloak: it has to meet the lower one at the waist */
+    cape.bone = Bone::Torso;
+    cape.rings = {{0, 5, 3, 4}, {60, 5, 3, 4}, {90, 5, 3, 4}};
+    Figure f = plain_figure({skirt, stiff, cape});
+
+    f.shape[(size_t)Shape::Belly] = 200;
+    const Figure fat = shaped(f);
+    const double wide = 5 * std::sqrt(2);
+
+    for (const Ring &r : fat.parts[0].rings) {
+        CAPTURE(r.at);
+        CHECK(r.wide == doctest::Approx(wide));
+        CHECK(r.fore == doctest::Approx(6));
+        CHECK(r.back == doctest::Approx(4));
+    }
+    CHECK(fat.parts[1].rings[0] == stiff.rings[0]);
+    CHECK(fat.parts[1].rings[1].wide > 5);
+    CHECK(fat.parts[1].rings[1].wide < wide);
+    CHECK(fat.parts[2].rings[0].wide == doctest::Approx(wide));
+    CHECK_MESSAGE(fat.parts[2].rings[2] == cape.rings[2], "over his shoulders it is as it was");
+}
+
+TEST_CASE("broad hips have thighs that begin as broad, and knees as they were; a lizard's stay")
+{
+    Part thigh = ball(Bone::Thigh, Side::Both, 0, 2);
+
+    thigh.rings = {{0, 2, 3, 4}, {50, 2, 3, 4}, {100, 2, 3, 4}};
+    Figure f = plain_figure({thigh});
+
+    f.shape[(size_t)Shape::Hips] = 150;
+    const Part broad = shaped(f).parts[0];
+
+    CHECK(broad.rings[0] == Ring{0, 3, 3, 6}); /* not in front, where they would go through what he wears */
+    CHECK(broad.rings[1].wide > 2);
+    CHECK(broad.rings[1].wide < 3);
+    CHECK(broad.rings[2] == thigh.rings[2]);
+    f.kind = BodyKind::Lizard;
+    CHECK(shaped(f).parts[0] == thigh);
 }
 
 TEST_CASE("a tail gives way to a body that grows, so that its tip stays where it was")

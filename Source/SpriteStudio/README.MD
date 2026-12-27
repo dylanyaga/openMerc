@@ -26,7 +26,7 @@ style.
   body shape, its clothes and colours, or its flesh and bones. *Save this look as a preset* keeps your own.
 - **Colours**: click a colour on the right to change it, with ready ones for skin, hair, fur, cloth and metal, and to
   choose how it shines, and how much **grain** it has, the speckle of hammered or worn metal. **Marks** paints it with stripes, spots or
-  scales. Next to each stands what it is on.
+  scales, or makes it **fur**, with tufts and a ragged lower edge. Next to each stands what it is on.
 
 ## Spiders
 

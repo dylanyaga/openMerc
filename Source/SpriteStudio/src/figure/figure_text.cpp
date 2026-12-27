@@ -146,12 +146,13 @@ size_t read_material_name(Check &check, const TomlValue &v, const std::vector<Ma
     return (size_t)(found - materials.begin());
 }
 
-constexpr const char *PLATE = "plate"; /* the word for a part that lies on one side only */
+constexpr const char *PLATE = "plate";     /* the word for a part that lies on one side only */
+constexpr const char *POINTED = "pointed"; /* after "open": its lower edge runs down to a point */
 
 Part read_part(Check &check, const TomlValue &row, const std::vector<Material> &materials)
 {
-    constexpr size_t FIXED = 7; /* before the rings, or before a word: how it hangs, or that it is a plate */
-    const Values &v = check.list(row, FIXED + 2, FIXED + 1 + MOST_RINGS, "a part");
+    constexpr size_t FIXED = 7; /* before the rings, or before words: how it hangs, or what else it is */
+    const Values &v = check.list(row, FIXED + 2, FIXED + 2 + MOST_RINGS, "a part");
     Part p;
 
     if (!check.good()) {
@@ -184,6 +185,11 @@ Part read_part(Check &check, const TomlValue &row, const std::vector<Material> &
         if (p.hang != Hang::No && (p.bone != Bone::Hips || p.side != Side::Middle)) {
             check.wrong(p.name + ": only a part on the middle of the hips can hang");
         }
+    }
+    if (p.hang == Hang::Open && v[first].type == Type::string) {
+        check.word(v[first], &POINTED, 1, p.name + ": how its lower edge is");
+        p.pointed = true;
+        first++;
     }
     if (v.size() < first + 2 || v.size() > first + MOST_RINGS) {
         check.wrong(p.name + " needs 2 to " + std::to_string(MOST_RINGS) + " rings");
@@ -322,7 +328,7 @@ std::string part_row(const Part &p, const std::vector<Material> &materials, cons
                        tenths(p.round_end) + "], [" + tenths(p.shift_front) + ", " + tenths(p.shift_out) + "]";
 
     if (p.hang != Hang::No) {
-        text += ", " + toml_quote(HANG_NAMES[(int)p.hang]);
+        text += ", " + toml_quote(HANG_NAMES[(int)p.hang]) + (p.pointed ? ", " + toml_quote(POINTED) : "");
     } else if (p.plate) {
         text += ", " + toml_quote(PLATE);
     }
@@ -380,9 +386,9 @@ std::string parts_and_worn(const Figure &f, bool body)
     std::string text =
             "\n# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge\n"
             "# out, how far it is off the bone (to the front, outwards); \"closed\", \"open\" or \"flap\" if it\n"
-            "# is hanging cloth, \"plate\" if it lies on one side only; then its rings: the place on the bone in\n"
-            "# percent, its width to either side, to the front and to the back. All but the percents in tenths\n"
-            "# of a pixel.\n";
+            "# is hanging cloth, after \"open\" also \"pointed\" if its lower edge runs down to a point, \"plate\"\n"
+            "# if it lies on one side only; then its rings: the place on the bone in percent, its width to either\n"
+            "# side, to the front and to the back. All but the percents in tenths of a pixel.\n";
     if (body) {
         text += "# These are his body's, with nothing on.\nparts = [\n";
         for (const Part &p : f.parts) {

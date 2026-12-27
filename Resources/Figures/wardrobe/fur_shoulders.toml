@@ -2,7 +2,7 @@ name = "Fur shoulders"
 
 # name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
 materials = [
-  ["fur", 166, 136, 100, 26, 70, 10, 7],
+  ["fur", 166, 136, 100, 26, 70, 10, 7, 0, "fur", 30],
 ]
 
 # A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
@@ -14,6 +14,6 @@ materials = [
 worn = [
   ["shoulders", "Fur shoulders", [], [], [
     ["Fur collar", "torso", "middle", "fur", 10, [3, 4], [0, 0],
-      [58, 81, 44, 50], [70, 58, 29, 34], [73, 66, 40, 44], [84, 42, 25, 28], [87, 50, 35, 38], [99, 27, 21, 23], [102, 26, 22, 23]],
+      [58, 81, 44, 50], [70, 58, 29, 34], [84, 42, 25, 28], [99, 27, 21, 23], [102, 26, 22, 23]],
   ]],
 ]

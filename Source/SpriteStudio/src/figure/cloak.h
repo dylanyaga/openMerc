@@ -25,4 +25,9 @@
    end of its lower half. */
 void slant_to_hips(const std::vector<ClothRing> &cloth, size_t waist);
 
+/* Its lower edge runs down to a point behind him: each line down the cloth is made longer or shorter. `cloth`: from the
+   lower edge up; the corners of each go around evenly, the first in front of him. `inwards`: from its outer side to its
+   inner one, where they lie against each other. */
+void cut_to_point(const std::vector<ClothRing> &cloth, const Vec3 &inwards);
+
 #endif

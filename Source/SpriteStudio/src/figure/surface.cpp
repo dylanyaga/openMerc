@@ -20,8 +20,9 @@
 
 #include "figure/clear_arms.h"
 #include "figure/cloak.h"
-#include "figure/irons.h"
 #include "figure/extent.h"
+#include "figure/fur.h"
+#include "figure/irons.h"
 #include "figure/layers.h"
 #include "figure/over_arms.h"
 #include "figure/worn.h"
@@ -61,6 +62,7 @@ double smooth(const std::vector<Ring> &r, size_t i, double at, double Ring::*wid
 struct Slice {
     Ring ring;
     double beyond = 0;
+    bool closes = false; /* it only closes an end of the part */
 };
 
 /* `also`: places on the bone where there has to be one, whatever the mesh */
@@ -73,7 +75,7 @@ std::vector<Slice> slices(const Part &p, const Mesh &mesh, const std::vector<dou
         /* a quarter of an ellipse, from the point (step 0) to the full ring */
         const double a = std::numbers::pi / 2 * step / mesh.round_end, w = std::sin(a);
 
-        out.push_back({{r.at, r.wide * w, r.fore * w, r.back * w}, bulge * std::cos(a)});
+        out.push_back({{r.at, r.wide * w, r.fore * w, r.back * w}, bulge * std::cos(a), step < mesh.round_end});
     };
 
     for (int i = 0; i < mesh.round_end && !above; i++) {
@@ -176,13 +178,24 @@ class Tatters {
     std::vector<Hole> holes;
 };
 
-/* a tear is seen only as well as the part is cut into triangles: about one to a pixel */
+constexpr double FUR_FINE = 0.5; /* pixels from one corner of a fur to the next */
+constexpr int FUR_AROUND = 96;   /* corners, at most; and in both halves of a cloak, which have to meet */
+
+/* a tear or a tuft is seen only as well as the part is cut into triangles: about one to a pixel, two for a tuft */
 Mesh mesh_for(const Part &part, const Mesh &mesh, double bone_length)
 {
-    double gap = 0;
+    double gap = 0, girth = 0;
 
     for (size_t i = 0; i + 1 < part.rings.size(); i++) {
         gap = std::max(gap, (part.rings[i + 1].at - part.rings[i].at) / 100 * bone_length);
+    }
+    if (part.furry) {
+        for (const Ring &r : part.rings) {
+            girth = std::max(girth, std::numbers::pi * (r.wide + (r.fore + r.back) / 2));
+        }
+        const int around = part.hinged ? FUR_AROUND : std::min(FUR_AROUND, 2 * (int)std::ceil(girth / FUR_FINE / 2));
+
+        return {std::max(mesh.around, around), std::max(mesh.between, (int)std::ceil(gap / FUR_FINE)), mesh.round_end};
     }
     return part.torn > 0
                    ? Mesh{std::max(mesh.around, 48), std::max(mesh.between, (int)std::ceil(gap / 0.8)), mesh.round_end}
@@ -227,6 +240,78 @@ Corners corners_of(const std::vector<Slice> &all, const Part &part, const Placed
         }
     }
     return out;
+}
+
+/* An arm's and a leg's bones lead down him, and a spider's rear part to its end; the others lead up. */
+bool leads_down(Bone b)
+{
+    return is_paired(b) || b == Bone::Abdomen;
+}
+
+/* pixels down from the upper end of a bone, of a place so far along it */
+double below_top(Bone b, double along, double bone_length)
+{
+    return leads_down(b) ? along : bone_length - along;
+}
+
+/* The tufts of a fur stand off its skin and hang over its lower edge. `bone_at`: the bone each cross-section is on. */
+template <class BoneAt> void raise_fur(Skin &skin, const Part &part, const BoneAt &bone_at)
+{
+    if (!part.furry) {
+        return;
+    }
+    /* one that all its cross-sections have: the widest; of a cloak the one at the waist, which both halves have */
+    const Ring ring =
+            part.hinged ? outline_at(part.rings, 0) : *std::ranges::max_element(part.rings, {}, [](const Ring &r) {
+                return r.wide + (r.fore + r.back) / 2;
+            });
+    const auto around = (size_t)skin.around;
+    std::vector<Vec3> outline;
+
+    for (const Around &a : around_ring(part.square, skin.around)) {
+        outline.push_back({a.front * (a.front > 0 ? ring.fore : ring.back), a.out * ring.wide, 0});
+    }
+    const Pelt pelt(outline);
+    /* what is his own skin has no edge, nor has a cloak at its waist */
+    const bool down = leads_down(part.bone);
+    const bool edge = part.worn_at != Place::Body && !(part.hinged && part.bone == Bone::Torso);
+    size_t first = 0, last = skin.slices.size() - 1;
+
+    while (skin.slices[first].closes) {
+        first++;
+    }
+    while (skin.slices[last].closes) {
+        last--;
+    }
+    const Corners was = skin.corners;
+
+    for (size_t i = first; i <= last; i++) {
+        const PlacedBone bone = bone_at(i);
+        const double at = below_top(part.bone, skin.slices[i].ring.at / 100 * bone.length, bone.length);
+        const Vec3 *const old = &was[i * around];
+        Vec3 middle;
+
+        for (size_t k = 0; k < around; k++) {
+            middle += old[k] * (1 / (double)around);
+        }
+        for (size_t k = 0; k < around; k++) {
+            Vec3 &c = skin.corners[i * around + k];
+            const Vec3 across = cross(old[(k + 1) % around] - old[(k + around - 1) % around], bone.along);
+            const double size = length(across) * (dot(across, old[k] - middle) < 0 ? -1 : 1);
+
+            if (size != 0) {
+                c += across * (pelt.height(k, at) / size);
+            }
+            if (edge && i == (down ? last : first)) {
+                c += bone.along * (pelt.hangs(k) * (down ? 1 : -1));
+            }
+        }
+    }
+}
+
+void raise_fur(Skin &skin, const Part &part, const PlacedBone &bone)
+{
+    raise_fur(skin, part, [&bone](size_t) -> const PlacedBone & { return bone; });
 }
 
 /* the middle of an emblem, in percent of the bone it is on */
@@ -286,7 +371,7 @@ void add_skin(Surface &surface, const Skin &skin, const PlacedBone &bone, const 
                                    paired               ? front
                                    : side == Side::Left ? -out
                                                         : out,
-                                   paired || part.bone == Bone::Abdomen ? up : bone.length - up, /* his waist is up */
+                                   below_top(part.bone, up, bone.length),
                                    paired ? out : front});
     }
     const auto triangle = [&](int a, int b, int c, bool gone, int emblem) {
@@ -406,6 +491,41 @@ std::vector<Vec3> beside(const std::vector<Edge> &legs, const Vec3 &middle, doub
     return out;
 }
 
+void keep_off_ground(Skin &skin)
+{
+    for (Vec3 &c : skin.corners) {
+        c.z = std::max(c.z, GROUND);
+    }
+}
+
+/* the cross-sections of a skin, as cloth; `bone_at` says on which bone each lies */
+template <class BoneAt> void cloth_rings(std::vector<ClothRing> &out, Skin &skin, const BoneAt &bone_at)
+{
+    const auto around = (size_t)skin.around;
+
+    for (size_t i = 0; i < skin.slices.size(); i++) {
+        const PlacedBone bone = bone_at(i);
+
+        out.push_back({&skin.corners[i * around], around, bone.from, bone.along, bone.front, bone.out});
+    }
+}
+
+/* cuts the lower edge of a cloak; there it closes no more, its two sides lie against each other */
+void point_down(Skin &skin, const PlacedBone &hips)
+{
+    const auto around = (size_t)skin.around;
+    std::vector<ClothRing> cloth;
+
+    cloth_rings(cloth, skin, [&](size_t) { return hips; });
+    const auto edge = std::ranges::find(skin.slices, false, &Slice::closes) - skin.slices.begin();
+    const std::vector<ClothRing> hanging(cloth.begin() + edge, cloth.end());
+
+    cut_to_point(hanging, hips.front * CLOTH_THICK);
+    for (size_t k = 0; k < (size_t)edge * around; k++) {
+        skin.corners[k] = hanging.front().corners[k % around];
+    }
+}
+
 /* a flap: what it hangs over pushes all of its width to the side of him it is on */
 Skin flap_of(const Part &part, const PlacedBone &hips, const std::vector<Edge> &under, const Mesh &mesh)
 {
@@ -428,7 +548,11 @@ Skin flap_of(const Part &part, const PlacedBone &hips, const std::vector<Edge> &
             c.z = std::max(c.z, GROUND);
         }
     }
-    return {corners, fine.around, all};
+    Skin skin{corners, fine.around, all};
+
+    raise_fur(skin, part, hips);
+    keep_off_ground(skin);
+    return skin;
 }
 
 /* a robe or a cloak: what it hangs over pushes it out; below the hips it trails back, in degrees */
@@ -500,7 +624,14 @@ Skin cloth_of(const Part &part, const PlacedBone &hips, const std::vector<Edge> 
             ring[k].y = middle.y + y * out;
         }
     }
-    return {corners, fine.around, all};
+    Skin skin{corners, fine.around, all};
+
+    if (part.pointed) {
+        point_down(skin, hips);
+    }
+    raise_fur(skin, part, hips);
+    keep_off_ground(skin);
+    return skin;
 }
 
 /* the bone `share` of the way from one to the other, which begin at the same place */
@@ -540,17 +671,20 @@ HingeRing hinge_ring(const Part &below, const Part &above, double t)
 Skin hinge_of(const Part &below, const Part &above, const PlacedBone &hips, const PlacedBone &torso)
 {
     constexpr int STEPS = 10;
-    Skin skin{{}, CLOTH_AROUND, {}};
+    const auto bone_at = [&](size_t i) {
+        return between(hips, torso, (double)i / STEPS);
+    };
+    Skin skin{{}, mesh_for(below, {CLOTH_AROUND}, hips.length).around, {}};
 
-    for (int i = 0; i <= STEPS; i++) {
-        const double t = (double)i / STEPS;
-        const HingeRing at = hinge_ring(below, above, t);
+    for (size_t i = 0; i <= STEPS; i++) {
+        const HingeRing at = hinge_ring(below, above, (double)i / STEPS);
 
         skin.slices.push_back({at.ring});
-        for (const Vec3 &c : corners_of({skin.slices.back()}, at.part, between(hips, torso, t), CLOTH_AROUND)) {
+        for (const Vec3 &c : corners_of({skin.slices.back()}, at.part, bone_at(i), skin.around)) {
             skin.corners.push_back(c);
         }
     }
+    raise_fur(skin, above, bone_at);
     return skin;
 }
 
@@ -603,8 +737,10 @@ Skin skin_of(const Part &part, const PlacedBone &bone, const Mesh &mesh, const s
     const Mesh fine =
             mesh_for(part, part.hinged ? Mesh{CLOTH_AROUND, mesh.between, mesh.round_end} : mesh, bone.length);
     const std::vector<Slice> all = slices(part, fine, rims);
+    Skin skin{corners_of(all, part, bone, fine.around), fine.around, all};
 
-    return {corners_of(all, part, bone, fine.around), fine.around, all};
+    raise_fur(skin, part, bone);
+    return skin;
 }
 
 /* Where a shoulder piece is when the arm is raised to the side: a shoulder tilts with it only so far, then it rises and
@@ -774,18 +910,6 @@ void lines_along(Arm &arm, const Skin &skin)
 
     for (size_t i = around; i < skin.corners.size(); i++) {
         arm.push_back({skin.corners[i - around], skin.corners[i]});
-    }
-}
-
-/* the cross-sections of a skin, for lie_over; `bone_at` says on which bone each lies */
-template <class BoneAt> void cloth_rings(std::vector<ClothRing> &out, Skin &skin, const BoneAt &bone_at)
-{
-    const auto around = (size_t)skin.around;
-
-    for (size_t i = 0; i < skin.slices.size(); i++) {
-        const PlacedBone bone = bone_at(i);
-
-        out.push_back({&skin.corners[i * around], around, bone.from, bone.along, bone.front, bone.out});
     }
 }
 

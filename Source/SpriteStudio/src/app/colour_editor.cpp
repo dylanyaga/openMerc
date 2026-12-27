@@ -139,7 +139,7 @@ void surface(Material &m)
         }
         ImGui::EndCombo();
     }
-    help("Stripes, spots or scales, for a creature's skin or a cloth");
+    help("Stripes, spots or scales, for a creature's skin or a cloth. Fur has tufts and a ragged edge");
     if (m.pattern != Pattern::Plain) {
         slider("how strong", m.marked, 0, 80, "How much darker the marks are");
     }

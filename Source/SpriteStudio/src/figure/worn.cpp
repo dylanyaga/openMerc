@@ -410,6 +410,9 @@ Figure as_seen(const Figure &figure)
         parts.back().cloth_of = s.of ? s.of->place : Place::Body;
         parts.back().place = Place::Body;
     }
+    for (Part &p : parts) {
+        p.furry = out.materials[p.material].pattern == Pattern::Fur;
+    }
     out.parts = parts;
     std::erase_if(out.worn, [](const Worn &w) { return !is_emblem(w.place); });
     return out;

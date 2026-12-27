@@ -13,6 +13,8 @@
 
 #include "draw/picture.h"
 
+#include "figure/fur.h"
+
 #include <SDL3/SDL_surface.h>
 #include <SDL3/SDL_error.h>
 #include <algorithm>
@@ -117,6 +119,8 @@ double mark(Pattern pattern, double round, double down)
 
         return within(down, 2.5) > 0.6 || across < 0.25 ? -1 : 0.35;
     }
+    case Pattern::Fur:
+        return fur_mark(round, down);
     default:
         return 0;
     }

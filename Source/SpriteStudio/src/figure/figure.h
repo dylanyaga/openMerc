@@ -181,11 +181,12 @@ enum class Pattern {
     Stripes,
     Spots,
     Scales,
+    Fur, /* tufts, which stand off the part too */
     Count
 };
 
 inline constexpr int PATTERNS = (int)Pattern::Count;
-inline constexpr const char *PATTERN_NAMES[PATTERNS] = {"plain", "stripes", "spots", "scales"};
+inline constexpr const char *PATTERN_NAMES[PATTERNS] = {"plain", "stripes", "spots", "scales", "fur"};
 
 /* How a surface takes the light, in percent: always there, by the light that falls on it, and a shine that is the
    narrower the higher `sharpness`. `grain` is how unevenly: each pixel of a part is that much lighter or darker at
@@ -323,11 +324,13 @@ struct Part {
     double round_start = 0, round_end = 0; /* pixels its ends bulge out; 0 = flat */
     double shift_front = 0, shift_out = 0; /* pixels off the bone, to its front and away from the middle */
     Hang hang = Hang::No;
-    bool plate = false; /* it lies on one side only: what it is worn over is seen beside it (a greave, a claw) */
+    bool pointed = false; /* only what hangs open: its lower edge runs down to a point behind him */
+    bool plate = false;   /* it lies on one side only: what it is worn over is seen beside it (a greave, a claw) */
     /* Worked out by as_seen() from what the part belongs to, not written into a file. Percent: so much of its length hangs
        in tongues if its lower end is loose, and the more, the more holes there are in it. */
     double torn = 0;
     bool loose = false;
+    bool furry = false;          /* this too: what it is made of has the pattern Fur */
     Place worn_at = Place::Body; /* this too: where he wears what it is of, as `place` is his body for all of them */
     Place cloth_of =
             Place::Body; /* and this: the same, but a part of his body that a thing covers counts as that thing */

@@ -13,7 +13,7 @@
 
 /* The numbers that the map, the items and the characters still have for the sprites. Sprites/numbers.toml says which one is
    whose: 551 = "scenery/walls/stone_1". A character has a block of them: the line is for its first, its pictures follow in
-   the order of their places. Several numbers can have the same picture. */
+   the order of their places. A picture has one number, or none. */
 #ifndef OPENMERC_COMMON_SPRITE_NUMBERS_H
 #define OPENMERC_COMMON_SPRITE_NUMBERS_H
 
@@ -72,7 +72,7 @@ class NumberedSprites {
     std::vector<int> all() const;
     /* it has a picture, or it is in the block of a character */
     bool taken(int number) const;
-    /* the lowest number of a picture; 0: it has none */
+    /* a picture's number; 0: it has none */
     int number_of(const std::string &picture) const;
 
   private:
@@ -88,7 +88,7 @@ class NumberedSprites {
     std::string folder_;
     SpriteBook book_;
     std::map<int, std::string> names_;
-    std::vector<int> numbers_; /* by picture in the book: the lowest, 0: none */
+    std::vector<int> numbers_; /* by picture in the book, 0: none */
     std::vector<Entry> by_number_;
 };
 

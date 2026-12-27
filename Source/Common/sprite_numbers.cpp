@@ -57,9 +57,13 @@ bool NumberedSprites::load(const std::string &folder, std::string &err)
         const SpritePicture &p = read.book_.pictures()[(size_t)picture];
         const std::vector<std::string> &set = read.book_.sprites()[(size_t)p.sprite].set;
 
-        int &lowest = read.numbers_[(size_t)picture];
+        int &its = read.numbers_[(size_t)picture];
 
-        lowest = lowest ? std::min(lowest, number) : number;
+        if (its) {
+            err = file + ": " + key + ": " + p.name + " has the number " + std::to_string(its) + " already";
+            return false;
+        }
+        its = number;
         read.names_[number] = value.string;
         for (int i = 0; i < (set.empty() ? 1 : CHARACTER_BLOCK) && number + i <= CLIENT_SPRITE_MAX; i++) {
             const std::string file_of_it = set.empty() ? p.file : (size_t)i < set.size() ? set[(size_t)i] : "";

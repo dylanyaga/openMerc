@@ -666,18 +666,19 @@ std::set<std::string> files_in(const Folder &folder)
 TEST_CASE("sprite numbers: which picture a number has")
 {
     Folder folder;
-    const NumberedSprites sprites = numbered(
-            folder.pictures({"things/lamp", "things/lamp.lit.1", "things/lamp.lit.2", "ground/moss.1"}),
-            "5 = \"things/lamp\"\n6 = \"things/lamp.lit.2\"\n9 = \"things/lamp\"\n65535 = \"ground/moss.1\"\n");
+    const NumberedSprites sprites =
+            numbered(folder.pictures({"things/lamp", "things/lamp.lit.1", "things/lamp.lit.2", "ground/moss.1"}),
+                     "5 = \"things/lamp\"\n6 = \"things/lamp.lit.2\"\n65535 = \"ground/moss.1\"\n");
 
     CHECK(sprites.file(6) == "things/lamp.lit.2");
     CHECK(sprites.path(6) == folder.path.string() + "/things/lamp.lit.2.png");
-    CHECK(sprites.picture(9)->name == "things/lamp");
-    CHECK(sprites.all() == std::vector<int>{5, 6, 9, 65535});
-    CHECK(sprites.number_of("things/lamp") == 5); /* the lowest */
+    CHECK(sprites.picture(5)->name == "things/lamp");
+    CHECK(sprites.all() == std::vector<int>{5, 6, 65535});
+    CHECK(sprites.number_of("things/lamp") == 5);
+    CHECK(sprites.number_of("ground/moss") == 65535); /* the first of several stands for the sprite */
     CHECK(sprites.number_of("things/lamp.lit.1") == 0);
     CHECK(sprites.number_of("things/rug") == 0);
-    CHECK(sprites.taken(9));
+    CHECK(sprites.taken(6));
     for (const int none : {-1, 0, 4, 7, 65536, 1000000}) {
         CAPTURE(none);
         CHECK(sprites.file(none).empty());
@@ -695,7 +696,7 @@ TEST_CASE("sprite numbers: the picture some steps on in the row, the low one, an
                              "things/post", "things/post.low", "characters/imp/stand/up", "characters/imp/walk/up.1"})
                     .file("things/pillar.toml", "light = \"wall\"\n"),
             "7 = \"items/sword.1\"\n5 = \"items/sword.2\"\n9 = \"items/sword.3\"\n8 = \"things/pillar\"\n"
-            "3 = \"things/pillar.low\"\n4 = \"things/pillar.low\"\n10 = \"things/post\"\n2000 = \"characters/imp\"\n");
+            "3 = \"things/pillar.low\"\n10 = \"things/post\"\n2000 = \"characters/imp\"\n");
 
     CHECK(sprites.after(7, 0) == 7);
     CHECK(sprites.after(7, 1) == 5); /* by the name, whatever the numbers are */
@@ -709,7 +710,6 @@ TEST_CASE("sprite numbers: the picture some steps on in the row, the low one, an
 
     CHECK(sprites.low(8) == 3);
     CHECK(sprites.low(3) == 3);
-    CHECK(sprites.low(4) == 4);
     CHECK(sprites.low(7) == 7);
     CHECK(sprites.low(10) == 10); /* its low picture has no number yet */
     CHECK(sprites.low(2064) == 2064);
@@ -763,6 +763,8 @@ TEST_CASE("sprite numbers: a file that is refused")
     CHECK(why("5 = \"things/rug\"") == "5: there is no picture things/rug");
     CHECK(why("5 = 6") == "5: there is no picture ");
     CHECK(why("5 = [") != "");
+    folder.pictures({"things/fire.1", "things/fire.2"});
+    CHECK(why("5 = \"things/fire\"\n9 = \"things/fire.1\"") == "9: things/fire.1 has the number 5 already");
 }
 
 TEST_CASE("sprite numbers: the file's text is read back")

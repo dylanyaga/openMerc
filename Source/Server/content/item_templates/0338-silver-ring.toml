@@ -7,6 +7,6 @@ flags               = 16778772
 value               = 200
 placement           = 4096
 power               = 10
-sprite              = [190, 0]
+sprite              = [146, 0]
 status              = [1, 0]
 driver              = 24

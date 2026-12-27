@@ -222,19 +222,26 @@ TEST_CASE("a character that can't be put into the game leaves it as it was")
     SUBCASE("there is no room")
     {
         const NumberedSprites before_it = game.sprites();
-        std::map<int, std::string> names = before_it.names();
 
-        for (int nr = FIRST_NEW_SPRITE; nr <= ITEM_SPRITE_MAX; nr++) {
+        /* a character in every set, and pictures in what is left after the last one */
+        for (int nr = FIRST_NEW_SPRITE; nr <= ITEM_SPRITE_MAX;) {
+            const bool set = nr + CHARACTER_BLOCK <= ITEM_SPRITE_MAX;
+
             if (!before_it.taken(nr)) {
-                names.emplace(nr, "things/lamp");
+                const std::string name = set ? "characters/c" + std::to_string(nr) + "/stand/up" : "";
+
+                REQUIRE(save_png(dot(1, 1), new_sprite(game.folder, nr, name), game.err));
             }
+            nr += set ? CHARACTER_BLOCK : 1;
         }
-        game.write(SPRITE_NUMBERS_FILE, sprite_numbers_text(names));
+        const std::map<int, std::string> names = game.sprites().names();
+        const int files = game.files();
+
         CHECK_FALSE(put_in_game(some_pictures(200), game.folder, "dwarf", CastAs::Character, "Dwarf", place, game.err));
         CHECK(game.err == "The game has no room for another character.");
         CHECK_FALSE(put_in_game(some_pictures(200), game.folder, "dwarf", CastAs::InChains, "Dwarf", place, game.err));
         CHECK(game.err == "The game has no room for more pictures.");
-        CHECK(game.files() == 6);
+        CHECK(game.files() == files);
         CHECK(game.sprites().names() == names);
         return;
     }

@@ -71,12 +71,12 @@ void torn_slider(Document &document, Place place)
     }
     auto torn = (float)worn->torn;
 
-    label("torn");
+    label("Torn");
     ImGui::SetNextItemWidth(-1);
     if (ImGui::SliderFloat("##torn", &torn, 0, 100, "%.0f%%", ImGuiSliderFlags_NoInput)) {
         document.tear(place, std::round(torn));
     }
-    help("Holes, and a ragged edge where it ends");
+    help("Adds holes and a ragged edge");
     ImGui::Spacing();
 }
 
@@ -87,7 +87,9 @@ void emblem_sliders(Document &document, Place place)
         const char *name;
         double Drawing::*value;
         float least, most;
-    } SLIDERS[] = {{"size", &Drawing::wide, 2, 24}, {"up", &Drawing::up, -12, 12}, {"aside", &Drawing::aside, -8, 8}};
+    } SLIDERS[] = {{"Size", &Drawing::wide, 2, 24},
+                   {"Vertical", &Drawing::up, -12, 12},
+                   {"Horizontal", &Drawing::aside, -8, 8}};
     const Worn *worn = worn_at(document.figure(), place);
 
     if (!worn) {
@@ -121,11 +123,11 @@ bool WearingPanel::emblem_buttons(const PlaceRow &row, const Document &document)
     const bool drawn = ImGui::Button("Draw your own...");
     bool changed = false;
 
-    help("A grid to draw a new emblem on");
+    help("Draw a new emblem on a grid");
     if (worn_at(document.figure(), row.place)) {
         ImGui::SameLine();
-        changed = ImGui::Button("Change it...");
-        help("The same grid with this emblem on it");
+        changed = ImGui::Button("Edit...");
+        help("Edit this emblem on the grid");
     }
     if (drawn || changed) {
         draw_emblem.begin(document, row.place, row.facing, changed);
@@ -154,7 +156,7 @@ void WearingPanel::pieces(const PlaceRow &row, Document &document, Textures &tex
 
     for (size_t i = 0; i < all.size(); i++) {
         const std::string &name = all[i]->name;
-        const char *const nothing = is_limb(row.place) ? "Flesh" : "Nothing";
+        const char *const nothing = is_limb(row.place) ? "Flesh" : "None";
 
         if (tile(i, name.empty() ? nothing : name, textures.in_place("tile " + std::to_string(i), fittings.at(i)),
                  cut_out(fittings.at(i), row.cut), name == wearing)) {
@@ -191,7 +193,7 @@ bool WearingPanel::things(std::span<const PlaceRow> rows, Place &chosen, Documen
         if (worn) {
             ImGui::TextUnformatted(worn->name.c_str());
         } else {
-            ImGui::TextDisabled("%s", is_limb(r.place) ? "flesh" : "nothing");
+            ImGui::TextDisabled("%s", is_limb(r.place) ? "Flesh" : "None");
         }
     }
     chosen = row->place;
@@ -216,7 +218,7 @@ void WearingPanel::clothes(Document &document, Textures &textures)
 
 void WearingPanel::limbs(Document &document, Textures &textures)
 {
-    ImGui::TextWrapped("Flesh, rotten flesh or bare bones, limb by limb. Clothes go over all of them.");
+    ImGui::TextWrapped("Choose flesh, rotten flesh or bare bones for each limb. Clothes go on top.");
     ImGui::Spacing();
     things(LIMBS, chosen_limb, document, textures);
 }
@@ -225,8 +227,8 @@ bool WearingPanel::emblems(Document &document, Textures &textures)
 {
     const bool spider = document.figure().kind == BodyKind::Spider;
 
-    ImGui::TextWrapped(spider ? "Markings on its abdomen and its legs. Their colours are on the right."
-                              : "Small pictures on what he wears, or on his skin. Their colours are on the right.");
+    ImGui::TextWrapped(spider ? "Markings on the abdomen and the legs. Change their colours on the right."
+                              : "Small pictures on the clothes or the skin. Change their colours on the right.");
     ImGui::Spacing();
     return things(spider ? std::span<const PlaceRow>(MARKINGS) : EMBLEMS, chosen_emblem, document, textures);
 }
@@ -242,13 +244,14 @@ bool WearingPanel::presets(Document &document, Textures &textures)
         }
     }
 
-    ImGui::TextWrapped("A click puts on the whole look.");
-    ImGui::Checkbox("body shape", &preset_parts.shape);
-    help("The sliders of the preset");
+    ImGui::TextWrapped("Click a preset to apply it.");
+    ImGui::Checkbox("Body shape", &preset_parts.shape);
+    help("Also applies the preset's Shape sliders");
     ImGui::SameLine();
-    ImGui::Checkbox("clothes and colours", &preset_parts.clothes);
-    ImGui::Checkbox("flesh and bones", &preset_parts.limbs);
-    help("Whole flesh again, if the preset has no bare or rotten limbs. Off: he keeps his own");
+    ImGui::Checkbox("Clothes and colours", &preset_parts.clothes);
+    ImGui::Checkbox("Flesh and bones", &preset_parts.limbs);
+    help("Also applies the preset's limbs (flesh, rotten flesh or bones).\n"
+         "Off: keeps the character's own limbs.");
     ImGui::Spacing();
     fittings.show("presets" + std::to_string(4 * preset_parts.limbs + 2 * preset_parts.shape + preset_parts.clothes),
                   document, DX_UP, all.size(), [&](size_t i, Figure &f) { take_look(f, *all[i], preset_parts); });
@@ -262,5 +265,5 @@ bool WearingPanel::presets(Document &document, Textures &textures)
         document.take(*chosen, preset_parts);
     }
     ImGui::NewLine();
-    return ImGui::Button("Save this look as a preset...");
+    return ImGui::Button("Save as preset...");
 }

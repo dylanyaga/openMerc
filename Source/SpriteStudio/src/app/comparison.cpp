@@ -42,15 +42,15 @@ bool Comparison::panel(Textures &textures, std::string &err)
 {
     ImGui::SeparatorText("Compare with");
     if (!compared) {
-        return ImGui::Button("A character of the game...");
+        return ImGui::Button("Choose a game character...");
     }
     bool another = picture_button("##compared", textures.sprite(compared).id, ImVec2(96, 124), false, NARROW);
 
     ImGui::SameLine();
     ImGui::BeginGroup();
-    ImGui::Text("character %d", compared);
-    another |= ImGui::Button("Another...");
-    if (ImGui::Button("Nobody")) {
+    ImGui::Text("Character %d", compared);
+    another |= ImGui::Button("Change...");
+    if (ImGui::Button("None")) {
         with(0, err);
     }
     ImGui::EndGroup();

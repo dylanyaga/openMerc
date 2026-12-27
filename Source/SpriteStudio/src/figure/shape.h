@@ -49,21 +49,21 @@ struct ShapeSlider {
 };
 
 inline constexpr ShapeSlider SHAPE_SLIDERS[SHAPES] = {
-        {"Size", "The whole body, clothes too: a child or a giant.", 50, 130, true, true},
-        {"Build", "Thin or stout, at the same height.", 60, 180, true, false},
-        {"Head", "The head with what is on it.", 60, 180, true, true},
-        {"Shoulders", "How broad the body is at the top.", 60, 160, true, false},
-        {"Chest", "How far the chest stands out.", 40, 220, true, false},
-        {"Belly", "How far the belly stands out.", 40, 260, true, false},
-        {"Hips", "How broad the body is below, with the seat.", 60, 180, true, false},
-        {"Upper body", "Its length, from the hips to the neck.", 60, 150, true, false},
-        {"Arm length", "Without the hands.", 60, 160, true, false},
-        {"Leg length", "How long the legs are.", 50, 150, true, true},
-        {"Arm width", "Arms and hands with what is on them.", 50, 220, true, false},
-        {"Leg width", "How thick the legs are, with what is on them.", 50, 220, true, true},
-        {"Weapon length", "Of the thing in the right hand.", 30, 200, true, false},
-        {"Body", "The middle of a spider, where its legs are.", 60, 200, false, true},
-        {"Abdomen", "The rear of a spider: how long and how thick.", 60, 300, false, true},
+        {"Size", "Size of the whole body and its clothes", 50, 130, true, true},
+        {"Build", "Thin or stout, at the same height", 60, 180, true, false},
+        {"Head", "Size of the head and what is on it", 60, 180, true, true},
+        {"Shoulders", "Width of the shoulders", 60, 160, true, false},
+        {"Chest", "How far the chest sticks out", 40, 220, true, false},
+        {"Belly", "How far the belly sticks out", 40, 260, true, false},
+        {"Hips", "Width of the hips and seat", 60, 180, true, false},
+        {"Upper body", "Length from the hips to the neck", 60, 150, true, false},
+        {"Arm length", "Length of the arms, without the hands", 60, 160, true, false},
+        {"Leg length", "Length of the legs", 50, 150, true, true},
+        {"Arm width", "Thickness of the arms and hands and what is on them", 50, 220, true, false},
+        {"Leg width", "Thickness of the legs and what is on them", 50, 220, true, true},
+        {"Weapon length", "Length of the item in the right hand", 30, 200, true, false},
+        {"Body", "Size of the middle part, which has the legs", 60, 200, false, true},
+        {"Abdomen", "Length and thickness of the rear part", 60, 300, false, true},
 };
 
 /* where each slider stands, in percent */

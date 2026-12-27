@@ -43,7 +43,7 @@ void colour_row(Document &document, size_t which, const std::vector<std::string>
     const float after_name = ImGui::GetCursorPosX() + ImGui::CalcTextSize(m.name.c_str()).x + 8;
     const bool row = ImGui::Selectable(m.name.c_str(), ImGui::IsPopupOpen("colours"));
 
-    help(("A click changes the colour of: " + all).c_str());
+    help(("Click to change the colour of: " + all).c_str());
     ImGui::SameLine(std::max(128.f, after_name));
     if (ImGui::CalcTextSize(all.c_str()).x <= ImGui::GetContentRegionAvail().x) {
         ImGui::TextDisabled("%s", all.c_str());

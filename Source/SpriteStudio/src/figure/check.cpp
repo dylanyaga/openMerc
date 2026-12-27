@@ -48,7 +48,7 @@ double Check::count(const TomlValue &v, int most, const std::string &what)
 std::string Check::text(const TomlValue &v, const std::string &what)
 {
     if (v.type != TomlValue::Type::string || v.string.empty()) {
-        wrong(what + " must be a text");
+        wrong(what + " must be text");
     }
     return v.string;
 }
@@ -59,7 +59,7 @@ const Values &Check::list(const TomlValue &v, size_t least, size_t most, const s
 
     if (v.type != TomlValue::Type::array || v.array.size() < least || v.array.size() > most) {
         wrong(what + " must be a list of " + std::to_string(least) +
-              (most > least ? " to " + std::to_string(most) : ""));
+              (most > least ? " to " + std::to_string(most) : "") + " items");
         return none;
     }
     return v.array;

@@ -26,8 +26,8 @@ constexpr struct {
         {"Whole body", {Shape::Size, Shape::Build, Shape::Head}},
         {"Trunk", {Shape::Shoulders, Shape::Chest, Shape::Belly, Shape::Hips, Shape::Torso}},
         {"Arms and legs", {Shape::Arms, Shape::ArmWidth, Shape::Legs, Shape::LegWidth}},
-        {"In the hand", {Shape::Weapon}},
-        {"Its parts", {Shape::Body, Shape::Abdomen}},
+        {"Weapon", {Shape::Weapon}},
+        {"Body parts", {Shape::Body, Shape::Abdomen}},
 };
 
 /* its name, the slider, and a button that puts it back if it is not at 100 */
@@ -57,7 +57,7 @@ void slider_row(Document &document, Shape shape)
         if (ImGui::Button("x", ImVec2(reset, 0))) {
             document.set_shape(shape, 100);
         }
-        help("Back to how it was");
+        help("Reset to 100%");
     }
     ImGui::PopID();
 }
@@ -84,7 +84,7 @@ void shape_panel(Document &document)
         }
     }
     ImGui::Spacing();
-    if (ImGui::Button("All back to how they were")) {
+    if (ImGui::Button("Reset all")) {
         document.reset_shape();
     }
 }

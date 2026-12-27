@@ -97,7 +97,7 @@ struct Program {
     /* a list has no words of its own: it is found by how many rows it is above the numbers */
     void open_list(int rows_up)
     {
-        const ImVec2 numbers = screen->place_of("By hand");
+        const ImVec2 numbers = screen->place_of("Advanced");
 
         screen->move_to(numbers.x + 60, numbers.y - 23.0 * rows_up);
         screen->hold(true);
@@ -185,7 +185,7 @@ TEST_CASE("the window: a slider changes the character, and undo takes the whole 
 
     CHECK(build > 120);
     CHECK(build < 180);
-    CHECK(p.screen->shows("(changed)"));
+    CHECK(p.screen->shows("(unsaved)"));
     p.drag("Build", -20);
     CHECK(d.shape(Shape::Build) < 100);
     p.menu("Edit", "Undo");
@@ -208,8 +208,8 @@ TEST_CASE("the window: a colour says what it is on, and a surface is chosen by i
 {
     Program p;
 
-    CHECK(p.screen->shows("body"));
-    CHECK_FALSE_MESSAGE(p.screen->shows("How it shines"), "only when it is asked for");
+    CHECK(p.screen->shows("Body"));
+    CHECK_FALSE_MESSAGE(p.screen->shows("Surface"), "only when it is asked for");
     p.screen->click("green");
     p.wait();
     p.make_metal();
@@ -221,13 +221,13 @@ TEST_CASE("the window: a colour says what it is on, and a surface is chosen by i
     CHECK(p.window->document.figure().materials[0].shine == 0);
 
     p.open_list(1);
-    p.screen->click("spots");
+    p.screen->click("Spots");
     p.wait();
     const Material &marked = p.window->document.figure().materials[1];
 
     CHECK(marked.pattern == Pattern::Spots);
     CHECK(marked.marked > 0); /* so that it shows at once */
-    CHECK(p.screen->has("how strong"));
+    CHECK(p.screen->has("Strength"));
 }
 
 TEST_CASE("the window: saving, a new character, and opening another")
@@ -238,13 +238,13 @@ TEST_CASE("the window: saving, a new character, and opening another")
     p.drag("Head", 30);
     p.screen->press(ImGuiMod_Ctrl, ImGuiKey_S);
     CHECK_FALSE(d.dirty());
-    p.menu("File", "New from this one...");
-    p.screen->type("name", "Two");
+    p.menu("File", "Save as new character...");
+    p.screen->type("Name", "Two");
     CHECK(p.screen->shows("already"));
-    p.screen->type("name", "Three");
+    p.screen->type("Name", "Three");
     CHECK(d.figure().name == "Three");
     CHECK(std::filesystem::exists(p.scratch.file("three.toml")));
-    CHECK_FALSE(p.screen->has("Make it"));
+    CHECK_FALSE(p.screen->has("Create"));
 
     p.menu("File", "Open...");
     p.screen->click(p.scratch.file("two.toml"));
@@ -268,7 +268,7 @@ TEST_CASE("the window: nothing is lost without a question")
     p.screen->click(p.scratch.file("two.toml"));
     CHECK(d.figure().name == "One");
     p.wait();
-    p.screen->click("Throw them away");
+    p.screen->click("Discard");
     CHECK(d.figure().name == "Two");
     CHECK_FALSE(d.dirty());
 
@@ -283,7 +283,7 @@ TEST_CASE("the window: the question about changes says why they can't be saved, 
 {
     Program p;
     const std::string file = p.scratch.file("one.toml");
-    const std::string in_question = "not saved.\n" + file; /* the bar at the top says it too */
+    const std::string in_question = "to One?\nCannot write " + file; /* the bar at the top says it too */
 
     p.drag("Head", 30);
     std::filesystem::remove(file);
@@ -314,13 +314,13 @@ TEST_CASE("the window: a character of the game stands beside ours")
 {
     Program p;
 
-    CHECK_FALSE(p.screen->shows("the game's"));
+    CHECK_FALSE(p.screen->shows("Original"));
     CHECK_FALSE(p.window->compare_with(3024, p.err));
     REQUIRE_MESSAGE(p.window->compare_with(2000, p.err), p.err);
     p.screen->frame();
-    CHECK(p.screen->shows("character 2000"));
-    p.screen->click("Nobody");
-    CHECK_FALSE(p.screen->shows("character 2000"));
+    CHECK(p.screen->shows("Character 2000"));
+    p.screen->click("None");
+    CHECK_FALSE(p.screen->shows("Character 2000"));
 }
 
 TEST_CASE("the window: something is put on by its picture and taken off again")
@@ -336,14 +336,14 @@ TEST_CASE("the window: something is put on by its picture and taken off again")
     REQUIRE(worn_at(d.figure(), Place::Weapon));
     CHECK(worn_at(d.figure(), Place::Weapon)->name == "Broom");
     CHECK(d.shape(Shape::Belly) == 100);
-    p.screen->click("Nothing");
+    p.screen->click("None");
     CHECK_FALSE(worn_at(d.figure(), Place::Weapon));
     p.screen->press(ImGuiMod_Ctrl, ImGuiKey_Z);
     CHECK(worn_at(d.figure(), Place::Weapon));
     p.screen->click("Hat");
     CHECK_FALSE_MESSAGE(p.screen->has("Broom"), "that is no hat");
     p.screen->click("Top");
-    CHECK_FALSE_MESSAGE(p.screen->has("Nothing"), "there is always something on the body");
+    CHECK_FALSE_MESSAGE(p.screen->has("None"), "there is always something on the body");
 }
 
 TEST_CASE("the window: each limb is flesh, rotten or bones, and what can be torn has a slider for it")
@@ -473,7 +473,7 @@ TEST_CASE("the window: a spider's marking can be taken off again")
     p.screen->click("Markings");
     p.screen->click("Cross");
     CHECK(worn_at(d.figure(), Place::OnBack));
-    p.screen->click("Nothing");
+    p.screen->click("None");
     CHECK_FALSE(worn_at(d.figure(), Place::OnBack));
 }
 
@@ -483,7 +483,7 @@ TEST_CASE("the window: an emblem goes on a sleeve, and its sliders move it")
     const Document &d = p.window->document;
 
     p.screen->click("Emblems");
-    CHECK_FALSE_MESSAGE(p.screen->has("##size"), "there is none yet");
+    CHECK_FALSE_MESSAGE(p.screen->has("##Size"), "there is none yet");
     p.screen->click("Left sleeve");
     CHECK_FALSE(p.screen->has("Broom"));
     p.screen->click("Star");
@@ -493,15 +493,15 @@ TEST_CASE("the window: an emblem goes on a sleeve, and its sliders move it")
     const Drawing before = worn_at(d.figure(), Place::OnLeftSleeve)->drawing;
 
     /* a click is near a slider's left end */
-    p.screen->click("##size");
-    p.screen->click("##up");
-    p.screen->click("##aside");
+    p.screen->click("##Size");
+    p.screen->click("##Vertical");
+    p.screen->click("##Horizontal");
     const Drawing after = worn_at(d.figure(), Place::OnLeftSleeve)->drawing;
 
     CHECK(after.wide != before.wide);
     CHECK(after.up < -5);
     CHECK(after.aside < -4);
-    p.screen->click("Nothing");
+    p.screen->click("None");
     CHECK_FALSE(worn_at(d.figure(), Place::OnLeftSleeve));
 }
 
@@ -512,7 +512,7 @@ TEST_CASE("the window: an emblem is drawn on the grid, saved under a name and wo
 
     p.screen->click("Emblems");
     p.screen->click("Back");
-    CHECK_FALSE(p.screen->has("Change it..."));
+    CHECK_FALSE(p.screen->has("Edit..."));
     p.screen->click("Draw your own...");
     p.wait();
     CHECK(p.screen->shows("Draw something first."));
@@ -521,7 +521,7 @@ TEST_CASE("the window: an emblem is drawn on the grid, saved under a name and wo
     constexpr float SQUARE = 416 / 16.f;
     const ImVec2 left = p.screen->place_of("##grid"), middle(left.x - 20 + 8 * SQUARE, left.y);
 
-    p.screen->click("both halves alike");
+    p.screen->click("Mirror");
     p.screen->move_to(middle.x + SQUARE / 2, middle.y + SQUARE / 2);
     p.screen->hold(true);
     p.screen->move_to(middle.x + 3.5 * SQUARE, middle.y + SQUARE / 2);
@@ -529,7 +529,7 @@ TEST_CASE("the window: an emblem is drawn on the grid, saved under a name and wo
     p.screen->hold(true, 1);
     p.screen->hold(false, 1);
     p.screen->frame();
-    CHECK(p.screen->shows("It needs a name."));
+    CHECK(p.screen->shows("Enter a name."));
 
     /* one more colour; the click on its name closes the colours */
     p.screen->click("+");
@@ -555,9 +555,9 @@ TEST_CASE("the window: an emblem is drawn on the grid, saved under a name and wo
     CHECK_MESSAGE(p.screen->has("Bar"), "it is among the others");
 
     /* once more, with what he has; the name is taken */
-    p.screen->click("Change it...");
+    p.screen->click("Edit...");
     p.wait();
-    CHECK(p.screen->shows("There is an emblem of this name."));
+    CHECK(p.screen->shows("An emblem with this name already exists."));
     p.screen->press(ImGuiMod_Ctrl, ImGuiKey_Z);
     CHECK_MESSAGE(worn_at(d.figure(), Place::OnBack), "the grid has a way back of its own");
     p.screen->click("Erase");
@@ -570,7 +570,7 @@ TEST_CASE("the window: an emblem is drawn on the grid, saved under a name and wo
     p.screen->hold_key(ImGuiMod_Shift, true);
     p.screen->press(ImGuiMod_Ctrl, ImGuiKey_Z);
     p.screen->hold_key(ImGuiMod_Shift, false);
-    p.screen->click("Replace it");
+    p.screen->click("Replace");
     p.wait();
     CHECK(worn_at(d.figure(), Place::OnBack)->drawing.rows[8] == ".....22..22.....");
 
@@ -620,7 +620,7 @@ TEST_CASE("the window: each stroke on the grid is a step of its own, and goes wh
     move(0, 2);
     p.screen->hold(true);
     p.screen->hold(false);
-    p.screen->click("Save it");
+    p.screen->click("Save");
     p.wait();
 
     REQUIRE(worn_at(d.figure(), Place::OnChest));
@@ -641,11 +641,11 @@ TEST_CASE("the window: a preset leaves him his bones if it is asked to")
     p.screen->click("Right leg");
     p.screen->click("Bare leg");
     p.screen->click("Presets");
-    p.screen->click("flesh and bones");
+    p.screen->click("Flesh and bones");
     p.screen->click("Janitor");
     CHECK(worn_at(d.figure(), Place::Weapon));
     CHECK(worn_at(d.figure(), Place::RightLeg));
-    p.screen->click("flesh and bones");
+    p.screen->click("Flesh and bones");
     p.screen->click("Janitor");
     CHECK_FALSE(worn_at(d.figure(), Place::RightLeg));
 }
@@ -656,12 +656,12 @@ TEST_CASE("the window: a preset gives all of it, or only what is asked for")
     const Document &d = p.window->document;
 
     p.screen->click("Presets");
-    p.screen->click("body shape");
+    p.screen->click("Body shape");
     p.screen->click("Janitor");
     CHECK(worn_at(d.figure(), Place::Weapon));
     CHECK(d.shape(Shape::Belly) == 100);
-    p.screen->click("body shape");
-    p.screen->click("clothes and colours");
+    p.screen->click("Body shape");
+    p.screen->click("Clothes and colours");
     p.menu("Edit", "Undo");
     p.screen->click("Janitor");
     CHECK_FALSE(worn_at(d.figure(), Place::Weapon));
@@ -674,10 +674,10 @@ TEST_CASE("the window: a look is saved as a preset, and one of that name only re
 
     p.drag("Head", 40);
     p.screen->click("Presets");
-    p.screen->click("Save this look as a preset...");
+    p.screen->click("Save as preset...");
     p.wait();
-    p.screen->type("name", "Big Head");
-    CHECK_FALSE(p.screen->has("Save it"));
+    p.screen->type("Name", "Big Head");
+    CHECK_FALSE(p.screen->has("Save"));
     CHECK(p.screen->has("Big Head"));
     CHECK(std::filesystem::exists(p.scratch.file("presets/big_head.toml")));
 
@@ -687,13 +687,13 @@ TEST_CASE("the window: a look is saved as a preset, and one of that name only re
     const auto was = size();
 
     std::filesystem::rename(p.scratch.file("presets/broom.toml"), p.scratch.file("presets/janitor.toml"));
-    p.screen->click("Save this look as a preset...");
+    p.screen->click("Save as preset...");
     p.wait();
-    p.screen->type("name", "Janitor");
-    CHECK(p.screen->shows("There is a preset of this name"));
+    p.screen->type("Name", "Janitor");
+    CHECK(p.screen->shows("A preset with this name already exists"));
     CHECK(std::filesystem::file_size(p.scratch.file("presets/janitor.toml")) == was);
-    p.screen->click("Replace it");
-    CHECK_FALSE(p.screen->has("Replace it"));
+    p.screen->click("Replace");
+    CHECK_FALSE(p.screen->has("Replace"));
     CHECK(std::filesystem::file_size(p.scratch.file("presets/janitor.toml")) != was);
 }
 
@@ -708,7 +708,7 @@ TEST_CASE("the window: a ready colour brings the surface that goes with it")
     const auto choose = [&p](const std::string &name) {
         p.screen->click("red");
         p.wait();
-        const ImVec2 below = p.screen->place_of("By hand");
+        const ImVec2 below = p.screen->place_of("Advanced");
 
         for (float y = below.y - 420; y < below.y; y += 11) {
             for (float x = below.x; x < below.x + 260; x += 11) {
@@ -728,10 +728,10 @@ TEST_CASE("the window: a ready colour brings the surface that goes with it")
         FAIL("there is no " << name);
     };
 
-    choose("purple");
+    choose("Purple");
     CHECK(d.figure().materials[0].colour == Colour{110, 60, 150});
     CHECK_MESSAGE(d.figure().materials[0].diffuse == was.diffuse, "cloth can be anything");
-    choose("gold");
+    choose("Gold");
     CHECK(d.figure().materials[0].colour == Colour{222, 178, 70});
     CHECK(d.figure().materials[0].shine > 50);
     CHECK(d.figure().materials[0].name == was.name);
@@ -757,10 +757,10 @@ TEST_CASE("the window: a character is put into the game, changed, and put there 
     std::vector<Art> art;
     PictureSet first, second;
 
-    p.menu("File", "Put in the game...");
-    CHECK(p.screen->shows("One becomes one of the game's characters"));
+    p.menu("File", "Export to game...");
+    CHECK(p.screen->shows("One will be added to the game as a character"));
     until_drawn(p);
-    p.screen->click("Put it in the game");
+    p.screen->click("Export");
     CHECK(p.screen->shows("One is in the game."));
     p.wait();
     p.screen->click("OK");
@@ -777,8 +777,8 @@ TEST_CASE("the window: a character is put into the game, changed, and put there 
     REQUIRE(d.dirty());
     p.screen->press(ImGuiMod_Ctrl, ImGuiKey_E);
     p.wait();
-    CHECK(p.screen->shows("One is in the game already"));
-    CHECK(p.screen->shows("Your changes are saved as well."));
+    CHECK(p.screen->shows("One is already in the game"));
+    CHECK(p.screen->shows("Your unsaved changes will be saved too."));
     until_drawn(p);
     p.screen->click("Cancel");
     p.wait();
@@ -786,7 +786,7 @@ TEST_CASE("the window: a character is put into the game, changed, and put there 
     p.screen->press(ImGuiMod_Ctrl, ImGuiKey_E);
     p.wait();
     until_drawn(p);
-    p.screen->click("Update it");
+    p.screen->click("Update");
     CHECK_FALSE(d.dirty());
     REQUIRE(load_original(p.scratch.file("graphics"), art[0].first, second, p.err));
     CHECK(second == draw_set(d.figure(), d.poses()));
@@ -812,10 +812,10 @@ TEST_CASE("the window: who can be in chains is shown so, and is put into the gam
     p.screen->click("way " + std::to_string(DX_RIGHT));
     CHECK(p.window->stage.picture() == FIRST_CHAINED);
 
-    p.menu("File", "Put in the game in chains...");
-    CHECK(p.screen->shows("Two in chains becomes one of the game's objects"));
+    p.menu("File", "Export to game in chains...");
+    CHECK(p.screen->shows("Two in chains will be added to the game as an object"));
     until_drawn(p);
-    p.screen->click("Put it in the game");
+    p.screen->click("Export");
     CHECK(p.screen->shows("Two in chains is in the game."));
     p.wait();
     p.screen->click("OK");
@@ -839,11 +839,11 @@ TEST_CASE("the window: a character that is too large says so before it is put in
     Program p;
 
     p.window->document.set_shape(Shape::Size, 900);
-    p.menu("File", "Put in the game...");
+    p.menu("File", "Export to game...");
     until_drawn(p);
-    CHECK(p.screen->shows("What reaches over its edge is lost:"));
+    CHECK(p.screen->shows("Anything outside the picture is cut off:"));
     CHECK(p.screen->shows("Walk: 64 pictures, up to "));
-    CHECK(p.screen->has("Put it in the game"));
+    CHECK(p.screen->has("Export"));
 }
 
 TEST_CASE("the window: a list of art that can't be read matters to the game, not to a folder")
@@ -851,11 +851,11 @@ TEST_CASE("the window: a list of art that can't be read matters to the game, not
     Program p;
 
     std::ofstream(p.scratch.file("graphics/art.toml")) << "art = [";
-    p.menu("File", "Put in the game...");
+    p.menu("File", "Export to game...");
     CHECK(p.screen->shows("art.toml"));
     p.screen->click("Cancel");
     p.wait();
-    p.menu("File", "Save pictures to a folder...");
+    p.menu("File", "Export pictures to folder...");
     CHECK_FALSE(p.screen->shows("art.toml"));
 }
 
@@ -865,30 +865,30 @@ TEST_CASE("the window: the pictures are saved to a folder, and only replaced whe
     const std::string folder = p.scratch.file("pictures");
     PictureSet other;
 
-    p.menu("File", "Save pictures to a folder...");
+    p.menu("File", "Export pictures to folder...");
     until_drawn(p);
-    p.screen->click("Save them"); /* where? */
-    CHECK_FALSE(p.screen->shows("The pictures are in"));
+    p.screen->click("Export"); /* where? */
+    CHECK_FALSE(p.screen->shows("The pictures were saved in"));
     p.screen->type("##folder", folder);
-    p.screen->click("Save them");
-    CHECK(p.screen->shows("The pictures are in"));
+    p.screen->click("Export");
+    CHECK(p.screen->shows("The pictures were saved in"));
     p.wait();
     p.screen->click("OK");
     p.wait();
     CHECK(std::distance(std::filesystem::directory_iterator(folder), {}) == 392);
     CHECK_FALSE(std::filesystem::exists(p.scratch.file("graphics/art.toml"))); /* the game has nothing of it */
 
-    p.menu("File", "Save pictures to a folder...");
+    p.menu("File", "Export pictures to folder...");
     until_drawn(p);
-    CHECK(p.screen->shows("There are pictures of a character in this folder."));
+    CHECK(p.screen->shows("This folder already contains character pictures."));
     std::filesystem::remove(folder + "/000.png"); /* it does not look like one now, but the others are still there */
     p.screen->frame();
-    p.screen->click("Save them");
+    p.screen->click("Export");
     CHECK(p.screen->shows("008.png: already exists"));
     std::ofstream(folder + "/000.png") << "one";
     std::filesystem::remove(folder + "/008.png");
     p.wait();
-    p.screen->click("Replace them");
-    CHECK(p.screen->shows("The pictures are in"));
+    p.screen->click("Replace");
+    CHECK(p.screen->shows("The pictures were saved in"));
     CHECK(std::filesystem::exists(folder + "/008.png"));
 }

@@ -21,7 +21,7 @@
 namespace {
 
 constexpr double BELLY = 18;   /* percent of the torso: there it is thickest */
-constexpr double NARROWS = 45; /* the same: from there down armour gets narrower towards the legs */
+constexpr double NARROWS = 45; /* the same: from there down armor gets narrower towards the legs */
 
 /* 0 up to `from`, 1 beyond `to`, smooth between; the other way round if `from` is the larger */
 double ramp(double from, double to, double at)
@@ -109,7 +109,7 @@ template <class Share> void broaden(Figure &f, double by, Share share)
 }
 
 /* His thighs begin as thick as his hips are broad, and are as they were at the knee. Like the hips they do not come out in
-   front: they would go through a skirt or an armour there. */
+   front: they would go through a skirt or an armor there. */
 void thicken_thighs(Figure &f, double by)
 {
     for (Part &p : f.parts) {
@@ -143,7 +143,7 @@ void move_hem(Figure &f, double by)
     }
 }
 
-/* the lowest thing on his trunk that ends below the waist and does not hang, an armour or a coat; -1 if he has none */
+/* the lowest thing on his trunk that ends below the waist and does not hang, an armor or a coat; -1 if he has none */
 int lowest_rim(const Figure &f)
 {
     int found = -1;

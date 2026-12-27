@@ -92,7 +92,7 @@ std::vector<const PoseValue *> read_values(Check &check, const TomlTable &table)
         const auto v = std::ranges::find_if(known, [&n](const PoseValue *p) { return n.string == p->name; });
 
         if (v == known.end()) {
-            check.wrong("values: unknown: " + n.string);
+            check.wrong("values: unknown value: " + n.string);
             break;
         }
         out.push_back(*v);
@@ -147,7 +147,7 @@ bool poses_from_toml(const std::string &text, PoseSet &out, std::string &err)
     const TomlValue *stand = toml_find(table, "stand");
 
     if (!stand) {
-        check.wrong("there is no pose for standing");
+        check.wrong("the pose for standing is missing");
         return false;
     }
     PoseSet s = PoseSet::still(read_pose(check, *stand, values, "stand"));
@@ -175,7 +175,7 @@ bool poses_from_toml(const std::string &text, PoseSet &out, std::string &err)
         } else if (action != std::end(ACTION_NAMES)) {
             read_poses(key, value, s.actions[(size_t)(action - std::begin(ACTION_NAMES))]);
         } else if (key != "values" && key != "stand") {
-            check.wrong("unknown: " + key);
+            check.wrong("unknown setting: " + key);
         }
     }
     if (check.good()) {

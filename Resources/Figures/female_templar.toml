@@ -79,7 +79,7 @@ worn = [
     ["Long hair", "torso", "middle", "hair", 40, [6, 6], [-18, 0],
       [52, 26, 0, 36], [62, 32, 0, 40], [80, 35, 5, 40], [95, 34, 11, 35], [110, 27, 0, 22], [125, 17, 1, 15]],
   ]],
-  ["top", "Templar armour", [["polished steel", "Upper arm", "Forearm"]], ["Trunk", "Chest", "Belly", "Shoulder blade", "Seat"], [
+  ["top", "Templar armor", [["polished steel", "Upper arm", "Forearm"]], ["Trunk", "Chest", "Belly", "Shoulder blade", "Seat"], [
     ["Cuirass", "torso", "middle", "polished steel", 10, [10, 1], [2, 0],
       [-8, 55, 38, 39], [14, 53, 30, 33], [30, 53, 28, 30], [50, 52, 32, 34], [70, 57, 39, 36], [92, 52, 37, 33], [97, 29, 23, 17]],
     ["Fold", "torso", "middle", "fold", 10, [2, 2], [2, 0], "plate",

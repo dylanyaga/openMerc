@@ -51,54 +51,55 @@ const std::vector<Paints> &paints()
 {
     static const std::vector<Paints> all = {{"Skin",
                                              &SKIN,
-                                             {{"pale skin", {236, 196, 176}},
-                                              {"light skin", {213, 157, 136}},
-                                              {"tanned skin", {188, 128, 96}},
-                                              {"brown skin", {146, 94, 66}},
-                                              {"dark skin", {96, 60, 44}},
-                                              {"green skin", {112, 148, 76}},
-                                              {"grey skin", {150, 156, 148}},
-                                              {"blue skin", {112, 142, 186}}}},
+                                             {{"Pale skin", {236, 196, 176}},
+                                              {"Light skin", {213, 157, 136}},
+                                              {"Tanned skin", {188, 128, 96}},
+                                              {"Brown skin", {146, 94, 66}},
+                                              {"Dark skin", {96, 60, 44}},
+                                              {"Green skin", {112, 148, 76}},
+                                              {"Grey skin", {150, 156, 148}},
+                                              {"Blue skin", {112, 142, 186}}}},
                                             {"Hair",
                                              &HAIR,
-                                             {{"black hair", {44, 38, 40}},
-                                              {"dark brown hair", {84, 54, 36}},
-                                              {"brown hair", {128, 80, 46}},
-                                              {"red hair", {158, 54, 26}},
-                                              {"ginger hair", {204, 98, 36}},
-                                              {"blond hair", {226, 184, 92}},
-                                              {"grey hair", {146, 146, 150}},
-                                              {"white hair", {226, 226, 232}}}},
+                                             {{"Black hair", {44, 38, 40}},
+                                              {"Dark brown hair", {84, 54, 36}},
+                                              {"Brown hair", {128, 80, 46}},
+                                              {"Red hair", {158, 54, 26}},
+                                              {"Ginger hair", {204, 98, 36}},
+                                              {"Blond hair", {226, 184, 92}},
+                                              {"Grey hair", {146, 146, 150}},
+                                              {"White hair", {226, 226, 232}}}},
                                             {"Fur",
                                              &FUR,
-                                             {{"brown fur", {166, 136, 100}},
-                                              {"dark fur", {104, 78, 58}},
-                                              {"black fur", {58, 52, 54}},
-                                              {"grey fur", {150, 148, 146}},
-                                              {"red fur", {176, 98, 52}},
-                                              {"white fur", {228, 226, 220}}}},
+                                             {{"Brown fur", {166, 136, 100}},
+                                              {"Dark fur", {104, 78, 58}},
+                                              {"Black fur", {58, 52, 54}},
+                                              {"Grey fur", {150, 148, 146}},
+                                              {"Red fur", {176, 98, 52}},
+                                              {"White fur", {228, 226, 220}}}},
                                             {"Cloth",
                                              nullptr,
-                                             {{"white", {224, 220, 210}},
-                                              {"black", {52, 50, 56}},
-                                              {"red", {176, 38, 40}},
-                                              {"orange", {222, 116, 40}},
-                                              {"yellow", {220, 190, 70}},
-                                              {"green", {58, 124, 62}},
-                                              {"blue", {54, 84, 170}},
-                                              {"purple", {110, 60, 150}},
-                                              {"brown", {116, 78, 48}}}},
+                                             {{"White", {224, 220, 210}},
+                                              {"Black", {52, 50, 56}},
+                                              {"Red", {176, 38, 40}},
+                                              {"Orange", {222, 116, 40}},
+                                              {"Yellow", {220, 190, 70}},
+                                              {"Green", {58, 124, 62}},
+                                              {"Blue", {54, 84, 170}},
+                                              {"Purple", {110, 60, 150}},
+                                              {"Brown", {116, 78, 48}}}},
                                             {"Metal",
                                              &METAL,
-                                             {{"steel", {150, 154, 170}},
-                                              {"dark iron", {92, 94, 106}},
-                                              {"bronze", {170, 116, 66}},
-                                              {"gold", {222, 178, 70}}}}};
+                                             {{"Steel", {150, 154, 170}},
+                                              {"Dark iron", {92, 94, 106}},
+                                              {"Bronze", {170, 116, 66}},
+                                              {"Gold", {222, 178, 70}}}}};
     return all;
 }
 
 void surface(Material &m)
 {
+    static constexpr const char *PATTERN_LABELS[PATTERNS] = {"Plain", "Stripes", "Spots", "Scales", "Fur"};
     const auto is_like = [&](const Finish &s) {
         return m.ambient == s.ambient && m.diffuse == s.diffuse && m.shine == s.shine && m.sharpness == s.sharpness;
     };
@@ -113,8 +114,8 @@ void surface(Material &m)
         help(tip);
     };
 
-    ImGui::SeparatorText("How it shines");
-    label("like", 50);
+    ImGui::SeparatorText("Surface");
+    label("Material", 68);
     ImGui::SetNextItemWidth(130);
     if (ImGui::BeginCombo("##surface", now == std::end(FINISHES) ? "Custom" : now->name)) {
         for (const Finish &s : FINISHES) {
@@ -124,28 +125,28 @@ void surface(Material &m)
         }
         ImGui::EndCombo();
     }
-    help("Leather, metal, hair...: what it looks like it is made of. The colour stays");
-    label("marks", 50);
+    help("What it looks like it is made of. The colour stays the same.");
+    label("Pattern", 68);
     ImGui::SetNextItemWidth(130);
-    if (ImGui::BeginCombo("##pattern", PATTERN_NAMES[(size_t)m.pattern])) {
+    if (ImGui::BeginCombo("##pattern", PATTERN_LABELS[(size_t)m.pattern])) {
         for (int i = 0; i < PATTERNS; i++) {
-            if (ImGui::Selectable(PATTERN_NAMES[i], (int)m.pattern == i)) {
+            if (ImGui::Selectable(PATTERN_LABELS[i], (int)m.pattern == i)) {
                 m.pattern = (Pattern)i;
                 m.marked = m.marked ? m.marked : 35; /* so that it shows at once */
             }
         }
         ImGui::EndCombo();
     }
-    help("Stripes, spots or scales, for a creature's skin or a cloth. Fur has tufts and a ragged edge");
+    help("Stripes, spots or scales, for skin or cloth. Fur adds tufts and a ragged edge.");
     if (m.pattern != Pattern::Plain) {
-        slider("how strong", m.marked, 0, 80, "How much darker the marks are");
+        slider("Strength", m.marked, 0, 80, "How dark the pattern is");
     }
-    if (ImGui::TreeNode("By hand")) {
-        slider("in shade", m.ambient, 0, 100, "How bright it is where no light falls");
-        slider("in light", m.diffuse, 0, 120, "How much brighter it is where light falls");
-        slider("shine", m.shine, 0, 150, "The bright spot where it faces the light");
-        slider("shine's edge", m.sharpness, 1, 60, "Low: a wide soft shine. High: a small hard one");
-        slider("grain", m.grain, 0, 50, "Uneven, speckled: worn or hammered. 0: smooth");
+    if (ImGui::TreeNode("Advanced")) {
+        slider("Shade", m.ambient, 0, 100, "Brightness where no light falls");
+        slider("Light", m.diffuse, 0, 120, "Added brightness where light falls");
+        slider("Shine", m.shine, 0, 150, "Brightness of the highlight");
+        slider("Sharpness", m.sharpness, 1, 60, "Low: a wide, soft highlight. High: a small, hard one.");
+        slider("Grain", m.grain, 0, 50, "Speckles, as on worn or hammered metal");
         ImGui::TreePop();
     }
 }

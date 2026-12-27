@@ -93,7 +93,8 @@ class NewPictures {
             if (failed) {
                 err = f.final.string() + ": " + failed.message();
                 if (over_old) {
-                    err += " (" + std::to_string(placed) + " of " + std::to_string(files.size()) + " pictures are new)";
+                    err += " (" + std::to_string(placed) + " of " + std::to_string(files.size()) +
+                           " pictures were replaced)";
                 }
                 return false;
             }
@@ -168,8 +169,8 @@ bool put_in_game(const PictureSet &pictures, const std::string &graphics, const 
         const std::vector<int> free = free_places(graphics, art, as);
 
         if (free.empty()) {
-            err = as == CastAs::Character ? "the game has no room for another character"
-                                          : "the game has no room for more pictures";
+            err = as == CastAs::Character ? "The game has no room for another character."
+                                          : "The game has no room for more pictures.";
             return false;
         }
         art.push_back({.name = name,

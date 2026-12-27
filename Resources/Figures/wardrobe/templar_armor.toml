@@ -1,4 +1,4 @@
-name = "Templar armour"
+name = "Templar armor"
 
 # name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
 materials = [
@@ -12,7 +12,7 @@ materials = [
 # What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
 # the body that get it), which parts it hides, its own parts.
 worn = [
-  ["top", "Templar armour", [["polished steel", "Upper arm", "Forearm"]], ["Trunk", "Chest", "Belly", "Shoulder blade", "Seat"], [
+  ["top", "Templar armor", [["polished steel", "Upper arm", "Forearm"]], ["Trunk", "Chest", "Belly", "Shoulder blade", "Seat"], [
     ["Cuirass", "torso", "middle", "polished steel", 26, [10, 1], [2, 0],
       [-8, 55, 38, 39], [14, 53, 30, 33], [30, 53, 27, 30], [50, 52, 30, 34], [70, 57, 39, 36], [92, 52, 37, 33], [97, 29, 23, 17]],
     ["Hauberk", "hips", "middle", "polished steel", 24, [12, 7], [0, 0],

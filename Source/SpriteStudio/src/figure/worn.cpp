@@ -431,7 +431,7 @@ std::vector<std::vector<std::string>> seen_on(const Figure &whole)
     for (int place = 0; place < PLACES; place++) {
         for (const Seen &s : dressing.parts()) {
             if (place == (int)(s.of ? s.of->place : Place::Body)) {
-                add(s.part.material, s.of ? s.of->name : "body");
+                add(s.part.material, s.of ? s.of->name : "Body");
             }
         }
     }

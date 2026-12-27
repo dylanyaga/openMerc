@@ -70,13 +70,13 @@ bool Document::save_as(const std::string &name, std::string &err)
     const std::string word = file_name(name);
 
     if (word.empty()) {
-        err = "a name needs a letter or a digit";
+        err = "The name must contain a letter or a digit.";
         return false;
     }
     const std::string path = (fs::path(file).parent_path() / (word + ".toml")).string();
 
     if (std::error_code ec; fs::exists(path, ec)) {
-        err = "there is a character in " + path + " already";
+        err = "A character with this name already exists.";
         return false;
     }
     Figure renamed = figure();

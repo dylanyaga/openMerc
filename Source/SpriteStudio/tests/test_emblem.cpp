@@ -377,7 +377,7 @@ TEST_CASE("the colours of an emblem are known by its name, once")
 
     for (size_t i = 0; i < on.size(); i++) {
         CAPTURE(f.materials[i].name);
-        CHECK(on[i] == (f.materials[i].name == "red" ? Names{"body"} : Names{"Flag"}));
+        CHECK(on[i] == (f.materials[i].name == "red" ? Names{"Body"} : Names{"Flag"}));
     }
 }
 
@@ -407,19 +407,19 @@ TEST_CASE("a mistake in an emblem is named")
     };
 
     CHECK(told("emblems = [" + row("on the chest", "\"1.\", \".1\"") + "]").empty());
-    CHECK(told("emblems = [" + row("hat", "\"1\"") + "]") == "X: there can't be an emblem hat");
+    CHECK(told("emblems = [" + row("hat", "\"1\"") + "]") == "X: an emblem cannot be at the place hat");
     CHECK(told("emblems = [" + row("on the chest", "\"1\"") + ", " + row("on the chest", "\"1\"") + "]") ==
-          "X: there can't be an emblem on the chest");
+          "X: the place on the chest is taken");
     CHECK(told("worn = [[\"on the chest\", \"X\", [], [], []]]") == "X: the place on the chest is for an emblem");
     CHECK(told("emblems = [" + row("on the chest", "\"1\"", "5") + "]") ==
           "X: its width must be a number from 10 to 600");
-    CHECK(told("emblems = [" + row("on the chest", "") + "]") == "X: its picture must be a list of 1 to 64");
+    CHECK(told("emblems = [" + row("on the chest", "") + "]") == "X: its picture must be a list of 1 to 64 items");
     CHECK(told("emblems = [" + row("on the chest", "\"11\", \"1\"") + "]") ==
-          "X: the rows of its picture must be as long as each other, and up to 64");
+          "X: the rows of its picture must have the same length, at most 64");
     CHECK(told("emblems = [" + row("on the chest", "\"" + std::string(65, '1') + "\"") + "]") ==
-          "X: the rows of its picture must be as long as each other, and up to 64");
+          "X: the rows of its picture must have the same length, at most 64");
     for (const std::string wrong : {"2", "0", "a"}) {
         CHECK(told("emblems = [" + row("on the chest", "\"" + wrong + "\"") + "]") ==
-              "X: its picture is made of dots and the numbers of its materials: " + wrong);
+              "X: its picture can only contain dots and the numbers of its materials: " + wrong);
     }
 }

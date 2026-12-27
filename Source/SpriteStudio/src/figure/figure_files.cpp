@@ -26,7 +26,7 @@ bool read_file(const std::string &path, std::string &text, std::string &err)
     std::ostringstream all;
 
     if (!in || !(all << in.rdbuf())) {
-        err = path + ": can't be read";
+        err = "Cannot read " + path;
         return false;
     }
     text = all.str();
@@ -103,7 +103,7 @@ bool save_text(const std::string &text, const std::string &path, std::string &er
         fs::rename(made, path, ec);
     }
     if (!file || ec) {
-        err = path + ": can't be written";
+        err = "Cannot write " + path;
         fs::remove(made, ec);
         return false;
     }

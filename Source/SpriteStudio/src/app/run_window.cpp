@@ -116,8 +116,8 @@ bool ask_folder(WindowOptions &options, SDL_Window *window, SDL_Renderer *render
 {
     std::optional<Resources> found;
     AskFolder ask(window, "Where is the Resources folder?",
-                  "Sprite Studio could not find it. The characters are in there (Figures), and the game's\n"
-                  "pictures (Graphics). It is in the top folder of openMerc. Your answer is remembered.",
+                  "Sprite Studio could not find it. It is in the top folder of openMerc and contains the\n"
+                  "characters (Figures) and the game's pictures (Graphics). Your choice is remembered.",
                   [&found](const std::string &folder, std::string &err) {
                       found = resources_in(folder, err);
                       return found.has_value();
@@ -131,7 +131,7 @@ bool ask_folder(WindowOptions &options, SDL_Window *window, SDL_Renderer *render
 
     if (settings.empty() ||
         !remember_folder(settings, std::filesystem::path(found->figures).parent_path().string(), err)) {
-        fprintf(stderr, "the folder is not remembered: %s\n", err.c_str()); /* he is asked again */
+        fprintf(stderr, "Cannot remember the folder: %s\n", err.c_str()); /* he is asked again */
     }
     if (options.figures.empty()) {
         options.figures = found->figures;

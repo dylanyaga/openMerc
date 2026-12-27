@@ -203,7 +203,7 @@ TEST_CASE("what hangs falls straight from his belly, and what does not hang foll
 }
 
 /* a stout man in a cuirass that ends below his waist, `apart` pixels from his trunk; what else he wears comes last */
-Figure armoured(std::vector<Part> more = {})
+Figure armored(std::vector<Part> more = {})
 {
     Part trunk = ball(Bone::Torso, Side::Middle, 0, 4), cuirass = trunk, thigh = ball(Bone::Thigh, Side::Both, 0, 2);
 
@@ -222,9 +222,9 @@ Figure armoured(std::vector<Part> more = {})
     return f;
 }
 
-TEST_CASE("the lower rim of an armour stands out over his legs as far as without a belly and broad hips")
+TEST_CASE("the lower rim of an armor stands out over his legs as far as without a belly and broad hips")
 {
-    const Figure stout = armoured();
+    const Figure stout = armored();
     const auto over_legs = [](const Figure &f) {
         const Part &rim = f.parts[1], &thigh = f.parts[2];
 
@@ -259,7 +259,7 @@ TEST_CASE("the lower rim of an armour stands out over his legs as far as without
     Part coat = stout.parts[1];
 
     coat.rings = {{-5, 7, 6, 7}, {30, 7, 6, 7}};
-    CHECK(over_legs(shaped(armoured({coat})))[0] == doctest::Approx(was[0]));
+    CHECK(over_legs(shaped(armored({coat})))[0] == doctest::Approx(was[0]));
 
     /* it narrows little by little from his belly down, and stays around his trunk */
     Figure high = stout;
@@ -271,7 +271,7 @@ TEST_CASE("the lower rim of an armour stands out over his legs as far as without
     CHECK(f.parts[0].rings[1].wide / 4 == doctest::Approx(f.parts[1].rings[1].wide / 5));
 }
 
-TEST_CASE("only an armour that ends below his waist is drawn in, and nothing that hangs")
+TEST_CASE("only an armor that ends below his waist is drawn in, and nothing that hangs")
 {
     Part cape = ball(Bone::Hips, Side::Middle, 0, 5), upper = cape;
 
@@ -280,8 +280,8 @@ TEST_CASE("only an armour that ends below his waist is drawn in, and nothing tha
     cape.rings = {{-120, 6, 1, 5}, {0, 6, 1, 5}};
     upper.bone = Bone::Torso;
     upper.rings = {{0, 6, 1, 5}, {90, 6, 1, 5}};
-    const Figure with_cape = shaped(armoured({cape, upper}));
-    Figure bare = armoured({cape, upper}), high = armoured(), slim = armoured();
+    const Figure with_cape = shaped(armored({cape, upper}));
+    Figure bare = armored({cape, upper}), high = armored(), slim = armored();
 
     bare.parts.erase(bare.parts.begin() + 1); /* the same without the cuirass */
     CHECK(with_cape.parts[3] == shaped(bare).parts[2]);
@@ -665,11 +665,11 @@ TEST_CASE("the stage shows the pictures of the motion asked for, from the side a
     for (const SetPicture &p : set_pictures(PoseSet::still({}))) {
         all.emplace(p.offset, p);
     }
-    const std::map<std::string, std::string> motions = {{"Stand", "stand"},     {"Walk", "walk"},
-                                                        {"Turn round", "turn"}, {"Attack", "attack"},
-                                                        {"Pick up", "pick_up"}, {"Attack around", "attack_around"},
-                                                        {"Bow", "bow"},         {"Other attack", "attack_other"},
-                                                        {"Wave", "wave"},       {"Give", "give"},
+    const std::map<std::string, std::string> motions = {{"Stand", "stand"},      {"Walk", "walk"},
+                                                        {"Turn around", "turn"}, {"Attack", "attack"},
+                                                        {"Pick up", "pick_up"},  {"Attack around", "attack_around"},
+                                                        {"Bow", "bow"},          {"Other attack", "attack_other"},
+                                                        {"Wave", "wave"},        {"Give", "give"},
                                                         {"Use skill", "skill"}};
 
     for (int motion = 0; motion < STAGE_IN_CHAINS; motion++) {
@@ -679,7 +679,7 @@ TEST_CASE("the stage shows the pictures of the motion asked for, from the side a
         for (const int way : STAGE_FACINGS) {
             const std::vector<int> pictures = motion_pictures(motion, way);
 
-            CHECK(pictures.size() == (name == "Stand" ? 1 : name == "Turn round" ? 32 : 8));
+            CHECK(pictures.size() == (name == "Stand" ? 1 : name == "Turn around" ? 32 : 8));
             for (const int p : pictures) {
                 REQUIRE(all.contains(p));
                 CHECK(all.at(p).motion == motions.at(name));

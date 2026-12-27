@@ -91,11 +91,11 @@ bool Wardrobe::save_emblem(const Figure &look, std::string &err)
     std::error_code ec;
 
     if (file_name(look.name).empty()) {
-        err = "a name needs a letter or a digit";
+        err = "The name must contain a letter or a digit.";
         return false;
     }
     if (piece_named(look.name) == Named::Clothes) {
-        err = "there is a piece of clothing of this name";
+        err = "A piece of clothing already has this name.";
         return false;
     }
     fs::create_directories(fs::path(folder) / "wardrobe", ec);
@@ -117,7 +117,7 @@ bool Wardrobe::has_preset(const std::string &name) const
 bool Wardrobe::save_preset(const Figure &figure, const std::string &name, std::string &err)
 {
     if (file_name(name).empty()) {
-        err = "a name needs a letter or a digit";
+        err = "The name must contain a letter or a digit.";
         return false;
     }
     Figure look = look_of(figure);

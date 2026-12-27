@@ -361,7 +361,7 @@ TEST_CASE("a material's pattern is kept in the file")
     REQUIRE_MESSAGE(figure_from_toml(figure_toml(f), back, err), err);
     CHECK(back == f);
     CHECK_FALSE(figure_from_toml(start + "materials = [[\"skin\", 1, 2, 3, 4, 5, 6, 7, 0, \"spots\"]]\n", back, err));
-    CHECK(err == "skin: a pattern needs its strength");
+    CHECK(err == "skin: a pattern needs a strength");
 }
 
 TEST_CASE("a file with a mistake is refused and the mistake is named")
@@ -386,14 +386,14 @@ TEST_CASE("a file with a mistake is refused and the mistake is named")
     std::string err;
 
     REQUIRE_MESSAGE(figure_from_toml(part("hand", "both", "skin", rings), f, err), err);
-    CHECK(told(start + "tail = 5\n") == "unknown: tail");
+    CHECK(told(start + "tail = 5\n") == "unknown setting: tail");
     CHECK(told(start + "thigh = 601\n") == "thigh must be a number from 0 to 600");
-    CHECK(told("name = \"A\"\n") == "a figure needs its poses");
+    CHECK(told("name = \"A\"\n") == "the name of the poses is missing");
     CHECK(told(part("wing", "both", "skin", rings)) == "Arm: the bone is unknown: wing");
     CHECK(told(part("hand", "up", "skin", rings)) == "Arm: the side is unknown: up");
     CHECK(told(part("hand", "both", "gold", rings)) == "Arm: there is no material gold");
     CHECK(told(part("hand", "middle", "skin", rings)) ==
-          "Arm: he has two of this bone, so its side can't be the middle");
+          "Arm: there are two of this bone, so its side cannot be the middle");
     CHECK(told(part("hand", "both", "skin", "[0, 1, 1, 1]")).find("must be a list") != std::string::npos);
     CHECK(told(part("hand", "both", "skin", "[50, 1, 1, 1], [50, 1, 1, 1]")) ==
           "Arm: ring 2 must lie beyond the one before it");
@@ -404,13 +404,13 @@ TEST_CASE("a file with a mistake is refused and the mistake is named")
     PoseSet s;
 
     CHECK_FALSE(poses_from_toml("name = \"A\"\n", s, err));
-    CHECK(err == "there is no pose for standing");
+    CHECK(err == "the pose for standing is missing");
     CHECK_FALSE(poses_from_toml("values = [\"tail\"]\nstand = [1]\n", s, err));
-    CHECK(err == "values: unknown: tail");
+    CHECK(err == "values: unknown value: tail");
     CHECK_FALSE(poses_from_toml("values = [\"lean\"]\nstand = [1201]\n", s, err));
     CHECK(err == "stand, lean must be a number from -900 to 1200");
     CHECK_FALSE(poses_from_toml("values = [\"lean\"]\nstand = [1]\nwalk = [[1]]\n", s, err));
-    CHECK(err == "walk must be a list of 8");
+    CHECK(err == "walk must be a list of 8 items");
 }
 
 TEST_CASE("a figure is read with the pose set beside it")
@@ -423,14 +423,14 @@ TEST_CASE("a figure is read with the pose set beside it")
     p.name = "Test";
     REQUIRE(save_text(figure_toml(f), s.file("a.toml"), err));
     CHECK_FALSE(load_figure(s.file("a.toml"), figure, poses, err));
-    CHECK(err == (s.dir / "poses" / "test.toml").string() + ": can't be read");
+    CHECK(err == "Cannot read " + (s.dir / "poses" / "test.toml").string());
     std::filesystem::create_directories(s.dir / "poses");
     REQUIRE(save_text(poses_toml(p), s.file("poses/test.toml"), err));
     REQUIRE_MESSAGE(load_figure(s.file("a.toml"), figure, poses, err), err);
     CHECK(figure == f);
     CHECK(poses == p);
     CHECK_FALSE(save_text("x", s.file("nowhere/a.toml"), err));
-    CHECK(err == s.file("nowhere/a.toml") + ": can't be written");
+    CHECK(err == "Cannot write " + s.file("nowhere/a.toml"));
 }
 
 TEST_CASE("each triangle knows which part of him it is of, and on which side")

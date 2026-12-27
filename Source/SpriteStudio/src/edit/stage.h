@@ -37,7 +37,7 @@ struct StageMotion {
 
 inline constexpr StageMotion STAGE_MOTIONS[] = {
         {"Stand", StageMotion::Kind::Stand},          {"Walk", StageMotion::Kind::Walk},
-        {"Turn round", StageMotion::Kind::Turn},      {"Attack", StageMotion::Kind::Act, 0},
+        {"Turn around", StageMotion::Kind::Turn},     {"Attack", StageMotion::Kind::Act, 0},
         {"Attack around", StageMotion::Kind::Act, 2}, {"Other attack", StageMotion::Kind::Act, 3},
         {"Pick up", StageMotion::Kind::Act, 1},       {"Bow", StageMotion::Kind::Act, 4},
         {"Wave", StageMotion::Kind::Act, 5},          {"Give", StageMotion::Kind::Act, 6},

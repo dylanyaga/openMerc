@@ -30,7 +30,7 @@ const std::vector<Floor> &floors()
                                            {"Cobblestones", {542, 543, 544, 545, 546, 547, 548, 549}},
                                            {"Wood", {133, 134, 135, 136, 137, 139, 140, 141}},
                                            {"Stone", {1100}},
-                                           {"Nothing", {}}};
+                                           {"None", {}}};
     return all;
 }
 
@@ -106,19 +106,23 @@ void StageView::both(const std::string &name, const Picture *original, Textures 
     ImGui::GetWindowDrawList()->AddRectFilled(at, ImVec2(at.x + size.x, at.y + size.y), PICTURE_BACK);
     ground(his, zoom, textures);
     if (original) {
-        person(textures.in_place("original", *original), ImVec2(centre.x + apart, centre.y), zoom, "the game's");
+        person(textures.in_place("original", *original), ImVec2(centre.x + apart, centre.y), zoom, "Original");
     }
     person(textures.in_place("large", pictures.at(stage.picture())), his, zoom, original ? name.c_str() : nullptr);
 }
 
-/* him as large as in the game */
-void StageView::small(ImVec2 corner, Textures &textures)
+/* him as large as in the game; `right`: the upper right corner of the box around him */
+void StageView::small(ImVec2 right, Textures &textures)
 {
+    constexpr const char *TEXT = "Actual size";
+    const float wide = ImGui::CalcTextSize(TEXT).x + 6;
+    const ImVec2 corner(right.x - wide, right.y);
     ImDrawList *d = ImGui::GetWindowDrawList();
 
-    d->AddRectFilled(corner, ImVec2(corner.x + 68, corner.y + 84), IM_COL32(0, 0, 0, 150), 4);
-    person(textures.in_place("small", pictures.at(stage.picture())), ImVec2(corner.x + 34, corner.y + 59), 1, nullptr);
-    d->AddText(ImVec2(corner.x + 3, corner.y + 68), IM_COL32(200, 200, 210, 255), "game size");
+    d->AddRectFilled(corner, ImVec2(right.x, corner.y + 84), IM_COL32(0, 0, 0, 150), 4);
+    person(textures.in_place("small", pictures.at(stage.picture())),
+           ImVec2(std::floor(corner.x + wide / 2), corner.y + 59), 1, nullptr);
+    d->AddText(ImVec2(corner.x + 3, corner.y + 68), IM_COL32(200, 200, 210, 255), TEXT);
 }
 
 /* says so if he reaches over the edge of one of these pictures */
@@ -161,18 +165,18 @@ void StageView::motions(bool in_chains)
     if (ImGui::ArrowButton("##back", ImGuiDir_Left)) {
         stage.step(-1);
     }
-    help("One picture back (left arrow)");
+    help("Previous frame (Left arrow)");
     ImGui::SameLine(0, 2);
     if (ImGui::ArrowButton("##on", ImGuiDir_Right)) {
         stage.step(1);
     }
-    help("One picture on (right arrow)");
+    help("Next frame (Right arrow)");
     ImGui::SameLine();
 
     float speed = (float)(stage.speed * 100);
 
     ImGui::SetNextItemWidth(140);
-    if (ImGui::SliderFloat("##speed", &speed, 10, 200, "speed %.0f%%")) {
+    if (ImGui::SliderFloat("##speed", &speed, 10, 200, "Speed %.0f%%")) {
         stage.speed = speed / 100;
     }
 }
@@ -226,7 +230,7 @@ void StageView::show(const Document &document, const PictureSet &original, Textu
         const auto beside = original.find(stage.picture());
 
         both(document.figure().name, beside == original.end() ? nullptr : &beside->second, textures);
-        small(ImVec2(at.x + ImGui::GetWindowSize().x - 78, at.y + 10), textures);
+        small(ImVec2(at.x + ImGui::GetWindowSize().x - 10, at.y + 10), textures);
         cut_off(shown, ImVec2(at.x + 10, at.y + 10));
     }
     ImGui::EndChild();

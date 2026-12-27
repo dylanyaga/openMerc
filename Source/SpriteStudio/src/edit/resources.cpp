@@ -42,7 +42,7 @@ std::optional<Resources> resources_in(const std::string &folder, std::string &er
             return r;
         }
     }
-    err = "There are no folders Figures and Graphics in " + folder;
+    err = "The folders Figures and Graphics are not in " + folder;
     return std::nullopt;
 }
 

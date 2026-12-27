@@ -179,7 +179,7 @@ TEST_CASE("him in chains is a thing of the game, beside the character he is")
     art.push_back({.name = "All of it", .first = FIRST_NEW_SPRITE + 4, .count = 30764});
     REQUIRE(save_art(game.folder, art, game.err));
     CHECK_FALSE(put_in_game(chained(90), game.folder, "elf", CastAs::InChains, "Elf", place, game.err));
-    CHECK(game.err == "the game has no room for more pictures");
+    CHECK(game.err == "The game has no room for more pictures.");
 }
 
 TEST_CASE("what a figure gives for the game: all of a character, or the two pictures in chains")
@@ -235,7 +235,7 @@ TEST_CASE("a character that can't be put into the game leaves it as it was")
         art.push_back({.name = "All of it", .first = FIRST_NEW_SPRITE, .count = 30768});
         REQUIRE(save_art(game.folder, art, game.err));
         CHECK_FALSE(put_in_game(some_pictures(200), game.folder, "dwarf", CastAs::Character, "Dwarf", place, game.err));
-        CHECK(game.err == "the game has no room for another character");
+        CHECK(game.err == "The game has no room for another character.");
         CHECK(game.files() == 2);
         CHECK(game.art().size() == 4);
         return;
@@ -268,7 +268,7 @@ TEST_CASE("pictures that can't be replaced: it says how many are new already")
     fs::remove(game.scratch.file("62480.png"));
     fs::create_directories(game.scratch.dir / "62480.png" / "x");
     CHECK_FALSE(put_in_game(some_pictures(90), game.folder, "dwarf", CastAs::Character, "Dwarf", place, game.err));
-    CHECK(game.err.find("(1 of 3 pictures are new)") != std::string::npos);
+    CHECK(game.err.find("(1 of 3 pictures were replaced)") != std::string::npos);
     CHECK(game.files() == 5); /* those that were there; none is lost and nothing is left over */
     CHECK(game.art().size() == 4);
 }
@@ -288,7 +288,7 @@ TEST_CASE("the motions in which a character is cut off are named, with how much"
     pictures[128].lost = 5;
     pictures[192 + 3].lost = 14;
     pictures[192 + 4].lost = 3;
-    CHECK(losses(pictures) == "Stand: 1 picture, 2 pixels\nWalk: 1 picture, 1 pixel\nTurn round: 1 picture, 5 pixels\n"
+    CHECK(losses(pictures) == "Stand: 1 picture, 2 pixels\nWalk: 1 picture, 1 pixel\nTurn around: 1 picture, 5 pixels\n"
                               "Attack: 2 pictures, up to 14 pixels");
 }
 

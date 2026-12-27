@@ -110,7 +110,7 @@ bool load_original(const std::string &graphics, int first, PictureSet &out, std:
         }
     }
     if (out.empty()) {
-        err = graphics + ": there are no pictures of a character that begins at " + std::to_string(first);
+        err = "No character starts at picture " + std::to_string(first) + " in " + graphics;
     }
     return !out.empty();
 }
@@ -172,7 +172,7 @@ bool save_sheet(const PictureSet &original, const PictureSet &copy, const std::s
         }
     }
     if (offsets.empty()) {
-        err = "there is no motion " + motion;
+        err = "Unknown motion: " + motion;
         return false;
     }
     const int rows = ((int)offsets.size() + COLUMNS - 1) / COLUMNS;

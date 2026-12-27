@@ -82,7 +82,7 @@ TEST_CASE("a folder that is not the Resources folder is refused, with the reason
     Checkout c;
 
     CHECK_FALSE(resources_in((c.top / "elsewhere").string(), c.err));
-    CHECK(c.err == "There are no folders Figures and Graphics in " + (c.top / "elsewhere").string());
+    CHECK(c.err == "The folders Figures and Graphics are not in " + (c.top / "elsewhere").string());
     CHECK_FALSE(resources_in((c.top / "nowhere").string(), c.err));
     CHECK(c.err == "There is no folder " + (c.top / "nowhere").string());
     CHECK_FALSE(resources_in("", c.err));
@@ -96,7 +96,7 @@ TEST_CASE("a folder that is not the Resources folder is refused, with the reason
         CAPTURE(missing);
         fs::rename(c.resources / missing, c.top / "away");
         CHECK_FALSE(resources_in(c.top.string(), c.err));
-        CHECK(c.err == "There are no folders Figures and Graphics in " + c.top.string());
+        CHECK(c.err == "The folders Figures and Graphics are not in " + c.top.string());
         fs::rename(c.top / "away", c.resources / missing);
     }
 }
@@ -143,7 +143,7 @@ TEST_CASE("the question: a wrong folder is refused and he may try again, a right
     CHECK(q.screen.shows("it could not be found"));
     q.screen.type("##folder", (q.top / "elsewhere").string());
     CHECK_FALSE(q.ask.answered);
-    CHECK(q.screen.shows("There are no folders Figures and Graphics in"));
+    CHECK(q.screen.shows("The folders Figures and Graphics are not in"));
     q.screen.type("##folder", q.top.string());
     REQUIRE(q.ask.answered);
     CHECK(*q.found == q.its);
@@ -160,7 +160,7 @@ TEST_CASE("the question: a folder chosen in the system's dialog is the answer at
     q.screen.frame();
     q.screen.frame();
     CHECK_FALSE(q.ask.answered);
-    CHECK(q.screen.shows("There are no folders Figures and Graphics in"));
+    CHECK(q.screen.shows("The folders Figures and Graphics are not in"));
     FileDialog::done(q.ask.dialog.new_ticket(), second, 0);
     q.screen.frame();
     REQUIRE(q.ask.answered);

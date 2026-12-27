@@ -31,35 +31,37 @@
 
 namespace {
 
-int usage()
+/* the exit status is 0 for who asked for it, else 2 */
+int usage(bool asked = false)
 {
-    fprintf(stderr,
+    fprintf(asked ? stdout : stderr,
             "openmerc-sprite-studio [FIGURE.toml] [--graphics FOLDER] [--beside FIRST] [--screenshot FILE.png]\n"
-            "    the window: change a character and see him move\n"
-            "    --beside        the game's character next to him, by its first picture\n"
-            "    --screenshot    saves what the window shows and ends\n"
+            "    opens the window, where you change a character and see it move\n"
+            "    --beside        shows the game's character with this first picture next to it\n"
+            "    --screenshot    saves a picture of the window and exits\n"
             "openmerc-sprite-studio draw FIGURE.toml FOLDER [--replace]\n"
-            "    draws all pictures of a character into the folder, as NNN.png: Studio's Art page takes them in\n"
-            "    --replace       over the pictures that are there already\n"
+            "    saves all pictures of the character in the folder as NNN.png, ready to import on Studio's Art page\n"
+            "    --replace       replaces the pictures that are already there\n"
             "openmerc-sprite-studio put FIGURE.toml [--in-chains] [--graphics FOLDER]\n"
-            "    makes it one of the game's characters, or draws it anew there; Studio offers it as a look\n"
-            "    --in-chains     not the character but a thing that stands there: him in chains, for a wall to the\n"
-            "                    north and one to the east; Studio's Art page has it among the objects\n"
+            "    adds the character to the game or updates its pictures there; Studio then offers it as a look\n"
+            "    --in-chains     adds the character in chains as an object, with one picture for a wall to the north\n"
+            "                    and one for a wall to the east; it is among the objects on Studio's Art page\n"
             "openmerc-sprite-studio compare FIGURE.toml FIRST [--graphics FOLDER] [--sheet MOTION FILE.png]\n"
-            "    how much the figure looks like the game's character whose first picture is FIRST\n"
-            "    --graphics      where the game's pictures are (Resources/Graphics of this checkout)\n"
-            "    --sheet         also draws both, one motion of them: stand, walk, turn, attack, pick_up, ...\n"
+            "    shows how similar the figure is to the game's character whose first picture is FIRST\n"
+            "    --graphics      folder with the game's pictures (default: Resources/Graphics of this checkout)\n"
+            "    --sheet         also saves a picture of both in one motion: stand, walk, turn, attack, pick_up, ...\n"
             "openmerc-sprite-studio fit FIGURE.toml FIRST WHAT [--graphics FOLDER] [--rounds N]\n"
-            "    changes the figure's files to make it look more like that character. WHAT is\n"
-            "    stand           his body and how he stands, by the pictures of him standing and turning\n"
-            "    body            the same, by half of the walk's pictures too (fit the walk first)\n"
-            "    figure          his body, parts and colours by some pictures of every motion; for one who moves as\n"
-            "                    another does: the poses stay\n"
+            "    changes the figure's files to make it more similar to that character. WHAT is one of\n"
+            "    stand           the body and the standing pose, from the pictures of standing and turning\n"
+            "    body            the same, also from half of the pictures of walking (fit the walk first)\n"
+            "    figure          the body, parts and colours, from some pictures of every motion; keeps the poses, "
+            "for\n"
+            "                    a character that moves like another one\n"
             "    look            the same without the body: only parts and colours\n"
-            "    walk, attack, pick_up, ...   his poses in that motion\n"
-            "    actions         his poses in all eight of them, attack to skill\n"
-            "    --rounds        how often it goes over all of it (3)\n");
-    return 2;
+            "    walk, attack, pick_up, ...   the poses of that motion\n"
+            "    actions         the poses of all eight actions, attack to skill\n"
+            "    --rounds        number of passes (default: 3)\n");
+    return asked ? 0 : 2;
 }
 
 int failed(const std::string &err)
@@ -76,7 +78,7 @@ bool read_number(const std::string &word, const std::string &what, int &out, std
     const auto [stopped, why] = std::from_chars(word.data(), end, n);
 
     if (why != std::errc() || stopped != end || n < 1) {
-        err = what + " must be a whole number from 1 up, not \"" + word + "\"";
+        err = what + " must be a whole number of at least 1, not \"" + word + "\"";
         return false;
     }
     out = n;
@@ -182,7 +184,7 @@ int put(const Asked &a, Subject &subject)
     const PictureSet pictures = draw_cast(subject.figure, subject.poses, a.as);
 
     if (pictures.empty()) {
-        return failed("only a person can be in chains, by the pose in poses/in_chains.toml beside the figure");
+        return failed("Only a person can be in chains, and only with poses/in_chains.toml beside the figure");
     }
     if (!put_in_game(pictures, a.graphics, file, a.as, cast_name(subject.figure, a.as), place, err)) {
         return failed(err);
@@ -221,7 +223,7 @@ int fit(const Asked &a, Subject &subject)
         return failed(err);
     }
     if (subject.figure.kind == BodyKind::Spider) {
-        return failed("a spider can't be fitted so far");
+        return failed("Spiders cannot be fitted yet");
     }
     const std::string &file = a.words[1], &what = a.words[3];
     std::string doing = what;
@@ -280,6 +282,9 @@ int main(int argc, char **argv)
     if (a.words.empty() || a.words[0].ends_with(".toml")) {
         return window(a);
     }
+    if (a.words[0] == "--help" || a.words[0] == "-h") {
+        return usage(true);
+    }
     for (const auto &command : COMMANDS) {
         if (a.words[0] == command.name && a.words.size() == command.words) {
             Subject subject;
@@ -289,7 +294,7 @@ int main(int argc, char **argv)
                 return 2;
             }
             if (command.graphics && a.graphics.empty()) {
-                return failed("The game's pictures can't be found: say where they are with --graphics FOLDER");
+                return failed("Cannot find the game's pictures. Use --graphics FOLDER to say where they are");
             }
             return load_figure(a.words[1], subject.figure, subject.poses, err) ? command.run(a, subject) : failed(err);
         }

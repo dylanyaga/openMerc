@@ -98,11 +98,11 @@ std::string parts_and_worn(const Figure &f, bool body)
             "\n# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge\n"
             "# out, how far it is off the bone (to the front, outwards); \"closed\", \"open\" or \"flap\" if it\n"
             "# is hanging cloth, after \"open\" also \"pointed\" if its lower edge runs down to a point, \"plate\"\n"
-            "# if it lies on one side only, \"edge\" if it is the blade of a weapon that faces his opponent; then\n"
+            "# if it lies on one side only, \"edge\" if it is the blade of a weapon that faces the opponent; then\n"
             "# its rings: the place on the bone in percent, its width to either side, to the front and to the\n"
             "# back. All but the percents in tenths of a pixel.\n";
     if (body) {
-        text += "# These are his body's, with nothing on.\nparts = [\n";
+        text += "# These are the body's, with nothing on.\nparts = [\n";
         for (const Part &p : f.parts) {
             if (p.place == Place::Body) {
                 text += part_row(p, f.materials, "  ");
@@ -110,7 +110,7 @@ std::string parts_and_worn(const Figure &f, bool body)
         }
         text += "]\n\n";
     }
-    text += "# What he wears, one thing at each place: the place, its name, what it covers (a material, then\n"
+    text += "# What is worn, one thing at each place: the place, its name, what it covers (a material, then\n"
             "# the parts of the body that get it), which parts it hides, its own parts, and how torn it is in\n"
             "# percent, if it is.\n"
             "worn = [\n";
@@ -124,7 +124,7 @@ std::string parts_and_worn(const Figure &f, bool body)
 std::string emblems_text(const Figure &f)
 {
     std::string text =
-            "\n# Pictures on what he wears there, or on his skin: the place, its name, how wide it is, how far up "
+            "\n# Pictures on what is worn there, or on the skin: the place, its name, how wide it is, how far up "
             "and\n"
             "# aside from its usual spot, all in tenths of a pixel; its materials; and the picture, where 1 is "
             "the\n"
@@ -143,7 +143,7 @@ std::string shape_text(const ShapeValues &shape)
     if (shape == AS_HE_IS) {
         return "";
     }
-    std::string text = "\n# the sliders of his shape that are not at 100 percent\nshape = [";
+    std::string text = "\n# the sliders of the shape that are not at 100 percent\nshape = [";
 
     for (size_t i = 0, said = 0; i < shape.size(); i++) {
         if (shape[i] != 100) {

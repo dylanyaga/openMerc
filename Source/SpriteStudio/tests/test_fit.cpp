@@ -94,7 +94,7 @@ TEST_CASE("the game's pictures of a character are read by its first number")
     std::string err;
 
     CHECK_FALSE(load_original(s.dir.string(), 2000, back, err));
-    CHECK(err == s.dir.string() + ": there are no pictures of a character that begins at 2000");
+    CHECK(err == "No character starts at picture 2000 in " + s.dir.string());
     REQUIRE(save_png(set.at(0), s.file("02000.png"), err));
     REQUIRE(save_png(set.at(447), s.file("02447.png"), err));
     REQUIRE(save_png(set.at(8), s.file("02001.png"), err)); /* a number no character draws */
@@ -131,7 +131,7 @@ TEST_CASE("a sheet has the originals above the copies")
     a[8] = bar(0, 0, 200);
     b[8] = bar(1, 1, 90);
     CHECK_FALSE(save_sheet(a, b, "dance", s.file("a.png"), err));
-    CHECK(err == "there is no motion dance");
+    CHECK(err == "Unknown motion: dance");
     REQUIRE_MESSAGE(save_sheet(a, b, "stand", s.file("a.png"), err), err);
     SDL_Surface *p = SDL_LoadPNG(s.file("a.png").c_str());
 

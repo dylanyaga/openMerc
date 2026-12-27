@@ -131,9 +131,9 @@ void DrawEmblem::tools()
     static constexpr struct {
         Tool tool;
         const char *name, *help;
-    } TOOLS[] = {{Tool::Draw, "Draw", "Hold the left button and draw. The right button always erases"},
-                 {Tool::Erase, "Erase", "Makes squares empty: the cloth is seen there"},
-                 {Tool::Fill, "Fill", "A click fills everything that is joined and alike"}};
+    } TOOLS[] = {{Tool::Draw, "Draw", "Draw with the left mouse button. The right button always erases."},
+                 {Tool::Erase, "Erase", "Clears squares so the cloth shows through"},
+                 {Tool::Fill, "Fill", "Fills connected squares of the same colour"}};
 
     for (const auto &t : TOOLS) {
         if (choice(t.name, tool == t.tool)) {
@@ -160,12 +160,12 @@ void DrawEmblem::tools()
     }
     ImGui::EndDisabled();
     help("Ctrl+Y");
-    ImGui::Checkbox("both halves alike", &board.mirrored);
-    help("What you draw on the left is drawn on the right too");
+    ImGui::Checkbox("Mirror", &board.mirrored);
+    help("Draws the same on the left and the right half");
 
     int side = board.side();
 
-    label("squares", 72);
+    label("Grid size", 72);
     ImGui::SetNextItemWidth(-1);
     if (ImGui::SliderInt("##squares", &side, DrawingBoard::LEAST, MOST_CELLS, "%d", ImGuiSliderFlags_NoInput)) {
         board.resize(side);
@@ -173,7 +173,8 @@ void DrawEmblem::tools()
     if (ImGui::IsItemDeactivated()) {
         board.settle();
     }
-    help("To each side. On the chest, two of 16 make about one pixel of the game: small things get lost");
+    help("Squares along each side. With 16, two squares on the chest make about one pixel\n"
+         "in the game, so small details get lost.");
 }
 
 void DrawEmblem::colours()
@@ -207,11 +208,11 @@ void DrawEmblem::colours()
             colour = board.add_colour();
             change = true;
         }
-        help("One more colour");
+        help("Add a colour");
     } else {
         ImGui::NewLine();
     }
-    if (ImGui::Button("Change this colour...") || change) {
+    if (ImGui::Button("Edit colour...") || change) {
         ImGui::OpenPopup("colour");
     }
     change_colour();
@@ -239,10 +240,10 @@ void DrawEmblem::change_colour()
 
 void DrawEmblem::begin_with(const Wardrobe &wardrobe)
 {
-    label("start from", 88);
+    label("Start from", 88);
     ImGui::SetNextItemWidth(-1);
-    if (ImGui::BeginCombo("##start", "choose...")) {
-        if (ImGui::Selectable("an empty grid")) {
+    if (ImGui::BeginCombo("##start", "Choose...")) {
+        if (ImGui::Selectable("Empty grid")) {
             board.begin_empty();
         }
         for (const Figure *look : wardrobe.pieces(place, kind)) {
@@ -252,7 +253,7 @@ void DrawEmblem::begin_with(const Wardrobe &wardrobe)
         }
         ImGui::EndCombo();
     }
-    help("Instead of what is drawn; Undo brings it back");
+    help("Replaces the drawing. You can undo this.");
 }
 
 /* the character with it on */
@@ -282,13 +283,13 @@ void DrawEmblem::preview(const Document &document, Textures &textures)
         ImGui::Dummy(size);
     };
 
-    ImGui::SeparatorText("On him");
+    ImGui::SeparatorText("Preview");
     show_picture("emblem straight", straight, Cut::Trunk, ImVec2(140, 160));
     ImGui::SameLine(0, 4);
     show_picture("emblem turned", turned, Cut::Trunk, ImVec2(140, 160));
     ImGui::SameLine(0, 4);
     show_picture("emblem small", straight, Cut::Middle, ImVec2(36, 64));
-    help("As large as in the game");
+    help("Actual size");
 }
 
 bool DrawEmblem::save(Document &document, Wardrobe &wardrobe)
@@ -321,7 +322,7 @@ bool DrawEmblem::show(Document &document, Wardrobe &wardrobe, Textures &textures
     ImGui::EndChild();
     ImGui::Separator();
 
-    const Typed typed = text_box("##name", "its name", name, 200, 40);
+    const Typed typed = text_box("##name", "Name", name, 200, 40);
 
     if (ImGui::IsWindowAppearing() || typed != Typed::Nothing) {
         name_used_by = wardrobe.piece_named(name);
@@ -331,7 +332,7 @@ bool DrawEmblem::show(Document &document, Wardrobe &wardrobe, Textures &textures
     ImGui::SameLine();
     ImGui::BeginDisabled(!ready);
     /* Enter is not enough to replace something */
-    if (ImGui::Button(name_used_by == Wardrobe::Named::Emblem ? "Replace it" : "Save it") ||
+    if (ImGui::Button(name_used_by == Wardrobe::Named::Emblem ? "Replace" : "Save") ||
         (typed == Typed::Entered && ready && name_used_by == Wardrobe::Named::No)) {
         saved = save(document, wardrobe);
     }
@@ -344,11 +345,11 @@ bool DrawEmblem::show(Document &document, Wardrobe &wardrobe, Textures &textures
     if (!problem.empty()) {
         ImGui::TextColored(BAD, "%s", problem.c_str());
     } else if (name_used_by == Wardrobe::Named::Emblem) {
-        ImGui::TextColored(BAD, "There is an emblem of this name.");
+        ImGui::TextColored(BAD, "An emblem with this name already exists.");
     } else if (name_used_by == Wardrobe::Named::Clothes) {
-        ImGui::TextColored(BAD, "A piece of clothing has this name.");
+        ImGui::TextColored(BAD, "A piece of clothing already has this name.");
     } else {
-        ImGui::TextDisabled("%s", board.empty() ? "Draw something first." : name.empty() ? "It needs a name." : "");
+        ImGui::TextDisabled("%s", board.empty() ? "Draw something first." : name.empty() ? "Enter a name." : "");
     }
     return saved;
 }

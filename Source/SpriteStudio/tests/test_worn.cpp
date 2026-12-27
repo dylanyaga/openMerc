@@ -509,14 +509,14 @@ TEST_CASE("each material knows what is made of it, as far as it is seen")
 {
     Figure f = somebody();
 
-    CHECK(seen_on(f) == std::vector<Names>{{"body"}, {"Green hat"}});
+    CHECK(seen_on(f) == std::vector<Names>{{"Body"}, {"Green hat"}});
     put_on(f,
            thing(Place::Arms, "Gloves", {named("Glove", ball(Bone::Hand, Side::Both, 50, 2))},
                  {plain("green", {7, 7, 7})}),
            Place::Arms);
-    CHECK(seen_on(f) == std::vector<Names>{{"body"}, {"Gloves", "Green hat"}});
+    CHECK(seen_on(f) == std::vector<Names>{{"Body"}, {"Gloves", "Green hat"}});
     f.worn[0].covers = {{"Trunk", 1}};
-    CHECK(seen_on(f) == std::vector<Names>{{"body"}, {"Gloves", "Green hat"}});
+    CHECK(seen_on(f) == std::vector<Names>{{"Body"}, {"Gloves", "Green hat"}});
     f.worn[0].covers = {{"Trunk", 1}, {"Thigh", 1}};
     f.worn[1].hides = {"Glove"};
     CHECK_MESSAGE(seen_on(f) == std::vector<Names>({{}, {"Gloves", "Green hat"}}), "none of his body is seen");
@@ -1340,8 +1340,8 @@ TEST_CASE("fittings are drawn when he or what he tries has changed, and only the
         return put.load();
     };
 
-    CHECK(show("size") == 3);
-    CHECK(show("size") == 0);
+    CHECK(show("Size") == 3);
+    CHECK(show("Size") == 0);
     CHECK(f.at(2) == draw_figure(d.figure(), d.poses().stand, facing_yaw(DX_UP)));
     CHECK_FALSE(f.at(0) == f.at(2));
     CHECK(show("other") == 3);

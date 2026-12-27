@@ -30,7 +30,7 @@ bool NameDialog::show(const Wording &wording, const std::function<bool(const std
     if (appears) {
         ImGui::SetKeyboardFocusHere();
     }
-    const Typed typed = text_box("name", nullptr, name, 260);
+    const Typed typed = text_box("Name", nullptr, name, 260);
 
     if (appears || typed != Typed::Nothing) {
         taken = is_taken(name);

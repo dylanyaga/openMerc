@@ -1,4 +1,4 @@
-name = "Plate armour"
+name = "Plate armor"
 
 # name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
 materials = [
@@ -12,7 +12,7 @@ materials = [
 # What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
 # the body that get it), which parts it hides, its own parts.
 worn = [
-  ["top", "Plate armour", [["steel", "Trunk", "Chest", "Belly", "Shoulder blade", "Seat"]], [], [
+  ["top", "Plate armor", [["steel", "Trunk", "Chest", "Belly", "Shoulder blade", "Seat"]], [], [
     ["Breastplate", "torso", "middle", "steel", 30, [4, 6], [4, 0],
       [6, 42, 24, 26], [30, 42, 24, 26], [55, 52, 33, 31], [76, 58, 35, 31], [92, 34, 27, 27]],
     ["Tasset", "hips", "middle", "steel", 40, [2, 0], [-3, 0],

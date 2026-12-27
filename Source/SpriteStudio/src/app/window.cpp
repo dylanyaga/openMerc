@@ -40,15 +40,15 @@ template <class F> void panel(const char *id, ImVec2 at, ImVec2 size, F contents
 } // namespace
 
 const Window::DialogRow Window::DIALOGS[] = {
-        {Dialog::Open, "Open a character", &Window::begin_open, &Window::show_open},
+        {Dialog::Open, "Open character", &Window::begin_open, &Window::show_open},
         {Dialog::Compare, "Compare with", nullptr, &Window::show_compare},
         {Dialog::NewCharacter, "New character", &Window::begin_new_character, &Window::show_new_character},
         {Dialog::NewPreset, "New preset", &Window::begin_new_preset, &Window::show_new_preset},
-        {Dialog::DrawEmblem, "Draw an emblem", nullptr, &Window::show_draw_emblem},
-        {Dialog::Game, "Put in the game", &Window::begin_game, &Window::show_game},
-        {Dialog::GameInChains, "Put in the game in chains", &Window::begin_game_in_chains, &Window::show_game},
-        {Dialog::Folder, "Save pictures to a folder", &Window::begin_folder, &Window::show_folder},
-        {Dialog::NotSaved, "Not saved yet", &Window::begin_not_saved, &Window::show_not_saved},
+        {Dialog::DrawEmblem, "Draw emblem", nullptr, &Window::show_draw_emblem},
+        {Dialog::Game, "Export to game", &Window::begin_game, &Window::show_game},
+        {Dialog::GameInChains, "Export to game in chains", &Window::begin_game_in_chains, &Window::show_game},
+        {Dialog::Folder, "Export pictures to folder", &Window::begin_folder, &Window::show_folder},
+        {Dialog::NotSaved, "Unsaved changes", &Window::begin_not_saved, &Window::show_not_saved},
 };
 
 Window::Window(SDL_Renderer *renderer, std::string figures_folder, std::string graphics)
@@ -113,11 +113,11 @@ void Window::file_menu()
     if (ImGui::MenuItem("Save", "Ctrl+S", false, document.dirty())) {
         save();
     }
-    item("New from this one...", nullptr, Dialog::NewCharacter, is_open);
+    item("Save as new character...", nullptr, Dialog::NewCharacter, is_open);
     ImGui::Separator();
-    item("Put in the game...", "Ctrl+E", Dialog::Game, is_open);
-    item("Put in the game in chains...", nullptr, Dialog::GameInChains, is_open && document.poses().in_chains);
-    item("Save pictures to a folder...", nullptr, Dialog::Folder, is_open);
+    item("Export to game...", "Ctrl+E", Dialog::Game, is_open);
+    item("Export to game in chains...", nullptr, Dialog::GameInChains, is_open && document.poses().in_chains);
+    item("Export pictures to folder...", nullptr, Dialog::Folder, is_open);
     ImGui::Separator();
     if (ImGui::MenuItem("Quit")) {
         quit();
@@ -150,7 +150,7 @@ void Window::menus()
         ImGui::Separator();
         ImGui::TextUnformatted(document.figure().name.c_str());
         if (document.dirty()) {
-            ImGui::TextColored(GOOD, "(changed)");
+            ImGui::TextColored(GOOD, "(unsaved)");
         }
     }
     show_problem(problem);
@@ -284,8 +284,7 @@ void Window::show_new_character()
 {
     /* the name of one that is there is refused as it is saved */
     new_character.show(
-            {"It begins as this one looks now and gets a file of its own.", "Make it"},
-            [](const std::string &) { return false; },
+            {"Creates a new character file from the current one.", "Create"}, [](const std::string &) { return false; },
             [&](const std::string &name, std::string &err) { return document.save_as(name, err); });
 }
 
@@ -297,8 +296,8 @@ void Window::begin_new_preset()
 void Window::show_new_preset()
 {
     if (new_preset.show(
-                {"Clothes, colours and the shape of the body, for any character to put on.", "Save it",
-                 "There is a preset of this name.", "Replace it"},
+                {"Saves the clothes, colours and body shape for use on other characters.", "Save",
+                 "A preset with this name already exists.", "Replace"},
                 [&](const std::string &name) { return wardrobe.has_preset(name); },
                 [&](const std::string &name, std::string &err) {
                     return wardrobe.save_preset(document.figure(), name, err);
@@ -348,7 +347,7 @@ void Window::show_not_saved()
 {
     bool go_on = false;
 
-    ImGui::Text("%s has changes that are not saved.", document.figure().name.c_str());
+    ImGui::Text("Save changes to %s?", document.figure().name.c_str());
     show_problem(save_problem);
     if (ImGui::Button("Save")) {
         save();
@@ -356,7 +355,7 @@ void Window::show_not_saved()
         go_on = problem.empty();
     }
     ImGui::SameLine();
-    go_on |= ImGui::Button("Throw them away");
+    go_on |= ImGui::Button("Discard");
     ImGui::SameLine();
     if (ImGui::Button("Cancel") || go_on) {
         ImGui::CloseCurrentPopup();

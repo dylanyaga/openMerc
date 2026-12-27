@@ -51,7 +51,7 @@ Figure look_of(const Figure &figure);
    what he wears only the emblems are left, and the parts know which of them lie on them. */
 Figure as_seen(const Figure &figure);
 
-/* for each material what is made of it, by name ("body" is he himself); nothing if it is not seen */
+/* for each material what is made of it, by name ("Body" is the character without clothes); nothing if it is not seen */
 std::vector<std::vector<std::string>> seen_on(const Figure &figure);
 
 #endif

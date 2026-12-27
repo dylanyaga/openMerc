@@ -25,7 +25,7 @@ worn = [
     ["Hair", "head", "middle", "hair", 0, [5, 12], [-5, 0],
       [22, 22, 0, 24], [54, 29, 8, 32], [76, 29, 29, 30], [96, 24, 26, 24]],
   ]],
-  ["top", "Plate armour", [["steel", "Trunk", "Chest", "Belly", "Shoulder blade", "Seat"]], [], [
+  ["top", "Plate armor", [["steel", "Trunk", "Chest", "Belly", "Shoulder blade", "Seat"]], [], [
     ["Breastplate", "torso", "middle", "steel", 30, [4, 6], [4, 0],
       [6, 42, 24, 26], [30, 42, 24, 26], [55, 52, 33, 31], [76, 58, 35, 31], [92, 34, 27, 27]],
     ["Tasset", "hips", "middle", "steel", 40, [2, 0], [-3, 0],

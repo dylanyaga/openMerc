@@ -35,7 +35,7 @@ Material read_material(Check &check, const TomlValue &row)
         m.sharpness = check.whole(v[7], 1, 100, m.name + ": sharpness");
         m.grain = v.size() > 8 ? check.count(v[8], 100, m.name + ": grain") : 0;
         if (v.size() == 10) {
-            check.wrong(m.name + ": a pattern needs its strength");
+            check.wrong(m.name + ": a pattern needs a strength");
         } else if (v.size() == 11) {
             m.pattern = (Pattern)check.word(v[9], PATTERN_NAMES, PATTERNS, m.name + ": the pattern");
             m.marked = check.count(v[10], 100, m.name + ": the pattern's strength");
@@ -117,7 +117,7 @@ Part read_part(Check &check, const TomlValue &row, const std::vector<Material> &
     p.bone = (Bone)check.word(v[1], BONE_NAMES, BONES, p.name + ": the bone");
     p.side = (Side)check.word(v[2], SIDE_NAMES, SIDES, p.name + ": the side");
     if (is_paired(p.bone) && p.side == Side::Middle) {
-        check.wrong(p.name + ": he has two of this bone, so its side can't be the middle");
+        check.wrong(p.name + ": there are two of this bone, so its side cannot be the middle");
     }
     p.material = read_material_name(check, v[3], materials, p.name);
     p.square = check.count(v[4], 100, p.name + ": how square it is");
@@ -194,8 +194,10 @@ void read_emblem(Check &check, const TomlValue &row, Figure &f)
 
     w.name = check.text(v[1], "an emblem's name");
     w.place = (Place)check.word(v[0], PLACE_NAMES, PLACES, w.name + ": the place");
-    if (!is_emblem(w.place) || worn_at(f, w.place)) {
-        check.wrong(w.name + ": there can't be an emblem " + v[0].string);
+    if (!is_emblem(w.place)) {
+        check.wrong(w.name + ": an emblem cannot be at the place " + v[0].string);
+    } else if (worn_at(f, w.place)) {
+        check.wrong(w.name + ": the place " + v[0].string + " is taken");
     }
     d.wide = check.number(v[2], 1, LONGEST, w.name + ": its width");
     d.up = check.number(v[3], -LONGEST, LONGEST, w.name + ": how far up it is");
@@ -210,11 +212,11 @@ void read_emblem(Check &check, const TomlValue &row, Figure &f)
         };
 
         if (cells.size() > (size_t)MOST_CELLS || (!d.rows.empty() && cells.size() != d.rows.front().size())) {
-            check.wrong(w.name + ": the rows of its picture must be as long as each other, and up to " +
+            check.wrong(w.name + ": the rows of its picture must have the same length, at most " +
                         std::to_string(MOST_CELLS));
         }
         if (!std::ranges::all_of(cells, known)) {
-            check.wrong(w.name + ": its picture is made of dots and the numbers of its materials: " + cells);
+            check.wrong(w.name + ": its picture can only contain dots and the numbers of its materials: " + cells);
         }
         d.rows.push_back(cells);
     }
@@ -264,7 +266,7 @@ void read_value(Check &check, const std::string &key, const TomlValue &value, Fi
     } else if (measure != std::end(BODY_MEASURES)) {
         f.body.*measure->value = check.number(value, 0, LONGEST, key);
     } else if (key != "parts" && key != "worn" && key != "emblems") {
-        check.wrong("unknown: " + key);
+        check.wrong("unknown setting: " + key);
     }
 }
 
@@ -311,7 +313,7 @@ bool look_from_toml(const std::string &text, Figure &out, std::string &err)
         }
     }
     if (f.name.empty()) {
-        check.wrong("it needs a name");
+        check.wrong("the name is missing");
     }
     if (check.good()) {
         std::ranges::sort(f.worn, {}, &Worn::place);
@@ -328,7 +330,7 @@ bool figure_from_toml(const std::string &text, Figure &out, std::string &err)
         return false;
     }
     if (f.poses.empty()) {
-        err = "a figure needs its poses";
+        err = "the name of the poses is missing";
         return false;
     }
     out = f;

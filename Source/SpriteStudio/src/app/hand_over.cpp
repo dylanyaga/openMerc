@@ -55,14 +55,14 @@ const PictureSet *HandOver::drawn()
     const PictureSet *pictures = set.ready();
 
     if (!pictures) {
-        ImGui::TextDisabled("Drawing all its pictures...");
+        ImGui::TextDisabled("Drawing pictures...");
     } else {
         ImGui::TextDisabled("%d pictures are ready.", (int)pictures->size());
         if (!set.cut_off().empty()) {
-            ImGui::TextUnformatted("A picture of the game is 64 by 64 pixels. What reaches over its edge is lost:");
+            ImGui::TextUnformatted("Game pictures are 64 x 64 pixels. Anything outside the picture is cut off:");
             ImGui::TextColored(BAD, "%s", set.cut_off().c_str());
             ImGui::TextUnformatted(
-                    "A pixel or two does no harm. For more, make the character smaller or the weapon shorter.");
+                    "A pixel or two is fine. If it is more, make the character smaller or the weapon shorter.");
         }
     }
     show_problem(problem);
@@ -81,14 +81,15 @@ void HandOver::what_will_happen(const std::string &name) const
     const bool character = as == CastAs::Character;
 
     if (place.first) {
-        ImGui::Text("%s is in the game already. It is drawn anew there,\n"
-                    "and %s in the game that looks like this changes too.",
-                    name.c_str(), character ? "everyone" : "everything");
+        ImGui::Text("%s is already in the game. Its pictures will be replaced,\n"
+                    "and every %s that uses them will change.",
+                    name.c_str(), character ? "character" : "object");
     } else if (character) {
-        ImGui::Text("%s becomes one of the game's characters.\nThere is room for %d more.", name.c_str(), place.places);
+        ImGui::Text("%s will be added to the game as a character.\nThere is room for %d more.", name.c_str(),
+                    place.places);
     } else {
-        ImGui::Text("%s becomes one of the game's objects, as a thing that stands there:\n"
-                    "one picture for a wall to the north, one for a wall to the east.",
+        ImGui::Text("%s will be added to the game as an object with two pictures:\n"
+                    "one for a wall to the north and one for a wall to the east.",
                     name.c_str());
     }
 }
@@ -96,13 +97,13 @@ void HandOver::what_will_happen(const std::string &name) const
 void HandOver::what_now() const
 {
     if (as == CastAs::Character) {
-        ImGui::TextUnformatted("In Studio, choose it as the look of a character: it is in the list by this name.\n"
-                               "The client has it from its next start with \"make run\" in Source/Client.");
+        ImGui::TextUnformatted("In Studio, choose this name as the look of a character.\n"
+                               "Run \"make run\" in Source/Client to see it in the game.");
     } else {
         ImGui::TextUnformatted(
-                "In Studio, it is on the Art page, among the objects. \"Use it in a new item\" makes the\n"
-                "thing to put on the map: picture 0 is for a wall to the north, picture 1 for one to the\n"
-                "east. The client has it from its next start with \"make run\" in Source/Client.");
+                "In Studio, find it among the objects on the Art page. \"Use it in a new item\" creates the item\n"
+                "to put on the map: picture 0 is for a wall to the north, picture 1 for a wall to the east.\n"
+                "Run \"make run\" in Source/Client to see it in the game.");
     }
 }
 
@@ -118,13 +119,13 @@ bool HandOver::game(Document &document)
     }
     what_will_happen(name);
     if (document.dirty()) {
-        ImGui::TextUnformatted("Your changes are saved as well.");
+        ImGui::TextUnformatted("Your unsaved changes will be saved too.");
     }
     const PictureSet *pictures = drawn();
     bool put = false;
 
     ImGui::BeginDisabled(!pictures || (!place.first && !place.places));
-    if (ImGui::Button(place.first ? "Update it" : "Put it in the game")) {
+    if (ImGui::Button(place.first ? "Update" : "Export")) {
         problem.clear();
         put = done = (!document.dirty() || document.save(problem)) &&
                      put_in_game(*pictures, graphics, figure_of(document), as, name, place, problem);
@@ -141,13 +142,13 @@ void HandOver::folder(const Document &document)
         into = (fs::path(chosen[0]) / figure_of(document)).string();
     }
     if (done) {
-        ImGui::TextColored(GOOD, "The pictures are in");
+        ImGui::TextColored(GOOD, "The pictures were saved in");
         ImGui::TextUnformatted(into.c_str());
         close_button("OK");
         return;
     }
-    ImGui::TextUnformatted("All pictures of the character, each a file: to paint on them, to give them to someone,\n"
-                           "or for \"Add new art\" in Studio.");
+    ImGui::TextUnformatted("Saves each picture of the character as a file, to edit, to share,\n"
+                           "or to import into Studio with \"Add new art\".");
     text_box("##folder", nullptr, into, 420, 1024);
     ImGui::SameLine();
     if (ImGui::Button("Browse...")) {
@@ -158,10 +159,10 @@ void HandOver::folder(const Document &document)
     const bool replaces = !into.empty() && fs::exists(fs::path(into) / "000.png", ec);
 
     if (replaces) {
-        ImGui::TextColored(BAD, "There are pictures of a character in this folder.");
+        ImGui::TextColored(BAD, "This folder already contains character pictures.");
     }
     ImGui::BeginDisabled(!pictures || into.empty());
-    if (ImGui::Button(replaces ? "Replace them" : "Save them")) {
+    if (ImGui::Button(replaces ? "Replace" : "Export")) {
         problem.clear();
         done = save_set(*pictures, into, replaces, problem);
     }

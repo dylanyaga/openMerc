@@ -1,0 +1,39 @@
+name = "Bone axe"
+
+# how long the weapon is, in tenths of a pixel
+weapon = 122
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["old bone", 222, 206, 164, 30, 62, 12, 8],
+  ["marrow", 92, 72, 50, 45, 50, 0, 4],
+  ["binding", 112, 74, 48, 32, 52, 12, 14],
+  ["dark binding", 74, 50, 38, 32, 52, 12, 14],
+  ["stone", 134, 144, 156, 24, 64, 10, 6, 24],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth, after "open" also "pointed"
+# if its lower edge runs down to a point, "edge" if it is the blade of a weapon that faces his opponent; then its rings:
+# the place on the bone in percent, its width to either side, to the front and to the back. All but the percents in
+# tenths of a pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["weapon", "Bone axe", [], [], [
+    ["Shaft", "weapon", "right", "old bone", 0, [3, 0], [0, -4],
+      [-24, 14, 14, 14], [-18, 13, 13, 13], [-13, 9, 9, 9], [40, 9, 9, 9], [76, 10, 10, 10], [98, 11, 11, 11], [111, 15, 16, 18], [116, 14, 15, 17]],
+    ["Hollow end", "weapon", "right", "marrow", 0, [0, 0], [0, -4],
+      [115, 8, 8, 9], [117, 8, 8, 9]],
+    ["Grip binding", "weapon", "right", "dark binding", 0, [0, 0], [0, -4],
+      [-14, 11, 11, 11], [-7, 11, 11, 11]],
+    ["Shaft binding", "weapon", "right", "binding", 0, [0, 0], [0, -4],
+      [20, 11, 11, 11], [36, 12, 12, 12]],
+    ["Axe blade", "weapon", "right", "stone", 100, [0, 0], [0, -4], "edge",
+      [75, 5, 42, 0], [79, 7, 51, 0], [97, 7, 51, 0], [101, 4, 51, 0]],
+    ["Blade's edge", "weapon", "right", "stone", 100, [0, 0], [58, -4], "edge",
+      [20, 1, 3, 0], [36, 2, 11, 8], [51, 3, 15, 12], [53, 3, 20, 13], [66, 4, 20, 20], [78, 6, 20, 34], [98, 5, 22, 34], [104, 3, 24, 29]],
+    ["Head binding", "weapon", "right", "binding", 40, [0, 0], [0, -4],
+      [75, 12, 13, 12], [82, 13, 30, 13], [95, 13, 30, 13], [103, 12, 14, 12]],
+  ]],
+]

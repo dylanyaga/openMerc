@@ -15,8 +15,9 @@
  * A small TOML subset for the content files (content.h): what dump-content
  * writes and load-content reads, nothing more.
  *
- * A document is "key = value" lines (keys are bare words) and comments (#
- * to the end of the line). Values: integers, basic strings ("..." with the
+ * A document is "key = value" lines (a key is a bare word, or several with
+ * dots between them, kept as one text: open.light) and comments (# to the
+ * end of the line). Values: integers, basic strings ("..." with the
  * escapes \" \\ \n \t \uXXXX) and arrays of values (nested, over several
  * lines, a trailing comma allowed).
  *

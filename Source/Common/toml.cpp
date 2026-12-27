@@ -221,7 +221,11 @@ struct Parser {
             }
             size_t start = p;
 
-            while (p < s.size() && (isalnum((unsigned char)s[p]) || s[p] == '_' || s[p] == '-')) {
+            const auto in_a_word = [this](size_t i) {
+                return i < s.size() && (isalnum((unsigned char)s[i]) || s[i] == '_' || s[i] == '-');
+            };
+
+            while (in_a_word(p) || (p > start && s[p - 1] != '.' && s[p] == '.' && in_a_word(p + 1))) {
                 p++;
             }
             if (p == start) {

@@ -18,7 +18,6 @@
 #include <map>
 #include <set>
 #include "world/item_family.h"
-#include "world/map_flags.h"
 
 std::vector<MapIssue> check_map(const MapData &map, const SpriteFiles *files, size_t limit)
 {
@@ -32,7 +31,7 @@ std::vector<MapIssue> check_map(const MapData &map, const SpriteFiles *files, si
         int tiles = 0;
         int x = -1, y = -1; /* the first tile */
     };
-    std::map<int, Count> no_floor, no_object, no_decor, no_zone, no_hidden;
+    std::map<int, Count> no_floor, no_object, no_decor, no_zone;
 
     for (int y = 0; y < MAP_SIZE; y++) {
         for (int x = 0; x < MAP_SIZE; x++) {
@@ -55,10 +54,6 @@ std::vector<MapIssue> check_map(const MapData &map, const SpriteFiles *files, si
             if (files && t.decor && !files->has_file(t.decor)) {
                 note(no_decor, t.decor);
             }
-            if (files && t.fsprite && files->has_file(t.fsprite) && is_wall(t.fsprite, t.flags) &&
-                !files->has_file(hidden_wall_sprite(t.fsprite))) {
-                note(no_hidden, t.fsprite);
-            }
             if (t.zone && !map.zones.count(t.zone)) {
                 note(no_zone, t.zone);
             }
@@ -76,12 +71,6 @@ std::vector<MapIssue> check_map(const MapData &map, const SpriteFiles *files, si
     }
     for (const auto &kv : no_decor) {
         add("Decoration sprite " + std::to_string(kv.first) + " has no picture (" +
-                    counted((size_t)kv.second.tiles, "tile") + ")",
-            kv.second.x, kv.second.y);
-    }
-    for (const auto &kv : no_hidden) {
-        add("Wall sprite " + std::to_string(kv.first) + " has no hidden sprite (" +
-                    std::to_string(hidden_wall_sprite(kv.first)) + " is missing; " +
                     counted((size_t)kv.second.tiles, "tile") + ")",
             kv.second.x, kv.second.y);
     }

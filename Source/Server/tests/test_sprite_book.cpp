@@ -498,6 +498,70 @@ TEST_CASE("sprite book: lines that are refused")
           "things/door.open.toml: a sprite's file is NAME.toml, with small letters, digits and _ in the name");
 }
 
+TEST_CASE("sprite book: a floor may twinkle, and be painted with a mix or a pattern of its pictures")
+{
+    Folder folder;
+
+    folder.pictures({"ground/moss.1", "ground/moss.2", "ground/tiles.1", "ground/tiles.2", "ground/tiles.3",
+                     "ground/tiles.4", "ground/sand"});
+    folder.file("ground/moss.toml", "paint = \"random\"\ntwinkles = \"yes\"\n");
+    folder.file("ground/tiles.toml", "paint = \"pattern\"\n");
+    const SpriteBook book = read(folder);
+
+    CHECK(picture(book, "ground/moss").facts.paint == SpritePaint::Random);
+    CHECK(picture(book, "ground/moss.2").facts.twinkles);
+    CHECK(picture(book, "ground/tiles").facts.paint == SpritePaint::Pattern);
+    CHECK_FALSE(picture(book, "ground/tiles").facts.twinkles);
+    CHECK(picture(book, "ground/sand").facts == SpriteFacts{});
+
+    folder.pictures({"ground/tiles.5"});
+    CHECK(refused(folder) == "ground/tiles.toml: paint: a pattern is a square of 4, 9, 16 ... pictures, not of 5");
+    folder.file("ground/tiles.toml", "paint = \"mixed\"\n");
+    CHECK(refused(folder) == "ground/tiles.toml: paint: expected one, random or pattern");
+    folder.file("ground/tiles.toml", "twinkles = 1\n");
+    CHECK(refused(folder) == "ground/tiles.toml: twinkles: expected yes or no");
+}
+
+TEST_CASE("sprite book: how many of a pattern's pictures lie side by side")
+{
+    CHECK(pattern_side(4) == 2);
+    CHECK(pattern_side(9) == 3);
+    CHECK(pattern_side(16) == 4);
+    for (const int none : {0, 1, 2, 3, 5, 8, 10, 15, 17}) {
+        CHECK(pattern_side(none) == 0);
+    }
+}
+
+TEST_CASE("sprite book: a mirror says which way it looks and where its glass is")
+{
+    Folder folder;
+    const auto why = [&folder](const std::string &lines) {
+        return refused(folder.file("things/mirror.toml", lines + "\n"));
+    };
+
+    folder.pictures({"things/mirror"});
+    folder.file("things/mirror.toml", "mirror = \"south\"\nglass = [[8, 31, 51], [9, 30, 30]]\nimage_at = [-10, 12]\n");
+    const SpriteBook book = read(folder);
+    const SpriteMirror &mirror = picture(book, "things/mirror").facts.mirror;
+
+    CHECK(mirror.looks == SpriteMirror::South);
+    CHECK(mirror.glass == std::vector<SpriteMirror::Column>{{8, 31, 51}, {9, 30, 30}});
+    CHECK(mirror.image_x == -10);
+    CHECK(mirror.image_y == 12);
+
+    const std::string columns =
+            "things/mirror.toml: glass: expected the columns of the glass, each [column, first row, last row]";
+    CHECK(why("mirror = \"west\"") ==
+          "things/mirror.toml: mirror: it needs a line glass, which says where the glass is");
+    CHECK(why("mirror = \"north\"") == "things/mirror.toml: mirror: expected west, south or no");
+    CHECK(why("glass = 8") == columns);
+    CHECK(why("glass = [8, 31, 51]") == columns);
+    CHECK(why("glass = [[8, 31]]") == columns);
+    CHECK(why("glass = [[8, 31, 256]]") == columns);
+    CHECK(why("glass = [[8, 51, 31]]") == columns); /* upside down */
+    CHECK(why("image_at = [0, 65]") == "things/mirror.toml: image_at: expected two numbers from -64 to 64");
+}
+
 TEST_CASE("sprite book: variants that go in a circle are refused")
 {
     Folder folder;
@@ -532,6 +596,10 @@ TEST_CASE("sprite facts: the lines that say what a sprite is, and no more of the
           "shows = \"shut\"\nopen.blocks = \"way\"\nopen.sways = \"bush\"\n");
     CHECK(lines("", {.light = {.stand_x = -3, .stand_y = 4}, .plays = 2}) ==
           "shows = \"shut\"\nstands_at = [-3, 4]\nplays = 2\n");
+    CHECK(lines("", {.twinkles = true, .paint = SpritePaint::Random}) ==
+          "shows = \"shut\"\ntwinkles = \"yes\"\npaint = \"random\"\n");
+    CHECK(lines("", {.mirror = {SpriteMirror::West, -10, 10, {{8, 31, 51}, {9, 31, 51}}}}) ==
+          "shows = \"shut\"\nmirror = \"west\"\nglass = [[8, 31, 51], [9, 31, 51]]\nimage_at = [-10, 10]\n");
 
     folder.file("things/gate.toml", "light = \"wall\"\nshows = \"shut\"\nopen.light = \"thing\"\n");
     CHECK(lines("", {.light = {.form = ArtForm::Arch}}) ==
@@ -602,6 +670,40 @@ TEST_CASE("sprite numbers: which picture a number has")
         CHECK(sprites.picture(none) == nullptr);
         CHECK_FALSE(sprites.taken(none));
     }
+}
+
+TEST_CASE("sprite numbers: the picture some steps on in the row, the low one, and what a number is")
+{
+    Folder folder;
+    const NumberedSprites sprites = numbered(
+            folder.pictures({"items/sword.1", "items/sword.2", "items/sword.3", "things/pillar", "things/pillar.low",
+                             "things/post", "things/post.low", "characters/imp/stand/up", "characters/imp/walk/up.1"})
+                    .file("things/pillar.toml", "light = \"wall\"\n"),
+            "7 = \"items/sword.1\"\n5 = \"items/sword.2\"\n9 = \"items/sword.3\"\n8 = \"things/pillar\"\n"
+            "3 = \"things/pillar.low\"\n4 = \"things/pillar.low\"\n10 = \"things/post\"\n2000 = \"characters/imp\"\n");
+
+    CHECK(sprites.after(7, 0) == 7);
+    CHECK(sprites.after(7, 1) == 5); /* by the name, whatever the numbers are */
+    CHECK(sprites.after(7, 2) == 9);
+    CHECK(sprites.after(7, 3) == 9); /* never the picture of something else */
+    CHECK(sprites.after(5, 1) == 9);
+    CHECK(sprites.after(8, 1) == 8);
+    CHECK(sprites.after(2000, 1) == 2000);
+    CHECK(sprites.after(6, 1) == 6);
+    CHECK(sprites.after(0, 1) == 0);
+
+    CHECK(sprites.low(8) == 3);
+    CHECK(sprites.low(3) == 3);
+    CHECK(sprites.low(4) == 4);
+    CHECK(sprites.low(7) == 7);
+    CHECK(sprites.low(10) == 10); /* its low picture has no number yet */
+    CHECK(sprites.low(2064) == 2064);
+    CHECK(sprites.low(6) == 6);
+
+    CHECK(sprites.facts(8).light.form == ArtForm::Wall);
+    CHECK(sprites.facts(7) == SpriteFacts{});
+    CHECK(sprites.facts(6) == SpriteFacts{});
+    CHECK(sprites.facts(-1) == SpriteFacts{});
 }
 
 TEST_CASE("sprite numbers: a character has a block of them, also for the pictures it lacks")

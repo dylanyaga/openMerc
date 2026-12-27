@@ -61,6 +61,13 @@ class NumberedSprites {
     std::string path(int number) const;
     /* a character's, whichever of its numbers: the one that stands for all; nullptr: the number has no picture */
     const SpritePicture *picture(int number) const;
+    /* what it is; of a number without a picture what goes without saying */
+    const SpriteFacts &facts(int number) const;
+    /* The picture that is so many further on in its row, the next stage of wear or of an animation; the last one if the
+       row ends before that. A number without a picture stays itself, and so does a character's. */
+    int after(int number, int steps) const;
+    /* the one drawn instead while walls are hidden; itself if nothing is */
+    int low(int number) const;
     /* the numbers that have a picture, ascending */
     std::vector<int> all() const;
     /* it has a picture, or it is in the block of a character */
@@ -75,9 +82,13 @@ class NumberedSprites {
         std::string file;
     };
 
+    /* the number of a picture in the book; `number` if it has none */
+    int number_at(int picture, int number) const;
+
     std::string folder_;
     SpriteBook book_;
     std::map<int, std::string> names_;
+    std::vector<int> numbers_; /* by picture in the book: the lowest, 0: none */
     std::vector<Entry> by_number_;
 };
 

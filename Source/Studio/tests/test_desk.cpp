@@ -699,6 +699,25 @@ TEST_CASE("the Art page says and changes what the picture it shows is to the lig
                                   "open.flame = "));
 }
 
+TEST_CASE("the Art page offers the look while walls are hidden for what has a lowered picture")
+{
+    const Scratch graphics("studio-test-tables");
+    Sitting s(Workspace::Art);
+    std::string err;
+
+    write_test_png(new_sprite(graphics.dir, 700, "scenery/brick"), 32, 32, 10);
+    write_test_png(new_sprite(graphics.dir, 701, "scenery/brick.low"), 32, 32, 10);
+    write_test_png(new_sprite(graphics.dir, 710, "scenery/table"), 32, 32, 10);
+    write_test_png(new_sprite(graphics.dir, 711, "scenery/table.smooth"), 32, 32, 10);
+    s.project.gfx = graphics.dir.string();
+    REQUIRE(s.project.load_art(err));
+    s.screen->frame();
+    s.screen->click("brick  (700)");
+    CHECK(s.screen->has("Walls hidden"));
+    s.screen->click("table  (710)");
+    CHECK_FALSE(s.screen->has("Walls hidden"));
+}
+
 TEST_CASE("only a still object has pictures to choose from")
 {
     CHECK(still_pictures({"Prisoner", ArtKind::Object, 700, 2, 0}) == 2);

@@ -40,6 +40,7 @@ bool NumberedSprites::load(const std::string &folder, std::string &err)
         return false;
     }
     read.by_number_.resize(CLIENT_SPRITE_MAX + 1);
+    read.numbers_.resize(read.book_.pictures().size());
     for (const auto &[key, value] : lines) {
         const bool digits = key.size() <= 5 && std::ranges::all_of(key, [](char c) { return c >= '0' && c <= '9'; });
         const int number = digits ? std::atoi(key.c_str()) : 0;
@@ -56,6 +57,9 @@ bool NumberedSprites::load(const std::string &folder, std::string &err)
         const SpritePicture &p = read.book_.pictures()[(size_t)picture];
         const std::vector<std::string> &set = read.book_.sprites()[(size_t)p.sprite].set;
 
+        int &lowest = read.numbers_[(size_t)picture];
+
+        lowest = lowest ? std::min(lowest, number) : number;
         read.names_[number] = value.string;
         for (int i = 0; i < (set.empty() ? 1 : CHARACTER_BLOCK) && number + i <= CLIENT_SPRITE_MAX; i++) {
             const std::string file_of_it = set.empty() ? p.file : (size_t)i < set.size() ? set[(size_t)i] : "";
@@ -105,14 +109,40 @@ bool NumberedSprites::taken(int number) const
 
 int NumberedSprites::number_of(const std::string &picture) const
 {
-    const int wanted = book_.find(picture);
+    return number_at(book_.find(picture), 0);
+}
 
-    for (const auto &[number, name] : names_) {
-        if (wanted >= 0 && book_.find(name) == wanted) {
-            return number;
-        }
+int NumberedSprites::number_at(int picture, int number) const
+{
+    const int its = picture >= 0 ? numbers_[(size_t)picture] : 0;
+
+    return its ? its : number;
+}
+
+const SpriteFacts &NumberedSprites::facts(int number) const
+{
+    static const SpriteFacts nothing;
+    const SpritePicture *const p = picture(number);
+
+    return p ? p->facts : nothing;
+}
+
+int NumberedSprites::after(int number, int steps) const
+{
+    const SpritePicture *p = picture(number);
+
+    for (int i = 0; p && p->next >= 0 && i < steps; i++) {
+        number = number_at(p->next, number);
+        p = &book_.pictures()[(size_t)p->next];
     }
-    return 0;
+    return number;
+}
+
+int NumberedSprites::low(int number) const
+{
+    const SpritePicture *const p = picture(number);
+
+    return p && &book_.pictures()[(size_t)p->low] != p ? number_at(p->low, number) : number;
 }
 
 std::string sprite_numbers_text(const std::map<int, std::string> &names)

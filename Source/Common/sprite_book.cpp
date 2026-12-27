@@ -32,6 +32,9 @@ constexpr const char *ACTS[] = {"attack", "pick_up", "attack_around", "attack_ot
 constexpr const char *FACINGS[] = {"", "right", "left", "up", "down", "leftup", "leftdown", "rightup", "rightdown"};
 constexpr const char *BLOCKS[] = {"nothing", "way", "sight", "way and sight"};
 constexpr const char *SWAYS[] = {"no", "tree", "bush", "plant"};
+constexpr const char *TWINKLES[] = {"no", "yes"};
+constexpr const char *PAINTS[] = {"one", "random", "pattern"};
+constexpr const char *MIRRORS[] = {"no", "west", "south"};
 constexpr const char *FORMS[ART_FORMS] = {"thing",
                                           "wall",
                                           "window",
@@ -47,7 +50,8 @@ constexpr const char *FORMS[ART_FORMS] = {"thing",
                                           "fence south-east"};
 
 /* the lines that say what one picture is */
-constexpr const char *FACTS[] = {"title", "blocks", "light", "flame", "stands_at", "sways", "figure", "plays"};
+constexpr const char *FACTS[] = {"title", "blocks", "light", "flame",    "stands_at", "sways", "twinkles",
+                                 "paint", "mirror", "glass", "image_at", "figure",    "plays"};
 
 /* the word's place in the list, -1: it is not there */
 template <size_t N> int place_of(const char *const (&words)[N], const std::string &word)
@@ -55,6 +59,45 @@ template <size_t N> int place_of(const char *const (&words)[N], const std::strin
     const auto at = std::ranges::find(words, word);
 
     return at == std::end(words) ? -1 : (int)(at - std::begin(words));
+}
+
+/* the word's place in the list, 0 if it is not there; then `why` says what it could have been */
+template <size_t N>
+int chosen(const char *const (&words)[N], const TomlValue &v, const char *expected, std::string &why)
+{
+    const int at = v.type == TomlValue::Type::string ? place_of(words, v.string) : -1;
+
+    why = at >= 0 ? "" : expected;
+    return std::max(at, 0);
+}
+
+/* [right, down], in pixels */
+bool read_pixels(const TomlValue &v, int &right, int &down)
+{
+    const bool two = v.type == TomlValue::Type::array && v.array.size() == 2 && toml_is_number(v.array[0], -64, 64) &&
+                     toml_is_number(v.array[1], -64, 64);
+
+    right = two ? (int)v.array[0].integer : 0;
+    down = two ? (int)v.array[1].integer : 0;
+    return two;
+}
+
+/* [[column, first row, last row], ...] */
+bool read_glass(const TomlValue &v, std::vector<SpriteMirror::Column> &glass)
+{
+    glass.clear();
+    if (v.type != TomlValue::Type::array) {
+        return false;
+    }
+    for (const TomlValue &c : v.array) {
+        if (c.type != TomlValue::Type::array || c.array.size() != 3 ||
+            !std::ranges::all_of(c.array, [](const TomlValue &n) { return toml_is_number(n, 0, 255); }) ||
+            c.array[1].integer > c.array[2].integer) {
+            return false;
+        }
+        glass.push_back({(int)c.array[0].integer, (int)c.array[1].integer, (int)c.array[2].integer});
+    }
+    return true;
 }
 
 bool is_name(std::string_view word)
@@ -461,6 +504,13 @@ class Reader {
             if (parse(picture.name)->part == LOW) {
                 picture.facts.sways = SpriteSway::None; /* what is left of a tree is its stump */
             }
+            if (picture.facts.mirror.looks != SpriteMirror::None && picture.facts.mirror.glass.empty()) {
+                return fail(sprite_text_file(s.name), "mirror: it needs a line glass, which says where the glass is");
+            }
+        }
+        if (pictures[(size_t)s.first].facts.paint == SpritePaint::Pattern && pattern_side(s.count) == 0) {
+            return fail(sprite_text_file(s.name),
+                        "paint: a pattern is a square of 4, 9, 16 ... pictures, not of " + std::to_string(s.count));
         }
         return true;
     }
@@ -510,30 +560,31 @@ class Reader {
             (key == "title" ? to.title : to.figure) = v.string;
             why = text && !v.string.empty() ? "" : "expected a text";
         } else if (key == "blocks") {
-            const int blocks = text ? place_of(BLOCKS, v.string) : -1;
+            const int blocks = chosen(BLOCKS, v, "expected nothing, way, sight or way and sight", why);
 
             to.blocks = (blocks & 1 ? (uint32_t)MF_MOVEBLOCK : 0) | (blocks & 2 ? (uint32_t)MF_SIGHTBLOCK : 0);
-            why = blocks >= 0 ? "" : "expected nothing, way, sight or way and sight";
         } else if (key == "light") {
-            const int form = text ? place_of(FORMS, v.string) : -1;
-
-            to.light.form = (ArtForm)std::max(form, 0);
-            why = form >= 0 ? "" : "expected thing, wall, window, arch, no shadow, a door or a fence";
+            to.light.form =
+                    (ArtForm)chosen(FORMS, v, "expected thing, wall, window, arch, no shadow, a door or a fence", why);
         } else if (key == "flame") {
             to.light.flame = (int)v.integer;
             why = toml_is_number(v, -1, 255) ? "" : "expected the row of a picture, 0 to 255, or -1 for none";
         } else if (key == "stands_at") {
-            const bool two = v.type == TomlValue::Type::array && v.array.size() == 2 &&
-                             toml_is_number(v.array[0], -64, 64) && toml_is_number(v.array[1], -64, 64);
-
-            to.light.stand_x = two ? (int)v.array[0].integer : 0;
-            to.light.stand_y = two ? (int)v.array[1].integer : 0;
-            why = two ? "" : "expected two numbers from -64 to 64";
+            why = read_pixels(v, to.light.stand_x, to.light.stand_y) ? "" : "expected two numbers from -64 to 64";
         } else if (key == "sways") {
-            const int sway = text ? place_of(SWAYS, v.string) : -1;
-
-            to.sways = (SpriteSway)std::max(sway, 0);
-            why = sway >= 0 ? "" : "expected tree, bush, plant or no";
+            to.sways = (SpriteSway)chosen(SWAYS, v, "expected tree, bush, plant or no", why);
+        } else if (key == "twinkles") {
+            to.twinkles = chosen(TWINKLES, v, "expected yes or no", why) > 0;
+        } else if (key == "paint") {
+            to.paint = (SpritePaint)chosen(PAINTS, v, "expected one, random or pattern", why);
+        } else if (key == "mirror") {
+            to.mirror.looks = (SpriteMirror::Way)chosen(MIRRORS, v, "expected west, south or no", why);
+        } else if (key == "glass") {
+            why = read_glass(v, to.mirror.glass)
+                          ? ""
+                          : "expected the columns of the glass, each [column, first row, last row]";
+        } else if (key == "image_at") {
+            why = read_pixels(v, to.mirror.image_x, to.mirror.image_y) ? "" : "expected two numbers from -64 to 64";
         } else if (key == "plays") {
             const ItemMotion *motion = toml_is_number(v, 0, 255) ? item_motion((int)v.integer) : nullptr;
 
@@ -580,6 +631,16 @@ class Reader {
 };
 
 } // namespace
+
+int pattern_side(int pictures)
+{
+    int side = 2;
+
+    while (side * side < pictures) {
+        side++;
+    }
+    return side * side == pictures ? side : 0;
+}
 
 std::string sprite_text_file(const std::string &sprite)
 {
@@ -632,6 +693,27 @@ static std::string fact_text(const std::string &key, const SpriteFacts &f)
     }
     if (key == "sways") {
         return toml_quote(SWAYS[(int)f.sways]);
+    }
+    if (key == "twinkles") {
+        return toml_quote(TWINKLES[f.twinkles]);
+    }
+    if (key == "paint") {
+        return toml_quote(PAINTS[(int)f.paint]);
+    }
+    if (key == "mirror") {
+        return toml_quote(MIRRORS[f.mirror.looks]);
+    }
+    if (key == "glass") {
+        std::string all;
+
+        for (const SpriteMirror::Column &c : f.mirror.glass) {
+            all += (all.empty() ? "[" : ", [") + std::to_string(c.x) + ", " + std::to_string(c.top) + ", " +
+                   std::to_string(c.bottom) + "]";
+        }
+        return "[" + all + "]";
+    }
+    if (key == "image_at") {
+        return "[" + std::to_string(f.mirror.image_x) + ", " + std::to_string(f.mirror.image_y) + "]";
     }
     return key == "figure" ? toml_quote(f.figure) : std::to_string(f.plays);
 }

@@ -294,8 +294,8 @@ bool MapView::find_sprite_under(Found kind, Vec mouse, Vec mid)
                 down = t.decor_y;
             } else if (kind == Found::Fsprite) {
                 nr = options.show_fsprites ? t.fsprite : 0;
-                if (nr && options.hide_walls && hides_with_walls(nr, t.flags)) {
-                    nr = hidden_wall_sprite(nr);
+                if (nr && options.hide_walls) {
+                    nr = store.known().low(nr);
                 }
             } else if (kind == Found::Item) {
                 const int it = options.show_items ? map.item_at(x, y) : -1;
@@ -475,7 +475,7 @@ void MapView::Painter::put(int sprite, int x, int y, Look look, int right, int d
     batch.quad(s->texture, box.x, box.y, box.w, box.h, look.alpha, look.tint);
 }
 
-/* the tile's object: a wall may be hidden (the game then draws object + 1) or see-through */
+/* the tile's foreground: Hide walls shows its low picture, as in the game; or a wall may be see-through */
 void MapView::Painter::object(int x, int y)
 {
     const Tile &t = view.map.at(x, y);
@@ -483,9 +483,11 @@ void MapView::Painter::object(int x, int y)
     if (!t.fsprite || !view.options.show_fsprites) {
         return;
     }
-    if (view.options.hide_walls && hides_with_walls(t.fsprite, t.flags)) {
-        put(hidden_wall_sprite(t.fsprite), x, y);
-    } else if (view.options.transparent_walls && is_wall(t.fsprite, t.flags)) {
+    const NumberedSprites &sprites = view.store.known();
+
+    if (view.options.hide_walls) {
+        put(sprites.low(t.fsprite), x, y);
+    } else if (view.options.transparent_walls && is_wall(sprites, t.fsprite, t.flags)) {
         put(t.fsprite, x, y, {.alpha = 0.3f});
     } else {
         put(t.fsprite, x, y);

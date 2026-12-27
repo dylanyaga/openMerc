@@ -557,9 +557,8 @@ TEST_CASE("what kind of art is added says what its pictures are called and what 
           Names{"scenery/hedge_1", "scenery/hedge_1.low", "scenery/hedge_2", "scenery/hedge_2.low"});
     CHECK(f.text("scenery/hedge_1") == "blocks = \"sight\"\n");
     CHECK(f.text("scenery/hedge_2") == "blocks = \"sight\"\n");
-    CHECK(added({"Fire", ArtKind::Object, 0, 0, 2, 0, {ArtForm::Thing, 9}}, 8) ==
-          Names{"things/fire.1", "things/fire.low.1", "things/fire.2", "things/fire.low.2", "things/fire.3",
-                "things/fire.low.3", "things/fire.4", "things/fire.low.4"});
+    CHECK(added({"Fire", ArtKind::Object, 0, 0, 2, 0, {ArtForm::Thing, 9}}, 4) ==
+          Names{"things/fire.1", "things/fire.2", "things/fire.3", "things/fire.4"});
     CHECK(f.text("things/fire") == "flame = 9\nplays = 2\n");
     CHECK(o.art("fire").status == 2);
     CHECK(added({"Gate", ArtKind::Object, 0, 0, ART_PAIR, 0, {ArtForm::DoorY}}, 2) ==
@@ -1008,42 +1007,76 @@ TEST_CASE("a pack with a bad index or a cut-short file is read without harm")
     SDL_DestroySurface(a);
 }
 
-TEST_CASE("ground families: every sprite ground_variant can return is in its family, and only bases have variants")
+/* three families of floors, numbered as they come */
+static void some_ground(const Scratch &folder, NumberedSprites &sprites)
 {
-    std::set<int> bases;
+    std::string err;
+    const auto put = [&](const char *name, std::initializer_list<int> numbers, const char *paint) {
+        int n = 1;
 
-    for (const GroundFamily &g : ground_families()) {
-        bases.insert(g.base);
-        CHECK(g.sprites.front() == g.base);
-        for (int roll = 0; roll < 9; roll++) {
-            for (int x = 0; x < 3; x++) {
-                for (int y = 0; y < 3; y++) {
-                    const int got = ground_variant(g.base, x, y, [roll](int n) { return std::min(roll, n - 1); });
+        for (int nr : numbers) {
+            std::ofstream(new_sprite(folder.dir, nr, name + ("." + std::to_string(n++)))) << "";
+        }
+        if (*paint) {
+            std::ofstream(folder.dir / (std::string(name) + ".toml")) << "paint = \"" << paint << "\"\n";
+        }
+    };
 
-                    CHECK(std::count(g.sprites.begin(), g.sprites.end(), got) == 1);
-                }
-            }
-        }
-        for (int s : g.sprites) { /* a variant is not a base: painting it stays as it is */
-            if (s != g.base) {
-                CHECK(ground_variant(s, 0, 0, [](int) { return 1; }) == s);
-                CHECK(ground_family_of(s) == &g);
-            }
-        }
+    put("ground/jungle", {1003, 1005, 1006, 700}, "random");
+    put("ground/tiles", {959, 960, 961, 962, 963, 964, 965, 966, 967}, "pattern");
+    put("ground/marble", {40, 41, 42}, "");
+    REQUIRE_MESSAGE(sprites.load(folder.dir.string(), err), err);
+}
+
+TEST_CASE("ground families: painting the first picture puts down any of them, painting another one itself")
+{
+    Scratch folder("studio-ground");
+    NumberedSprites sprites;
+    std::set<int> seen;
+
+    some_ground(folder, sprites);
+    for (int roll = 0; roll < 4; roll++) {
+        const auto rolled = [roll](int n) {
+            CHECK(n == 4);
+            return roll;
+        };
+        seen.insert(ground_variant(sprites, 1003, 5, 5, rolled));
     }
-    CHECK(bases == std::set<int>{1003, 542, 551, 133, 142, 170, 704, 950, 959, 16670, 16933});
-    CHECK(ground_family_of(1) == nullptr);
-    /* the rolls cover the whole family: every sprite of a random family comes out for some roll */
-    for (const GroundFamily &g : ground_families()) {
-        if (g.at_random) {
-            std::set<int> seen;
+    CHECK(seen == std::set<int>{700, 1003, 1005, 1006});
 
-            for (int roll = 0; roll < 9; roll++) {
-                seen.insert(ground_variant(g.base, 0, 0, [roll](int n) { return std::min(roll, n - 1); }));
-            }
-            CHECK(seen.size() == g.sprites.size());
-        }
-    }
+    const auto never = [](int) {
+        FAIL("nothing to roll");
+        return 0;
+    };
+    CHECK(ground_variant(sprites, 1005, 0, 0, never) == 1005);
+    CHECK(ground_variant(sprites, 40, 0, 0, never) == 40); /* several pictures alone make no family */
+    CHECK(ground_variant(sprites, 1234, 0, 0, never) == 1234);
+    CHECK(ground_variant(sprites, 0, 0, 0, never) == 0);
+
+    CHECK(ground_family_of(sprites, 1003).is_base);
+    CHECK_FALSE(ground_family_of(sprites, 700).is_base);
+    CHECK(ground_family_of(sprites, 700).base == 1003);
+    CHECK(ground_family_of(sprites, 700).at_random);
+    CHECK_FALSE(ground_family_of(sprites, 41));
+    CHECK_FALSE(ground_family_of(sprites, 1234));
+}
+
+TEST_CASE("ground families: a pattern goes with the tile")
+{
+    Scratch folder("studio-ground");
+    NumberedSprites sprites;
+    const auto never = [](int) {
+        FAIL("nothing to roll");
+        return 0;
+    };
+
+    some_ground(folder, sprites);
+    CHECK_FALSE(ground_family_of(sprites, 959).at_random);
+    CHECK(ground_variant(sprites, 959, 3, 3, never) == 959);
+    CHECK(ground_variant(sprites, 959, 3, 4, never) == 960);
+    CHECK(ground_variant(sprites, 959, 4, 3, never) == 962);
+    CHECK(ground_variant(sprites, 959, 4, 5, never) == 959 + 1 * 3 + 2);
+    CHECK(ground_variant(sprites, 959, 5, 5, never) == 967);
 }
 
 TEST_CASE("sprite names: a sprite is called what the first template that uses it is called")

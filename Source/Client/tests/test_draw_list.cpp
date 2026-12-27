@@ -23,6 +23,7 @@
 #include "game/iso.h"
 #include "Common/proto/gen/merc.pb.h"
 #include "game/sway.h"
+#include "known_sprites.h"
 #include "game/world_copy.h"
 
 namespace {
@@ -284,8 +285,9 @@ TEST_CASE("draw list: the tile's floor, thing or character under the mouse is li
     CHECK(at_tile(x, y) == "100 200 300:64");
 }
 
-TEST_CASE("draw list: Hide takes the walls that stand before the player, lowers the rock of a mine and keeps items")
+TEST_CASE("draw list: Hide shows the low picture of what stands before the player, but not of the rock he faces")
 {
+    KnownSprites sprites;
     cmap *t = fresh_map();
     const int mx = TILEX / 2, my = TILEY / 2;
     auto put = [&](int x, int y, int sprite, unsigned flags = 0) {
@@ -293,38 +295,45 @@ TEST_CASE("draw list: Hide takes the walls that stand before the player, lowers 
         t[x + y * MAPX].flags = flags;
     };
 
+    sprites.add(200, "things/pillar").add(150, "things/pillar.low").add(210, "things/chest");
+    sprites.add(300, "things/mine_walls/grey.1").add(301, "things/mine_walls/grey.2");
+    sprites.add(302, "things/stone_piles/grey").add(151, "things/mine_walls/grey.low");
+    sprites.read();
     put(mx + 3, my, 200);
-    put(mx - 3, my + 3, 200);       /* behind him */
-    put(mx + 4, my, 200, ISITEM);   /* a thing */
-    put(mx + 5, my, 16340, ISITEM); /* rock to dig */
-    put(mx + 6, my, 16357, ISITEM); /* low already */
-    put(mx + 7, my, 16400, ISITEM); /* another kind of rock */
-    put(mx + 8, my, 16422, ISITEM); /* no rock */
-    put(mx + 1, my, 16340, ISITEM); /* the rock he faces */
-    put(mx, my + 1, 16340, ISITEM); /* and the ones beside him */
+    put(mx - 3, my + 3, 200);     /* behind him */
+    put(mx + 4, my, 210, ISITEM); /* a thing that has no low picture */
+    put(mx + 5, my, 300, ISITEM); /* rock to dig */
+    put(mx + 6, my, 151, ISITEM); /* low already */
+    put(mx + 7, my, 301, ISITEM); /* rock that is dug at: the number after it is another thing's */
+    put(mx + 8, my, 999, ISITEM); /* a number without a picture */
+    put(mx + 1, my, 300, ISITEM); /* the rock he faces */
+    put(mx, my + 1, 300, ISITEM); /* and the ones beside him */
     client().world.pl.dir = 1;
     CHECK(at_tile(mx + 3, my) == "200");
-    CHECK(at_tile(mx + 5, my) == "16340");
+    CHECK(at_tile(mx + 5, my) == "300");
 
     client().settings.pdata.hide = 1;
-    CHECK(at_tile(mx + 3, my) == "201"); /* the picture after it is the low one */
+    CHECK(at_tile(mx + 3, my) == "150");
     CHECK(at_tile(mx - 3, my + 3) == "200");
-    CHECK(at_tile(mx + 4, my) == "200");
-    CHECK(at_tile(mx + 5, my) == "457");
-    CHECK(at_tile(mx + 6, my) == "16357");
-    CHECK(at_tile(mx + 7, my) == "468");
-    CHECK(at_tile(mx + 8, my) == "16422");
-    CHECK(at_tile(mx + 1, my) == "16340");
-    CHECK(at_tile(mx, my + 1) == "457");
+    CHECK(at_tile(mx + 4, my) == "210");
+    CHECK(at_tile(mx + 5, my) == "151");
+    CHECK(at_tile(mx + 6, my) == "151");
+    CHECK(at_tile(mx + 7, my) == "151");
+    CHECK(at_tile(mx + 8, my) == "999");
+    CHECK(at_tile(mx + 1, my) == "300");
+    CHECK(at_tile(mx, my + 1) == "151");
     client().world.pl.dir = 4;
-    CHECK(at_tile(mx, my + 1) == "16340");
-    CHECK(at_tile(mx + 1, my) == "457");
-    put(mx - 1, my, 16340, ISITEM);
-    put(mx, my - 1, 16340, ISITEM);
+    CHECK(at_tile(mx, my + 1) == "300");
+    CHECK(at_tile(mx + 1, my) == "151");
+    put(mx - 1, my, 300, ISITEM);
+    put(mx, my - 1, 300, ISITEM);
     client().world.pl.dir = 2;
-    CHECK(at_tile(mx - 1, my) == "16340");
+    CHECK(at_tile(mx - 1, my) == "300");
     client().world.pl.dir = 3;
-    CHECK(at_tile(mx, my - 1) == "16340");
+    CHECK(at_tile(mx, my - 1) == "300");
+    client().world.pl.dir = 1;
+    put(mx + 1, my, 200); /* what cannot be looked at has nothing to show him: it stays low */
+    CHECK(at_tile(mx + 1, my) == "150");
 }
 
 TEST_CASE("draw list: the decoration lies over the foreground and the item over both, each picture moved on its own")
@@ -400,8 +409,12 @@ TEST_CASE("draw list: what lies on a long table is drawn after the table tiles i
 
 TEST_CASE("draw list: Hide lowers a wall and what hangs on it goes, a table keeps what lies on it")
 {
+    KnownSprites sprites;
     cmap *t = fresh_map();
     const int mx = TILEX / 2, my = TILEY / 2;
+
+    sprites.add(500, "scenery/walls/stone").add(450, "scenery/walls/stone.low");
+    sprites.add(510, "scenery/tables/oak").add(511, "scenery/tables/oak_middle").read();
     cmap &wall = t[mx + 3 + my * MAPX], &table = t[mx + 5 + my * MAPX], &behind = t[mx - 3 + (my + 3) * MAPX];
 
     for (cmap *c : {&wall, &table, &behind}) {
@@ -409,22 +422,32 @@ TEST_CASE("draw list: Hide lowers a wall and what hangs on it goes, a table keep
         c->decor = 400;
     }
     wall.flags = behind.flags = ISWALL;
+    table.fg_sprite = 510;
     table.flags = ISITEM;
     table.obj1 = 200;
     CHECK(at_tile(mx + 3, my) == "500 400");
     client().settings.pdata.hide = 1;
-    CHECK(at_tile(mx + 3, my) == "501");
-    CHECK(at_tile(mx + 5, my) == "501 400 200"); /* an item does not keep the foreground up */
+    CHECK(at_tile(mx + 3, my) == "450");
+    CHECK(at_tile(mx + 5, my) == "510 400 200"); /* never the piece of table with the next number */
+    table.fg_sprite = 500;
+    CHECK(at_tile(mx + 5, my) == "450 400 200"); /* an item does not keep the foreground up */
     CHECK(at_tile(mx - 3, my + 3) == "500 400"); /* behind the player nothing is in the way */
 }
 
-TEST_CASE("draw list: a few floor tiles twinkle for a moment, each in its own time")
+TEST_CASE("draw list: a floor that twinkles does so for a moment, each tile in its own time")
 {
+    KnownSprites sprites;
     cmap *t = fresh_map();
-    cmap &here = t[5 + 7 * MAPX];
-    int seen = 0;
+    cmap &here = t[5 + 7 * MAPX], &still = t[6 + 7 * MAPX];
+    int seen = 0, stirred = 0;
 
+    for (int i = 0; i < 5; i++) {
+        sprites.add(16980 + i, "ground/twinkle." + std::to_string(i + 1));
+        sprites.add(16990 + i, "ground/street." + std::to_string(i + 1));
+    }
+    sprites.say("ground/twinkle", "twinkles = \"yes\"").read();
     here.back = 16980;
+    still.back = 16990;
     for (int ticker = 0; ticker < 6660; ticker++) { /* once in the whole round */
         client().world.ticker = ticker;
         DrawList l;
@@ -437,9 +460,11 @@ TEST_CASE("draw list: a few floor tiles twinkle for a moment, each in its own ti
                 CHECK(it.nr == 16982);
                 seen++;
             }
+            stirred += it.nr > 16990 && it.nr < 16995;
         }
     }
     CHECK(seen == 1);
+    CHECK(stirred == 0); /* pictures alone do not make it twinkle */
 }
 
 TEST_CASE("draw list: a character's name and health stand over it, as the player has chosen")
@@ -1098,6 +1123,7 @@ TEST_CASE("snow depth: the snow on a tile follows the zone's, melts under a warm
 
 TEST_CASE("draw list: trees, bushes and flowers carry how they sway, walls do not")
 {
+    KnownSprites sprites;
     DrawList l;
     cmap *t = fresh_map();
     const int tree_at = 6 + 6 * MAPX, bush_at = 7 + 6 * MAPX, flower_at = 8 + 6 * MAPX, wall_at = 9 + 6 * MAPX;
@@ -1107,10 +1133,19 @@ TEST_CASE("draw list: trees, bushes and flowers carry how they sway, walls do no
         t[n].x = (unsigned short)(100 + n % MAPX);
         t[n].y = (unsigned short)(100 + n / MAPX);
     }
+    sprites.add(1238, "scenery/trees/oak")
+            .add(1239, "scenery/trees/oak.low")
+            .say("scenery/trees/oak", "sways = \"tree\"");
+    sprites.add(1112, "things/bush").say("things/bush", "sways = \"bush\"");
+    sprites.add(336, "things/flower")
+            .say("things/flower", "sways = \"plant\"")
+            .add(20000, "scenery/walls/stone")
+            .read();
     t[tree_at].fg_sprite = 1238;
     t[bush_at].obj1 = 1112;
     t[flower_at].obj1 = 336;
     t[wall_at].fg_sprite = 20000;
+    t[TILEX / 2 + 3 + TILEY / 2 * MAPX].fg_sprite = 1238; /* before the player */
     gather_world(l, 1);
 
     auto group_of = [&](const DrawList &list, int sprite) {
@@ -1121,10 +1156,14 @@ TEST_CASE("draw list: trees, bushes and flowers carry how they sway, walls do no
         }
         return 99u;
     };
-    CHECK(group_of(l, 1238) == SWAY_TREE);
-    CHECK(group_of(l, 1112) == SWAY_TREE); /* a round tree with a trunk, once taken for a bush */
-    CHECK(group_of(l, 336) == SWAY_PLANT);
+    CHECK(group_of(l, 1238) == (unsigned)SpriteSway::Tree);
+    CHECK(group_of(l, 1112) == (unsigned)SpriteSway::Bush);
+    CHECK(group_of(l, 336) == (unsigned)SpriteSway::Plant);
     CHECK(group_of(l, 20000) == 0);
+    client().settings.pdata.hide = 1;
+    DrawList hidden;
+    gather_world(hidden, 1);
+    CHECK(group_of(hidden, 1239) == 0); /* a stump stays still */
 }
 
 TEST_CASE("draw list: a spell picture is drawn behind and in front of its character")

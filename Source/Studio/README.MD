@@ -116,10 +116,12 @@ ground with them so you can see where the edges meet.
 
 **Decorations** are the Terrain Builder's third tab: any picture, put on a tile with the Pencil or Rectangle fill. Choose one with Select, then drag it or use the arrow keys (Shift: 8 pixels); the form has boxes for the pixels and buttons that hang it on a wall's left or right face or put it on a table. An item that does nothing can be turned into one from its right-click menu, staying where it is drawn. **Tables**: with foreground tiles selected, *Things on it* says whether players can put things there, and how high.
 
-**Walls and trees** (the Foreground) each come with a lowered picture, drawn when walls are hidden: cut from the
-picture at the height you choose, or your own (tick *Every second picture is the lowered version of the one before*). New walls keep their
-placing unless you ask for the edges to be trimmed. A wall only blocks, and is only lowered, on tiles with the sight
-and move flags: paint those in the Flags workspace.
+**Walls and trees** (the Foreground) each get a lowered picture, which the game and Studio draw while walls are hidden.
+Studio cuts it from yours: *Height when walls are hidden*, in the *Fit* step, says how much of it stays. If you have
+lowered pictures of your own, tick *Every second picture is the lowered version of the one before*. New walls keep their
+placing unless you ask for the edges to be trimmed. A wall only blocks on tiles with the sight and move flags: paint
+those in the Flags workspace. **Objects get no lowered picture**: a lamp or a campfire looks the same, and goes on
+burning, while walls are hidden.
 
 *Paint in Terrain Builder* takes a new tile or wall into the brush; they also lead that tab's sprite grid.
 
@@ -243,7 +245,7 @@ are the row at the top of the left panel, the same everywhere.
 | Ctrl+F | Go to: a tile ("x,y"), or an area, item or NPC by name or number; the map centres there |
 | right click (no drag) | a menu for what is under the cursor: item (edit, duplicate, delete), NPC (edit, duplicate, take off), area (edit, delete), tile (select, use as brush, clear) |
 | Home | back to the town |
-| H | hide all walls and trees (each drawn as its low sprite) to see what is behind them |
+| H | hide all walls and trees (each drawn as its lowered picture) to see what is behind them |
 | L | the Flags workspace: a coloured tint per map flag (indoors, death trap, ...), several at once |
 | N | the area names, written on the map where they fit (the status bar names the areas under the cursor) |
 | T | walls see-through instead of hidden |

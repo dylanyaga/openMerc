@@ -32,6 +32,14 @@
      stands_at = [-10, 1]            where it touches the ground, right of and below the middle of its tile
      low = "walls/lava.low"          drawn instead while walls are hidden, if it is not its part "low"
      sways = "tree"                  moves in the wind: tree, bush, plant, or no; its part "low" does not
+     twinkles = "yes"                a floor that runs through its pictures once now and then, each tile in its own time
+     paint = "random"                painting its first picture in Studio puts down any of them; "pattern": the one that
+                                     goes with the tile, of a square of 4, 9, 16 ...; or "one", itself
+     mirror = "west"                 a mirror on a wall, and the way it looks: west or south, the sides of a wall that are
+                                     seen; or "no". It needs a glass
+     glass = [[8, 31, 51], [9, 31, 51]]    where the glass is in the picture: column, first row, last row
+     image_at = [-10, 10]            who stands straight before the mirror is seen so many pixels right of and below where
+                                     he would be: then he is in the middle of the glass
      plays = 2                       its pictures are an animation: the status of an item that plays it
                                      (Common/item_motion.h)
      figure = "templar"              what Sprite Studio draws it from
@@ -70,11 +78,38 @@ enum class SpriteSway {
     Plant
 };
 
+/* which of its pictures painting a floor puts down */
+enum class SpritePaint {
+    One,
+    Random,
+    Pattern
+};
+
+struct SpriteMirror {
+    enum Way {
+        None,
+        West,
+        South
+    } looks = None;
+    int image_x = 0, image_y = 0;
+    struct Column {
+        int x, top, bottom;
+
+        bool operator==(const Column &) const = default;
+    };
+    std::vector<Column> glass;
+
+    bool operator==(const SpriteMirror &) const = default;
+};
+
 struct SpriteFacts {
     std::string title;
     uint32_t blocks = 0; /* MF_MOVEBLOCK, MF_SIGHTBLOCK */
     ArtLight light;
     SpriteSway sways = SpriteSway::None;
+    bool twinkles = false;
+    SpritePaint paint = SpritePaint::One;
+    SpriteMirror mirror;
     std::string figure;
     int plays = 0;
 
@@ -131,6 +166,9 @@ class SpriteBook {
 
 /* the file of a character's place below its folder, "walk/up.1"; "" for a place without one */
 std::string character_place_name(int place);
+
+/* how many of a pattern's pictures lie side by side; 0: so many are no square */
+int pattern_side(int pictures);
 
 /* where the text file of a sprite is below the folder: things/orange_door.toml, characters/templar_m/templar_m.toml */
 std::string sprite_text_file(const std::string &sprite);

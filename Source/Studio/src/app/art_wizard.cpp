@@ -33,7 +33,7 @@ const ObjectAnim *wizard_anim(int kind)
     return kind >= 2 && kind < WIZARD_CHARACTER ? &object_anims()[(size_t)(kind - 1)] : nullptr;
 }
 
-/* how many pictures the kind needs; an animation with lowered pictures may also be given them all */
+/* how many pictures the kind needs */
 int frames_needed(int kind)
 {
     const ObjectAnim *a = wizard_anim(kind);
@@ -49,24 +49,17 @@ std::string needed_text(int kind)
     if (kind == WIZARD_WALL) {
         return "one picture for each wall or tree";
     }
-    const ObjectAnim *a = wizard_anim(kind);
     const int n = frames_needed(kind);
 
     if (kind == 1) {
         return "2 pictures: at rest, then in use";
-    }
-    if (a && a->step == 2) {
-        return std::to_string(n) + " pictures, one per frame (or " + std::to_string(2 * n) +
-               ": each frame followed by its lowered picture)";
     }
     return n == 1 ? "1 picture" : std::to_string(n) + " pictures, in the order they play";
 }
 
 bool right_count(int kind, size_t n)
 {
-    const ObjectAnim *a = wizard_anim(kind);
-
-    return n == (size_t)frames_needed(kind) || (a && a->step == 2 && n == (size_t)anim_numbers(*a));
+    return n == (size_t)frames_needed(kind);
 }
 
 bool character(const ArtWizard &w)
@@ -83,13 +76,11 @@ bool have_pictures(const ArtWizard &w)
     return character(w) || w.kind == WIZARD_GROUND ? !w.read.empty() : right_count(w.kind, w.read.size());
 }
 
-/* whether each picture is followed by a lowered one that is cut from it: a wall's, and those of an animation that has them
-   when only its own were given */
+/* whether each picture is followed by a lowered one that is cut from it. Only what stands in the foreground has them: a
+   thing looks the same while walls are hidden */
 bool cuts_lowered(const ArtWizard &w)
 {
-    const ObjectAnim *a = wizard_anim(w.kind);
-
-    return (w.kind == WIZARD_WALL && !w.paired) || (a && a->step == 2 && w.read.size() == (size_t)a->frames);
+    return w.kind == WIZARD_WALL && !w.paired;
 }
 
 void drop_read(ArtWizard &w)
@@ -167,7 +158,7 @@ void read_source(ArtWizard &w)
     w.note = err;
 }
 
-/* fits what was read, adds the lowered pictures an animation needs, and makes the textures for the preview */
+/* fits what was read, adds the lowered pictures of walls, and makes the textures for the preview */
 void refit(ArtWizard &w, SDL_Renderer *renderer)
 {
     for (Sprite &s : w.shown) {
@@ -237,7 +228,9 @@ void kind_step(ArtWizard &w)
     choice(WIZARD_GROUND, "Ground tiles",
            "The map's background: grass, floors, paths. One tile or many, cut to the game's diamond.");
     choice(WIZARD_WALL, "Walls and trees",
-           "The map's foreground: each with a lowered picture, shown when walls are hidden");
+           "The map's foreground. While walls are hidden the game shows a lowered picture of each: it is cut from "
+           "yours, or "
+           "you bring your own.");
     choice(WIZARD_CHARACTER, "Character", "A person or monster with all its animations: 392 numbered pictures");
     if (w.kind == WIZARD_CHARACTER || w.kind == WIZARD_WALL) {
         w.fit.trim = false; /* each picture keeps its own place, or a swung sword would move the body */
@@ -382,8 +375,8 @@ const Sprite *playing(const ArtWizard &w)
         return &w.shown[0];
     }
     /* the game steps an object's frames about ten times a second; a pair changes every second here */
-    const size_t at = a ? (size_t)(SDL_GetTicks() / 100) % (size_t)a->frames * (size_t)a->step
-                        : (size_t)(SDL_GetTicks() / 1000) % w.shown.size();
+    const size_t at =
+            a ? (size_t)(SDL_GetTicks() / 100) % (size_t)a->frames : (size_t)(SDL_GetTicks() / 1000) % w.shown.size();
 
     return &w.shown[std::min(at, w.shown.size() - 1)];
 }

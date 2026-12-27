@@ -24,6 +24,7 @@
 #include "Common/speed_table.h"
 #include "core/client.h"
 #include "game/client_map.h"
+#include "app/app.h"
 #include "app/client_root.h"
 
 static int speedo(const cmap &t)
@@ -99,9 +100,6 @@ static int speedstep(const cmap &t, int d, int s, int update)
 /* the extra pictures of an action (ch_stat_off, 0..10): which group of 32 it uses */
 static constexpr int action_group[] = {0, 1, 1, 6, 6, 2, 3, 4, 5, 7, 4};
 
-/* the sprite with pictures for standing still (the others are drawn with the first one) */
-static constexpr int IDLE_SPRITE = 22480;
-
 /* how much of the way `whole` (in pixels, along one side of the screen) is behind him, `way` of 32 being all of it */
 static int part_of(int whole, int way)
 {
@@ -128,7 +126,9 @@ int animate_char(cmap &t)
         if (steps || t.ch_status == 0) {
             t.idle_ani = t.idle_ani >= 7 ? 0 : t.idle_ani + 1;
         }
-        return t.ch_sprite + m->picture + (t.ch_sprite == IDLE_SPRITE ? t.idle_ani : 0);
+        const int first = t.ch_sprite + m->picture; /* most have only this one */
+
+        return app().sprites.file(first + t.idle_ani).empty() ? first : first + t.idle_ani;
     }
     if (steps) {
         t.ch_status = (unsigned char)(at + 1 < m->frames ? t.ch_status + 1 : m->first);
@@ -146,14 +146,14 @@ int animate_item(cmap &t)
         return t.it_sprite;
     }
     if (m->by_clock()) {
-        return t.it_sprite + client().world.ticker % m->pictures * m->apart;
+        return app().sprites.after(t.it_sprite, client().world.ticker % m->pictures);
     }
     const int at = t.it_status - m->first;
 
     if (m->pictures > 1 && speed_step(10, client().world.ctick)) {
         t.it_status = (unsigned char)(at + 1 < m->pictures ? t.it_status + 1 : m->first);
     }
-    return t.it_sprite + at * m->apart;
+    return app().sprites.after(t.it_sprite, at);
 }
 
 void ClientMap::tick(void)

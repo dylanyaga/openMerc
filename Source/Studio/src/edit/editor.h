@@ -22,6 +22,7 @@
 #include <map>
 #include <set>
 #include <vector>
+#include "Common/sprite_numbers.h"
 #include "edit/history.h"
 #include "world/item_family.h"
 #include "world/map_data.h"
@@ -169,11 +170,14 @@ class Editor {
   public:
     explicit Editor(MapData &m) : history(m), map(m)
     {}
+    inline static const NumberedSprites NO_SPRITES;
     static constexpr int FILL_LIMIT = 250000; /* a fill of more tiles is refused */
 
     /* undo, redo, saving; every change below goes through it as one step of its own */
     History history;
     Brush brush;
+    /* what the sprites are: the brush asks which floors are painted with a mix of pictures. The desk's; else there are none */
+    const NumberedSprites *sprites = &NO_SPRITES;
 
     /* the map was loaded anew */
     void reset()

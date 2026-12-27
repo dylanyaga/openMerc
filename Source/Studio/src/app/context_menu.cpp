@@ -177,7 +177,7 @@ void OpenMenu::decor_entries(const PlacedItem &it)
 
     for (const auto &p : places) {
         const int wx = it.x + p.dx, wy = it.y + p.dy;
-        const bool wall = MapData::inside(wx, wy) && is_wall(map.at(wx, wy).fsprite, map.at(wx, wy).flags);
+        const bool wall = MapData::inside(wx, wy) && is_wall(*ed.sprites, map.at(wx, wy).fsprite, map.at(wx, wy).flags);
         std::string why;
 
         if (((p.dx || p.dy) && !wall) || !ed.can_decorate(m.item, p.dx, p.dy, why)) {

@@ -108,19 +108,21 @@ TEST_CASE("the camera may rest on every tile of the map and not far outside it")
     CHECK(far.centre.y == tile_centre(0, 1023).y - 64);
 }
 
-TEST_CASE("walls are the objects that block sight, trees stay")
+TEST_CASE("walls are what stands in the foreground and blocks sight, but for the trees")
 {
-    CHECK(is_wall(1156, 3));
-    CHECK(is_wall(1156, 2));
-    CHECK_FALSE(is_wall(1156, 1)); /* blocks only walking: a fence, a rock */
-    CHECK_FALSE(is_wall(320, 3));  /* a palm */
-    CHECK_FALSE(is_wall(0, 3));
-    /* Hide walls draws the trees low too: the game draws every object as its sprite + 1 */
-    CHECK(hides_with_walls(1156, 3));
-    CHECK(hides_with_walls(1116, 0));
-    CHECK(hides_with_walls(320, 3));
-    CHECK_FALSE(hides_with_walls(1156, 1));
-    CHECK_FALSE(hides_with_walls(0, 3));
+    Scratch folder("studio-walls");
+    NumberedSprites sprites;
+    std::string err;
+
+    std::ofstream(new_sprite(folder.dir, 1156, "scenery/walls/stone")) << "";
+    std::ofstream(new_sprite(folder.dir, 320, "scenery/trees/palm")) << "";
+    std::ofstream(folder.dir / "scenery/trees/palm.toml") << "sways = \"tree\"\n";
+    REQUIRE_MESSAGE(sprites.load(folder.dir.string(), err), err);
+    CHECK(is_wall(sprites, 1156, 3));
+    CHECK(is_wall(sprites, 1156, 2));
+    CHECK_FALSE(is_wall(sprites, 1156, 1)); /* blocks only walking: a fence, a rock */
+    CHECK_FALSE(is_wall(sprites, 320, 3));
+    CHECK_FALSE(is_wall(sprites, 0, 3));
 }
 
 TEST_CASE("an item's light follows sight: a wall stops it, open ground gets strength over distance")

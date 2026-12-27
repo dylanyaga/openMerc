@@ -66,27 +66,7 @@ bool facing(int x, int y, int dir)
     }
 }
 
-/* the rock of a mine that can be dug away is an item, so Hide does not take it: it is drawn as low rubble instead.
-   Its pictures come in eights, one for each side it is seen from; the last of each is low already. 0 = no such rock */
-int low_rock(int sprite)
-{
-    static const struct {
-        int last, low;
-    } kinds[] = {{16357, 457}, {16365, 456}, {16373, 455}, {16381, 466}, {16389, 459},
-                 {16397, 458}, {16405, 468}, {16413, 467}, {16421, 467}};
-
-    if (sprite < 16336) {
-        return 0;
-    }
-    for (const auto &kind : kinds) {
-        if (sprite <= kind.last) {
-            return sprite == kind.last ? 0 : kind.low;
-        }
-    }
-    return 0;
-}
-
-/* a few floor tiles twinkle: the sprite moves on for a moment (by position and time) */
+/* a floor that twinkles runs through its pictures for a moment (by position and time) */
 int mapxy_rand(int x, int y, int dur)
 {
     int val, tim;
@@ -246,8 +226,10 @@ void Gatherer::floor(int x, int y)
     tmp |= tile_tint(t);
 
     tile = t.back;
-    if (tile == 16980) {
-        tile += mapxy_rand(t.x, t.y, 10) / 2;
+    if (const NumberedSprites &sprites = app().sprites; sprites.facts(tile).twinkles) {
+        const int pictures = sprites.book().sprites()[(size_t)sprites.picture(tile)->sprite].count;
+
+        tile = sprites.after(tile, mapxy_rand(t.x, t.y, 2 * pictures) / 2); /* two ticks each */
     }
     add(DrawItem::Floor, tile, t.light | tmp | (int)FX_LIGHTED, x, y, client().screen.xoff, client().screen.yoff);
 
@@ -269,8 +251,8 @@ int Gatherer::object_effect(int m) const
     return tmp;
 }
 
-/* the foreground (a wall, a tree, a table). Hide lowers what stands in front of the player: the picture after a wall's
-   is the low one. What hangs on a lowered wall is gone with it (on_top); a table's low picture is the table, so what
+/* the foreground (a wall, a tree, a table). Hide lowers what stands in front of the player: it has its sprite's low
+   picture then, if there is one. What hangs on a lowered wall is gone with it (on_top); a table has none, so what
    lies on it stays. */
 void Gatherer::scenery(const cmap &t, int effect, int x, int y)
 {
@@ -283,8 +265,8 @@ void Gatherer::scenery(const cmap &t, int effect, int x, int y)
                          screen.tile_y == y; /* the table the held thing would go on */
 
         effect |= lit ? FX_LIT : 0;
-        DrawItem &it = sprite(t.fg_sprite + (low ? 1 : 0),
-                              t.light | effect | (int)(FX_LIGHTED | sway_bits(t.fg_sprite, t.x, t.y)), x, y, xo, yo);
+        const int nr = low ? app().sprites.low(t.fg_sprite) : t.fg_sprite;
+        DrawItem &it = sprite(nr, t.light | effect | (int)(FX_LIGHTED | sway_bits(nr, t.x, t.y)), x, y, xo, yo);
         it.casts = true;
     }
 }
@@ -311,7 +293,6 @@ void Gatherer::on_top(int x, int y)
     const cmap &t = client().world.map[m];
     const int xo = client().screen.xoff, yo = client().screen.yoff;
     const bool low_walls = client().settings.pdata.hide && !autohide(x, y);
-    const int tmp = object_effect(m) | (int)sway_bits(t.obj1, t.x, t.y); /* plants move in the wind */
 
     if (t.decor && !(low_walls && (t.flags & ISWALL))) {
         DrawItem &it = sprite(t.decor, t.light | tile_tint(t) | (int)FX_LIGHTED, x, y, xo, yo);
@@ -319,40 +300,32 @@ void Gatherer::on_top(int x, int y)
         it.on_wall = t.flags & ISWALL;
         it.shift_x = t.decor_x;
         it.shift_y = t.decor_y;
-        if (const WallMirror *const mirror = mirror_of(t.decor)) {
+        if (const SpriteMirror &mirror = app().sprites.facts(t.decor).mirror; mirror.looks != SpriteMirror::None) {
             DrawItem &image = add(DrawItem::Mirror, 0, 0, x, y, xo, yo);
 
-            image.mirror = mirror;
+            image.mirror = &mirror;
+            image.frame = t.decor;
             image.shift_x = t.decor_x;
             image.shift_y = t.decor_y;
         }
     }
 
-    // object
-    const size_t first_object = list.items.size();
-    if (client().settings.pdata.hide == 0 || (t.flags & ISITEM) || autohide(x, y)) {
-        const int hl = (client().input.hightlight == HL_MAP && client().screen.tile_type == 1 &&
-                        client().screen.tile_x == x && client().screen.tile_y == y)
-                               ? FX_LIT
-                               : 0;
+    /* an item: lowered as the foreground is, but one that can be looked at (the rock of a mine) stands up again when he
+       turns to it */
+    if (t.obj1) {
+        const bool lit = client().input.hightlight == HL_MAP && client().screen.tile_type == 1 &&
+                         client().screen.tile_x == x && client().screen.tile_y == y;
+        const bool faced = (t.flags & ISITEM) && facing(x, y, client().world.pl.dir);
+        const int nr = low_walls && !faced ? app().sprites.low(t.obj1) : t.obj1;
+        DrawItem &it = sprite(nr, t.light | (lit ? FX_LIT : 0) | object_effect(m) | (int)sway_bits(nr, t.x, t.y), x, y,
+                              xo, yo);
 
-        const int low = client().settings.pdata.hide && !facing(x, y, client().world.pl.dir) && !autohide(x, y)
-                                ? low_rock(t.obj1)
-                                : 0;
-
-        if (t.obj1) {
-            sprite(low ? low : t.obj1, t.light | hl | tmp, x, y, xo, yo);
-        }
-    } else if (t.obj1) {
-        sprite(t.obj1 + 1, t.light | tmp, x, y, xo, yo);
-    }
-    for (size_t i = first_object; i < list.items.size(); i++) { /* what the item was told to look like */
-        list.items[i].casts = true;
-        list.items[i].effect |= (int)FX_LIGHTED;
-        list.items[i].alpha = t.it_alpha;
-        list.items[i].tint = t.it_tint;
-        list.items[i].shift_x = t.it_x;
-        list.items[i].shift_y = t.it_y;
+        it.casts = true; /* and what it was told to look like */
+        it.effect |= (int)FX_LIGHTED;
+        it.alpha = t.it_alpha;
+        it.tint = t.it_tint;
+        it.shift_x = t.it_x;
+        it.shift_y = t.it_y;
     }
 }
 
@@ -602,7 +575,7 @@ void submit_draw_list(const DrawList &list, Renderer &renderer)
             break;
         case DrawItem::Mirror:
             if (it.nr) {
-                renderer.mirror(sprite, {foot.x + it.image_x, foot.y + it.image_y}, it.mirror->glass, foot,
+                renderer.mirror(sprite, {foot.x + it.image_x, foot.y + it.image_y}, {it.frame, it.mirror->glass}, foot,
                                 {foot.x + it.own_x, foot.y + it.own_y});
             }
             break;

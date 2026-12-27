@@ -33,8 +33,9 @@ std::ostream &operator<<(std::ostream &to, const Colour &c)
 constexpr Colour NOTHING{18, 18, 24}, GRASS{10, 120, 10}, WALL{200, 30, 30}, LOW{90, 0, 90}, SHIELD{30, 30, 200},
         CHAIR{200, 200, 30}, GUARD{30, 200, 200};
 
-/* sprite numbers; WALL_SPRITE is one the client hides as WALL_SPRITE + 1 */
-constexpr int FLOOR = 1008, WALL_SPRITE = 1156, SHIELD_SPRITE = 700, CHAIR_SPRITE = 1190, GUARD_SPRITE = 3024;
+/* sprite numbers */
+constexpr int FLOOR = 1008, WALL_SPRITE = 1156, LOW_SPRITE = 1100, SHIELD_SPRITE = 700, CHAIR_SPRITE = 1190,
+              GUARD_SPRITE = 3024;
 
 /* An empty map, drawn on paper of 320 x 240 with tile (500, 500) in the middle. Every picture is 32 x 32 of one colour,
    so the last one drawn on a tile is what its middle shows. */
@@ -55,8 +56,8 @@ struct Paper {
         std::string err;
 
         picture(FLOOR, GRASS);
-        picture(WALL_SPRITE, WALL);
-        picture(WALL_SPRITE + 1, LOW);
+        picture(WALL_SPRITE, WALL, "scenery/walls/stone");
+        picture(LOW_SPRITE, LOW, "scenery/walls/stone.low");
         picture(SHIELD_SPRITE, SHIELD);
         picture(CHAIR_SPRITE, CHAIR);
         for (int n = 0; n < 64; n++) { /* whichever way he looks */
@@ -80,12 +81,12 @@ struct Paper {
         SDL_DestroyRenderer(renderer);
         SDL_DestroySurface(paper);
     }
-    void picture(int nr, Colour c)
+    void picture(int nr, Colour c, const char *name = "")
     {
         SDL_Surface *s = SDL_CreateSurface(32, 32, SDL_PIXELFORMAT_RGBA32);
 
         SDL_FillSurfaceRect(s, nullptr, SDL_MapSurfaceRGBA(s, (Uint8)c.r, (Uint8)c.g, (Uint8)c.b, 255));
-        REQUIRE(SDL_SavePNG(s, new_sprite(folder.dir, nr).c_str()));
+        REQUIRE(SDL_SavePNG(s, new_sprite(folder.dir, nr, name).c_str()));
         SDL_DestroySurface(s);
     }
     Tile &tile(int dx = 0, int dy = 0)
@@ -139,17 +140,19 @@ TEST_CASE("the map's drawing: on a tile the ground comes first, then the wall, t
     CHECK(p.at() == NOTHING);
 }
 
-TEST_CASE("the map's drawing: walls are drawn low or see-through when asked, other things as they are")
+TEST_CASE("the map's drawing: what has a low picture is drawn low when asked, and walls see-through")
 {
     Paper p;
 
     p.tile().fsprite = p.tile(6, 0).fsprite = WALL_SPRITE;
-    p.tile().flags = MF_SIGHTBLOCK; /* what makes it a wall */
+    p.tile(0, -6).fsprite = CHAIR_SPRITE;
+    p.tile().flags = p.tile(0, -6).flags = MF_SIGHTBLOCK; /* what makes it a wall */
     p.tile().decor = SHIELD_SPRITE;
     CHECK(p.at() == SHIELD);
     p.view->options.hide_walls = true;
-    CHECK(p.at() == LOW); /* what hangs on it goes with it */
-    CHECK(p.at(6, 0) == WALL);
+    CHECK(p.at() == LOW);        /* what hangs on it goes with it */
+    CHECK(p.at(6, 0) == LOW);    /* the sprite says it, not the tile */
+    CHECK(p.at(0, -6) == CHAIR); /* it has none */
     p.view->options.transparent_walls = true;
     CHECK(p.at() == LOW);
     p.view->options.hide_walls = false;

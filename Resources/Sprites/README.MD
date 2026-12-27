@@ -35,8 +35,13 @@ The text file has a line for each thing worth saying. A line for one part begins
 | `light = "wall"` | what it is to the light: `thing`, `wall`, `window`, `arch`, `no shadow`, `door north-south`, `door west-east`, or a `fence` (`fence north-south`, `fence north-west` ...) |
 | `flame = 23` | it shines, and the light comes from this row of the picture. `-1`: it does not |
 | `stands_at = [-10, 1]` | where it touches the ground, in pixels to the right of and below the middle of its tile |
-| `low = "scenery/walls/lava.low"` | what is drawn instead while walls are hidden, if it is not its own `low` |
+| `low = "scenery/walls/lava.low"` | what is drawn instead while walls are hidden, if it is not its own `low`. A part that has none names itself: `open.low = "things/gate.open"` |
 | `sways = "tree"` | it moves in the wind: `tree`, `bush`, `plant`, `no` |
+| `twinkles = "yes"` | a floor that runs through its pictures for a moment now and then, each tile in its own time |
+| `paint = "random"` | painting its first picture in Studio puts down any of them: `random`, `pattern` (a square of 4, 9, 16 ... pictures that goes with the tiles), or `one`, only itself |
+| `mirror = "west"` | it is a mirror on a wall that looks `west` or `south`, the two sides of a wall that are seen. It needs a `glass` |
+| `glass = [[8, 31, 51], [9, 31, 51]]` | where the glass is in the picture: for each column its number, the first row and the last row |
+| `image_at = [-10, 10]` | who stands straight before the mirror is seen so many pixels to the right of and below where he stands, so that he is in the middle of the glass |
 | `plays = 2` | its pictures are an animation of this kind |
 | `shows = "shut"` | the part that stands for the sprite |
 | `variant_of = "scenery/walls/stone_1"` | it is like that sprite in every picture and line that it does not have itself |

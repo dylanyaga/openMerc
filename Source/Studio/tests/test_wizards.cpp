@@ -339,7 +339,7 @@ TEST_CASE("a spawner calls up kinds; an NPC protects one that lives under its nu
     CHECK(offers(char_entries(map), 1024));      /* called up: lives under the kind's number */
 }
 
-TEST_CASE("add new art: walls and some animations get a lowered picture after each of theirs, unless they were given")
+TEST_CASE("add new art: walls get a lowered picture after each of theirs, unless they were given")
 {
     ArtWizard w;
     ArtWizardEnv env;
@@ -384,28 +384,13 @@ TEST_CASE("add new art: walls and some animations get a lowered picture after ea
     CHECK_FALSE(screen.has(HOW_HIGH));
 
     const std::vector<ObjectAnim> &anims = object_anims();
-    const auto of_step = [&anims](int step) {
-        const auto a =
-                std::find_if(anims.begin() + 1, anims.end(), [step](const ObjectAnim &o) { return o.step == step; });
 
-        REQUIRE(a != anims.end());
-        return a;
-    };
-    const auto kind = [&anims](auto a) {
-        return (int)(a - anims.begin()) + 1;
-    };
-    const auto lowers = of_step(2), plain = of_step(1);
-
-    REQUIRE(fit(kind(lowers), lowers->frames, false) == (size_t)(2 * lowers->frames));
-    CHECK_FALSE(cut(0));
-    CHECK(cut(1));
-    CHECK(screen.has(HOW_HIGH));
-    REQUIRE(fit(kind(lowers), 2 * lowers->frames, false) == (size_t)(2 * lowers->frames));
-    CHECK_FALSE(cut(1));
-    CHECK_FALSE(screen.has(HOW_HIGH));
-    REQUIRE(fit(kind(plain), plain->frames, false) == (size_t)plain->frames);
-    CHECK_FALSE(cut(0));
-    CHECK_FALSE(screen.has(HOW_HIGH));
+    for (size_t i = 1; i < anims.size(); i++) { /* a thing that moves looks the same while walls are hidden */
+        CAPTURE(anims[i].name);
+        REQUIRE(fit((int)i + 1, anims[i].frames, false) == (size_t)anims[i].frames);
+        CHECK_FALSE(cut(1));
+        CHECK_FALSE(screen.has(HOW_HIGH));
+    }
 }
 
 TEST_CASE("add new art: another kind of thing starts without the light of the one before")

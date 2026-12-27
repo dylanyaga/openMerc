@@ -285,7 +285,15 @@ TEST_CASE("the floor brush puts down a variant of a ground that has them")
     village(map);
     Editor ed(map);
     std::set<int> seen;
+    Scratch folder("studio-street");
+    NumberedSprites sprites;
 
+    for (int i = 0; i < 9; i++) {
+        std::ofstream(new_sprite(folder.dir, 542 + i, "ground/street." + std::to_string(i + 1))) << "";
+    }
+    std::ofstream(folder.dir / "ground/street.toml") << "paint = \"random\"\n";
+    REQUIRE_MESSAGE(sprites.load(folder.dir.string(), err), err);
+    ed.sprites = &sprites;
     ed.brush.layer = Layer::Floor;
     ed.brush.tool = Tool::Pencil;
     ed.brush.sprite = 542;
@@ -306,9 +314,6 @@ TEST_CASE("the floor brush puts down a variant of a ground that has them")
     ed.stroke_to(100, 101);
     ed.end_stroke();
     CHECK(map.at(100, 101).sprite == 542);
-    CHECK(ground_variant(959, 4, 5, [](int) { return 0; }) == 959 + 1 * 3 + 2);
-    CHECK(ground_variant(1003, 0, 0, [](int) { return 1; }) == 1005);
-    CHECK(ground_variant(1234, 0, 0, [](int) { return 1; }) == 1234);
 }
 
 TEST_CASE("a step rolled back leaves the map, the redo steps and what is unsaved as they were")

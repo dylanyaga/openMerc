@@ -192,11 +192,10 @@ TomlTable lines_saying(NamedSprite sprite, const std::vector<PartFacts> &picture
 }
 
 /* what the new asset's pictures are called, in the order of their numbers: a wall and its lowered one, at rest and in use,
-   an animation's and their lowered ones */
+   an animation's one after the other */
 std::vector<std::string> names_for(const SpriteBook &book, const Art &art, const std::string &wanted, int count)
 {
-    const ObjectAnim *const anim = art.status > 0 ? object_anim(art.status) : nullptr;
-    const bool has_low = art.kind == ArtKind::Wall || (anim && anim->step == 2);
+    const bool has_low = art.kind == ArtKind::Wall;
     std::vector<std::string> out;
 
     for (int i = 0; i < count; i++) {
@@ -207,7 +206,7 @@ std::vector<std::string> names_for(const SpriteBook &book, const Art &art, const
         } else if (art.status == ART_PAIR) {
             out.push_back(free_sprite_name(book, wanted) + (i ? ".active" : ""));
         } else {
-            out.push_back(free_sprite_name(book, wanted) + low + (count > 1 ? "." + number : ""));
+            out.push_back(free_sprite_name(book, wanted) + (count > 1 ? "." + number : ""));
         }
     }
     return out;

@@ -17,6 +17,7 @@
  */
 #include "doctest.h"
 #include "interface_doubles.h"
+#include "known_sprites.h"
 
 #include "Common/speed_table.h"
 #include "game/world_copy.h"
@@ -70,12 +71,20 @@ TEST_CASE("animation: standing shows the direction's own picture")
     }
 }
 
-TEST_CASE("animation: the one sprite with pictures for standing runs through its eight")
+TEST_CASE("animation: a character with pictures for standing runs through its eight, any other shows its one")
 {
-    Actor a(2, 22480), other(2);
+    KnownSprites sprites;
+
+    sprites.add(SPRITE, "characters/templar/stand/up").file("characters/templar/stand/left");
+    sprites.add(4048, "characters/flame/stand/up.1");
+    for (int i = 1; i <= 8; i++) {
+        sprites.file("characters/flame/stand/left." + std::to_string(i));
+    }
+    sprites.read();
+    Actor a(2, 4048), other(2);
 
     CHECK(a.ticks(9) == Pictures{17, 18, 19, 20, 21, 22, 23, 16, 17});
-    CHECK(other.ticks(2) == Pictures{16, 16});
+    CHECK(other.ticks(9) == Pictures(9, 16));
 }
 
 TEST_CASE("animation: walking straight shows eight pictures and starts over")
@@ -176,18 +185,33 @@ TEST_CASE("animation: every status the server sends has a motion, any other is s
     }
 }
 
-TEST_CASE("animation: the items' pictures")
+TEST_CASE("animation: the items' pictures are the row of their sprite, whatever its numbers are")
 {
-    auto pictures = [](int status, int n) {
+    KnownSprites sprites;
+
+    /* 100 to 107 one after the other, but a lamp whose low pictures lie between its own */
+    for (int i = 0; i < 8; i++) {
+        sprites.add(100 + i, "effects/rising." + std::to_string(i + 1));
+    }
+    for (int i = 0; i < 4; i++) {
+        sprites.add(200 + 2 * i, "things/lamp." + std::to_string(i + 1));
+        sprites.add(201 + 2 * i, "things/lamp.low." + std::to_string(i + 1));
+    }
+    sprites.add(300, "things/portal.1").add(299, "things/portal.2").add(301, "things/stone");
+    for (int i = 0; i < 64; i++) {
+        sprites.add(400 + i, "things/flames." + std::to_string(i + 1));
+    }
+    sprites.read();
+    auto pictures = [](int status, int n, int sprite = 100) {
         cmap t = {};
         Pictures all;
 
         t.it_status = (unsigned char)status;
-        t.it_sprite = 100;
+        t.it_sprite = (unsigned short)sprite;
         for (int tick = 0; tick < 20 && n > 0; tick++) {
             client().world.ctick = tick;
             if (speed_step(10, tick)) { /* it changes on every other tick */
-                all.push_back(animate_item(t) - 100);
+                all.push_back(animate_item(t) - sprite);
                 n--;
             } else {
                 const int before = t.it_status;
@@ -200,26 +224,32 @@ TEST_CASE("animation: the items' pictures")
 
     CHECK(pictures(0, 3) == Pictures{0, 0, 0});
     CHECK(pictures(1, 3) == Pictures{0, 0, 0});
-    CHECK(pictures(2, 5) == Pictures{0, 2, 4, 6, 0}); /* four pictures, two apart */
+    CHECK(pictures(2, 5) == Pictures{0, 1, 2, 3, 0});
+    CHECK(pictures(2, 5, 200) == Pictures{0, 2, 4, 6, 0});
     CHECK(pictures(6, 3) == Pictures{0, 1, 0});
     CHECK(pictures(8, 9) == Pictures{0, 1, 2, 3, 4, 5, 6, 7, 0});
     CHECK(pictures(19, 3) == Pictures{3, 4, 0}); /* five pictures, begun in the middle */
+    CHECK(pictures(6, 3, 300) == Pictures{0, -1, 0});
+    CHECK(pictures(8, 3, 300) == Pictures{0, -1, -1}); /* it has no more: never the picture of another thing */
+    CHECK(pictures(8, 3, 301) == Pictures{0, 0, 0});
 
     cmap t = {};
     t.it_status = 21;
-    t.it_sprite = 100;
+    t.it_sprite = 400;
     client().world.ticker = 64 + 5; /* 64 pictures by the clock */
-    CHECK(animate_item(t) == 105);
+    CHECK(animate_item(t) == 405);
     client().chat = Chat{};
     t.it_status = 22;
-    CHECK(animate_item(t) == 100);
+    CHECK(animate_item(t) == 400);
     CHECK(std::string(client().chat.logtext[0]) == "Unknown it_status");
 }
 
 TEST_CASE("animation: a tile shows its floor, its item and its character, and nothing left from the tick before")
 {
     static cmap tiles[TILEX * TILEY];
+    KnownSprites sprites;
 
+    sprites.add(100, "things/door.1").add(101, "things/door.2").read();
     fresh_world();
     client().world.map = tiles;
     for (cmap &t : tiles) {

@@ -24,6 +24,9 @@
 #include <stdint.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <span>
+
+#include "Common/sprite_book.h" /* SpriteMirror */
 
 /* a colour the game asks for: 0xRRGGBB, 8 bits a channel (opaque). The renderer
    turns it into its own pixel format. */
@@ -147,14 +150,10 @@ struct WeatherGrid {
     unsigned int version = 0;       /* another one when a value has changed, 0 = not known */
 };
 
-/* the glass in a mirror's sprite: of each of its columns, from the one at left on, the first and the last row */
-struct GlassColumn {
-    unsigned char top, bottom;
-};
+/* the glass in a mirror's sprite */
 struct Glass {
     int sprite = 0;
-    int left = 0, count = 0;
-    const GlassColumn *columns = nullptr;
+    std::span<const SpriteMirror::Column> columns;
 };
 
 /* the map seen so far, for the minimap */

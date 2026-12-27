@@ -108,11 +108,9 @@ void take_as_brush(Brush &b, int nr, Layer layer)
 }
 
 /* a V in the corner of the cell just drawn: the first sprite of a family of look-alikes */
-void mark_family_start(int nr)
+void mark_family_start(const NumberedSprites &sprites, int nr)
 {
-    const GroundFamily *family = ground_family_of(nr);
-
-    if (!family || family->base != nr) {
+    if (!ground_family_of(sprites, nr).is_base) {
         return;
     }
     const ImVec2 at = ImGui::GetItemRectMin();
@@ -181,7 +179,7 @@ void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, L
             take_as_brush(ed.brush, nr, layer);
         }
         if (layer == Layer::Floor) {
-            mark_family_start(nr);
+            mark_family_start(store.known(), nr);
         }
         if (ImGui::IsItemHovered()) {
             sprite_cell_tooltip(nr, s);
@@ -425,10 +423,9 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
         b.use_sprite(0);
     }
     if (floor) {
-        const GroundFamily *family = ground_family_of(b.sprite);
-        const bool base = family && family->base == b.sprite;
+        const GroundFamily family = ground_family_of(store.known(), b.sprite);
 
-        ImGui::BeginDisabled(!base);
+        ImGui::BeginDisabled(!family.is_base);
         ImGui::Checkbox("Variants", &b.variants);
         ImGui::EndDisabled();
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
@@ -437,12 +434,12 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
         }
         if (!family) {
             ImGui::TextDisabled("This sprite has no variants");
-        } else if (!base) {
-            ImGui::TextDisabled("A variant of %s %d. Paint with %d to use them all.", family->name, family->base,
-                                family->base);
+        } else if (!family.is_base) {
+            ImGui::TextDisabled("A variant of %s. Paint with %d to use them all.", family.sprite->name.c_str(),
+                                family.base);
         } else {
-            ImGui::TextDisabled("%s: %d variants%s", family->name, (int)family->sprites.size(),
-                                family->at_random ? "" : ", in a pattern that follows the tile");
+            ImGui::TextDisabled("%s: %d variants%s", family.sprite->name.c_str(), family.sprite->count,
+                                family.at_random ? "" : ", in a pattern that follows the tile");
         }
     }
     ImGui::EndGroup();

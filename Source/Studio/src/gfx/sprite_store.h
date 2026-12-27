@@ -42,6 +42,11 @@ class SpriteStore {
     const Sprite *get(int nr);
     /* forgets what was loaded for sprite nr (its file changed or appeared) */
     void forget(int nr);
+    /* what they are */
+    const NumberedSprites &known() const
+    {
+        return files.sprites();
+    }
 
   private:
     SDL_Renderer *renderer;

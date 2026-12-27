@@ -11,7 +11,7 @@
 
  **************************************************************************/
 
-/* How the client animates pictures, as tables: which numbers after an object's or a character's first picture are
+/* How the client animates pictures, as tables: which pictures after an object's or a character's first one are
    drawn when (mirrors Client/src/game/tile_animation.cpp; the frame numbers of a character are the server's,
    game/motions/motion.cpp). */
 #ifndef STUDIO_ANIM_H
@@ -20,19 +20,16 @@
 #include <string>
 #include <vector>
 
-/* one way an object moves: the item's `status` value, its frames and the step between their picture numbers */
+/* one way an object moves: the item's `status` value and how many pictures of its sprite's row it runs through */
 struct ObjectAnim {
     const char *name;
     int status;
     int frames;
-    int step; /* 2: the number after each frame is its lowered picture, drawn when walls are hidden */
 };
 
 const std::vector<ObjectAnim> &object_anims();
 /* the kind with this item status, else nullptr */
 const ObjectAnim *object_anim(int status);
-/* how many picture numbers the animation holds */
-int anim_numbers(const ObjectAnim &a);
 
 /* a run of a character's pictures: an action seen in one direction */
 struct FrameRun {

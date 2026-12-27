@@ -1217,8 +1217,8 @@ TEST_CASE("picture: a light somebody has on himself does not light him, but othe
 TEST_CASE("picture: a light somebody has on himself does not light his image in a mirror either")
 {
     LitField f;
-    static constexpr GlassColumn columns[] = {{0, 40}, {0, 40}, {0, 40}, {0, 40}};
-    const Glass glass = {PLAIN, 14, 4, columns};
+    static constexpr SpriteMirror::Column columns[] = {{14, 0, 40}, {15, 0, 40}, {16, 0, 40}, {17, 0, 40}};
+    const Glass glass = {PLAIN, columns};
     const Foot foot = f.w.foot();
     auto image = [&](unsigned own) {
         const Picture p = f.picture({}, [&](Renderer &r) {
@@ -1241,8 +1241,8 @@ TEST_CASE("picture: a light somebody has on himself does not light his image in 
 TEST_CASE("picture: who is seen in a mirror is seen in its glass only, exchanged left and right")
 {
     LitField f;
-    static constexpr GlassColumn columns[] = {{10, 20}, {8, 22}, {10, 20}, {12, 18}};
-    const Glass glass = {PLAIN, 14, 4, columns};
+    static constexpr SpriteMirror::Column columns[] = {{14, 10, 20}, {15, 8, 22}, {16, 10, 20}, {17, 12, 18}};
+    const Glass glass = {PLAIN, columns};
     const Foot foot = f.w.foot();
 
     for (int n = 0; n < TILEX * TILEY; n++) {

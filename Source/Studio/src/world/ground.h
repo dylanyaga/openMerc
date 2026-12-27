@@ -11,101 +11,48 @@
 
  **************************************************************************/
 
-/* Some ground sprites stand for a whole family: painting one puts down one of its variants, so a
-   field is not a printed pattern. The rule is Studio's floor brush. */
+/* Some floors are a family of look-alikes: painting the first picture of one puts down any of them, so a field is not a
+   printed pattern. The sprite's file says which do (paint, Common/sprite_book.h). */
 #pragma once
 
-#include <vector>
+#include "Common/sprite_numbers.h"
 
-/* The sprite that painting `base` at tile (x, y) puts down. `random(n)` gives a number 0..n-1 and is called once for
-   a family that is picked at random and not at all for any other sprite. */
-template <typename Random> int ground_variant(int base, int x, int y, Random random)
-{
-    switch (base) {
-    case 1003: { /* jungle: 1003 and 1005..1007 */
-        const int n = base + (int)random(4);
-
-        return n > 1003 ? n + 1 : n;
-    }
-    case 542: /* street */
-        return base + (int)random(9);
-    case 551: /* grass */
-        return base + (int)random(4);
-    case 133: /* parquet */
-        return base + (int)random(9);
-    case 142: /* parquet */
-        return base + (int)random(4);
-    case 170: /* stone */
-        return base + (int)random(6);
-    case 704: {
-        static const int tab[4] = {704, 659, 660, 688};
-
-        return tab[random(4)];
-    }
-    case 950:
-        return base + (int)random(9);
-    case 959: /* the 3 x 3 pattern follows the tile */
-        return base + (x % 3) * 3 + (y % 3);
-    case 16670:
-        return base + (int)random(4);
-    case 16933: {
-        static const int tab[4] = {16933, 16957, 16958, 16959};
-
-        return tab[random(4)];
-    }
-    }
-    return base;
-}
-
-/* The sprites a base sprite can turn into, the base first: what ground_variant() can return for it. Every family
-   ground_variant() knows is here (a test checks that nothing else comes out of it). */
+/* the family a sprite is in; none: `sprite` is nullptr */
 struct GroundFamily {
-    int base;
-    std::vector<int> sprites;
-    const char *name;
-    bool at_random; /* false: the sprite follows the tile (959), the rest are picked at random */
+    const NamedSprite *sprite = nullptr;
+    int base = 0;           /* its first picture, */
+    bool is_base = false;   /* and whether that is the one asked for */
+    bool at_random = false; /* false: the picture follows the tile */
+
+    explicit operator bool() const
+    {
+        return sprite;
+    }
 };
 
-inline const std::vector<GroundFamily> &ground_families()
+inline GroundFamily ground_family_of(const NumberedSprites &sprites, int nr)
 {
-    static const std::vector<GroundFamily> families = [] {
-        std::vector<GroundFamily> f;
-        auto run = [&f](int base, int first, int count, const char *name, bool at_random = true) {
-            GroundFamily g{base, {}, name, at_random};
+    const SpritePicture *const p = sprites.picture(nr);
+    const NamedSprite *const of = p ? &sprites.book().sprites()[(size_t)p->sprite] : nullptr;
 
-            for (int i = 0; i < count; i++) {
-                g.sprites.push_back(first + i);
-            }
-            f.push_back(g);
-        };
+    if (!of || sprites.book().pictures()[(size_t)of->first].facts.paint == SpritePaint::One) {
+        return {};
+    }
+    const SpritePicture &first = sprites.book().pictures()[(size_t)of->first];
 
-        run(1003, 1003, 1, "jungle");
-        f.back().sprites = {1003, 1005, 1006, 1007};
-        run(542, 542, 9, "street");
-        run(551, 551, 4, "grass");
-        run(133, 133, 9, "parquet");
-        run(142, 142, 4, "parquet");
-        run(170, 170, 6, "stone");
-        f.push_back({704, {704, 659, 660, 688}, "ground", true});
-        run(950, 950, 9, "ground");
-        run(959, 959, 9, "ground pattern", false);
-        run(16670, 16670, 4, "ground");
-        f.push_back({16933, {16933, 16957, 16958, 16959}, "ground", true});
-        return f;
-    }();
-
-    return families;
+    return {of, sprites.number_of(first.name), p == &first, first.facts.paint == SpritePaint::Random};
 }
 
-/* the family a sprite belongs to (as its base or as one of the variants), or nullptr */
-inline const GroundFamily *ground_family_of(int sprite)
+/* The sprite that painting `nr` at tile (x, y) puts down. `random(n)` gives a number 0..n-1 and is called once for a
+   family that is picked at random and not at all for any other sprite. */
+template <typename Random> int ground_variant(const NumberedSprites &sprites, int nr, int x, int y, Random random)
 {
-    for (const GroundFamily &g : ground_families()) {
-        for (int s : g.sprites) {
-            if (s == sprite) {
-                return &g;
-            }
-        }
+    const GroundFamily family = ground_family_of(sprites, nr);
+
+    if (!family.is_base) {
+        return nr;
     }
-    return nullptr;
+    const int side = pattern_side(family.sprite->count);
+
+    return sprites.after(nr, family.at_random ? (int)random(family.sprite->count) : (x % side) * side + y % side);
 }

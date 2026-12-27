@@ -33,7 +33,7 @@ struct ArtUi {
     Art edited;                          /* the chosen one as the boxes say it is ... */
     int edited_shown = 0;                /* ... with the picture the page showed */
     bool changed = false;                /* that is not in its file yet */
-    bool in_use = false, hidden = false; /* the preview shows a pair's second picture, an animation's lowered ones */
+    bool in_use = false, hidden = false; /* the preview shows a pair's second picture, a wall's lowered one */
     float zoom = 3;
     int run = -1; /* the animation chosen in a character's grid */
     int wall = 0; /* which wall of an entry the preview shows, or which picture of a still object */

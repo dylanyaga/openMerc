@@ -145,7 +145,7 @@ void facts_boxes(ArtUi &ui, const ArtEnv &env, const Art &a)
     if (a.kind == ArtKind::Wall) {
         ui.changed |= blocks_boxes(ui.edited.blocks);
         ImGui::TextWrapped("New tiles get these flags when you paint with it. Tiles already on the map keep theirs: "
-                           "change those in the Flags workspace. \"Hide walls\" lowers only what blocks.");
+                           "change those in the Flags workspace.");
     }
     if (a.kind == ArtKind::Wall || a.kind == ArtKind::Object) {
         ImGui::Spacing();
@@ -282,27 +282,27 @@ void art_preview(ArtUi &ui, const ArtEnv &env)
         }
         nr = 0;
     } else if (a->kind == ArtKind::Wall) {
-        ImGui::Checkbox("Walls hidden", &ui.hidden);
-        ImGui::SameLine();
+        const NumberedSprites &sprites = env.wizard.files->sprites();
+
+        if (sprites.low(nr) != nr) { /* a table has none */
+            ImGui::Checkbox("Walls hidden", &ui.hidden);
+            ImGui::SameLine();
+        }
         if (a->count > 2) {
             ImGui::SetNextItemWidth(160);
             ImGui::SliderInt("Wall", &ui.wall, 0, a->count / 2 - 1);
             ImGui::SameLine();
         }
         ui.wall = std::clamp(ui.wall, 0, std::max(a->count / 2 - 1, 0));
-        nr += ui.wall * 2 + (ui.hidden && a->count > 1);
+        nr += ui.wall * 2;
+        nr = ui.hidden ? sprites.low(nr) : nr;
         scene.row = true;
     } else if (a->status == ART_PAIR) {
         ImGui::Checkbox("In use", &ui.in_use);
         ImGui::SameLine();
         nr += ui.in_use;
     } else if (anim) {
-        nr += (int)(SDL_GetTicks() / 100) % anim->frames * anim->step;
-        if (anim->step == 2) {
-            ImGui::Checkbox("Walls hidden", &ui.hidden);
-            ImGui::SameLine();
-            nr += ui.hidden;
-        }
+        nr = env.wizard.files->sprites().after(nr, (int)(SDL_GetTicks() / 100) % anim->frames);
     } else if (still_pictures(*a) > 1) {
         ImGui::SetNextItemWidth(160);
         ImGui::SliderInt("Picture", &ui.wall, 0, a->count - 1);

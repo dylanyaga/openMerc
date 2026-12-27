@@ -57,6 +57,7 @@ double seconds()
 Desk::Desk(Project &p, SDL_Window *w, SDL_Renderer *r)
     : project(p), map(p.map), window(w), renderer(r), store(r, p.files), view(map, store, overview), editor(map)
 {
+    editor.sprites = &p.files.sprites();
     panels.selection = &picks.selection.sel;
     panels.art = &project.art;
     view.selected_tiles = &picks.selection.sel.tiles;

@@ -73,33 +73,7 @@ std::string flag_names(uint32_t flags)
     return s;
 }
 
-bool is_tree_sprite(int sprite)
+bool is_wall(const NumberedSprites &sprites, int foreground, uint32_t tile_flags)
 {
-    switch (sprite) {
-    case 320:
-    case 356:
-    case 358:
-    case 360:
-    case 362: /* palms */
-    case 1238:
-    case 884:
-    case 1112:
-    case 880: /* round trees */
-    case 1240:
-    case 882:
-    case 1114: /* conifers */
-    case 1116: /* bare */
-        return true;
-    }
-    return false;
-}
-
-bool is_wall(int object_sprite, uint32_t tile_flags)
-{
-    return object_sprite && (tile_flags & 2) && !is_tree_sprite(object_sprite);
-}
-
-bool hides_with_walls(int object_sprite, uint32_t tile_flags)
-{
-    return is_wall(object_sprite, tile_flags) || is_tree_sprite(object_sprite);
+    return foreground && (tile_flags & MF_SIGHTBLOCK) && sprites.facts(foreground).sways != SpriteSway::Tree;
 }

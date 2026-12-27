@@ -21,6 +21,7 @@
 
 #include "core/compat.h"
 #include "game_scene.h"
+#include "known_sprites.h"
 #include "Common/char_motion.h"
 #include "Common/daylight.h"
 #include "Common/spell_visuals.h"
@@ -817,11 +818,27 @@ TEST_CASE("mirror: the picture in it, exchanged left and right, is that of who i
     }
 }
 
+/* the three kinds of mirror there are */
+static KnownSprites &with_mirrors(KnownSprites &sprites)
+{
+    sprites.add(1246, "things/hanging/mirror")
+            .add(16552, "things/hanging/round_left")
+            .add(16553, "things/hanging/round_right");
+    sprites.say("things/hanging/mirror", "mirror = \"west\"\nglass = [[8, 31, 51]]\nimage_at = [-10, 10]");
+    sprites.say("things/hanging/round_left", "mirror = \"south\"\nglass = [[8, 30, 35]]\nimage_at = [15, 12]");
+    sprites.say("things/hanging/round_right", "mirror = \"west\"\nglass = [[10, 20, 29]]\nimage_at = [-15, 12]");
+    sprites.read();
+    return sprites;
+}
+
 TEST_CASE("mirror: who stands before it is seen in it, nobody behind it, too far away or beside it")
 {
+    KnownSprites sprites;
     struct Case {
         int sprite, x, y; /* the way out of the wall */
     };
+
+    with_mirrors(sprites);
     for (const Case &c : {Case{1246, 0, -1}, Case{16553, 0, -1}, Case{16552, 1, 0}}) {
         Lit s;
         DrawItem glass;
@@ -835,8 +852,7 @@ TEST_CASE("mirror: who stands before it is seen in it, nobody behind it, too far
         INFO("mirror ", c.sprite);
         glass.kind = DrawItem::Mirror;
         glass.x = glass.y = 20;
-        glass.mirror = mirror_of(c.sprite);
-        REQUIRE(glass.mirror != nullptr);
+        glass.mirror = &app().sprites.facts(c.sprite).mirror;
         s.list.items.push_back(glass);
         CHECK(seen(c.x, c.y) != 0);
         CHECK(seen(3 * c.x, 3 * c.y) != 0);
@@ -854,14 +870,14 @@ TEST_CASE("mirror: who stands before it is seen in it, nobody behind it, too far
         look_into_mirrors(s.list, 0, 0);
         CHECK(s.list.items[0].image_x != far);
     }
-    CHECK(mirror_of(1247) == nullptr);
-    CHECK(mirror_of(0) == nullptr);
 }
 
 TEST_CASE("mirror: a decoration that is one is drawn with its image behind the people before it")
 {
+    KnownSprites sprites;
     Lit s;
 
+    with_mirrors(sprites);
     s.tile(20, 20).fg_sprite = WALL;
     s.tile(20, 20).decor = 16552;
     s.tile(21, 20).obj2 = PERSON;
@@ -885,9 +901,12 @@ TEST_CASE("mirror: a decoration that is one is drawn with its image behind the p
 
 TEST_CASE("mirror: the image looks as who is before it, and goes back a little with him")
 {
+    KnownSprites sprites;
     struct Case {
         int sprite, x, y; /* the way out of the wall */
     };
+
+    with_mirrors(sprites);
     for (const Case &c : {Case{1246, 0, -1}, Case{16553, 0, -1}, Case{16552, 1, 0}}) {
         Lit s;
         DrawItem glass;
@@ -895,8 +914,7 @@ TEST_CASE("mirror: the image looks as who is before it, and goes back a little w
         INFO("mirror ", c.sprite);
         glass.kind = DrawItem::Mirror;
         glass.x = glass.y = 20;
-        glass.mirror = mirror_of(c.sprite);
-        REQUIRE(glass.mirror != nullptr);
+        glass.mirror = &app().sprites.facts(c.sprite).mirror;
         s.list.items.push_back(glass);
         DrawItem &who = s.stand(20 + c.x, 20 + c.y);
         who.alpha = 90, who.tint = 0x336699, who.effect |= 5;
@@ -906,8 +924,8 @@ TEST_CASE("mirror: the image looks as who is before it, and goes back a little w
         CHECK(near.alpha == 90);
         CHECK(near.tint == 0x336699);
         CHECK(near.effect == s.list.items[1].effect);
-        CHECK(near.image_x == glass.mirror->straight);
-        CHECK(near.image_y == glass.mirror->raise);
+        CHECK(near.image_x == glass.mirror->image_x);
+        CHECK(near.image_y == glass.mirror->image_y);
         CHECK(near.own_x == 16 * (c.x + c.y));
         CHECK(near.own_y == 8 * (c.x - c.y));
 

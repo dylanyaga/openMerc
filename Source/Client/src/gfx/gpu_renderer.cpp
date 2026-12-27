@@ -395,9 +395,8 @@ void GpuRenderer::mirror(const WorldSprite &what, Foot image, const Glass &glass
 
     quads.fx = what.effect | FX_MIRRORED;
     quads.stand_x = (float)stands.x, quads.stand_y = (float)stands.y;
-    for (int k = 0; k < glass.count; k++) {
-        const GlassColumn &c = glass.columns[k];
-        const float x = (float)(at.x + what.shift_x + glass.left + k), y = (float)(at.y + what.shift_y + c.top);
+    for (const SpriteMirror::Column &c : glass.columns) {
+        const float x = (float)(at.x + what.shift_x + c.x), y = (float)(at.y + what.shift_y + c.top);
         const float h = (float)(c.bottom + 1 - c.top);
         const float u = 1.0f - (x - (float)in.x) / (float)t.w, v = (y - (float)in.y) / (float)t.h;
 

@@ -22,13 +22,11 @@ namespace {
 /* an item's motion, by its first status */
 ObjectAnim motion(const char *name, int status)
 {
-    const ItemMotion &m = *item_motion(status);
-
-    return {name, status, m.pictures, m.apart};
+    return {name, status, item_motion(status)->pictures};
 }
 
 const std::vector<ObjectAnim> ANIMS = {
-        motion("Still", 0),     motion("2 frames", 6), motion("4 frames, each with a lowered picture", 2),
+        motion("Still", 0),     motion("2 frames", 6), motion("4 frames", 2),
         motion("5 frames", 16), motion("8 frames", 8), motion("64 frames", 21),
 };
 
@@ -91,11 +89,6 @@ const ObjectAnim *object_anim(int status)
         }
     }
     return nullptr;
-}
-
-int anim_numbers(const ObjectAnim &a)
-{
-    return a.frames * a.step;
 }
 
 const std::vector<FrameRun> &character_runs()

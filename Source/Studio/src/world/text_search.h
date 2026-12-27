@@ -15,7 +15,9 @@
 #ifndef STUDIO_TEXT_SEARCH_H
 #define STUDIO_TEXT_SEARCH_H
 
+#include <algorithm>
 #include <cctype>
+#include <sstream>
 #include <string>
 
 inline std::string lower_text(std::string s)
@@ -30,6 +32,26 @@ inline std::string lower_text(std::string s)
 inline bool has_text(const std::string &text, const std::string &want)
 {
     return lower_text(text).find(want) != std::string::npos;
+}
+
+/* the names of sprites are searched by words: neither their order nor upper case nor _ matters */
+inline std::string search_text(std::string text)
+{
+    std::ranges::replace(text, '_', ' ');
+    return lower_text(text);
+}
+
+/* whether every word that was typed is in the text, which is a search_text() already */
+inline bool has_words(const std::string &text, const std::string &typed)
+{
+    std::istringstream words(search_text(typed));
+
+    for (std::string word; words >> word;) {
+        if (text.find(word) == std::string::npos) {
+            return false;
+        }
+    }
+    return true;
 }
 
 #endif

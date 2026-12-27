@@ -76,15 +76,10 @@ struct Scenery {
     uint32_t blocks = 0;
     int entry = 0; /* its asset, an index into ArtLibrary::entries */
 };
-/* the scenery whose name or sprite number the text finds (empty: all), by name */
+/* the scenery whose name has the words (none: all), by name */
 std::vector<Scenery> scenery(const ArtLibrary &art, const std::string &want);
 /* "blocks the way and the sight" */
 const char *blocks_text(uint32_t blocks);
-
-/* the Terrain Builder's grid for one tab: the added ground tiles (or walls) first, the last added first, then what the map
-   uses, then the unused numbers. Lowered pictures and the other tab's art are not offered as unused. */
-std::vector<int> terrain_sprites(const ArtLibrary &art, bool foreground, const std::vector<int> &used,
-                                 const std::vector<int> &spare);
 
 struct MapData;
 /* what draws one of the sprite's pictures: tiles, placed items, item templates, characters; empty = nothing does */

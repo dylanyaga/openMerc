@@ -109,44 +109,6 @@ TEST_CASE("moving a selection takes only the chosen part of each tile: the wall 
     CHECK(map.at(11, 10).sprite == 11);
 }
 
-TEST_CASE("sprites are told apart: world sprites in use, interface sprites, character sheets")
-{
-    MapData map;
-
-    village(map);
-    SpriteKinds kinds;
-
-    kinds.build(map);
-    CHECK(kinds.of(1008) == SpriteKind::Used);   /* the grass */
-    CHECK(kinds.of(1156) == SpriteKind::Used);   /* a wall */
-    CHECK(kinds.of(16510) == SpriteKind::Used);  /* the fire in a bowl: an item */
-    CHECK(kinds.of(130) == SpriteKind::Used);    /* the sword: only a template */
-    CHECK(kinds.of(5) == SpriteKind::Interface); /* nothing in the village uses it */
-    CHECK(kinds.of(2000) == SpriteKind::Character);
-    CHECK(kinds.of(2000 + 800) == SpriteKind::Character);
-    CHECK(kinds.of(FIRST_NEW_SPRITE + 1000) == SpriteKind::Spare);
-    CHECK(kinds.of(FIRST_NEW_SPRITE - 1) == SpriteKind::Interface);
-}
-
-TEST_CASE("sprites of the game's content: the pickers offer the used ones, more on request, never all of the files")
-{
-    MapData map;
-    SpriteFiles files;
-    SpriteKinds kinds;
-    std::string err;
-
-    REQUIRE(map.load(CONTENT, real_ids(), err));
-    REQUIRE(files.scan(GFX, err));
-    kinds.build(map);
-    const std::vector<int> used = kinds.used(files.all()), items = kinds.usable(files.all()),
-                           every = kinds.not_character(files.all());
-
-    CHECK_FALSE(used.empty());
-    CHECK(items.size() >= used.size());
-    CHECK(every.size() > items.size()); /* the interface pictures and the unused ones */
-    CHECK(every.size() < files.all().size());
-}
-
 TEST_CASE("fitting art: whole blocks, a keyed background, one offset for every frame")
 {
     std::string err;
@@ -765,12 +727,6 @@ TEST_CASE("a character: exported, added back into a block of its own, the same p
     for (auto &[offset, surface] : pics) {
         SDL_DestroySurface(surface);
     }
-    MapData map;
-    SpriteKinds kinds;
-
-    village(map);
-    kinds.build(map, &o.library);
-    CHECK(kinds.of(64464) == SpriteKind::Character);
     REQUIRE(remove_art(o.files, o.library, o.art("Bat"), err));
     REQUIRE(remove_art(o.files, o.library, o.art("Big Rat"), err));
     CHECK(o.files.all().size() == 1);
@@ -798,21 +754,6 @@ TEST_CASE("ground tiles from pictures of any width, keyed and cut to the diamond
     CHECK_FALSE(err.empty());
     SDL_DestroySurface(big);
     SDL_DestroySurface(odd);
-}
-
-TEST_CASE("the Terrain Builder's grid leads with the added ground or walls")
-{
-    ArtLibrary art;
-
-    art.entries.push_back({"Moss", ArtKind::Floor, 40000, 2, 0});
-    art.entries.push_back({"Brick", ArtKind::Wall, 40010, 4, 0});
-    art.entries.push_back({"Lamp", ArtKind::Object, 40020, 1, 0});
-    const std::vector<int> spare = {40000, 40001, 40010, 40011, 40012, 40013, 40020};
-
-    CHECK(terrain_sprites(art, false, {1008, 40001}, spare) == std::vector<int>{40000, 40001, 1008, 40020});
-    CHECK(terrain_sprites(art, true, {500}, spare) == std::vector<int>{40010, 40012, 500, 40020});
-    art.entries.push_back({"Old Oak", ArtKind::Wall, 1238, 2, 0}); /* the game's own: with what the map uses */
-    CHECK(terrain_sprites(art, true, {500, 1238}, spare) == std::vector<int>{40010, 40012, 500, 1238, 40020});
 }
 
 TEST_CASE("a character's files are matched by the last number in their names")
@@ -913,13 +854,14 @@ TEST_CASE("imported pictures are sprites of their own, called like their files")
     REQUIRE(pics.size() == 1);
     SDL_Surface *const pic = pics[0], *const huge = blank(NEW_SPRITE_SIZE_MAX + 1, 8);
 
-    REQUIRE(add_things(o.files, {{"Lamp", pic}, {"lamp", pic}, {"items/Potions/Blue", pic, 40000}, {"rug", pic, 1}},
-                       made, o.err));
-    CHECK(made == std::vector<int>{FIRST_NEW_SPRITE + 1, FIRST_NEW_SPRITE + 2, 40000, FIRST_NEW_SPRITE + 3});
+    REQUIRE(add_things(o.files, {{"Lamp", pic}, {"lamp", pic}, {"items/Potions/Blue", pic}, {"rug", pic}}, made,
+                       o.err));
+    CHECK(made ==
+          std::vector<int>{FIRST_NEW_SPRITE + 1, FIRST_NEW_SPRITE + 2, FIRST_NEW_SPRITE + 3, FIRST_NEW_SPRITE + 4});
     CHECK(o.name_of(made[0]) == "things/lamp_2");
     CHECK(o.name_of(made[1]) != o.name_of(made[0]));
     CHECK(o.name_of(made[2]) == "items/potions/blue");
-    CHECK(o.name_of(made[3]) == "things/rug_2"); /* 1 is taken: the next free one */
+    CHECK(o.name_of(made[3]) == "things/rug_2");
     const SpriteInfo info = read_sprite_info(o.files.path(made[0]));
 
     CHECK(info.ok);
@@ -937,7 +879,7 @@ TEST_CASE("imported pictures are sprites of their own, called like their files")
     CHECK_FALSE(add_things(o.files, {{"a", pic}, {"...", pic}}, made, o.err));
     CHECK_FALSE(add_things(o.files, {}, made, o.err));
     CHECK(f.files() == before);
-    CHECK(o.files.next_run(1) == FIRST_NEW_SPRITE + 4);
+    CHECK(o.files.next_run(1) == FIRST_NEW_SPRITE + 5);
     free_frames(pics);
     SDL_DestroySurface(huge);
 }

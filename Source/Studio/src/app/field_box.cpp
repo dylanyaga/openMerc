@@ -283,6 +283,9 @@ bool number_box(const std::string &key, TomlValue &v, const std::vector<NamedFla
         choice->map) {
         return look_field(*choice, v);
     }
+    if (key == "sprite_override" && kind == RecordKind::Item && choice && choice->chooser && choice->map) {
+        return look_field(*choice, v, "No other look");
+    }
     if (ref == RefKind::None && key == "alpha") {
         return opacity_box(v);
     }
@@ -406,12 +409,7 @@ bool numbers_box(const std::string &key, TomlValue &v, const SpriteChoice *choic
     if (!all_empty(names)) {
         return slot_table(v, names);
     }
-    bool changed = int_table(kind, key, &v, 1, v.array.size(), nullptr);
-
-    if (key == "sprite" && choice) {
-        changed |= sprite_field(v, *choice);
-    }
-    return changed;
+    return int_table(kind, key, &v, 1, v.array.size(), nullptr);
 }
 
 bool array_box(const std::string &key, TomlValue &v, const SpriteChoice *choice, RecordKind kind,
@@ -419,6 +417,9 @@ bool array_box(const std::string &key, TomlValue &v, const SpriteChoice *choice,
 {
     const std::vector<std::string> names = field_labels(kind, key, record, v.array.size());
 
+    if (key == "sprite" && choice) {
+        return sprite_field(v, *choice, field_columns(kind, key, v.array.size()));
+    }
     if (all_are(v, TomlValue::Type::integer)) {
         return ref != RefKind::None ? ref_array(*refs, ref, v, names) : numbers_box(key, v, choice, kind, names);
     }

@@ -467,7 +467,7 @@ TEST_CASE("a ready-made object is painted with what it blocks, until another pic
     CHECK(all[1].sprite == 40002);
     CHECK(all[1].entry == 1);
     CHECK(scenery(art, "OAK").size() == 1);
-    CHECK(scenery(art, "40002").size() == 1);
+    CHECK(scenery(art, "40002").empty()); /* a number is no name */
     const Scenery oak = all[2];
 
     ed.brush.layer = Layer::Fsprite;

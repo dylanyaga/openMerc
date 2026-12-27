@@ -55,6 +55,13 @@ std::string SpriteNames::of(int sprite) const
     return at == names.end() ? std::string() : at->second;
 }
 
+std::string sprite_name(const NumberedSprites &sprites, int nr)
+{
+    const SpritePicture *const p = sprites.picture(nr);
+
+    return p ? p->name : nr ? "no picture (" + std::to_string(nr) + ")" : "none";
+}
+
 SpriteNames &sprite_names()
 {
     static SpriteNames names;

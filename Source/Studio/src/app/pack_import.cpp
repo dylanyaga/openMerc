@@ -151,7 +151,6 @@ void pack_filter(PackImport &ui)
     }
     ImGui::SameLine();
     sprite_zoom_slider();
-    ImGui::Checkbox("Keep the pack's numbers where they are free (otherwise use the next free ones)", &ui.keep_numbers);
 }
 
 /* one picture of the pack: a click on it or on the box below ticks it */
@@ -203,7 +202,7 @@ int import_ticked(const SpriteChoice &choice, PackImport &ui)
             break;
         }
         pics.push_back(s);
-        things.push_back({"pack_" + std::to_string(e.number), s, ui.keep_numbers ? e.number : 0});
+        things.push_back({"pack_" + std::to_string(e.number), s});
     }
     const bool done = err.empty() && pics.size() == ui.picked.size() && add_things(*choice.files, things, made, err);
 
@@ -215,8 +214,8 @@ int import_ticked(const SpriteChoice &choice, PackImport &ui)
         ui.note = err.empty() ? "Some pictures could not be read." : err;
         return 0;
     }
-    ui.note = "Imported " + counted(made.size(), "sprite") + ": " + std::to_string(made.front()) +
-              (made.size() > 1 ? " to " + std::to_string(made.back()) : "");
+    ui.note = "Imported " + counted(made.size(), "sprite") + ": " + sprite_name(choice.files->sprites(), made.front()) +
+              (made.size() > 1 ? " to " + sprite_name(choice.files->sprites(), made.back()) : "");
     ui.picked.clear();
     for (int nr : made) {
         if (choice.imported) {

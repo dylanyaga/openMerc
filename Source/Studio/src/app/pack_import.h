@@ -43,7 +43,6 @@ struct PackImport {
     std::vector<int> shown; /* indexes into pack.entries() after the filter */
     char path[512] = {};
     char filter[32] = {}, last_filter[32] = {};
-    bool keep_numbers = false;
     std::string note;
     bool note_bad = false;
     FileDialog dialog;

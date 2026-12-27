@@ -215,23 +215,30 @@ TEST_CASE("editing: each layer keeps its own brush sprite, and a sprite only the
     CHECK(ed.brush.sprite == 10);
 }
 
-TEST_CASE("editing: a wall is no floor and a floor is no wall; new sprites fit both")
+TEST_CASE("editing: the background is painted with ground, the foreground with scenery, decorations with anything")
 {
     MapData map;
     Editor ed(map);
+    Scratch folder("studio-fits");
+    NumberedSprites sprites;
+    std::string err;
 
-    map.tiles[(size_t)(1 + 1 * MAP_SIZE)].sprite = 10;  /* only ever a floor */
-    map.tiles[(size_t)(2 + 2 * MAP_SIZE)].fsprite = 20; /* only ever a wall */
-    map.tiles[(size_t)(3 + 3 * MAP_SIZE)].sprite = 30;
-    map.tiles[(size_t)(4 + 4 * MAP_SIZE)].fsprite = 30; /* used as both */
+    for (const auto &[number, name] :
+         std::map<int, std::string>{{10, "ground/grass"}, {20, "scenery/wall"}, {30, "things/lamp"}}) {
+        write_test_png(new_sprite(folder.dir, number, name), 32, 32, 10);
+    }
+    REQUIRE_MESSAGE(sprites.load(folder.dir.string(), err), err);
+    ed.sprites = &sprites;
     CHECK(ed.sprite_fits(Layer::Floor, 10));
     CHECK_FALSE(ed.sprite_fits(Layer::Fsprite, 10));
     CHECK(ed.sprite_fits(Layer::Fsprite, 20));
     CHECK_FALSE(ed.sprite_fits(Layer::Floor, 20));
-    CHECK(ed.sprite_fits(Layer::Floor, 30));
-    CHECK(ed.sprite_fits(Layer::Fsprite, 30));
-    CHECK(ed.sprite_fits(Layer::Floor, 40000)); /* nothing uses it yet: an import */
-    CHECK(ed.sprite_fits(Layer::Fsprite, 40000));
+    CHECK_FALSE(ed.sprite_fits(Layer::Floor, 30));
+    CHECK_FALSE(ed.sprite_fits(Layer::Fsprite, 30));
+    for (const int nr : {0, 10, 20, 30}) {
+        CHECK(ed.sprite_fits(Layer::Decor, nr));
+    }
+    CHECK(ed.sprite_fits(Layer::Floor, 0)); /* nothing: it erases */
     CHECK(ed.sprite_fits(Layer::Fsprite, 0));
     ed.brush.variants = false;
     ed.brush.layer = Layer::Floor;

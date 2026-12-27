@@ -79,17 +79,11 @@ Desk::~Desk()
 
 void Desk::read_map()
 {
-    const std::vector<int> all = project.files.all();
-    SpriteKinds kinds;
-
     overview.start(map, project.files);
     sprite_usage(map, panels.floors, panels.fsprites, panels.decors);
-    kinds.build(map, &project.art);
     sprite_names().build(map, project.art);
-    panels.all = kinds.used(all);
-    panels.item_sprites = kinds.usable(all);
-    panels.spare = kinds.spare(all);
-    panels.everything = kinds.not_character(all);
+    panels.shelf.note_uses(map);
+    panels.shelf.read(project.files.sprites(), sprite_names());
 }
 
 Picks Desk::fresh_picks()
@@ -97,16 +91,8 @@ Picks Desk::fresh_picks()
     Picks p;
 
     /* the item form's sprite chooser: it can import a PNG as a new sprite, which then shows up everywhere */
-    p.items.choice = {&store,
-                      &panels.item_sprites,
-                      &project.files,
-                      window,
-                      [this](int nr) { sprite_added(nr); },
-                      &panels.everything,
-                      renderer,
-                      &chooser,
-                      &map,
-                      &project.art};
+    p.items.choice = {&store,   &panels.shelf, &project.files, window,      [this](int nr) { sprite_added(nr); },
+                      renderer, &chooser,      &map,           &project.art};
     return p;
 }
 
@@ -124,13 +110,7 @@ void Desk::sprite_added(int nr)
         project.art.read(project.files.sprites());
     }
     overview.forget_sprite(nr);
-    for (std::vector<int> *list : {&panels.item_sprites, &panels.all, &panels.everything, &panels.spare}) {
-        const auto at = std::lower_bound(list->begin(), list->end(), nr);
-
-        if (at == list->end() || *at != nr) {
-            list->insert(at, nr);
-        }
-    }
+    panels.shelf.read(project.files.sprites(), sprite_names());
 }
 
 void Desk::sprite_removed(int nr)
@@ -138,9 +118,7 @@ void Desk::sprite_removed(int nr)
     store.forget(nr);
     view.forget_sprite(nr);
     overview.forget_sprite(nr);
-    for (std::vector<int> *list : {&panels.item_sprites, &panels.all, &panels.everything, &panels.spare}) {
-        list->erase(std::remove(list->begin(), list->end(), nr), list->end());
-    }
+    panels.shelf.read(project.files.sprites(), sprite_names());
 }
 
 void Desk::follow_art()
@@ -213,6 +191,7 @@ bool Desk::rename_art(const Art &a, const std::string &typed, std::string &err)
             armor.sprite = to + armor.sprite.substr(from.size());
         }
     }
+    panels.shelf.read(project.files.sprites(), sprite_names());
     return true;
 }
 

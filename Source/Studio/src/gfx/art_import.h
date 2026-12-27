@@ -41,7 +41,6 @@ int add_art(SpriteFiles &files, ArtLibrary &library, const Art &art, const std::
 struct Import {
     std::string name; /* as typed; things/ goes before it if it does not begin with that or with items/ */
     SDL_Surface *picture;
-    int wanted = 0; /* the number it is to have if that is free */
 };
 /* All or none; their numbers go to `made`. */
 bool add_things(SpriteFiles &files, const std::vector<Import> &things, std::vector<int> &made, std::string &err);

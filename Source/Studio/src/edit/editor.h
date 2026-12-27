@@ -183,7 +183,6 @@ class Editor {
     void reset()
     {
         history.reset();
-        usage.clear();
     }
     const MapData &content() const
     {
@@ -306,9 +305,8 @@ class Editor {
     int edit_flags(const Selection &sel, uint32_t bits, FlagAction action);
     int set_layer(const Selection &sel, Layer layer,
                   int value); /* Floor, Fsprite, Decor (at the brush's shift) or Zone */
-    /* whether a sprite may go on the layer: one the map only ever uses as a floor is no fsprite and the other way round
-       (0 and sprites nothing uses yet, such as new imports, fit both; anything can be a decoration); painting and filling
-       refuse what does not fit */
+    /* whether a sprite may go on the layer: the background is painted with the sprites of ground/, the foreground with
+       those of scenery/, and anything can be a decoration. 0 fits all, and painting and filling refuse what does not. */
     bool sprite_fits(Layer layer, int sprite) const;
     int delete_selected_items(const Selection &sel);
     int take_off_selected_npcs(const Selection &sel);
@@ -354,8 +352,6 @@ class Editor {
     int stroke = -1; /* the step of the pencil's stroke */
     int last_x = -1, last_y = -1;
     std::mt19937 rng{1};
-    mutable std::vector<unsigned char>
-            usage; /* by sprite: bit 1 used as a floor, bit 2 as an fsprite; empty = not built */
 
     /* what tables of the foreground sprite about to be put down are like, so that a new one is one too */
     struct TableLook {

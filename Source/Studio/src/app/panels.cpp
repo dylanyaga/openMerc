@@ -66,12 +66,6 @@ void tile_panel(const MapData &map, SpriteStore &store, int x, int y)
     ImGui::Text("Tile %d, %d", x, y);
     ImGui::TextDisabled("Chunk %02d-%02d", x / CHUNK, y / CHUNK);
     ImGui::Separator();
-    ImGui::Text("Background      %d", t.sprite);
-    ImGui::Text("Foreground      %d", t.fsprite);
-    if (t.decor) {
-        ImGui::Text("Decoration      %d", t.decor);
-        ImGui::TextDisabled("%d right, %d down", t.decor_x, t.decor_y);
-    }
     ImGui::Text("Flags          0x%08x", t.flags);
     ImGui::TextWrapped("%s", t.flags ? flag_names(t.flags).c_str() : "(None)");
     auto zone = map.zones.find(t.zone);
@@ -84,18 +78,18 @@ void tile_panel(const MapData &map, SpriteStore &store, int x, int y)
 
         ImGui::Separator();
         ImGui::Text("Item %d: %s", p.number, p.name.c_str());
-        ImGui::Text("Sprite %d", p.sprite);
+        ImGui::TextDisabled("%s", sprite_name(store.known(), p.sprite).c_str());
     }
     ImGui::Separator();
     ImGui::TextDisabled("Background");
-    sprite_chip(store, t.sprite, "Background", 56);
+    sprite_chip(store, t.sprite, "", 56);
     if (t.fsprite) {
         ImGui::TextDisabled("Foreground");
-        sprite_chip(store, t.fsprite, "Foreground", 56);
+        sprite_chip(store, t.fsprite, "", 56);
     }
     if (t.decor) {
-        ImGui::TextDisabled("Decoration");
-        sprite_chip(store, t.decor, "Decoration", 56);
+        ImGui::TextDisabled("Decoration, %d right, %d down", t.decor_x, t.decor_y);
+        sprite_chip(store, t.decor, "", 56);
     }
 }
 
@@ -121,76 +115,48 @@ void mark_family_start(const NumberedSprites &sprites, int nr)
 }
 
 /* what the right button offers on a sprite of the grid */
-void brush_cell_menu(Editor &ed, int nr, Layer layer, Selection *selection)
+void brush_cell_menu(Editor &ed, const SpriteStore &store, int nr, Layer layer, Selection *selection)
 {
     Brush &b = ed.brush;
 
-    if (!ImGui::BeginPopupContextItem("##cellmenu")) {
-        return;
-    }
-    ImGui::TextDisabled("Sprite %d", nr);
-    if (ImGui::MenuItem("Use as brush")) {
-        take_as_brush(b, nr, layer);
-    }
-    if (ImGui::MenuItem("Copy number")) {
-        ImGui::SetClipboardText(std::to_string(nr).c_str());
-    }
-    if (ImGui::MenuItem("Select all tiles that use it") && selection) {
-        SelectMask tiles_only;
+    sprite_menu(store, nr, [&] {
+        if (ImGui::MenuItem("Use as brush")) {
+            take_as_brush(b, nr, layer);
+        }
+        if (ImGui::MenuItem("Select all tiles that use it") && selection) {
+            SelectMask tiles_only;
 
-        tiles_only.items = tiles_only.npcs = false;
-        *selection = ed.select_sprite(nr, layer, tiles_only);
-    }
-    const bool can_replace = b.sprite != nr && b.sprite > 0 && layer != Layer::Flags && layer != Layer::Zone;
-    char label[96];
+            tiles_only.items = tiles_only.npcs = false;
+            *selection = ed.select_sprite(nr, layer, tiles_only);
+        }
+        const bool can_replace = b.sprite != nr && b.sprite > 0 && layer != Layer::Flags && layer != Layer::Zone;
+        const std::string with = "Replace all uses with the brush, " + sprite_name(store.known(), b.sprite);
 
-    snprintf(label, sizeof(label), "Replace all uses with brush sprite %d", b.sprite);
-    if (ImGui::MenuItem(label, nullptr, false, can_replace)) {
-        ed.replace_sprite(layer, nr, b.sprite);
-    }
-    ImGui::EndPopup();
+        if (ImGui::MenuItem(with.c_str(), nullptr, false, can_replace)) {
+            ed.replace_sprite(layer, nr, b.sprite);
+        }
+    });
 }
 
 } // namespace
 
-/* the sprites as a grid of pictures; a click takes one into the brush for the layer */
-void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, Layer layer, Selection *selection,
-                 int *scroll_to)
+void brush_pictures(Editor &ed, SpriteStore &store, const std::vector<int> &list, Layer layer, Selection *selection,
+                    int *scroll_to)
 {
-    const int columns = sprite_cell_columns();
-
-    sprite_zoom_slider();
-    ImGui::BeginChild("##grid");
-    if (scroll_to && *scroll_to > 0) { /* the eyedropper took a sprite: bring it into view */
-        const float row_height = sprite_cell_height() + ImGui::GetStyle().ItemSpacing.y;
-        const auto at = std::find(list.begin(), list.end(), *scroll_to);
-
-        if (at != list.end()) {
-            ImGui::SetScrollY((float)((at - list.begin()) / columns) * row_height - row_height);
-        }
-        *scroll_to = -1;
-    }
-    sprite_cell_grid((int)list.size(), columns, 0, [&](int i) {
-        const int nr = list[(size_t)i];
-        const Sprite *s = store.get(nr);
-
-        ImGui::PushID(nr);
-        if (sprite_cell(s, ed.brush.layer == layer && nr == ed.brush.sprite)) {
-            take_as_brush(ed.brush, nr, layer);
-        }
+    const int current = ed.brush.layer == layer ? ed.brush.sprite : 0;
+    const int taken = sprite_pictures(store, list, current, scroll_to, [&](int nr) {
         if (layer == Layer::Floor) {
             mark_family_start(store.known(), nr);
         }
-        if (ImGui::IsItemHovered()) {
-            sprite_cell_tooltip(nr, s);
-        }
-        brush_cell_menu(ed, nr, layer, selection);
-        ImGui::PopID();
+        brush_cell_menu(ed, store, nr, layer, selection);
     });
-    ImGui::EndChild();
+
+    if (taken) {
+        take_as_brush(ed.brush, taken, layer);
+    }
 }
 
-void tile_tooltip(const MapData &map, int x, int y)
+void tile_tooltip(const MapData &map, const NumberedSprites &sprites, int x, int y)
 {
     if (!MapData::inside(x, y)) {
         return;
@@ -201,9 +167,12 @@ void tile_tooltip(const MapData &map, int x, int y)
 
     ImGui::BeginTooltip();
     ImGui::Text("%d, %d%s%s", x, y, where.empty() ? "" : "  ", where.c_str());
-    ImGui::Text("Background %d   Foreground %d", t.sprite, t.fsprite);
+    ImGui::Text("Background: %s", sprite_name(sprites, t.sprite).c_str());
+    if (t.fsprite) {
+        ImGui::Text("Foreground: %s", sprite_name(sprites, t.fsprite).c_str());
+    }
     if (t.decor) {
-        ImGui::Text("Decoration %d", t.decor);
+        ImGui::Text("Decoration: %s", sprite_name(sprites, t.decor).c_str());
     }
     ImGui::Text("Flags: %s", t.flags ? flag_names(t.flags).c_str() : "none");
     if (t.zone) {
@@ -365,8 +334,7 @@ int ready_objects(Editor &ed, SpriteStore &store, PanelState &state)
 
     if (ImGui::CollapsingHeader("Ready-made objects")) {
         ImGui::SetNextItemWidth(-1);
-        ImGui::InputTextWithHint("##objectfilter", "Filter by name or number", state.object_filter,
-                                 sizeof(state.object_filter));
+        ImGui::InputTextWithHint("##objectfilter", "Search names", state.object_filter, sizeof(state.object_filter));
         ImGui::BeginChild("##objects", ImVec2(0, 220), ImGuiChildFlags_Borders);
         for (const Scenery &one : scenery(*state.art, state.object_filter)) {
             const Sprite *s = store.get(one.sprite);
@@ -378,7 +346,7 @@ int ready_objects(Editor &ed, SpriteStore &store, PanelState &state)
                 b.tool = b.tool == Tool::Rect || b.tool == Tool::Fill ? b.tool : Tool::Pencil;
             }
             if (ImGui::IsItemHovered()) {
-                sprite_cell_tooltip(one.sprite, s);
+                sprite_cell_tooltip(store, one.sprite);
             }
             ImGui::PopID();
         }
@@ -398,25 +366,17 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
     const Sprite *s = store.get(b.sprite);
     const float box = 64;
 
-    /* the brush's picture with its number inside it */
+    /* the brush's picture and its name */
     if (s) {
         thumbnail(s, box);
     } else {
         ImGui::Dummy(ImVec2(box, box));
     }
-    {
-        const ImVec2 p0 = ImGui::GetItemRectMin();
-        char number[16];
-
-        snprintf(number, sizeof(number), "%d", b.sprite);
-        const ImVec2 t = ImGui::CalcTextSize(number);
-        ImDrawList *d = ImGui::GetWindowDrawList();
-
-        d->AddRectFilled(ImVec2(p0.x, p0.y), ImVec2(p0.x + t.x + 6, p0.y + t.y + 2), IM_COL32(0, 0, 0, 170));
-        d->AddText(ImVec2(p0.x + 3, p0.y + 1), IM_COL32(255, 255, 255, 255), number);
-    }
     ImGui::SameLine();
     ImGui::BeginGroup();
+    if (b.sprite) {
+        ImGui::TextWrapped("%s", sprite_name(store.known(), b.sprite).c_str());
+    }
     if (ImGui::SmallButton(floor     ? "No background (erase)"
                            : fsprite ? "No foreground (erase)"
                                      : "No decoration (erase)")) {
@@ -435,8 +395,8 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
         if (!family) {
             ImGui::TextDisabled("This sprite has no variants");
         } else if (!family.is_base) {
-            ImGui::TextDisabled("A variant of %s. Paint with %d to use them all.", family.sprite->name.c_str(),
-                                family.base);
+            ImGui::TextWrapped("One of %s. Paint with %s to use them all.", family.sprite->name.c_str(),
+                               sprite_name(store.known(), family.base).c_str());
         } else {
             ImGui::TextDisabled("%s: %d variants%s", family.sprite->name.c_str(), family.sprite->count,
                                 family.at_random ? "" : ", in a pattern that follows the tile");
@@ -451,34 +411,24 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
         shift_boxes(s, b.right, b.down);
     }
     ImGui::Separator();
-    ImGui::Checkbox("Show all sprites, not only those in use", &state.every_sprite);
-    std::vector<int> numbers;
+    static constexpr const char *GROUND[] = {"ground"}, *SCENERY[] = {"scenery"},
+                                *DECORATION[] = {"things", "items", "scenery", "effects"};
+    const SpriteShelf::Tops tops = floor     ? SpriteShelf::Tops(GROUND)
+                                   : fsprite ? SpriteShelf::Tops(SCENERY)
+                                             : SpriteShelf::Tops(DECORATION);
+    std::vector<int> on_map;
 
-    if (!state.every_sprite) {
-        static const ArtLibrary none;
-        std::vector<int> used;
-
-        for (const SpriteUse &u : floor ? state.floors : fsprite ? state.fsprites : state.decors) {
-            used.push_back(u.sprite);
-        }
-        if (floor || fsprite) {
-            numbers = terrain_sprites(state.art ? *state.art : none, fsprite, used, state.spare);
-        } else { /* any picture can hang on a wall: those that do first, then what items and tiles use */
-            numbers = used;
-            for (const int nr : state.item_sprites) {
-                if (std::find(used.begin(), used.end(), nr) == used.end()) {
-                    numbers.push_back(nr);
-                }
-            }
-        }
-    } else {
-        for (const int nr : state.everything) { /* not those that only the other tab uses */
-            if (ed.sprite_fits(b.layer, nr)) {
-                numbers.push_back(nr);
-            }
-        }
+    for (const SpriteUse &u : floor ? state.floors : fsprite ? state.fsprites : state.decors) {
+        on_map.push_back(u.sprite);
     }
-    sprite_grid(ed, store, numbers, b.layer, state.selection, &state.scroll_to);
+    const OwnSprites own = {"On the map already", on_map};
+    SpriteBrowse &browse = state.browse[floor ? 0 : fsprite ? 1 : 2];
+
+    if (state.scroll_to > 0 && std::ranges::find(on_map, state.scroll_to) == on_map.end()) {
+        browse.go_to(state.shelf, state.scroll_to);
+    }
+    brush_pictures(ed, store, browse_sprites(browse, state.shelf, tops, &own), b.layer, state.selection,
+                   &state.scroll_to);
 }
 
 void flags_panel(Editor &ed, SelectUi &sel, uint32_t &tint_mask)

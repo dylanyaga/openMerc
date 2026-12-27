@@ -386,15 +386,15 @@ TEST_CASE("a sprite is chosen from a file: the dialog's answer, a new sprite, th
     REQUIRE(files.scan(gfx.dir.string(), err));
     SpriteStore store(nullptr, files);
     SpriteChooser chooser;
-    const std::vector<int> offered = {402};
+    SpriteShelf shelf;
     int told = 0;
-    const SpriteChoice choice = {&store,  &offered, &files,  nullptr, [&](int nr) { told = nr; },
-                                 nullptr, nullptr,  &chooser};
+    const SpriteChoice choice = {&store, &shelf, &files, nullptr, [&](int nr) { told = nr; }, nullptr, &chooser};
     TomlValue sprites = record("sprite = [7, 0]")[0].second;
     bool changed = false;
     UiScreen screen([&] { changed |= sprite_field(sprites, choice); }, 600);
 
-    screen.click("Sprite 1...");
+    screen.click("Choose...", 1);
+    screen.click("Import a new sprite");
     const std::string path = (from.dir / "vase.png").string();
     const char *const list[] = {path.c_str(), nullptr};
 
@@ -407,9 +407,9 @@ TEST_CASE("a sprite is chosen from a file: the dialog's answer, a new sprite, th
     CHECK(sprites.array[1].integer == FIRST_NEW_SPRITE);
     CHECK(sprites.array[0].integer == 7);
     CHECK(files.sprites().picture(told)->name == "things/vase"); /* called like the file */
-    CHECK_FALSE(screen.has("None (0)"));                         /* the chooser is closed */
-    screen.click("Sprite 0...");
-    screen.click("None (0)");
+    CHECK_FALSE(screen.has("Use no picture"));                   /* the chooser is closed */
+    screen.click("Choose...");
+    screen.click("Use no picture");
     CHECK(sprites.array[0].integer == 0);
 }
 

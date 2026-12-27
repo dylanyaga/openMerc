@@ -221,10 +221,9 @@ void art_list(ArtUi &ui, const ArtEnv &env)
         ImGui::TextDisabled("Nothing has been added yet.");
     }
     ImGui::SetNextItemWidth(-1);
-    ImGui::InputTextWithHint("##artfilter", "Filter by name or number", ui.filter, sizeof(ui.filter));
-    const std::string want = lower_text(ui.filter);
+    ImGui::InputTextWithHint("##artfilter", "Search names", ui.filter, sizeof(ui.filter));
     const auto is_wanted = [&](const Art &a) {
-        return want.empty() || has_text(a.name, want) || std::to_string(a.first) == want;
+        return has_words(search_text(a.name + " " + a.sprite), ui.filter);
     };
     static constexpr std::pair<ArtKind, const char *> GROUPS[] = {{ArtKind::Character, "Characters"},
                                                                   {ArtKind::Object, "Objects"},
@@ -244,7 +243,7 @@ void art_list(ArtUi &ui, const ArtEnv &env)
                 continue;
             }
             ImGui::PushID(i);
-            if (ImGui::Selectable((a.name + "  (" + std::to_string(a.first) + ")").c_str(), ui.selected == i)) {
+            if (ImGui::Selectable(a.name.c_str(), ui.selected == i)) {
                 ui.show(i);
             }
             if (ui.scroll && ui.selected == i) {
@@ -338,13 +337,11 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
         ImGui::TextWrapped("Drawn by Sprite Studio from Resources/Figures/%s.toml: change the character there.",
                            a->figure.c_str());
     }
-    if (a->kind == ArtKind::Character) {
-        ImGui::Text("First sprite number %d", a->first);
-    } else if (a->count == 1) {
-        ImGui::Text("Sprite number %d", a->first);
-    } else {
-        ImGui::Text("Sprite numbers %d to %d", a->first, a->first + a->count - 1);
-    }
+    const NumberedSprites &sprites = env.wizard.files->sprites();
+    const bool is_one = a->kind == ArtKind::Character || a->count == 1;
+
+    ImGui::TextWrapped("%s%s", sprite_name(sprites, a->first).c_str(),
+                       is_one ? "" : (" to " + sprite_name(sprites, a->first + a->count - 1)).c_str());
     ImGui::Spacing();
     if (ImGui::Button(a->kind == ArtKind::Character ? "Create NPC..."
                       : a->kind == ArtKind::Object  ? "Create item..."

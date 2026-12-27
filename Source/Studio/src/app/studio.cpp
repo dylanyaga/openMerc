@@ -609,7 +609,7 @@ void Studio::tooltip()
     }
     if (!ImGui::GetIO().WantCaptureMouse && view.hover_x >= 0 && !view.grabbing && !d.editor.stroking() &&
         !ImGui::IsMouseDown(ImGuiMouseButton_Left) && seconds() - tip_since > 0.5) {
-        tile_tooltip(d.map, view.hover_x, view.hover_y);
+        tile_tooltip(d.map, d.project.files.sprites(), view.hover_x, view.hover_y);
     }
 }
 
@@ -847,7 +847,7 @@ void Studio::frame(float dt)
     issue_list();
     unsaved_list();
     if (const int made = import_window(d.picks.items.choice, import_open); made > 0) {
-        d.say("Sprite " + std::to_string(made) + " imported");
+        d.say("Imported " + sprite_name(d.project.files.sprites(), made));
     }
     for (int index : d.editor.history.take_changed()) { /* the overview follows the edits */
         d.overview.update_tile(index % MAP_SIZE, index / MAP_SIZE);

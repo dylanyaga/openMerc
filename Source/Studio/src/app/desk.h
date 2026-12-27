@@ -38,7 +38,7 @@
 #include "view/map_view.h"
 #include "view/overview.h"
 #include "world/map_check.h"
-#include "world/sprite_kinds.h"
+#include "world/sprite_shelf.h"
 
 /* What is selected, armed, open or half typed in. All of it points into the map by index, so a reload starts it over
    as a whole: a new panel's state belongs here. */

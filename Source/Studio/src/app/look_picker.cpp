@@ -54,19 +54,21 @@ bool look_list(const SpriteChoice &choice, TomlValue &sprite, float height)
     return changed;
 }
 
-bool look_field(const SpriteChoice &choice, TomlValue &sprite)
+bool look_field(const SpriteChoice &choice, TomlValue &sprite, const char *none)
 {
     constexpr float BUTTON = 48;
     const std::vector<Look> all = looks(*choice.map, *choice.art);
     const auto now =
             std::find_if(all.begin(), all.end(), [&](const Look &look) { return look.sprite == sprite.integer; });
-    const char *const none = sprite.integer > 0 ? "Not a character. Choose a look..." : "Choose a look...";
+    const char *const label = now != all.end()     ? now->name.c_str()
+                              : sprite.integer > 0 ? "Not a character. Choose a look..."
+                              : none               ? none
+                                                   : "Choose a look...";
     bool changed = false;
 
     ImGui::BeginChild("##look", ImVec2(0, BUTTON + 2 * ImGui::GetStyle().FramePadding.y), ImGuiChildFlags_FrameStyle,
                       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
-    if (picture_row(sprite.integer > 0 ? choice.store->get((int)sprite.integer) : nullptr,
-                    now == all.end() ? none : now->name, false, BUTTON)) {
+    if (picture_row(sprite.integer > 0 ? choice.store->get((int)sprite.integer) : nullptr, label, false, BUTTON)) {
         choice.chooser->look_filter[0] = 0;
         ImGui::OpenPopup("##choose");
     }
@@ -76,7 +78,12 @@ bool look_field(const SpriteChoice &choice, TomlValue &sprite)
     }
     ImGui::SetNextWindowSize(ImVec2(320, 0));
     if (ImGui::BeginPopup("##choose")) {
-        changed = look_list(choice, sprite, 460);
+        if (none && ImGui::Button(none)) {
+            changed = sprite.integer != 0;
+            sprite.integer = 0;
+            ImGui::CloseCurrentPopup();
+        }
+        changed |= look_list(choice, sprite, 460);
         if (changed) {
             ImGui::CloseCurrentPopup();
         }

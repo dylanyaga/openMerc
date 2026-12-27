@@ -278,10 +278,7 @@ bool add_things(SpriteFiles &files, const std::vector<Import> &things, std::vect
         const size_t slash = names_folder ? one.name.find('/') + 1 : 0;
         const std::string wanted = sprite_path(names_folder ? one.name.substr(0, slash) : art_folder(ArtKind::Object),
                                                one.name.substr(slash));
-        const auto is_free = [&](int nr) {
-            return nr > 0 && nr <= ITEM_SPRITE_MAX && !there.taken(nr) && !all.numbers.contains(nr);
-        };
-        const int number = is_free(one.wanted) ? one.wanted : free_run(1, [&](int nr) { return !is_free(nr); });
+        const int number = free_run(1, [&](int nr) { return there.taken(nr) || all.numbers.contains(nr); });
 
         if (wanted.empty() || number < 0) {
             err = wanted.empty() ? "Enter a name." : "There are no free sprite numbers left.";

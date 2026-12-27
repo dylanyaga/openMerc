@@ -196,7 +196,6 @@ std::vector<std::string> art_uses(const MapData &map, const NumberedSprites &spr
 
 std::vector<Scenery> scenery(const ArtLibrary &art, const std::string &want)
 {
-    const std::string lower = lower_text(want);
     std::vector<Scenery> out;
 
     for (size_t i = 0; i < art.entries.size(); i++) {
@@ -206,7 +205,7 @@ std::vector<Scenery> scenery(const ArtLibrary &art, const std::string &want)
             const int sprite = a.first + k;
             const std::string name = a.count > 2 ? a.name + " " + std::to_string(k / 2 + 1) : a.name;
 
-            if (want.empty() || has_text(name, lower) || std::to_string(sprite) == want) {
+            if (has_words(search_text(name), want)) {
                 out.push_back({name, sprite, a.blocks, (int)i});
             }
         }
@@ -222,38 +221,4 @@ const char *blocks_text(uint32_t blocks)
                                         "blocks the way and the sight"};
 
     return TEXTS[(blocks & MF_MOVEBLOCK ? 1 : 0) + (blocks & MF_SIGHTBLOCK ? 2 : 0)];
-}
-
-std::vector<int> terrain_sprites(const ArtLibrary &art, bool foreground, const std::vector<int> &used,
-                                 const std::vector<int> &spare)
-{
-    std::vector<int> out;
-    std::vector<const Art *> added;
-
-    /* the game's own scenery has names too, but it is no news: it stays where the map's use puts it */
-    for (const Art &a : art.entries) {
-        if (a.first >= FIRST_NEW_SPRITE && (a.kind == ArtKind::Floor || a.kind == ArtKind::Wall)) {
-            added.push_back(&a);
-        }
-    }
-    std::ranges::sort(added, std::greater(), &Art::first);
-    for (const Art *a : added) {
-        for (int k = 0; a->kind == (foreground ? ArtKind::Wall : ArtKind::Floor) && k < a->count;
-             k += foreground ? 2 : 1) {
-            out.push_back(a->first + k);
-        }
-    }
-    const std::vector<int> first = out;
-
-    for (const int nr : used) {
-        if (std::ranges::find(first, nr) == first.end()) {
-            out.push_back(nr);
-        }
-    }
-    for (const int nr : spare) {
-        if (std::ranges::none_of(added, [nr](const Art *a) { return a->has(nr); })) {
-            out.push_back(nr);
-        }
-    }
-    return out;
 }

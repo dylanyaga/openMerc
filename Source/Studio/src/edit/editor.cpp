@@ -250,19 +250,10 @@ bool Editor::fill(int x, int y, std::string &err)
 
 bool Editor::sprite_fits(Layer layer, int sprite) const
 {
-    if (sprite <= 0 || sprite > 65535 || (layer != Layer::Floor && layer != Layer::Fsprite)) {
-        return true;
-    }
-    if (usage.empty()) {
-        usage.assign(65536, 0);
-        for (const Tile &t : map.tiles) {
-            usage[t.sprite] |= 1;
-            usage[t.fsprite] |= 2;
-        }
-    }
-    const unsigned char u = usage[(size_t)sprite];
+    const char *const folder = layer == Layer::Floor ? "ground/" : layer == Layer::Fsprite ? "scenery/" : "";
+    const SpritePicture *const p = sprites->picture(sprite);
 
-    return layer == Layer::Floor ? !(u & 2) || (u & 1) : !(u & 1) || (u & 2);
+    return !p || p->name.starts_with(folder);
 }
 
 void Editor::pick(int x, int y)

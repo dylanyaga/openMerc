@@ -53,7 +53,7 @@
 #include "world/map_data.h"
 #include "world/map_flags.h"
 #include "world/record_file.h"
-#include "world/sprite_kinds.h"
+#include "world/sprite_shelf.h"
 #include "world/template_filter.h"
 #include "world/item_family.h"
 #include "world/item_draft.h"

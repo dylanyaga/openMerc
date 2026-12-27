@@ -45,7 +45,7 @@ void form_preview(SpriteStore &store, const TomlTable &form, int sprite, int nam
 /* a row of a list: the picture, `row` high, and a text beside it; true when it was clicked */
 bool picture_row(const Sprite *s, const std::string &text, bool chosen, float row);
 
-/* a small picture with the sprite's name (or `fallback` when it has none) and its number, on one line */
+/* a small picture, what is called like that (or `fallback` if nothing is) and the sprite's name */
 void sprite_chip(SpriteStore &store, int sprite, const char *fallback, float box = 40);
 
 #endif

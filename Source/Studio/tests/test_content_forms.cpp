@@ -427,17 +427,23 @@ struct Pictures {
     std::unique_ptr<SpriteStore> store;
     SpriteChooser chooser;
     std::vector<int> sprites, told;
+    SpriteShelf shelf;
 
-    explicit Pictures(std::vector<int> numbers) : sprites(std::move(numbers))
+    explicit Pictures(std::vector<int> numbers, const std::map<int, std::string> &named = {})
+        : sprites(std::move(numbers))
     {
         std::string err;
 
         for (const int nr : sprites) {
             write_test_png(new_sprite(folder.dir, nr), 32, 32, 90);
         }
+        for (const auto &[nr, name] : named) {
+            write_test_png(new_sprite(folder.dir, nr, name), 32, 32, 90);
+        }
         REQUIRE(renderer);
         REQUIRE(files.scan(folder.dir.string(), err));
         store = std::make_unique<SpriteStore>(renderer, files);
+        shelf.read(files.sprites(), {});
     }
     ~Pictures()
     {
@@ -446,60 +452,83 @@ struct Pictures {
         SDL_DestroyRenderer(renderer);
         SDL_DestroySurface(paper);
     }
-    SpriteChoice choice(const std::vector<int> *everything = nullptr)
+    SpriteChoice choice()
     {
-        return {store.get(), &sprites, &files,   nullptr, [this](int nr) { told.push_back(nr); },
-                everything,  renderer, &chooser, nullptr, nullptr};
+        return {store.get(), &shelf,   &files,  nullptr, [this](int nr) { told.push_back(nr); },
+                renderer,    &chooser, nullptr, nullptr};
     }
 };
 
-} // namespace
-
-TEST_CASE("the sprite chooser: a click on a picture takes it, the number typed narrows the grid")
+/* a drop-down has no label a test could find: it is the row below the box to search in */
+void open_folder_menu(UiScreen &screen)
 {
-    Pictures pics({402, 410, 500, 777});
-    const std::vector<int> all = {402, 410, 500, 777, 900};
-    TomlValue sprites = record("sprite = [402, 0]")[0].second;
-    int changes = 0;
-    const SpriteChoice choice = pics.choice(&all);
-    UiScreen screen([&] { changes += sprite_field(sprites, choice); }, 600);
+    const ImVec2 box = screen.place_of("##spritesearch");
 
-    screen.click("Sprite 1...");
-    screen.click("##cell", 2);
-    CHECK(sprites.array[1].integer == 500);
-    CHECK(sprites.array[0].integer == 402);
-    CHECK(changes == 1);
-    CHECK_FALSE(screen.has("##cell")); /* the chooser is closed */
-    screen.click("Sprite 0...");
-    screen.type("##sf", "77");
-    screen.click("##cell", 0);
-    CHECK(sprites.array[0].integer == 777);
-    screen.click("Sprite 0...");
-    screen.type("##sf", "90");
-    CHECK_FALSE(screen.has("##cell"));
-    screen.click("Show unused sprites too (including interface pictures)");
-    screen.click("##cell", 0);
-    CHECK(sprites.array[0].integer == 900);
-    screen.click("Sprite 0...");
-    screen.click("Cancel");
-    CHECK(sprites.array[0].integer == 900);
-    CHECK(changes == 3);
+    screen.move_to(box.x, box.y + ImGui::GetFrameHeightWithSpacing());
+    screen.hold(true);
+    screen.hold(false);
+    screen.frame();
 }
 
-TEST_CASE("the brush's grid: a click makes the sprite the brush on that layer, the right button copies its number")
+} // namespace
+
+TEST_CASE("the sprite chooser: it opens in the folder of the sprite, a search looks in all, a folder ends the search")
+{
+    Pictures pics({402, 410, 500}, {{600, "items/potions/blue"}, {601, "items/potions/red"}, {700, "interface/frame"}});
+    TomlValue sprites = record("sprite = [402, 0]")[0].second;
+    int changes = 0;
+    const SpriteChoice choice = pics.choice();
+    UiScreen screen([&] { changes += sprite_field(sprites, choice, {"Inactive", "Active"}); }, 600);
+
+    CHECK(screen.shows("Active"));
+    CHECK(screen.shows("things/s402"));
+    screen.click("Choose...");
+    CHECK(pics.chooser.browse.folder == "things");
+    CHECK(screen.has("##cell"));
+    screen.click("##cell", 2);
+    CHECK(sprites.array[0].integer == 500);
+    CHECK(sprites.array[1].integer == 0);
+    CHECK(changes == 1);
+    CHECK_FALSE(screen.has("##cell")); /* the chooser is closed */
+
+    screen.click("Choose...", 1); /* no picture yet: the items */
+    CHECK(pics.chooser.browse.folder == "items");
+    screen.type("##spritesearch", "S41");
+    CHECK(screen.shows("Found in all folders  (1)"));
+    screen.click("##cell");
+    CHECK(sprites.array[1].integer == 410);
+
+    screen.click("Choose...", 1);
+    screen.type("##spritesearch", "blue");
+    open_folder_menu(screen);
+    CHECK_FALSE(screen.has("interface  (1)")); /* nothing looks like a part of the client's screen */
+    screen.click("items/potions  (2)");
+    screen.click("##cell", 1);
+    CHECK(sprites.array[1].integer == 601);
+
+    screen.click("Choose...", 1);
+    screen.click("Cancel");
+    CHECK(sprites.array[1].integer == 601);
+    screen.click("Choose...", 1);
+    screen.click("Use no picture");
+    CHECK(sprites.array[1].integer == 0);
+    CHECK(changes == 4);
+}
+
+TEST_CASE("the brush's grid: a click makes the sprite the brush on that layer, the right button copies its name")
 {
     Ground g;
     Pictures pics({100, 200, 300});
     int scroll_to = -1;
     std::vector<int> many;
 
-    UiScreen screen([&] { sprite_grid(g.ed, *pics.store, pics.sprites, Layer::Fsprite, nullptr, &scroll_to); });
+    UiScreen screen([&] { brush_pictures(g.ed, *pics.store, pics.sprites, Layer::Fsprite, nullptr, &scroll_to); });
 
     screen.click("##cell", 1);
     CHECK(g.ed.brush.sprite == 200);
     CHECK(g.ed.brush.layer == Layer::Fsprite);
     right_click(screen, "##cell", 2);
-    CHECK(screen.shows("Sprite 300"));
+    CHECK(screen.shows("things/s300"));
     screen.click("Use as brush");
     CHECK(g.ed.brush.sprite == 300);
 
@@ -512,7 +541,7 @@ TEST_CASE("the brush's grid: a click makes the sprite the brush on that layer, t
     g.ed.brush.sprite = 0;
     scroll_to = 590;
     screen.frame();
-    CHECK(scroll_to == -1);
+    CHECK(scroll_to == 0);
     screen.frame();
     int seen = 0; /* (the test's screen draws the whole list, most of it far above the panel) */
 
@@ -524,7 +553,8 @@ TEST_CASE("the brush's grid: a click makes the sprite the brush on that layer, t
     CHECK(g.ed.brush.sprite <= 590);
 }
 
-TEST_CASE("a graphics pack: its pictures are selected by hand or all that are shown, and imported under new numbers")
+TEST_CASE("a graphics pack: its pictures are selected by hand or all that are shown, and imported under names of their "
+          "own")
 {
     Pictures pics({402});
     Scratch pack("studio-forms-pack");
@@ -565,21 +595,19 @@ TEST_CASE("a graphics pack: its pictures are selected by hand or all that are sh
     screen.type("##packfilter", "402");
     screen.click("Select shown");
     CHECK(ui.picked == std::set<int>{100, 101, 402});
-    screen.click("Keep the pack's numbers where they are free (otherwise use the next free ones)");
     screen.click("Import 3 selected");
-    CHECK(pics.told == std::vector<int>{100, 101, FIRST_NEW_SPRITE}); /* 402 is taken */
-    CHECK(first == 100);
+    CHECK(pics.told == std::vector<int>{FIRST_NEW_SPRITE, FIRST_NEW_SPRITE + 1, FIRST_NEW_SPRITE + 2});
+    CHECK(first == FIRST_NEW_SPRITE);
     CHECK(ui.picked.empty());
     CHECK(fs::exists(pics.folder.dir / "things/pack_101.png"));
     CHECK_FALSE(fs::exists(pics.folder.dir / "things/pack_150.png"));
-    CHECK(screen.shows("Imported 3 sprites: 100 to " + std::to_string(FIRST_NEW_SPRITE)));
+    CHECK(screen.shows("Imported 3 sprites: things/pack_100 to things/pack_402"));
 
-    screen.click("Keep the pack's numbers where they are free (otherwise use the next free ones)");
     screen.type("##packfilter", "150"); /* as wide as a sprite may be */
     screen.click("Select shown");
     screen.click("Import 1 selected");
-    CHECK(pics.told.back() == FIRST_NEW_SPRITE + 1);
-    CHECK(screen.shows("Imported 1 sprite: " + std::to_string(FIRST_NEW_SPRITE + 1)));
+    CHECK(pics.told.back() == FIRST_NEW_SPRITE + 3);
+    CHECK(screen.shows("Imported 1 sprite: things/pack_150"));
 }
 
 TEST_CASE("a graphics pack: a folder without pictures says so")

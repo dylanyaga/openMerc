@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <cstdint>
 #include "imgui.h"
+#include "world/sprite_names.h"
 
 namespace {
 const float CELL_W = 64, CELL_H = 96; /* at zoom 1 */
@@ -86,14 +87,19 @@ bool sprite_cell(const Sprite *s, bool current)
     return hit;
 }
 
-void sprite_cell_tooltip(int nr, const Sprite *s)
+void sprite_cell_tooltip(SpriteStore &store, int nr)
 {
+    const Sprite *const s = store.get(nr);
+    const std::string called = sprite_names().of(nr);
+
     ImGui::BeginTooltip();
+    ImGui::TextUnformatted(sprite_name(store.known(), nr).c_str());
+    if (!called.empty()) {
+        ImGui::TextDisabled("%s", called.c_str());
+    }
     if (s) {
-        ImGui::Text("%d   %d x %d", nr, s->w, s->h);
+        ImGui::TextDisabled("%d x %d pixels", s->w, s->h);
         ImGui::Image((ImTextureID)(uintptr_t)s->texture, ImVec2((float)s->w, (float)s->h));
-    } else {
-        ImGui::Text("%d (no picture)", nr);
     }
     ImGui::EndTooltip();
 }

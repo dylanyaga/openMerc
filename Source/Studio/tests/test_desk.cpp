@@ -439,13 +439,18 @@ TEST_CASE("Tab switches the Terrain Builder's tab: the brush, the mask and what 
     CHECK(s.desk->editor.brush.layer == Layer::Floor);
 }
 
-TEST_CASE("the line over the map names the layer that is painted")
+TEST_CASE("the line over the map names the layer that is painted, and the sprite")
 {
+    const Scratch graphics("studio-test-brush-name");
+    std::string err;
     Sitting s;
 
-    for (const auto &[layer, name] :
-         {std::pair(WorldLayer::Floor, "background 700"), std::pair(WorldLayer::Fsprite, "foreground 700"),
-          std::pair(WorldLayer::Decor, "decoration 700")}) {
+    write_test_png(new_sprite(graphics.dir, 700, "things/lamp"), 32, 32, 10);
+    s.project.gfx = graphics.dir.string();
+    REQUIRE(s.project.load_art(err));
+    for (const auto &[layer, name] : {std::pair(WorldLayer::Floor, "background things/lamp"),
+                                      std::pair(WorldLayer::Fsprite, "foreground things/lamp"),
+                                      std::pair(WorldLayer::Decor, "decoration things/lamp")}) {
         s.desk->paint_with(layer, 700);
         s.screen->frame();
         CAPTURE(name);
@@ -625,7 +630,7 @@ TEST_CASE("an object with several pictures: the one the Art page shows is used f
     s.project.gfx = graphics.dir.string();
     REQUIRE(s.project.load_art(err));
     s.screen->frame();
-    s.screen->click("prisoner  (700)");
+    s.screen->click("prisoner");
     CHECK(s.screen->has("Picture"));
     CHECK(s.screen->shows("Still object, 2 pictures"));
     CHECK(s.screen->shows("Resources/Figures/dwarf.toml"));
@@ -651,7 +656,7 @@ TEST_CASE("the Art page: a sprite gets another name and stays the chosen one; on
     s.screen->frame();
     s.screen->type("##artfilter", "lam");
     CHECK_FALSE(s.screen->has("rug  (710)"));
-    s.screen->click("lamp  (700)");
+    s.screen->click("lamp");
     CHECK(s.screen->shows("cannot be removed: the game itself may draw it"));
     s.screen->type("##name", "Zoo/Big Lamp");
     s.screen->click("Zoom"); /* the box is left */
@@ -665,7 +670,7 @@ TEST_CASE("the Art page: a sprite gets another name and stays the chosen one; on
     CHECK(s.screen->shows("already"));
     CHECK(fs::exists(graphics.dir / "things/zoo/big_lamp.png"));
     s.screen->type("##artfilter", "vase");
-    s.screen->click("vase  (" + std::to_string(FIRST_NEW_SPRITE) + ")");
+    s.screen->click("vase");
     CHECK_FALSE(s.screen->shows("cannot be removed"));
     s.screen->click("Remove");
     s.screen->frame();
@@ -689,7 +694,7 @@ TEST_CASE("the Art page says and changes what the picture it shows is to the lig
     s.project.gfx = graphics.dir.string();
     REQUIRE(s.project.load_art(err));
     s.screen->frame();
-    s.screen->click("gate  (700)");
+    s.screen->click("gate");
     CHECK(s.screen->shows("Closed door, north to south"));
     s.screen->click("In use");
     CHECK(s.screen->shows("Fence, west to east"));
@@ -712,9 +717,9 @@ TEST_CASE("the Art page offers the look while walls are hidden for what has a lo
     s.project.gfx = graphics.dir.string();
     REQUIRE(s.project.load_art(err));
     s.screen->frame();
-    s.screen->click("brick  (700)");
+    s.screen->click("brick");
     CHECK(s.screen->has("Walls hidden"));
-    s.screen->click("table  (710)");
+    s.screen->click("table");
     CHECK_FALSE(s.screen->has("Walls hidden"));
 }
 
@@ -742,9 +747,7 @@ TEST_CASE("a character that Sprite Studio puts into the game is there at once, a
 
     Sitting s(Workspace::Art);
     const auto offered = [&s](int nr) {
-        const std::vector<int> &all = s.desk->panels.item_sprites;
-
-        return std::find(all.begin(), all.end(), nr) != all.end();
+        return !s.desk->panels.shelf.folder_of(nr).empty();
     };
 
     s.project.gfx = graphics.dir.string();
@@ -755,8 +758,8 @@ TEST_CASE("a character that Sprite Studio puts into the game is there at once, a
     REQUIRE(s.project.art.entries.size() == 2);
     CHECK(s.project.files.next_character() == 64464);
     CHECK(offered(FIRST_NEW_SPRITE));
-    s.screen->click("lamp  (700)");
-    CHECK(s.screen->shows("Sprite number 700"));
+    s.screen->click("lamp");
+    CHECK(s.screen->shows("things/lamp"));
 
     write_test_png(new_sprite(graphics.dir, 64464, "characters/dwarf/stand/up"), 32, 32, 10);
     std::ofstream(graphics.dir / "characters/dwarf/dwarf.toml") << "title = \"Old dwarf\"\nfigure = \"old_dwarf\"\n";
@@ -768,8 +771,8 @@ TEST_CASE("a character that Sprite Studio puts into the game is there at once, a
     CHECK(sprite_names().of(64464) == "Old dwarf");
     CHECK_FALSE(offered(64464)); /* it is no thing */
     s.screen->frame();
-    CHECK(s.screen->shows("Sprite number 700")); /* the lamp is still the chosen one */
-    s.screen->click("Old dwarf  (64464)");
+    CHECK(s.screen->shows("things/lamp")); /* the lamp is still the chosen one */
+    s.screen->click("Old dwarf");
     CHECK(s.screen->shows("Resources/Figures/old_dwarf.toml"));
 
     s.desk->message.clear();
@@ -877,4 +880,35 @@ TEST_CASE("the thing under the mouse is lightened in the shape of its picture, a
     SDL_DestroySurface(clear);
     SDL_DestroyRenderer(renderer);
     SDL_DestroySurface(screen);
+}
+
+TEST_CASE("the brush's pictures: those on the map first, the folder of a sprite that is not, and what a tab may paint")
+{
+    const Scratch graphics("studio-test-brush");
+    std::string err;
+    Sitting s(Workspace::Terrain);
+
+    for (const auto &[number, name] : std::map<int, std::string>{{700, "scenery/walls/brick"},
+                                                                 {701, "scenery/walls/lattice"},
+                                                                 {702, "scenery/trees/fir"},
+                                                                 {703, "ground/moss"}}) {
+        write_test_png(new_sprite(graphics.dir, number, name), 32, 32, 10);
+    }
+    s.project.gfx = graphics.dir.string();
+    REQUIRE(s.project.load_art(err));
+    s.desk->panels.shelf.read(s.project.files.sprites(), {});
+    s.desk->panels.fsprites = {{700, 1}};
+    SpriteBrowse &browse = s.desk->panels.browse[(int)WorldLayer::Fsprite];
+
+    s.desk->paint_with(WorldLayer::Fsprite, 700);
+    s.screen->frame();
+    CHECK(browse.folder == SpriteBrowse::OWN);
+    s.desk->paint_with(WorldLayer::Fsprite, 701); /* on no tile yet, as after "Paint in Terrain Builder" */
+    s.screen->frame();
+    CHECK(browse.folder == "scenery/walls");
+    CHECK(s.screen->shows("scenery/walls  (2)"));
+    s.screen->type("##spritesearch", "fir");
+    CHECK(s.screen->shows("Found in all folders  (1)"));
+    s.screen->type("##spritesearch", "moss"); /* no foreground */
+    CHECK(s.screen->shows("Found in all folders  (0)"));
 }

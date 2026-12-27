@@ -270,7 +270,7 @@ std::string mode_line(Workspace ws, const Editor &ed, const MapData &map, const 
                                      : b.layer == Layer::Decor ? "decoration"
                                                                : "foreground";
 
-            snprintf(buf, sizeof(buf), "  -  %s %d", what, b.sprite);
+            snprintf(buf, sizeof(buf), "  -  %s %s", what, sprite_name(*ed.sprites, b.sprite).c_str());
         }
         s += buf;
         if (b.tool == Tool::Pencil && b.size > 1) {

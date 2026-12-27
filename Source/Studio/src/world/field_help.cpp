@@ -81,8 +81,8 @@ const Table &item_help()
             {"y", {"Map y", "Where it stands on the map"}},
             {"carried", {"Carried by", "The number of the character carrying it; 0 = it is on the ground"}},
             {"sprite_override",
-             {"Changes the wearer's look", "A sprite number the wearer is drawn with while it is worn or active (used "
-                                           "by potions and spells that change the look)"}},
+             {"Changes the wearer's look", "The character the wearer looks like while it is worn or active (used by "
+                                           "potions and spells that change the look)"}},
             {"sprite",
              {"Picture",
               "The sprites it is drawn with: the first while it is not in use, the second while it is active. "

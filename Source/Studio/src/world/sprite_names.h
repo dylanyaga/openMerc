@@ -32,6 +32,10 @@ class SpriteNames {
     std::map<int, std::string> names;
 };
 
+/* The name of a sprite's picture, what everybody calls it: "items/potions/blue"; a character's is that of its folder.
+   "none" for 0, and a number that has no picture says so. */
+std::string sprite_name(const NumberedSprites &sprites, int nr);
+
 /* the one list the panels share; main builds it after the content is loaded */
 SpriteNames &sprite_names();
 

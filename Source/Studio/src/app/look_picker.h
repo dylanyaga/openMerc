@@ -20,7 +20,8 @@
 
 /* every look with its picture, a filter above; a click sets `sprite`. True when it did. */
 bool look_list(const SpriteChoice &choice, TomlValue &sprite, float height);
-/* the look `sprite` stands for, as a button that opens the list */
-bool look_field(const SpriteChoice &choice, TomlValue &sprite);
+/* the look `sprite` stands for, as a button that opens the list. `none`: what the button says while there is no look,
+   which can be chosen too then; nullptr: there has to be one */
+bool look_field(const SpriteChoice &choice, TomlValue &sprite, const char *none = nullptr);
 
 #endif

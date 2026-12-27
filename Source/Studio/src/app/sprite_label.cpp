@@ -72,7 +72,7 @@ void form_preview(SpriteStore &store, const TomlTable &form, int sprite, int nam
     ImGui::BeginGroup();
     const std::string name = sprite_names().of(name_sprite >= 0 ? name_sprite : sprite);
 
-    ImGui::Text("Sprite %d", sprite);
+    ImGui::TextUnformatted(sprite_name(store.known(), sprite).c_str());
     if (!name.empty()) {
         ImGui::TextDisabled("%s", name.c_str());
     }
@@ -108,7 +108,9 @@ void sprite_chip(SpriteStore &store, int sprite, const char *fallback, float box
     const std::string name = sprite_names().of(sprite);
 
     ImGui::BeginGroup();
-    ImGui::TextUnformatted(name.empty() ? fallback : name.c_str());
-    ImGui::TextDisabled("%d", sprite);
+    if (!name.empty() || *fallback) {
+        ImGui::TextUnformatted(name.empty() ? fallback : name.c_str());
+    }
+    ImGui::TextDisabled("%s", sprite_name(store.known(), sprite).c_str());
     ImGui::EndGroup();
 }

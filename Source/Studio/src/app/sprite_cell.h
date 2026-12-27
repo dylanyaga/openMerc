@@ -30,8 +30,9 @@ float sprite_cell_width();
 float sprite_cell_height();
 /* one cell holding sprite s (nullptr: a "?"), highlighted when current; true when clicked. Put it in a PushID. */
 bool sprite_cell(const Sprite *s, bool current);
-/* the tooltip of a hovered cell: the number, the size and the sprite at its true size (call when the item is hovered) */
-void sprite_cell_tooltip(int nr, const Sprite *s);
+/* the tooltip of a hovered cell: the name, what uses it, the size and the sprite at its true size (call when the item is
+   hovered) */
+void sprite_cell_tooltip(SpriteStore &store, int nr);
 /* how many cells fit in a row of the space left */
 int sprite_cell_columns();
 /* `count` cells in rows of `columns`, inside a child that scrolls: `cell(i)` draws the i-th, and is asked only for those

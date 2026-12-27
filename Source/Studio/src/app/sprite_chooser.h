@@ -21,6 +21,7 @@
 #include <vector>
 #include "Common/file_dialog.h"
 #include "app/pack_import.h"
+#include "app/sprite_browser.h"
 #include "gfx/sprite_store.h"
 #include "Common/toml.h"
 #include "world/art_library.h"
@@ -40,30 +41,29 @@ struct SpriteImport {
 /* what is open and typed in; one for the program: only one chooser can be open */
 struct SpriteChooser {
     int open_for = -1; /* the element of the array a sprite is being chosen for */
-    char filter[16] = {};
+    SpriteBrowse browse;
+    int scroll_to = 0;         /* the picture it had when the chooser was opened */
     char look_filter[64] = {}; /* of the characters' looks (look_picker.h) */
-    bool unused_too = false;   /* the grid shows every sprite but the characters' */
     SpriteImport import;
     int last_import = 0; /* the number the import window made last */
 };
 
-/* where an item's sprite is chosen from: every sprite but the interface's and the characters' */
+/* where an item's sprite is chosen from: every folder but the interface's and the characters' */
 struct SpriteChoice {
     SpriteStore *store = nullptr;
-    const std::vector<int> *sprites = nullptr;
-    SpriteFiles *files = nullptr;                 /* where a new sprite is imported to */
-    SDL_Window *window = nullptr;                 /* the file dialog's parent */
-    std::function<void(int)> imported;            /* told the number of a sprite just imported */
-    const std::vector<int> *everything = nullptr; /* every sprite but the characters': offered on request */
-    SDL_Renderer *renderer = nullptr;             /* for the previews of the graphics pack import */
+    const SpriteShelf *shelf = nullptr;
+    SpriteFiles *files = nullptr;      /* where a new sprite is imported to */
+    SDL_Window *window = nullptr;      /* the file dialog's parent */
+    std::function<void(int)> imported; /* told the number of a sprite just imported */
+    SDL_Renderer *renderer = nullptr;  /* for the previews of the graphics pack import */
     SpriteChooser *chooser = nullptr;
     const MapData *map = nullptr;    /* who wears which look ... */
     const ArtLibrary *art = nullptr; /* ... and what the looks are called */
 };
 
 /* a button that opens the sprite chooser (existing sprites, or a new one from a PNG or a graphics pack) for each
-   number of the array; true when one changed */
-bool sprite_field(TomlValue &arr, const SpriteChoice &choice);
+   sprite of the array, below its caption if they have some; true when one changed */
+bool sprite_field(TomlValue &arr, const SpriteChoice &choice, const std::vector<std::string> &captions = {});
 
 /* a window of its own with the sprite import (one PNG, or sprites from another client's graphics pack); closes with
    its x. Returns the number of a sprite just made, else 0. */

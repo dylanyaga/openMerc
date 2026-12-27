@@ -163,7 +163,7 @@ game's own cannot, because the game itself may draw them.
 
 ## Bringing in graphics
 
-Open the sprite chooser in an item form ("sprite 0...") and use the import section at the top:
+Press *Choose...* below an item's picture and open *Import a new sprite* at the top:
 
 - **One PNG**: give the file or press Browse, type a name such as `items/potions/blue` (without one it is called like the
   file) and press *Import and use*. Pictures can be up to 512 pixels on a side. A sprite stands on its bottom middle; a floor sprite
@@ -171,7 +171,7 @@ Open the sprite chooser in an item form ("sprite 0...") and use the import secti
 - **A sheet**: the same file can be cut into a grid of equal cells, one sprite each (`vase_1`, `vase_2` ...); empty cells are skipped.
 - **A graphics pack**: *Import from a graphics pack* reads a folder holding `gx00.idx/.dat`, `pnglib.idx/.dat` or loose
   `NNNNN.png/.bmp` files, the original game's or another Astonia client's. Its pictures show as thumbnails; tick the
-  ones you want and press *Import*. They become new sprites, keeping their own numbers where those are free. The
+  ones you want and press *Import*. They become new sprites, `things/pack_1234`, to be renamed on the Art page. The
   original's magenta background becomes transparent.
 
 Imported pictures are written into `Resources/Sprites` through temporary files, so a failed import leaves no half
@@ -390,7 +390,8 @@ Quitting or reloading with unsaved changes asks first.
 - **Right-click menus** also on sprite cells (use as brush, copy the number, select all tiles that use it, replace all uses with the brush sprite), rows of item and NPC kinds (place, copy the number) and recipe rows (copy into the new row, delete).
 - The minimap shows the map as the main view turned a quarter, not skewed: y across, x down (a Grid | Isometric switch in its corner chooses the drawing: the diamond is what the main view uses); the yellow box is what the main view shows.
 - **File > Unsaved changes** lists the files a save would write; **Edit > Check map** lists missing pictures, unknown zones, NPCs in walls or sharing a tile and doubled area names (click one to go there); **View > Minimap** shows the whole map in a corner (click or drag to go there).
-- Hovering a sprite in a picker shows it at true size with its dimensions. The sprite chooser's import can also cut a sheet PNG into a grid of equal cells, one sprite each (empty cells skipped).
+- Sprites are chosen by name: type words (`blue potion`) to search all folders, or pick a folder from the menu. The brush paints the background with sprites of `ground/` and the foreground with those of `scenery/`. *Show every stage* adds the later pictures of an animation or of wear.
+- Hovering a sprite in a picker shows its name, what uses it and the picture at true size with its dimensions. The sprite chooser's import can also cut a sheet PNG into a grid of equal cells, one sprite each (empty cells skipped).
 
 ## Credit and licence
 

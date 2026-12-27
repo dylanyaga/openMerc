@@ -21,22 +21,30 @@
 #include <vector>
 #include "app/item_panel.h"
 #include "app/item_wizard.h"
+#include "app/sprite_browser.h"
 #include "app/workspace.h"
 #include "world/art_library.h"
 #include "edit/editor.h"
 #include "gfx/sprite_store.h"
 #include "world/map_data.h"
 
+/* what the Terrain Builder works on: the floors, the fsprites (walls, trees, objects) or the decorations over them */
+enum class WorldLayer {
+    Floor,
+    Fsprite,
+    Decor
+};
+constexpr int WORLD_LAYERS = 3;
+
 struct PanelState {
-    bool every_sprite = false;                       /* the sprite grid shows every sprite, not the map's own */
-    std::vector<SpriteUse> floors, fsprites, decors; /* the map's sprites by use */
-    std::vector<int> all;            /* the sprites a tile or an item uses: what the map editor offers */
-    std::vector<int> item_sprites;   /* the sprites used or kept for new ones: the item editor */
-    std::vector<int> spare;          /* the new (imported) sprites nothing uses yet: they fit both tabs */
-    std::vector<int> everything;     /* every sprite but the characters': on request */
+    SpriteBrowse browse[WORLD_LAYERS] = {{.folder = SpriteBrowse::OWN},
+                                         {.folder = SpriteBrowse::OWN},
+                                         {.folder = SpriteBrowse::OWN}}; /* each tab's */
+    std::vector<SpriteUse> floors, fsprites, decors;                     /* the map's sprites by use */
+    SpriteShelf shelf;                                                   /* what the pickers offer */
     int tab_shown = -1;              /* the Terrain Builder's tab as its bar last showed it */
-    int scroll_to = -1;              /* a sprite the grid scrolls to (after the eyedropper) */
-    const ArtLibrary *art = nullptr; /* added ground tiles and walls lead their tab's grid */
+    int scroll_to = 0;               /* a sprite the grid scrolls to (after the eyedropper) */
+    const ArtLibrary *art = nullptr; /* the ready-made objects */
     char object_filter[64] = {};     /* of the ready-made objects */
     Selection *selection = nullptr;  /* where the picker's "select every tile that uses it" puts its answer */
 };
@@ -48,7 +56,7 @@ struct ViewOptions;
 void tile_panel(const MapData &map, SpriteStore &store, int x, int y);
 
 /* a small tooltip for tile (x, y): where it is, its floor and object, flags, zone and items */
-void tile_tooltip(const MapData &map, int x, int y);
+void tile_tooltip(const MapData &map, const NumberedSprites &sprites, int x, int y);
 
 /* pictures for the icons: icons/<name>.png if the folder has it, else the icon is drawn with lines. The tools:
    select, region, pencil, rect, fill, pick, item, wand, area; the workspaces on the rail: terrain, move, flags, zones, areas,
@@ -73,16 +81,9 @@ void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws);
 bool toolbar(Editor &ed);
 
 /* the sprites as a grid of pictures; a click takes one into the brush for the layer */
-void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, Layer layer, Selection *selection,
-                 int *scroll_to = nullptr);
+void brush_pictures(Editor &ed, SpriteStore &store, const std::vector<int> &list, Layer layer, Selection *selection,
+                    int *scroll_to = nullptr);
 
-/* what the Terrain Builder works on: the floors, the fsprites (walls, trees, objects) or the decorations over them */
-enum class WorldLayer {
-    Floor,
-    Fsprite,
-    Decor
-};
-constexpr int WORLD_LAYERS = 3;
 /* the brush layer and the part of a tile of each */
 inline Layer brush_layer(WorldLayer l)
 {

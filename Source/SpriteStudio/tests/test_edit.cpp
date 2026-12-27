@@ -12,6 +12,7 @@
  **************************************************************************/
 #include "figures_test.h"
 
+#include <array>
 #include <cmath>
 #include <fstream>
 #include <set>
@@ -198,6 +199,101 @@ TEST_CASE("what hangs falls straight from his belly, and what does not hang foll
     CHECK(fat.parts[1].rings[1].wide < wide);
     CHECK(fat.parts[2].rings[0].wide == doctest::Approx(wide));
     CHECK_MESSAGE(fat.parts[2].rings[2] == cape.rings[2], "over his shoulders it is as it was");
+}
+
+/* a stout man in a cuirass that ends below his waist, `apart` pixels from his trunk; what else he wears comes last */
+Figure armoured(std::vector<Part> more = {})
+{
+    Part trunk = ball(Bone::Torso, Side::Middle, 0, 4), cuirass = trunk, thigh = ball(Bone::Thigh, Side::Both, 0, 2);
+
+    trunk.rings = {{-10, 4, 3, 3}, {20, 4, 3, 3}, {60, 4, 3, 3}};
+    cuirass.rings = {{-20, 5, 4, 5}, {20, 5, 4, 5}, {60, 5, 4, 5}};
+    cuirass.place = Place::Top;
+    cuirass.shift_front = 0.5;
+    thigh.rings = {{0, 2, 2.5, 1.5}, {100, 2, 2, 2}};
+    thigh.shift_out = 0.5;
+    more.insert(more.begin(), {trunk, cuirass, thigh});
+    Figure f = plain_figure(more);
+
+    f.shape[(size_t)Shape::Belly] = 200;
+    f.shape[(size_t)Shape::Hips] = 130;
+    f.shape[(size_t)Shape::Build] = 120;
+    return f;
+}
+
+TEST_CASE("the lower rim of an armour stands out over his legs as far as without a belly and broad hips")
+{
+    const Figure stout = armoured();
+    const auto over_legs = [](const Figure &f) {
+        const Part &rim = f.parts[1], &thigh = f.parts[2];
+
+        return std::array{rim.rings[0].wide - f.body.hip - thigh.shift_out - thigh.rings[0].wide,
+                          rim.shift_front + rim.rings[0].fore - thigh.shift_front - thigh.rings[0].fore,
+                          rim.rings[0].back - rim.shift_front - thigh.rings[0].back + thigh.shift_front};
+    };
+    Figure slim = stout, belly = stout;
+
+    slim.shape[(size_t)Shape::Belly] = slim.shape[(size_t)Shape::Hips] = 100;
+    const Figure f = shaped(stout);
+    const auto was = over_legs(shaped(slim)), is = over_legs(f);
+
+    CHECK(is[0] == doctest::Approx(was[0]));
+    CHECK(is[2] == doctest::Approx(was[2]));
+    CHECK_MESSAGE(over_legs(shaped(slim)) != over_legs(stout), "a broad build is left alone: it is all of him");
+
+    /* the belly alone, one so large that it is still there at the rim in front */
+    belly.shape = AS_HE_IS;
+    belly.shape[(size_t)Shape::Belly] = 300;
+    CHECK(over_legs(shaped(belly))[1] == doctest::Approx(over_legs(stout)[1]));
+
+    /* broad hips alone; and nothing is drawn out to where it was if he is slimmer */
+    Figure hips = slim, lean = slim;
+
+    hips.shape[(size_t)Shape::Hips] = 130;
+    lean.shape[(size_t)Shape::Belly] = 50;
+    CHECK(over_legs(shaped(hips))[0] == doctest::Approx(was[0]));
+    CHECK(over_legs(shaped(lean))[0] < was[0] - 0.01);
+
+    /* what ends higher up is not the rim, whatever comes first */
+    Part coat = stout.parts[1];
+
+    coat.rings = {{-5, 7, 6, 7}, {30, 7, 6, 7}};
+    CHECK(over_legs(shaped(armoured({coat})))[0] == doctest::Approx(was[0]));
+
+    /* it narrows little by little from his belly down, and stays around his trunk */
+    Figure high = stout;
+
+    high.parts[1].rings[0].at = 0;
+    CHECK(f.parts[1].rings[1].wide > f.parts[1].rings[0].wide);
+    CHECK(f.parts[1].rings[1].wide < shaped(high).parts[1].rings[1].wide);
+    CHECK(f.parts[1].rings[2] == shaped(high).parts[1].rings[2]);
+    CHECK(f.parts[0].rings[1].wide / 4 == doctest::Approx(f.parts[1].rings[1].wide / 5));
+}
+
+TEST_CASE("only an armour that ends below his waist is drawn in, and nothing that hangs")
+{
+    Part cape = ball(Bone::Hips, Side::Middle, 0, 5), upper = cape;
+
+    cape.place = upper.place = Place::Back;
+    cape.hang = Hang::Open;
+    cape.rings = {{-120, 6, 1, 5}, {0, 6, 1, 5}};
+    upper.bone = Bone::Torso;
+    upper.rings = {{0, 6, 1, 5}, {90, 6, 1, 5}};
+    const Figure with_cape = shaped(armoured({cape, upper}));
+    Figure bare = armoured({cape, upper}), high = armoured(), slim = armoured();
+
+    bare.parts.erase(bare.parts.begin() + 1); /* the same without the cuirass */
+    CHECK(with_cape.parts[3] == shaped(bare).parts[2]);
+    CHECK(with_cape.parts[4] == shaped(bare).parts[3]);
+    CHECK(shaped(bare).parts[0].rings[0].wide > with_cape.parts[0].rings[0].wide);
+
+    high.parts[1].rings[0].at = 0;
+    CHECK(shaped(high).parts[0].rings[0] == shaped(bare).parts[0].rings[0]);
+
+    /* legs that grow more than his trunk do not pull it out */
+    slim.shape = AS_HE_IS;
+    slim.shape[(size_t)Shape::LegWidth] = 180;
+    CHECK(shaped(slim).parts[1] == slim.parts[1]);
 }
 
 TEST_CASE("broad hips have thighs that begin as broad, and knees as they were; a lizard's stay")

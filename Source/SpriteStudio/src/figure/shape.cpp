@@ -20,7 +20,8 @@
 
 namespace {
 
-constexpr double BELLY = 18; /* percent of the torso: there it is thickest */
+constexpr double BELLY = 18;   /* percent of the torso: there it is thickest */
+constexpr double NARROWS = 45; /* the same: from there down armour gets narrower towards the legs */
 
 /* 0 up to `from`, 1 beyond `to`, smooth between; the other way round if `from` is the larger */
 double ramp(double from, double to, double at)
@@ -77,10 +78,16 @@ template <class Which> void thicken_all(Figure &f, double by, Which which)
     }
 }
 
+/* does it hang from his shoulders or his hips? */
+bool falls(const Part &p)
+{
+    return p.hang != Hang::No || p.place == Place::Back;
+}
+
 /* Where on his trunk the cloth at this place falls from: what hangs does not follow him in again below his belly. */
 double falls_from(const Part &p, double at)
 {
-    return p.hang != Hang::No || p.place == Place::Back ? std::max(at, BELLY) : at;
+    return falls(p) ? std::max(at, BELLY) : at;
 }
 
 /* The front or the back of the trunk comes out, `share(part, at)` of it. It is the outline that grows, so a part that lies on
@@ -146,6 +153,66 @@ void move_hem(Figure &f, double by)
             }
         }
     }
+}
+
+/* the lowest thing on his trunk that ends below the waist and does not hang, an armour or a coat; -1 if he has none */
+int lowest_rim(const Figure &f)
+{
+    int found = -1;
+
+    for (size_t i = 0; i < f.parts.size(); i++) {
+        const Part &p = f.parts[i];
+
+        if (is_outline(p) && !falls(p) && p.place != Place::Body && p.side == Side::Middle && p.rings.front().at < 0 &&
+            (found < 0 || p.rings.front().at < f.parts[(size_t)found].rings.front().at)) {
+            found = (int)i;
+        }
+    }
+    return found;
+}
+
+/* how far something reaches from the middle to one side (wide), the front or the back */
+double reach(const Part &p, const Ring &r, double Ring::*way)
+{
+    return r.*way + (way == &Ring::wide ? p.shift_out : way == &Ring::fore ? p.shift_front : -p.shift_front);
+}
+
+/* the same for his legs where they begin */
+double legs_reach(const Figure &f, double Ring::*way)
+{
+    double most = -LONGEST;
+
+    for (const Part &p : f.parts) {
+        if (p.bone == Bone::Thigh) {
+            most = std::max(most, reach(p, p.rings.front(), way));
+        }
+    }
+    return most + (way == &Ring::wide ? f.body.hip : 0);
+}
+
+/* The lower rim of what he wears stands out over his legs by as many pixels as on the same man without a belly and broad
+   hips: from his belly down it narrows to that. All of his trunk does, so what is worn over something else stays over it. */
+void pull_in_rim(Figure &f, const Figure &was)
+{
+    const int rim = lowest_rim(f);
+
+    if (rim < 0) {
+        return;
+    }
+    const Part now = f.parts[(size_t)rim], &before = was.parts[(size_t)rim];
+    const auto share = [&now](const Part &p, double at) {
+        return falls(p) ? 0 : ramp(NARROWS, now.rings.front().at, at);
+    };
+    const auto by = [&](double Ring::*way) {
+        const double is = reach(now, now.rings.front(), way),
+                     least = legs_reach(f, way) + reach(before, before.rings.front(), way) - legs_reach(was, way);
+
+        return least > 0 && is > least ? least / is : 1;
+    };
+
+    broaden(f, by(&Ring::wide), share);
+    bring_out(f, by(&Ring::fore), &Ring::fore, share);
+    bring_out(f, by(&Ring::back), &Ring::back, share);
 }
 
 void apply(Figure &f, Shape slider, double by)
@@ -328,6 +395,12 @@ Figure shaped(const Figure &figure)
         }
     } else {
         tuck_tail(out, tail_reach(figure).second);
+        if (values[(size_t)Shape::Belly] != 100 || values[(size_t)Shape::Hips] != 100) {
+            Figure slim = figure;
+
+            slim.shape[(size_t)Shape::Belly] = slim.shape[(size_t)Shape::Hips] = 100;
+            pull_in_rim(out, shaped(slim));
+        }
         for (const BodyMeasure &m : BODY_MEASURES) {
             out.body.*m.value = std::clamp(out.body.*m.value, 0.0, LONGEST);
         }

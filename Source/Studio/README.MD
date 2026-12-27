@@ -145,7 +145,8 @@ picture) left, right, up or down. A set may be incomplete (the spiders have only
 bow or wave); the game draws nothing where a picture is missing. To start from an existing character, use
 *Export a character's pictures...*: it writes them with the names the wizard reads.
 
-*Use it for a new NPC...* opens the NPC wizard with the new character. *Use it in a new item...* opens the item wizard with the picture (and the animation) already set. The pictures are
+*Use it for a new NPC...* opens the NPC wizard with the new character. *Use it in a new item...* opens the item wizard with the picture (and the animation) already set. An object of several pictures, such as
+somebody in chains from Sprite Studio (one for each wall), has a slider beside it: the picture you see is the one that is used. The pictures are
 written to `Resources/Graphics` at once, with `art.toml` there naming them. Art that nothing uses can be removed: its
 pictures move to `Resources/Graphics/.removed/`. Build the client again to see new pictures in the game.
 

@@ -56,6 +56,8 @@
   change only when something else about him did, a spell for example.
 * At new and full moon the spells of Seyan'Du and Arch-Templars are as strong as in the old game again. Some were one
   point weaker.
+* In one of the swings of a Seyan'Du the blade went behind the arm and came out at the back, as if it went through the
+  body. It passes in front of it now.
 
 ## 2026.12.23
 * Fog, rain, snow, cloud shadows, embers and ice crystals stay behind the walls, trees and people that stand

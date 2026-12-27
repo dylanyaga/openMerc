@@ -23,6 +23,7 @@
 #include "Common/flags.h"
 #include "Common/sizes.h"
 #include "Common/placed_npc.h"
+#include "world/looks.h"
 #include "world/record_file.h"
 
 namespace {
@@ -272,7 +273,7 @@ TomlTable scale_npc(const TomlTable &fields, int level)
     return out;
 }
 
-std::vector<std::string> npc_problems(const NpcRole &role, const TomlTable &fields)
+std::vector<std::string> npc_problems(const NpcRole &role, const TomlTable &fields, const ArtLibrary &art)
 {
     std::vector<std::string> out;
     const int64_t alignment = table_int(fields, "alignment");
@@ -280,8 +281,8 @@ std::vector<std::string> npc_problems(const NpcRole &role, const TomlTable &fiel
     if (table_string(fields, "name").empty()) {
         out.push_back("Enter a name.");
     }
-    if (table_int(fields, "sprite") <= 0) {
-        out.push_back("Choose a picture.");
+    if (!is_look(art, (int)table_int(fields, "sprite"))) {
+        out.push_back("Choose a character's picture.");
     }
     if (alignment < -10000 || alignment > 10000) {
         out.push_back("The alignment must be from -10000 to 10000.");

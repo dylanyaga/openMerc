@@ -233,6 +233,44 @@ TEST_CASE(
     CHECK_FALSE(ed.history.recipes_changed());
 }
 
+TEST_CASE("the check says who looks like something that is not a character, once for each sprite")
+{
+    MapData map;
+    std::string err;
+
+    village(map);
+    SpriteFiles files;
+    Scratch s("studio-test-check-looks");
+    const auto wrong = [&] {
+        std::vector<std::string> found;
+
+        for (const MapIssue &i : check_map(map, &files, 100000)) {
+            if (i.text.starts_with("NPC ") && i.text.find("which") != std::string::npos) {
+                found.push_back(i.text);
+            }
+        }
+        return found;
+    };
+
+    write_test_png(new_sprite(s.dir, 1, "ground/grass"), 4, 4, 10);
+    write_test_png(new_sprite(s.dir, 3024, "characters/guard/stand/up"), 4, 4, 10);
+    REQUIRE(files.scan(s.dir.string(), err));
+    for (Npc &n : map.npcs) {
+        n.sprite = 3024;
+    }
+    CHECK(wrong().empty());
+    Npc &someone = map.npcs[0];
+
+    someone.sprite = map.npcs[1].sprite = 1;
+    CHECK(wrong() == std::vector<std::string>{"NPC " + std::to_string(someone.number) + " (" + someone.name +
+                                              ") looks like ground/grass, which is not a character"});
+    map.npcs[1].sprite = 3024;
+    someone.sprite = 3025; /* in the middle of a character's set */
+    CHECK(wrong().size() == 1);
+    someone.sprite = 0; /* a record without a look yet */
+    CHECK(wrong().empty());
+}
+
 TEST_CASE("map check: missing pictures, unknown zones, NPCs in walls and doubled names are found")
 {
     MapData map;

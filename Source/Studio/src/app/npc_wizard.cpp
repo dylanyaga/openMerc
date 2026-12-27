@@ -215,7 +215,7 @@ void npc_wizard(Editor &ed, const MapData &map, NpcUi &ui, const SpriteChoice &c
     } else if (step == 1 && !w.draft.name[0]) {
         why = "Enter a name.";
     } else if (step >= 3) {
-        const std::vector<std::string> problems = npc_problems(*role, w.draft.fields);
+        const std::vector<std::string> problems = npc_problems(*role, w.draft.fields, *choice.art);
 
         if (!problems.empty()) {
             why = problems[0];

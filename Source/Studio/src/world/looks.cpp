@@ -27,15 +27,14 @@ std::vector<Look> looks(const MapData &map, const ArtLibrary &art)
         }
     }
     for (const Npc &n : map.npcs) {
-        if (n.deleted || n.sprite <= 0) {
+        const auto worn = n.deleted ? found.end() : found.find(n.sprite);
+
+        if (worn == found.end()) {
             continue;
         }
-        Look &look = found[n.sprite];
+        Look &look = worn->second;
 
         look.worn++;
-        if (look.name.empty()) {
-            look.name = n.name;
-        }
         if (std::find(look.wearers.begin(), look.wearers.end(), n.name) == look.wearers.end()) {
             look.wearers.push_back(n.name);
         }
@@ -49,6 +48,12 @@ std::vector<Look> looks(const MapData &map, const ArtLibrary &art)
     std::stable_sort(out.begin(), out.end(),
                      [](const Look &a, const Look &b) { return lower_text(a.name) < lower_text(b.name); });
     return out;
+}
+
+bool is_look(const ArtLibrary &art, int sprite)
+{
+    return std::ranges::any_of(art.entries,
+                               [sprite](const Art &a) { return a.kind == ArtKind::Character && a.first == sprite; });
 }
 
 bool look_matches(const Look &look, const std::string &text)

@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /* The looks a character can have, by name. A look is a set of animation pictures, known by the number of its first one;
-   the art library names it. A set that a character wears and nobody named is called after the first who wears it. */
+   the art library names it. Nothing else is one, even if a character of the content wears it. */
 #pragma once
 
 #include <string>
@@ -29,6 +29,8 @@ struct Look {
 
 /* every look, by name */
 std::vector<Look> looks(const MapData &map, const ArtLibrary &art);
+/* whether the sprite is one of them */
+bool is_look(const ArtLibrary &art, int sprite);
 /* whether the text (any case, empty: always) is in its name, in a wearer's, or is its number */
 bool look_matches(const Look &look, const std::string &text);
 /* who wears it, in a line: "worn by 3: Guard, Cityguard" */

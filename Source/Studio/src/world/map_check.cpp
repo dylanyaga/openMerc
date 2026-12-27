@@ -19,6 +19,18 @@
 #include <set>
 #include "world/item_family.h"
 
+namespace {
+
+/* whether the number is a character's: the one its set of pictures begins with */
+bool is_character(const NumberedSprites &sprites, int number)
+{
+    const auto at = sprites.names().find(number);
+
+    return at != sprites.names().end() && at->second.starts_with("characters/");
+}
+
+} // namespace
+
 std::vector<MapIssue> check_map(const MapData &map, const SpriteFiles *files, size_t limit)
 {
     std::vector<MapIssue> out;
@@ -109,6 +121,21 @@ std::vector<MapIssue> check_map(const MapData &map, const SpriteFiles *files, si
                 it.x, it.y);
         }
     }
+    std::set<int> wrong_look; /* told once for each sprite, a kind that is not on the map too */
+
+    for (const Npc &n : map.npcs) {
+        if (n.deleted || !files || !n.sprite || is_character(files->sprites(), n.sprite) ||
+            !wrong_look.insert(n.sprite).second) {
+            continue;
+        }
+        const std::string who = "NPC " + std::to_string(n.number) + " (" + n.name + ")";
+
+        if (files->has_file(n.sprite)) {
+            add(who + " looks like " + files->sprites().file(n.sprite) + ", which is not a character", n.x, n.y);
+        } else {
+            add(who + " uses sprite " + std::to_string(n.sprite) + ", which has no picture", n.x, n.y);
+        }
+    }
     std::map<int, int> standing; /* tile -> the first NPC there */
 
     for (const Npc &n : map.npcs) {
@@ -124,9 +151,6 @@ std::vector<MapIssue> check_map(const MapData &map, const SpriteFiles *files, si
 
         if (!here.second) {
             add(who + " shares its tile with NPC " + std::to_string(here.first->second), n.x, n.y);
-        }
-        if (files && n.sprite && !files->has_file(n.sprite)) {
-            add(who + " uses sprite " + std::to_string(n.sprite) + ", which has no picture", n.x, n.y);
         }
     }
     const QuestProblems quests = quest_problems(map.quests, quest_world(map));

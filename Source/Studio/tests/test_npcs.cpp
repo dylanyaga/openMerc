@@ -376,7 +376,7 @@ TEST_CASE("the form of one of many NPCs changes its own values; its kind is one 
     CHECK(s.screen->shows("3 placed"));
     s.project.art.entries.push_back({"Amber Knight", ArtKind::Character, 60000, 1024, 0});
     s.screen->click("Look (1)");
-    s.screen->click("##Guard");
+    s.screen->click("##Not a character. Choose a look...");
     s.screen->type("##lookfilter", "amber");
     s.screen->click("##Amber Knight");
     s.screen->click("Apply");

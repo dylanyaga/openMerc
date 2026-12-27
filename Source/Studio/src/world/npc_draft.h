@@ -18,6 +18,7 @@
 
 #include <string>
 #include <vector>
+#include "world/art_library.h"
 #include "world/item_types.h"
 #include "world/map_data.h"
 
@@ -49,6 +50,6 @@ TomlTable scale_npc(const TomlTable &fields, int level);
    that needs the fewest of them. -1: it takes a new kind. */
 int npc_kind_for_draft(const MapData &map, const TomlTable &fields);
 /* what is missing or wrong, in words (empty: it can be made) */
-std::vector<std::string> npc_problems(const NpcRole &role, const TomlTable &fields);
+std::vector<std::string> npc_problems(const NpcRole &role, const TomlTable &fields, const ArtLibrary &art);
 
 #endif

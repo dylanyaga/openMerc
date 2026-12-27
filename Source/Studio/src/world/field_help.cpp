@@ -129,7 +129,9 @@ const Table &character_help()
                        "do not attack each other."}},
             {"sprite", {"Look", "The set of pictures it is drawn with. The Art workspace adds and names them."}},
             {"sprite_override",
-             {"Look while changed", "Replaces the picture while a spell or potion changes how it looks"}},
+             {"Look while changed",
+              "What it looks like while a spell or potion changes it. The game sets it, and clears "
+              "what is entered here."}},
             {"sound", {"Sound set", "Which set of sounds it makes"}},
             {"alpha", {"See-through", "How opaque it is drawn, 1 to 255; 0 = not set, drawn opaque"}},
             {"tint", {"Colour tint", "A colour the picture is multiplied by; none = unchanged"}},

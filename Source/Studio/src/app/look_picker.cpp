@@ -60,12 +60,13 @@ bool look_field(const SpriteChoice &choice, TomlValue &sprite)
     const std::vector<Look> all = looks(*choice.map, *choice.art);
     const auto now =
             std::find_if(all.begin(), all.end(), [&](const Look &look) { return look.sprite == sprite.integer; });
+    const char *const none = sprite.integer > 0 ? "Not a character. Choose a look..." : "Choose a look...";
     bool changed = false;
 
     ImGui::BeginChild("##look", ImVec2(0, BUTTON + 2 * ImGui::GetStyle().FramePadding.y), ImGuiChildFlags_FrameStyle,
                       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     if (picture_row(sprite.integer > 0 ? choice.store->get((int)sprite.integer) : nullptr,
-                    now == all.end() ? "Choose a look..." : now->name, false, BUTTON)) {
+                    now == all.end() ? none : now->name, false, BUTTON)) {
         choice.chooser->look_filter[0] = 0;
         ImGui::OpenPopup("##choose");
     }

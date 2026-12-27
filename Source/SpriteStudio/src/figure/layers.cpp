@@ -38,7 +38,7 @@ bool trims(const Part &outer, const Part &inner)
 
 bool on_trunk(Bone b)
 {
-    return b == Bone::Hips || b == Bone::Torso || b == Bone::Neck;
+    return is_trunk(b) || b == Bone::Neck;
 }
 
 /* how far his trunk reaches there to the front (way 1) or the back (-1), in pixels from the point; what lies beside him
@@ -48,7 +48,7 @@ double reaches_past(const Vec3 &at, double way, const Figure &seen, const Skelet
     double most = -1000;
 
     for (const Part &p : seen.parts) {
-        if ((p.bone != Bone::Torso && p.bone != Bone::Hips) || p.hang != Hang::No || p.worn_at == Place::Tail ||
+        if (!is_trunk(p.bone) || p.hang != Hang::No || p.worn_at == Place::Tail ||
             (p.worn_at == Place::Back && way > 0)) {
             continue;
         }
@@ -58,9 +58,7 @@ double reaches_past(const Vec3 &at, double way, const Figure &seen, const Skelet
             const double up = dot(d, bone.along) / bone.length * 100;
             const double aside = std::abs(dot(d, bone.out) - p.shift_out);
 
-            const bool has = p.side == Side::Both || p.side == side || (p.side == Side::Middle && side == Side::Right);
-
-            if (!has || up < p.rings.front().at || up > p.rings.back().at) {
+            if (!is_on(p, side) || up < p.rings.front().at || up > p.rings.back().at) {
                 continue;
             }
             const Ring r = outline_at(p.rings, up);
@@ -69,8 +67,7 @@ double reaches_past(const Vec3 &at, double way, const Figure &seen, const Skelet
                 const double power = outline_power(p.square);
                 const double share = std::pow(1 - std::pow(aside / r.wide, power), 1 / power);
 
-                most = std::max(most,
-                                (way > 0 ? r.fore : r.back) * share + way * p.shift_front - way * dot(d, bone.front));
+                most = std::max(most, r.towards(way) * share + way * p.shift_front - way * dot(d, bone.front));
             }
         }
     }
@@ -129,18 +126,11 @@ Vec3 pressed_in(const Vec3 &at, const PlacedBone &bone, const Part &outer, const
     const Vec3 middle = bone.point(ring.at) + bone.front * outer.shift_front + bone.out * outer.shift_out;
     const Vec3 d = at - middle;
     const double front = dot(d, bone.front), out = dot(d, bone.out), far = std::hypot(front, out);
-    const double fore = front > 0 ? ring.fore : ring.back;
 
-    if (far <= 0 || (outer.worn_at == Place::Back && front > 0)) {
+    if (far <= 0 || (outer.worn_at == Place::Back && front > 0) || ring.towards(front) <= 0 || ring.wide <= 0) {
         return at;
     }
-    if (fore <= 0 || ring.wide <= 0) {
-        return at;
-    }
-    const double power = outline_power(outer.square);
-    const double share = std::pow(std::pow(std::abs(front) / fore, power) + std::pow(std::abs(out) / ring.wide, power),
-                                  1 / power); /* of the way to the part's outside */
-    const double most = std::max(0.0, far / share - by);
+    const double most = std::max(0.0, far / share_of_way(ring, outer.square, front, out) - by);
 
     return far <= most ? at : at + (bone.front * front + bone.out * out) * (most / far - 1);
 }

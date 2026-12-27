@@ -76,7 +76,7 @@ std::vector<Slice> slices(const Part &p, const Mesh &mesh, const std::vector<dou
         /* a quarter of an ellipse, from the point (step 0) to the full ring */
         const double a = std::numbers::pi / 2 * step / mesh.round_end, w = std::sin(a);
 
-        out.push_back({{r.at, r.wide * w, r.fore * w, r.back * w}, bulge * std::cos(a), step < mesh.round_end});
+        out.push_back({r.shrunk(w), bulge * std::cos(a), step < mesh.round_end});
     };
 
     for (int i = 0; i < mesh.round_end && !above; i++) {
@@ -127,7 +127,7 @@ class Tatters {
         double wide = 0;
 
         for (const Ring &r : part.rings) {
-            wide = std::max(wide, std::numbers::pi * (r.wide + (r.fore + r.back) / 2));
+            wide = std::max(wide, r.girth());
         }
         girth = std::max(wide, 1.0);
 
@@ -192,7 +192,7 @@ Mesh mesh_for(const Part &part, const Mesh &mesh, double bone_length)
     }
     if (part.furry) {
         for (const Ring &r : part.rings) {
-            girth = std::max(girth, std::numbers::pi * (r.wide + (r.fore + r.back) / 2));
+            girth = std::max(girth, r.girth());
         }
         const int around = part.hinged ? FUR_AROUND : std::min(FUR_AROUND, 2 * (int)std::ceil(girth / FUR_FINE / 2));
 
@@ -211,7 +211,7 @@ struct Around {
 /* from the front to `out` and on, round or as square as asked for: the widths stay the same */
 std::vector<Around> around_ring(double square, int corners)
 {
-    const double bend = 1 - 0.85 * square / 100;
+    const double bend = roundness(square);
     const auto bent = [bend](double v) {
         return std::copysign(std::pow(std::abs(v), bend), v);
     };
@@ -235,9 +235,7 @@ Corners corners_of(const std::vector<Slice> &all, const Part &part, const Placed
         const Vec3 middle = bone.point(s.ring.at) + bone.along * s.beyond + shift;
 
         for (const Around &a : around) {
-            const double front = a.front * (a.front > 0 ? s.ring.fore : s.ring.back);
-
-            out.push_back(middle + bone.front * front + bone.out * (a.out * s.ring.wide));
+            out.push_back(middle + bone.front * (a.front * s.ring.towards(a.front)) + bone.out * (a.out * s.ring.wide));
         }
     }
     return out;
@@ -262,15 +260,12 @@ template <class BoneAt> void raise_fur(Skin &skin, const Part &part, const BoneA
         return;
     }
     /* one that all its cross-sections have: the widest; of a cloak the one at the waist, which both halves have */
-    const Ring ring =
-            part.hinged ? outline_at(part.rings, 0) : *std::ranges::max_element(part.rings, {}, [](const Ring &r) {
-                return r.wide + (r.fore + r.back) / 2;
-            });
+    const Ring ring = part.hinged ? outline_at(part.rings, 0) : *std::ranges::max_element(part.rings, {}, &Ring::girth);
     const auto around = (size_t)skin.around;
     std::vector<Vec3> outline;
 
     for (const Around &a : around_ring(part.square, skin.around)) {
-        outline.push_back({a.front * (a.front > 0 ? ring.fore : ring.back), a.out * ring.wide, 0});
+        outline.push_back({a.front * ring.towards(a.front), a.out * ring.wide, 0});
     }
     const Pelt pelt(outline);
     /* what is his own skin has no edge, nor has a cloak at its waist */
@@ -364,7 +359,7 @@ void add_skin(Surface &surface, const Skin &skin, const PlacedBone &bone, const 
         const Slice &s = skin.slices[i / (size_t)corners];
         const Around &a = around[i % (size_t)corners];
         const double up = s.ring.at / 100 * bone.length + s.beyond;
-        const double front = part.shift_front + a.front * (a.front > 0 ? s.ring.fore : s.ring.back);
+        const double front = part.shift_front + a.front * s.ring.towards(a.front);
         const double out = part.shift_out + a.out * s.ring.wide;
 
         surface.corners.push_back({all[i],
@@ -689,16 +684,26 @@ Skin hinge_of(const Part &below, const Part &above, const PlacedBone &hips, cons
     return skin;
 }
 
+/* does it go on above the waist, so that something on the torso can continue it? */
+bool crosses_waist(const Part &cloth)
+{
+    return cloth.rings.front().at < 0 && cloth.rings.back().at >= 0;
+}
+
+/* a part on the torso that reaches down to the waist and is of this cloth's material */
+bool meets_at_waist(const Part &p, const Part &cloth)
+{
+    return p.bone == Bone::Torso && p.material == cloth.material && p.rings.front().at <= 0 && p.rings.back().at > 0;
+}
+
 /* the part on the torso that a hanging cloak goes on from: of the same thing, the one that reaches down to the waist */
 Part *upper_half(std::vector<Part> &parts, const Part &cloak)
 {
-    if (cloak.hang != Hang::Open || cloak.rings.front().at >= 0 || cloak.rings.back().at < 0) {
+    if (cloak.hang != Hang::Open || !crosses_waist(cloak)) {
         return nullptr;
     }
-    const auto found = std::ranges::find_if(parts, [&cloak](const Part &p) {
-        return p.bone == Bone::Torso && p.worn_at == cloak.worn_at && p.material == cloak.material &&
-               p.rings.front().at <= 0 && p.rings.back().at > 0;
-    });
+    const auto found = std::ranges::find_if(
+            parts, [&cloak](const Part &p) { return meets_at_waist(p, cloak) && p.worn_at == cloak.worn_at; });
 
     return found == parts.end() ? nullptr : &*found;
 }
@@ -707,12 +712,11 @@ Part *upper_half(std::vector<Part> &parts, const Part &cloak)
    above them his trunk has its cloth. */
 const Part *trunk_in(const std::vector<Part> &parts, const Part &robe)
 {
-    if (robe.hang != Hang::Closed || robe.rings.front().at >= 0 || robe.rings.back().at < 0) {
+    if (robe.hang != Hang::Closed || !crosses_waist(robe)) {
         return nullptr;
     }
     const auto found = std::ranges::find_if(parts, [&robe](const Part &p) {
-        return p.bone == Bone::Torso && p.worn_at == Place::Body && p.cloth_of == robe.cloth_of &&
-               p.material == robe.material && p.rings.front().at <= 0 && p.rings.back().at > 0;
+        return meets_at_waist(p, robe) && p.worn_at == Place::Body && p.cloth_of == robe.cloth_of;
     });
 
     return found == parts.end() ? nullptr : &*found;
@@ -896,6 +900,25 @@ Ring outline_at(const std::vector<Ring> &rings, double at)
             smooth(rings, i, at, &Ring::back)};
 }
 
+std::optional<Ring> whole_outline_at(const Part &part, double at, double length)
+{
+    const Ring &low = part.rings.front(), &high = part.rings.back();
+    const bool above = at > high.at;
+    const double beyond = std::max(low.at - at, at - high.at) / 100 * length;
+    const double end = above ? part.round_end : part.round_start;
+
+    if (beyond <= 0) {
+        return outline_at(part.rings, at);
+    }
+    if (beyond >= end) {
+        return std::nullopt;
+    }
+    Ring r = (above ? high : low).shrunk(std::sqrt(1 - beyond / end * (beyond / end)));
+
+    r.at = at;
+    return r;
+}
+
 int Surface::Emblem::material_at(double aside, double down, int cloth) const
 {
     const auto columns = (double)drawing.rows.front().size();
@@ -937,8 +960,7 @@ struct Cloak {
 /* is this part of an arm? The pieces on a shoulder are not: they stay on the trunk. */
 bool of_arm(const Part &p)
 {
-    return (p.bone == Bone::UpperArm && p.worn_at != Place::Shoulders) || p.bone == Bone::Forearm ||
-           p.bone == Bone::Hand;
+    return is_arm(p.bone) && !(p.bone == Bone::UpperArm && p.worn_at == Place::Shoulders);
 }
 
 /* the lines along a skin, from one cross-section to the next */
@@ -1019,7 +1041,7 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh, 
 
     if (!spider) {
         for (const Side side : {Side::Right, Side::Left}) {
-            PlacedBone &piece = shoulders.bones[(int)Bone::UpperArm][side == Side::Left ? 1 : 0];
+            PlacedBone &piece = shoulders.bone(Bone::UpperArm, side);
 
             piece = on_shoulder(piece, skeleton.bone(Bone::Torso, side));
         }
@@ -1027,9 +1049,7 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh, 
     }
     for (const Part &p : figure.parts) {
         for (const Side side : {Side::Right, Side::Left}) {
-            const bool middle = p.side == Side::Middle && side == Side::Right;
-
-            if (p.hang != Hang::No || (p.side != side && p.side != Side::Both && !middle) ||
+            if (p.hang != Hang::No || !is_on(p, side) ||
                 (p.bone == Bone::Spit && skeleton.bone(p.bone, side).length <= 0)) {
                 continue;
             }
@@ -1077,7 +1097,7 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh, 
         if (of_arm(*d.part)) {
             lines_along(arms[d.side == Side::Left ? 1 : 0], d.skin);
         }
-        if (d.part->bone == Bone::Thigh || d.part->bone == Bone::Shin || d.part->bone == Bone::Foot) {
+        if (is_leg(d.part->bone)) {
             hangs_over(under, d.skin);
         }
     }

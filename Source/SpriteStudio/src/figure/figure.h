@@ -15,6 +15,7 @@
 #ifndef FIGURES_FIGURE_H
 #define FIGURES_FIGURE_H
 
+#include <numbers>
 #include <string>
 #include <vector>
 
@@ -169,6 +170,19 @@ inline constexpr bool is_paired(Bone b)
     return b >= Bone::UpperArm && b != Bone::Abdomen && b != Bone::Spit;
 }
 
+inline constexpr bool is_trunk(Bone b)
+{
+    return b == Bone::Torso || b == Bone::Hips;
+}
+inline constexpr bool is_arm(Bone b)
+{
+    return b == Bone::UpperArm || b == Bone::Forearm || b == Bone::Hand;
+}
+inline constexpr bool is_leg(Bone b)
+{
+    return b == Bone::Thigh || b == Bone::Shin || b == Bone::Foot;
+}
+
 struct Colour {
     double r = 0, g = 0, b = 0;
 
@@ -209,6 +223,21 @@ struct Ring {
     double fore = 0, back = 0; /* pixels to the front and to the back */
 
     bool operator==(const Ring &) const = default;
+    /* pixels to the front, or to the back if `front` is under 0 */
+    double towards(double front) const
+    {
+        return front > 0 ? fore : back;
+    }
+    /* about how many pixels it is around it */
+    double girth() const
+    {
+        return std::numbers::pi * (wide + (fore + back) / 2);
+    }
+    /* there, and so much of it in every direction */
+    Ring shrunk(double share) const
+    {
+        return {at, wide * share, fore * share, back * share};
+    }
 };
 
 /* Whether a part on the hips is cloth that hangs free. The legs push it out where they are, and from there it falls
@@ -341,6 +370,13 @@ struct Part {
 
     bool operator==(const Part &) const = default;
 };
+
+/* Is it on this side of him? What is in his middle counts as on the right one, so whoever goes through both sides meets
+   it once. */
+inline bool is_on(const Part &p, Side side)
+{
+    return p.side == side || p.side == Side::Both || (p.side == Side::Middle && side == Side::Right);
+}
 
 /* The body's part gets this material: tight clothes are the body's own shape in another colour, so they fit everybody */
 struct Cover {

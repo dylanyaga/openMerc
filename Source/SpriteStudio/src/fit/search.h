@@ -37,6 +37,9 @@ struct Found {
     double score = 0; /* never less than the start's */
 };
 
+/* the places of the scores, the highest first; of equal ones the first */
+std::vector<size_t> best_first(const std::vector<double> &scores);
+
 /* `score`: the higher the better; it is called from several threads */
 Found search(const std::vector<SearchValue> &values, const std::function<double(const std::vector<double> &)> &score,
              const SearchOptions &options);

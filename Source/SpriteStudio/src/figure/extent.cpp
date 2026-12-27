@@ -13,6 +13,8 @@
 
 #include "figure/extent.h"
 
+#include <cmath>
+
 #include "figure/surface.h"
 
 namespace {
@@ -20,9 +22,9 @@ namespace {
 /* of this part, if it is on the bone of this side and is there at this place */
 std::optional<Extent> extent_of(const Part &p, Bone bone, Side side, double at)
 {
-    const bool here = !is_paired(bone) || p.side == Side::Both || p.side == side;
+    const bool here = p.bone == bone && (!is_paired(bone) || is_on(p, side));
 
-    if (p.bone != bone || !here || p.hang != Hang::No || at < p.rings.front().at || at > p.rings.back().at) {
+    if (!here || p.hang != Hang::No || at < p.rings.front().at || at > p.rings.back().at) {
         return {};
     }
     const Ring r = outline_at(p.rings, at);
@@ -32,6 +34,14 @@ std::optional<Extent> extent_of(const Part &p, Bone bone, Side side, double at)
 }
 
 } // namespace
+
+double share_of_way(const Ring &ring, double square, double front, double out)
+{
+    const double power = outline_power(square);
+
+    return std::pow(std::pow(std::abs(front) / ring.towards(front), power) + std::pow(std::abs(out) / ring.wide, power),
+                    1 / power);
+}
 
 std::optional<Extent> extent_at(const Figure &seen, Bone bone, Side side, double at)
 {

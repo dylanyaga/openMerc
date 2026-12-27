@@ -80,16 +80,6 @@ Across back_of(const ClothRing &r)
     return back;
 }
 
-Vec3 middle_of(const ClothRing &r)
-{
-    Vec3 sum;
-
-    for (size_t k = 0; k < r.around; k++) {
-        sum += r.corners[k];
-    }
-    return sum * (1 / (double)r.around);
-}
-
 /* a cross-section, how far back it is, and what counts as beside it */
 struct Beside {
     ClothRing ring;
@@ -138,9 +128,9 @@ void lie_over(const std::vector<ClothRing> &cloth, const std::vector<Arm> &arms)
     for (size_t i = 0; i < n; i++) {
         pushed[i].fill(0);
         if (i + 1 < n) {
-            gap[i] = length(middle_of(cloth[i + 1]) - middle_of(cloth[i]));
+            gap[i] = length(cloth[i + 1].middle() - cloth[i].middle());
         }
-        rings.push_back({cloth[i], back_of(cloth[i]), seen_from(cloth[i], middle_of(cloth[i])).up,
+        rings.push_back({cloth[i], back_of(cloth[i]), seen_from(cloth[i], cloth[i].middle()).up,
                          std::max({LEAST_REACH, gap[i] / 2, i > 0 ? gap[i - 1] / 2 : 0})});
     }
     for (const Arm &arm : arms) {

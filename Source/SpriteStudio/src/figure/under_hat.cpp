@@ -23,25 +23,6 @@ namespace {
 constexpr double INSIDE = 0.5, STEP = 0.5; /* pixels: how far inside the hat, and from ring to ring */
 constexpr double CLOSED = 0.8; /* a hat this deep in front, as a share of its width, is no longer open there */
 
-/* a part's outline at this height, its round ends too; nullopt above and below it */
-std::optional<Ring> outline(const Part &p, double at, double length)
-{
-    const Ring &low = p.rings.front(), &high = p.rings.back();
-    const bool above = at > high.at;
-    const double beyond = std::max(low.at - at, at - high.at) / 100 * length, end = above ? p.round_end : p.round_start;
-
-    if (beyond <= 0) {
-        return outline_at(p.rings, at);
-    }
-    if (beyond >= end) {
-        return std::nullopt;
-    }
-    const Ring &last = above ? high : low;
-    const double share = std::sqrt(1 - beyond / end * (beyond / end));
-
-    return Ring{at, last.wide * share, last.fore * share, last.back * share};
-}
-
 /* how far a part in the middle reaches from the bone */
 struct Reach {
     double out, front, back;
@@ -58,7 +39,7 @@ std::optional<Reach> hat_at(const std::vector<Part> &hat, double at, double leng
     std::optional<Reach> widest;
 
     for (const Part &p : hat) {
-        const std::optional<Ring> r = p.side == Side::Middle ? outline(p, at, length) : std::nullopt;
+        const std::optional<Ring> r = p.side == Side::Middle ? whole_outline_at(p, at, length) : std::nullopt;
 
         if (r && (!widest || reach(p, *r).out > widest->out)) {
             widest = reach(p, *r);
@@ -82,7 +63,7 @@ Part under_hat(const Part &part, const std::vector<Part> &hat, double length)
     for (int i = 0; i <= steps; i++) {
         const double at = std::lerp(low, top, (double)i / steps);
         const std::optional<Reach> over = hat_at(hat, at, length);
-        const Ring r = outline(part, at, length).value_or(Ring{at, 0, 0, 0});
+        const Ring r = whole_outline_at(part, at, length).value_or(Ring{at, 0, 0, 0});
 
         if (!over && !under) {
             out.rings.push_back(r);

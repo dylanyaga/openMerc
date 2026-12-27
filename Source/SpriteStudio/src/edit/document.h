@@ -91,6 +91,8 @@ class Document {
     static constexpr size_t NEVER = (size_t)-1;
 
     void change(const std::string &what, const std::function<void(Figure &)> &how);
+    /* the same of what he has at this place, if he has something there */
+    void change_worn(const std::string &what, Place place, const std::function<void(Worn &)> &how);
     /* a change that is a step of its own */
     void step(const std::function<void(Figure &)> &how);
     void show(size_t state);

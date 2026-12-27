@@ -12,6 +12,7 @@
  **************************************************************************/
 #include "edit/document.h"
 
+#include <algorithm>
 #include <filesystem>
 
 #include "figure/figure_text.h"
@@ -121,13 +122,7 @@ void Document::take(const Figure &look, const Taken &taken)
 
 void Document::tear(Place place, double percent)
 {
-    change("torn " + std::to_string((int)place), [&](Figure &f) {
-        for (Worn &w : f.worn) {
-            if (w.place == place) {
-                w.torn = percent;
-            }
-        }
-    });
+    change_worn("torn", place, [&](Worn &w) { w.torn = percent; });
 }
 
 void Document::put_drawing_on(const Figure &look, Place place)
@@ -137,13 +132,7 @@ void Document::put_drawing_on(const Figure &look, Place place)
 
 void Document::move_emblem(Place place, const Drawing &to)
 {
-    change("emblem " + std::to_string((int)place), [&](Figure &f) {
-        for (Worn &w : f.worn) {
-            if (w.place == place) {
-                w.drawing.lie_as(to);
-            }
-        }
-    });
+    change_worn("emblem", place, [&](Worn &w) { w.drawing.lie_as(to); });
 }
 
 void Document::set_material(size_t material, const Material &value)
@@ -177,6 +166,17 @@ void Document::change(const std::string &what, const std::function<void(Figure &
         states[at] = next;
     }
     changes++;
+}
+
+void Document::change_worn(const std::string &what, Place place, const std::function<void(Worn &)> &how)
+{
+    change(what + " " + std::to_string((int)place), [&](Figure &f) {
+        const auto worn = std::ranges::find(f.worn, place, &Worn::place);
+
+        if (worn != f.worn.end()) {
+            how(*worn);
+        }
+    });
 }
 
 void Document::step(const std::function<void(Figure &)> &how)

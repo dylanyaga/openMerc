@@ -17,7 +17,6 @@
 #include <array>
 #include <cmath>
 #include <numbers>
-#include <numeric>
 #include <random>
 #include <set>
 
@@ -369,7 +368,6 @@ std::vector<Subject> scatter(const Subject &subject, const std::vector<Knob> &kn
     std::mt19937 random(options.seed);
     std::vector<Subject> tried((size_t)options.tries, subject), out;
     std::vector<double> scores(tried.size());
-    std::vector<size_t> order(tried.size());
 
     for (Subject &s : tried) {
         for (const Knob &k : knobs) {
@@ -377,8 +375,8 @@ std::vector<Subject> scatter(const Subject &subject, const std::vector<Knob> &kn
         }
     }
     for_each_index(tried.size(), options.workers, [&](size_t i) { scores[i] = judge(tried[i]); });
-    std::iota(order.begin(), order.end(), 0);
-    std::ranges::stable_sort(order, [&scores](size_t a, size_t b) { return scores[a] > scores[b]; });
+    const std::vector<size_t> order = best_first(scores);
+
     for (size_t i = 0; i < std::min(keep, order.size()); i++) {
         out.push_back(tried[order[i]]);
     }

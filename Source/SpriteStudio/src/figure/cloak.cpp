@@ -34,22 +34,12 @@ struct Out {
     }
 };
 
-Vec3 middle_of(const ClothRing &r)
-{
-    Vec3 sum;
-
-    for (size_t k = 0; k < r.around; k++) {
-        sum += r.corners[k];
-    }
-    return sum * (1 / (double)r.around);
-}
-
 } // namespace
 
 void slant_to_hips(const std::vector<ClothRing> &cloth, size_t waist)
 {
     const ClothRing &at = cloth[waist];
-    const Vec3 middle = middle_of(at);
+    const Vec3 middle = at.middle();
 
     for (size_t k = 0; k < at.around; k++) {
         const Vec3 was = at.corners[k], off = was - middle;
@@ -94,7 +84,7 @@ void cut_to_point(const std::vector<ClothRing> &cloth, const Vec3 &inwards)
 {
     const ClothRing &top = cloth.back();
     const size_t around = top.around, half = around / 2;
-    const Vec3 middle = middle_of(top);
+    const Vec3 middle = top.middle();
     double wide = 0;
 
     for (size_t k = 0; k < around; k++) {

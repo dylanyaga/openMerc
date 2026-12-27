@@ -38,6 +38,10 @@ struct Skeleton {
     {
         return bones[(int)b][s == Side::Left ? 1 : 0];
     }
+    PlacedBone &bone(Bone b, Side s)
+    {
+        return bones[(int)b][s == Side::Left ? 1 : 0];
+    }
 };
 
 /* the middle of the tile he stands on is 0, 0, 0 */

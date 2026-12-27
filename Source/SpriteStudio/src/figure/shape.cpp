@@ -37,22 +37,10 @@ double bump(double middle, double reach, double at)
     return ramp(reach, 0, std::abs(at - middle));
 }
 
-bool is_trunk(Bone b)
-{
-    return b == Bone::Torso || b == Bone::Hips;
-}
 /* a tail hangs from the hips but is none of the trunk's outline: what broadens that leaves it alone */
 bool is_outline(const Part &p)
 {
     return is_trunk(p.bone) && p.place != Place::Tail;
-}
-bool is_arm(Bone b)
-{
-    return b == Bone::UpperArm || b == Bone::Forearm || b == Bone::Hand;
-}
-bool is_leg(Bone b)
-{
-    return b == Bone::Thigh || b == Bone::Shin || b == Bone::Foot;
 }
 
 /* the part grows around its bone, not along it */

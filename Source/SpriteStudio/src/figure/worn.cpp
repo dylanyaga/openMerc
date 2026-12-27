@@ -219,8 +219,7 @@ class Dressing {
         if (he.kind == BodyKind::Spider) {
             return emblem == Place::OnBack && s.part.bone == Bone::Abdomen;
         }
-        if (is_sleeve(emblem) ? s.part.bone != Bone::UpperArm
-                              : s.part.bone != Bone::Torso && s.part.bone != Bone::Hips) {
+        if (is_sleeve(emblem) ? s.part.bone != Bone::UpperArm : !is_trunk(s.part.bone)) {
             return false;
         }
         if (cloak) {

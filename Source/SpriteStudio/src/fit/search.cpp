@@ -20,6 +20,15 @@
 
 #include "draw/parallel.h"
 
+std::vector<size_t> best_first(const std::vector<double> &scores)
+{
+    std::vector<size_t> order(scores.size());
+
+    std::iota(order.begin(), order.end(), 0);
+    std::ranges::stable_sort(order, std::ranges::greater{}, [&scores](size_t i) { return scores[i]; });
+    return order;
+}
+
 Found search(const std::vector<SearchValue> &values, const std::function<double(const std::vector<double> &)> &score,
              const SearchOptions &options)
 {
@@ -69,7 +78,6 @@ Found search(const std::vector<SearchValue> &values, const std::function<double(
     for (int round = 1; round <= options.rounds; round++) {
         std::vector<std::vector<double>> drawn(tries, std::vector<double>(n)), steps = drawn;
         std::vector<double> scores(tries);
-        std::vector<size_t> order(tries);
 
         for (size_t t = 0; t < tries; t++) {
             for (size_t i = 0; i < n; i++) {
@@ -78,8 +86,8 @@ Found search(const std::vector<SearchValue> &values, const std::function<double(
             }
         }
         for_each_index(tries, options.workers, [&](size_t t) { scores[t] = score(real(steps[t])); });
-        std::iota(order.begin(), order.end(), 0);
-        std::ranges::stable_sort(order, [&scores](size_t a, size_t b) { return scores[a] > scores[b]; });
+        const std::vector<size_t> order = best_first(scores);
+
         if (scores[order[0]] > best.score) {
             best = {real(steps[order[0]]), scores[order[0]]};
         }

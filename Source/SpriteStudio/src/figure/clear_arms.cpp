@@ -95,16 +95,13 @@ std::vector<Solid> solids(const Figure &seen, const Skeleton &skeleton, std::opt
 
     for (const Part &p : seen.parts) {
         for (const Side s : {Side::Right, Side::Left}) {
-            if (!(hand ? in_its_way(p, s, *hand) : in_the_way(p)) ||
-                (p.side != s && p.side != Side::Both && (p.side != Side::Middle || s != Side::Right))) {
+            if (!(hand ? in_its_way(p, s, *hand) : in_the_way(p)) || !is_on(p, s)) {
                 continue;
             }
             const PlacedBone &bone = skeleton.bone(p.bone, s);
-            const bool leg = p.bone == Bone::Thigh || p.bone == Bone::Shin;
-            const bool arm = p.bone == Bone::UpperArm || p.bone == Bone::Forearm || p.bone == Bone::Hand;
-            const bool covered = leg && under_cloth(seen, skeleton.bone(Bone::Hips, s), bone);
+            const bool covered = is_leg(p.bone) && under_cloth(seen, skeleton.bone(Bone::Hips, s), bone);
 
-            out.push_back({&p, bone, p.bone == Bone::Torso || p.bone == Bone::Hips, arm, covered ? CLOTH_THICK : 0});
+            out.push_back({&p, bone, is_trunk(p.bone), is_arm(p.bone), covered ? CLOTH_THICK : 0});
         }
     }
     return out;
@@ -141,34 +138,25 @@ std::optional<Inside> inside(const Solid &s, const Vec3 &at, bool round_ends = f
     const Part &p = *s.part;
     const Vec3 d = at - s.bone.from;
     const double up = dot(d, s.bone.along) / s.bone.length * 100;
-    Ring r = outline_at(p.rings, up);
+    const std::optional<Ring> r = whole_outline_at(p, up, s.bone.length);
+    const bool beyond = up < p.rings.front().at || up > p.rings.back().at;
 
-    if (up != r.at) { /* beyond its last cross-section */
-        const double bulge = up < r.at ? p.round_start : p.round_end;
-        const double beyond = std::abs(up - r.at) / 100 * s.bone.length;
-
-        if (!round_ends || beyond >= bulge) {
-            return {};
-        }
-        const double w = std::sqrt(1 - beyond * beyond / (bulge * bulge));
-
-        r = {r.at, r.wide * w, r.fore * w, r.back * w};
+    if (!r || (beyond && !round_ends)) {
+        return {};
     }
     const double front = dot(d, s.bone.front) - p.shift_front, out = dot(d, s.bone.out) - p.shift_out;
-    const double fore = front > 0 ? r.fore : r.back, far = std::hypot(front, out);
+    const double fore = r->towards(front), far = std::hypot(front, out);
 
-    if (fore <= 0 || r.wide <= 0) {
+    if (fore <= 0 || r->wide <= 0) {
         return {};
     }
     if (far < 0.01) {
-        return Inside{std::min(fore, r.wide), {}, 1};
+        return Inside{std::min(fore, r->wide), {}, 1};
     }
-    const double power = outline_power(p.square), ahead = front / fore;
-    const double of_it = std::pow(std::pow(std::abs(ahead), power) + std::pow(std::abs(out) / r.wide, power),
-                                  1 / power); /* of the way to its outside */
+    const double share = share_of_way(*r, p.square, front, out);
 
-    return Inside{far / of_it - far, (s.bone.front * front + s.bone.out * out) * (-1 / far),
-                  std::max(0.0, ahead / of_it)};
+    return Inside{far / share - far, (s.bone.front * front + s.bone.out * out) * (-1 / far),
+                  std::max(0.0, front / fore / share)};
 }
 
 /* how many pixels too deep the arm is there */
@@ -203,21 +191,29 @@ std::vector<Spot> spots(const Figure &seen, Side side)
     return out;
 }
 
+/* cross-sections all along a part, HELD_STEP from one to the next; `pixels` is how long its bone is */
+std::vector<Ring> rings_along(const Part &p, double pixels)
+{
+    const double low = p.rings.front().at, high = p.rings.back().at;
+    const int places = std::max(1, (int)std::ceil((high - low) / 100 * pixels / HELD_STEP));
+    std::vector<Ring> out;
+
+    for (int i = 0; i <= places; i++) {
+        out.push_back(outline_at(p.rings, low + (high - low) * i / places));
+    }
+    return out;
+}
+
 /* the same of what he holds in this hand; `pixels` is how long its bone is */
 std::vector<Spot> spots_held(const Figure &seen, Side side, double pixels)
 {
     std::vector<Spot> out;
 
     for (const Part &p : seen.parts) {
-        if (p.bone != Bone::Weapon || (p.side != side && p.side != Side::Both)) {
+        if (p.bone != Bone::Weapon || !is_on(p, side)) {
             continue;
         }
-        const double low = p.rings.front().at, high = p.rings.back().at;
-        const int places = std::max(1, (int)std::ceil((high - low) / 100 * pixels / HELD_STEP));
-
-        for (int i = 0; i <= places; i++) {
-            const Ring r = outline_at(p.rings, low + (high - low) * i / places);
-
+        for (const Ring &r : rings_along(p, pixels)) {
             out.push_back({p.bone,
                            r.at,
                            {r.fore + p.shift_front, r.back - p.shift_front, r.wide + p.shift_out, r.wide - p.shift_out},
@@ -233,19 +229,14 @@ std::vector<Vec3> outside_of_pieces(const Figure &seen, Side side, const PlacedB
     std::vector<Vec3> out;
 
     for (const Part &p : seen.parts) {
-        if (p.bone != Bone::UpperArm || p.worn_at != Place::Shoulders || (p.side != side && p.side != Side::Both)) {
+        if (p.bone != Bone::UpperArm || p.worn_at != Place::Shoulders || !is_on(p, side)) {
             continue;
         }
-        const double low = p.rings.front().at, high = p.rings.back().at;
-        const int places = std::max(1, (int)std::ceil((high - low) / 100 * arm.length / HELD_STEP));
-
-        for (int i = 0; i <= places; i++) {
-            const Ring r = outline_at(p.rings, low + (high - low) * i / places);
-
+        for (const Ring &r : rings_along(p, arm.length)) {
             for (int k = 0; k < AROUND; k++) {
                 const double round = radians(360.0 * k / AROUND), front = std::cos(round);
 
-                out.push_back(arm.point(r.at) + arm.front * (p.shift_front + front * (front > 0 ? r.fore : r.back)) +
+                out.push_back(arm.point(r.at) + arm.front * (p.shift_front + front * r.towards(front)) +
                               arm.out * (p.shift_out + std::sin(round) * r.wide));
             }
         }
@@ -308,7 +299,7 @@ void turn_arm(Skeleton &skeleton, Side side, const Vec3 &axis, double degrees)
     const Vec3 shoulder = skeleton.bone(Bone::UpperArm, side).from;
 
     for (const Bone b : ARM) {
-        PlacedBone &bone = skeleton.bones[(int)b][side == Side::Left ? 1 : 0];
+        PlacedBone &bone = skeleton.bone(b, side);
 
         bone.from = shoulder + turned(bone.from - shoulder, axis, degrees);
         if (b == Bone::Weapon) {
@@ -414,7 +405,7 @@ void clear_weapons(Skeleton &skeleton, const Figure &seen)
         turn_out(
                 skeleton, weapon.along, MOST_HELD,
                 [side](Skeleton &tried, const Vec3 &axis, double degrees) {
-                    turn_bone(tried.bones[(int)Bone::Weapon][side == Side::Left ? 1 : 0], axis, degrees);
+                    turn_bone(tried.bone(Bone::Weapon, side), axis, degrees);
                 },
                 [&](const Skeleton &tried, double enough) { return deepest(around, tried, side, held, enough); });
     }
@@ -426,7 +417,7 @@ void clear_shoulders(Skeleton &pieces, const Figure &seen)
 
     std::erase_if(head, [](const Solid &s) { return s.part->bone != Bone::Head; });
     for (const Side side : {Side::Right, Side::Left}) {
-        PlacedBone &arm = pieces.bones[(int)Bone::UpperArm][side == Side::Left ? 1 : 0];
+        PlacedBone &arm = pieces.bone(Bone::UpperArm, side);
         const PlacedBone &torso = pieces.bone(Bone::Torso, side);
         const std::vector<Vec3> outside = outside_of_pieces(seen, side, arm);
         double moved = 0;

@@ -25,6 +25,16 @@ struct ClothRing {
     Vec3 *corners;
     size_t around;
     Vec3 from, along, front, out;
+
+    Vec3 middle() const
+    {
+        Vec3 sum;
+
+        for (size_t k = 0; k < around; k++) {
+            sum += corners[k];
+        }
+        return sum * (1 / (double)around);
+    }
 };
 
 struct Line {

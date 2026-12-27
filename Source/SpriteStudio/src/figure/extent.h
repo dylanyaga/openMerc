@@ -37,11 +37,18 @@ struct Extent {
 
 inline constexpr double CLOTH_THICK = 0.6; /* pixels hanging cloth is off the legs under it */
 
-/* how square a cross-section is, as the power its outline goes by: 2 is an ellipse (around_ring in surface.cpp) */
+/* 1 for a cross-section that is an ellipse, and the less the squarer it is */
+inline double roundness(double square)
+{
+    return 1 - 0.85 * square / 100;
+}
+/* the same as the power its outline goes by: 2 is an ellipse */
 inline double outline_power(double square)
 {
-    return 2 / (1 - 0.85 * square / 100);
+    return 2 / roundness(square);
 }
+/* how far a place is on the way from the middle of a cross-section, which has some width there, to its outline: 1 is on it */
+double share_of_way(const Ring &ring, double square, double front, double out);
 
 /* of all parts on the bone of this side at this place (percent), but for hanging cloth; nullopt where there is none.
    On a bone he has one of, both sides are the same. `seen` is as as_seen() leaves it. */

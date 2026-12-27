@@ -26,7 +26,7 @@ const std::string ONE_CHUNK = layer("sprite", 7) + layer("fsprite", 0) + layer("
 struct Checkout {
     Scratch scratch{"studio-test-folders"};
     fs::path top = fs::canonical(scratch.dir) / "openMerc", content = top / "Source" / "Server" / "content",
-             gfx = top / "Resources" / "Graphics", elsewhere = fs::canonical(scratch.dir) / "elsewhere";
+             gfx = top / "Resources" / "Sprites", elsewhere = fs::canonical(scratch.dir) / "elsewhere";
     Folders both{content.string(), gfx.string()};
 
     Checkout()
@@ -35,7 +35,7 @@ struct Checkout {
             fs::create_directories(p);
         }
         std::ofstream(content / "map" / "00-00.toml") << ONE_CHUNK;
-        std::ofstream(gfx / "00001.png") << "a picture";
+        std::ofstream(new_sprite(gfx, 1)) << "a picture";
     }
 };
 
@@ -90,11 +90,10 @@ TEST_CASE("the nearest content and pictures count")
 
     fs::create_directories(copy / "content" / "map");
     CHECK(folders_in(copy.string()) == Folders{(copy / "content").string(), c.both.gfx});
-    fs::create_directories(copy / "Graphics");
-    std::ofstream(copy / "Graphics" / "00001.png") << "a picture";
-    CHECK(folders_in(copy.string()) == Folders{(copy / "content").string(), (copy / "Graphics").string()});
+    std::ofstream(new_sprite(copy / "Sprites", 1)) << "a picture";
+    CHECK(folders_in(copy.string()) == Folders{(copy / "content").string(), (copy / "Sprites").string()});
     fs::remove_all(copy / "content");
-    CHECK(folders_in(copy.string()) == Folders{c.both.content, (copy / "Graphics").string()});
+    CHECK(folders_in(copy.string()) == Folders{c.both.content, (copy / "Sprites").string()});
     CHECK(folders_in(c.top.string()) == c.both);
 }
 
@@ -118,7 +117,7 @@ TEST_CASE("a folder that was named before counts only while it is there")
     CHECK(still_there(c.both) == c.both);
     fs::remove_all(c.content);
     CHECK(still_there(c.both) == Folders{"", c.both.gfx});
-    fs::remove(c.gfx / "00001.png");
+    fs::remove(c.gfx / SPRITE_NUMBERS_FILE);
     CHECK(still_there(c.both) == Folders{});
 }
 
@@ -159,7 +158,7 @@ TEST_CASE("the question: the top folder is the answer to both, and the project i
     REQUIRE(q.named(q.top));
     CHECK(Folders{q.project.content, q.project.gfx} == q.both);
     CHECK(q.project.map.chunk_files == 1);
-    CHECK(q.project.files.count() == 1);
+    CHECK(q.project.files.all().size() == 1);
 }
 
 TEST_CASE("the question: the two folders may be named one after the other, and changed on the way")

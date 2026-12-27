@@ -32,7 +32,7 @@ std::optional<Resources> resources_in(const std::string &folder, std::string &er
     }
     for (const fs::path &p : {fs::path(folder), fs::path(folder) / "Resources", fs::path(folder) / ".."}) {
         const fs::path here = fs::weakly_canonical(p, ec);
-        const Resources r{(here / "Figures").string(), (here / "Graphics").string()};
+        const Resources r{(here / "Figures").string(), (here / "Sprites").string()};
 
         if (fs::is_directory(r.figures, ec) && fs::is_directory(r.graphics, ec)) {
             if (first_character(r.figures).empty()) {
@@ -42,7 +42,7 @@ std::optional<Resources> resources_in(const std::string &folder, std::string &er
             return r;
         }
     }
-    err = "The folders Figures and Graphics are not in " + folder;
+    err = "The folders Figures and Sprites are not in " + folder;
     return std::nullopt;
 }
 

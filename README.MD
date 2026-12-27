@@ -183,7 +183,7 @@ See [Source/Client/README.MD](Source/Client/README.MD).
 | [`Source/Common`](Source/Common/README.MD) | what the programs share: the protocol schema and framing, array sizes, the skill table, flags, and the reading and writing of the content files |
 | [`Source/third_party`](Source/third_party/README.MD), [`Source/Client/third_party`](Source/Client/third_party/README.MD) | vendored libraries: SQLite, cpp-httplib, doctest and Dear ImGui; zlib for the client (and nanopb in `Source/Common/third_party`) |
 | [`Resources`](Resources/README.MD) | the game's graphics and sounds, and the original archives |
-| [`Resources/Graphics`](Resources/Graphics/README.MD) | the pictures, one RGBA PNG for each sprite number, and `art.toml`, which names them and says what they are to the light |
+| [`Resources/Sprites`](Resources/Sprites/README.MD) | the pictures by name, in folders by what they show: ground, scenery, things, items, characters |
 | [`docs/original-notes`](docs/original-notes/README.MD) | the original developers' notes: animations, sprite sets, NPC groups, item use, equipment |
 | [`NEWS.md`](NEWS.md) | what changed, by date |
 

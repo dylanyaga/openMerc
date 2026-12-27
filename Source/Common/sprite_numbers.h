@@ -10,14 +10,19 @@
    Non-commercial use only, as the original licence asks.
 
  **************************************************************************/
-/* The numbers of the game's pictures. Each picture is a file NNNNN.png in one folder (Resources/Graphics). Shared by
-   Studio and Sprite Studio, which both give numbers to new ones. */
+
+/* The numbers that the map, the items and the characters still have for the sprites. Sprites/numbers.toml says which one is
+   whose: 551 = "scenery/walls/stone_1". A character has a block of them: the line is for its first, its pictures follow in
+   the order of their places. Several numbers can have the same picture. */
 #ifndef OPENMERC_COMMON_SPRITE_NUMBERS_H
 #define OPENMERC_COMMON_SPRITE_NUMBERS_H
 
 #include <functional>
+#include <map>
 #include <string>
 #include <vector>
+
+#include "Common/sprite_book.h"
 
 /* the numbers kept for sprites made later start here, above every picture and every character's sheet; an item's
    sprite field and the client's sprite table both reach 65535 */
@@ -29,10 +34,55 @@ inline constexpr int CLIENT_SPRITE_MAX = 65535;
 inline constexpr int CHARACTER_SET_FIRST = 2000;
 inline constexpr int CHARACTER_BLOCK = 1024;
 
-/* the number of a sprite's file; 0 if the name is none (stone_red.png and the like) */
-int sprite_number(const std::string &file_name);
-/* "00551.png" */
-std::string sprite_file(int number);
+inline constexpr const char *SPRITE_NUMBERS_FILE = "numbers.toml";
+
+/* The sprites of a folder by number. */
+class NumberedSprites {
+  public:
+    /* reads the folder and its numbers; false with the file and the reason in `err`, and nothing in it */
+    bool load(const std::string &folder, std::string &err);
+
+    const std::string &folder() const
+    {
+        return folder_;
+    }
+    const SpriteBook &book() const
+    {
+        return book_;
+    }
+    /* the lines of the file */
+    const std::map<int, std::string> &names() const
+    {
+        return names_;
+    }
+    /* the picture's file below the folder, without .png; "": the number has none */
+    const std::string &file(int number) const;
+    /* the whole path, or "" */
+    std::string path(int number) const;
+    /* a character's, whichever of its numbers: the one that stands for all; nullptr: the number has no picture */
+    const SpritePicture *picture(int number) const;
+    /* the numbers that have a picture, ascending */
+    std::vector<int> all() const;
+    /* it has a picture, or it is in the block of a character */
+    bool taken(int number) const;
+    /* the lowest number of a picture; 0: it has none */
+    int number_of(const std::string &picture) const;
+
+  private:
+    struct Entry {
+        int picture = -1; /* in the book */
+        bool taken = false;
+        std::string file;
+    };
+
+    std::string folder_;
+    SpriteBook book_;
+    std::map<int, std::string> names_;
+    std::vector<Entry> by_number_;
+};
+
+/* the text of the file */
+std::string sprite_numbers_text(const std::map<int, std::string> &names);
 
 /* the first numbers of the sets that are free for a new character, in the order they are given out: from the top down.
    `taken` says whether a number has a picture or is kept for one. */

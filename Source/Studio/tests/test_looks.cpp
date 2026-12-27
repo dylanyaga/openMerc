@@ -80,10 +80,10 @@ TEST_CASE("every character of the game wears a look that has a name and all its 
     std::string err;
 
     REQUIRE(map.load(CONTENT, err));
-    REQUIRE(art.load(GFX, err));
     SpriteFiles files;
 
     REQUIRE(files.scan(GFX, err));
+    art.read(files.sprites());
     std::set<std::string> names;
 
     for (const Look &look : looks(map, art)) {

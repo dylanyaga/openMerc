@@ -17,8 +17,8 @@
 #include <fstream>
 #include <thread>
 
-#include "Common/art_text.h"
-#include "Common/sprite_numbers.h"
+#include "Common/sprite_change.h"
+#include "Common/tests/sprite_folder.h"
 #include "edit/in_game.h"
 #include "edit/stage.h"
 #include "edit/whole_set.h"
@@ -43,37 +43,41 @@ PictureSet some_pictures(uint8_t red)
     return {{0, dot(30, 30, red)}, {64, dot(31, 30, red)}, {447, dot(32, 30, red)}};
 }
 
-/* the game's pictures, with a character of the game's own, one added with Studio and a picture nobody has named */
+/* the game's pictures: a character of the game's own, one added with Studio and a lamp */
 struct Game {
     Scratch scratch;
     std::string folder = scratch.dir.string(), err;
 
     Game()
     {
-        const std::vector<Art> art = {
-                {.name = "Mercenary (M)", .kind = ArtKind::Character, .first = 5072, .count = CHARACTER_BLOCK},
-                {.name = "Lamp", .first = 700, .light = {.form = ArtForm::NoShadow, .flame = 7}},
-                {.name = "Golem", .kind = ArtKind::Character, .first = 64464, .count = CHARACTER_BLOCK}};
-
-        REQUIRE(save_art(folder, art, err));
-        REQUIRE(save_png(dot(1, 1), scratch.file("63441.png"), err));
+        REQUIRE(save_png(dot(1, 1), new_sprite(folder, 5072, "characters/mercenary_m/stand/up"), err));
+        REQUIRE(save_png(dot(1, 1), new_sprite(folder, 64464, "characters/golem/stand/up"), err));
+        REQUIRE(save_png(dot(1, 1), new_sprite(folder, 700, "things/lamp"), err));
+        write("characters/mercenary_m/mercenary_m.toml", "title = \"Mercenary (M)\"\n");
+        write("things/lamp.toml", "flame = 7\n");
     }
-    std::vector<Art> art()
+    void write(const std::string &file, const std::string &text) const
     {
-        std::vector<Art> out;
-
-        REQUIRE_MESSAGE(load_art(folder, out, err), err);
-        return out;
+        std::ofstream(scratch.dir / file) << text;
     }
-    std::string list() const
+    std::string read(const std::string &file) const
     {
-        std::ifstream in(scratch.file("art.toml"));
+        std::ifstream in(scratch.dir / file);
 
         return {std::istreambuf_iterator<char>(in), {}};
     }
+    NumberedSprites sprites()
+    {
+        NumberedSprites out;
+
+        REQUIRE_MESSAGE(out.load(folder, err), err);
+        return out;
+    }
+    /* every file there is, whatever it is */
     int files() const
     {
-        return (int)std::distance(fs::directory_iterator(scratch.dir), {});
+        return (int)std::ranges::count_if(fs::recursive_directory_iterator(scratch.dir),
+                                          [](const fs::directory_entry &e) { return e.is_regular_file(); });
     }
 };
 
@@ -87,47 +91,44 @@ TEST_CASE("a character gets a set of its own among the game's, and keeps it")
 
     REQUIRE(find_in_game(game.folder, "dwarf", CastAs::Character, place, game.err));
     CHECK(place.first == 0);
-    CHECK(place.places == 28); /* 30 above the game's own pictures; two are taken */
+    CHECK(place.places == 29); /* 30 above the game's own pictures; one is taken */
     REQUIRE_MESSAGE(
             put_in_game(some_pictures(200), game.folder, "dwarf", CastAs::Character, "Old dwarf", place, game.err),
             game.err);
-    CHECK(place.first == 62416);
+    CHECK(place.first == 63440);
     CHECK(place.name == "Old dwarf");
-    CHECK(place.places == 27);
-    REQUIRE(load_original(game.folder, 62416, there, game.err));
+    CHECK(place.places == 28);
+    REQUIRE(load_original(game.folder, 63440, there, game.err));
     CHECK(there == some_pictures(200));
-    CHECK(game.files() == 5); /* nothing is left over */
+    CHECK(game.files() == 10); /* six, three pictures and what he is: nothing is left over */
+    CHECK(fs::exists(game.scratch.dir / "characters/old_dwarf/stand/up.png"));
+    CHECK(fs::exists(game.scratch.dir / "characters/old_dwarf/walk/up.1.png"));
+    CHECK(game.sprites().names().at(63440) == "characters/old_dwarf");
+    CHECK(game.sprites().names().size() == 4);
+    CHECK(game.read("characters/old_dwarf/old_dwarf.toml") == "title = \"Old dwarf\"\nfigure = \"dwarf\"\n");
 
-    std::vector<Art> art = game.art();
-
-    REQUIRE(art.size() == 4);
-    CHECK(art[0].name == "Mercenary (M)");
-    CHECK(art[1].light == ArtLight{.form = ArtForm::NoShadow, .flame = 7});
-    CHECK(art[3].name == "Old dwarf");
-    CHECK(art[3].kind == ArtKind::Character);
-    CHECK(art[3].first == 62416);
-    CHECK(art[3].count == CHARACTER_BLOCK);
-    CHECK(art[3].figure == "dwarf");
-
-    /* somebody calls him something else in Studio; then he is drawn anew */
-    art[3].name = "Gimbal";
-    REQUIRE(save_art(game.folder, art, game.err));
+    /* somebody calls him something else, and another name for his folder; then he is drawn anew */
+    game.write("characters/old_dwarf/old_dwarf.toml", "title = \"Gimbal\"\nfigure = \"dwarf\"\n");
+    REQUIRE(rename_sprite(game.sprites(), "characters/old_dwarf", "characters/gimbal", game.err));
     REQUIRE(find_in_game(game.folder, "dwarf", CastAs::Character, place, game.err));
-    CHECK(place.first == 62416);
+    CHECK(place.first == 63440);
     CHECK(place.name == "Gimbal");
     REQUIRE_MESSAGE(
             put_in_game(some_pictures(90), game.folder, "dwarf", CastAs::Character, "Old dwarf", place, game.err),
             game.err);
-    CHECK(place.first == 62416);
+    CHECK(place.first == 63440);
     CHECK(place.name == "Gimbal");
-    REQUIRE(load_original(game.folder, 62416, there, game.err));
+    REQUIRE(load_original(game.folder, 63440, there, game.err));
     CHECK(there == some_pictures(90));
-    CHECK(game.art().size() == 4);
-    CHECK(game.art()[3].name == "Gimbal");
-    CHECK(game.files() == 5);
+    CHECK(game.sprites().names().at(63440) == "characters/gimbal");
+    CHECK(game.files() == 10);
 
     REQUIRE(put_in_game(some_pictures(10), game.folder, "elf", CastAs::Character, "Old dwarf", place, game.err));
-    CHECK(place.first == 61392); /* the figure's file counts, not the name */
+    CHECK(place.first == 62416); /* the figure's file counts, not the name */
+    CHECK(place.name == "Old dwarf");
+    CHECK(game.sprites().names().at(62416) == "characters/old_dwarf");
+    REQUIRE(put_in_game(some_pictures(10), game.folder, "gnome", CastAs::Character, "Old dwarf", place, game.err));
+    CHECK(game.sprites().names().at(61392) == "characters/old_dwarf_2"); /* the name is taken */
 }
 
 TEST_CASE("him in chains is a thing of the game, beside the character he is")
@@ -144,7 +145,7 @@ TEST_CASE("him in chains is a thing of the game, beside the character he is")
         CHECK(there.at(0) == p);
     };
 
-    REQUIRE(save_png(dot(1, 1), game.scratch.file(sprite_file(FIRST_NEW_SPRITE + 1)), game.err));
+    REQUIRE(save_png(dot(1, 1), new_sprite(game.folder, FIRST_NEW_SPRITE + 1), game.err));
     REQUIRE(put_in_game(some_pictures(200), game.folder, "dwarf", CastAs::Character, "Dwarf", place, game.err));
     REQUIRE(find_in_game(game.folder, "dwarf", CastAs::InChains, place, game.err));
     CHECK(place.first == 0); /* the character of that figure is another one */
@@ -155,31 +156,21 @@ TEST_CASE("him in chains is a thing of the game, beside the character he is")
     CHECK(place.first == FIRST_NEW_SPRITE + 2); /* the first two free ones in a row */
     shows(place.first, dot(30, 30, 50));
     shows(place.first + 1, dot(31, 30, 50));
-    std::vector<Art> art = game.art();
+    CHECK(place.name == "chained/dwarf");
+    CHECK(game.sprites().names().at(place.first) == "things/chained/dwarf.north");
+    CHECK(game.sprites().names().at(place.first + 1) == "things/chained/dwarf.east");
+    CHECK(game.sprites().picture(place.first)->facts.figure == "dwarf");
+    CHECK(game.sprites().picture(place.first + 1)->facts.light == ArtLight{.stand_y = 1});
 
-    REQUIRE(art.size() == 5);
-    CHECK(art[4].kind == ArtKind::Object);
-    CHECK(art[4].count == 2);
-    CHECK(art[4].figure == "dwarf");
-    CHECK(art[4].light.form == ArtForm::Thing);
-
-    /* each is drawn anew where it is */
-    art[4].name = "Gimbal, caught";
-    std::ranges::reverse(art);
-    REQUIRE(save_art(game.folder, art, game.err));
+    /* each is drawn anew where it is, whatever it is called now */
+    REQUIRE(rename_sprite(game.sprites(), "things/chained/dwarf", "things/gimbal_caught", game.err));
     REQUIRE(put_in_game(chained(90), game.folder, "dwarf", CastAs::InChains, "Dwarf in chains", place, game.err));
     CHECK(place.first == FIRST_NEW_SPRITE + 2);
-    CHECK(place.name == "Gimbal, caught");
+    CHECK(place.name == "gimbal_caught");
     shows(place.first, dot(30, 30, 90));
     REQUIRE(find_in_game(game.folder, "dwarf", CastAs::Character, place, game.err));
-    CHECK(place.first == 62416);
+    CHECK(place.first == 63440);
     CHECK(place.name == "Dwarf");
-    CHECK(art_toml(game.art()) == art_toml(art));
-
-    art.push_back({.name = "All of it", .first = FIRST_NEW_SPRITE + 4, .count = 30764});
-    REQUIRE(save_art(game.folder, art, game.err));
-    CHECK_FALSE(put_in_game(chained(90), game.folder, "elf", CastAs::InChains, "Elf", place, game.err));
-    CHECK(game.err == "The game has no room for more pictures.");
 }
 
 TEST_CASE("what a figure gives for the game: all of a character, or the two pictures in chains")
@@ -201,76 +192,84 @@ TEST_CASE("Studio is told of new pictures by the list's time, also when the list
     InGame place;
 
     REQUIRE(put_in_game(some_pictures(200), game.folder, "dwarf", CastAs::Character, "Dwarf", place, game.err));
-    const std::string before = game.list();
-    const fs::file_time_type past = fs::last_write_time(game.scratch.file("art.toml")) - std::chrono::hours(1);
+    const std::string before = game.read(SPRITE_NUMBERS_FILE);
+    const fs::file_time_type past = fs::last_write_time(game.scratch.file(SPRITE_NUMBERS_FILE)) - std::chrono::hours(1);
 
-    fs::last_write_time(game.scratch.file("art.toml"), past);
+    fs::last_write_time(game.scratch.file(SPRITE_NUMBERS_FILE), past);
     REQUIRE(put_in_game(some_pictures(90), game.folder, "dwarf", CastAs::Character, "Dwarf", place, game.err));
-    CHECK(game.list() == before);
-    CHECK(fs::last_write_time(game.scratch.file("art.toml")) > past);
+    CHECK(game.read(SPRITE_NUMBERS_FILE) == before);
+    CHECK(fs::last_write_time(game.scratch.file(SPRITE_NUMBERS_FILE)) > past);
 }
 
 TEST_CASE("a character that can't be put into the game leaves it as it was")
 {
     Game game;
     InGame place;
-    const std::string before = game.list();
+    const std::string before = game.read(SPRITE_NUMBERS_FILE);
 
     SUBCASE("a picture can't be written")
     {
-        fs::create_directories(game.scratch.dir / "62480.png.tmp" / "x");
+        fs::create_directories(game.scratch.dir / "characters/dwarf/walk/up.1.png.tmp/x");
         CHECK_FALSE(put_in_game(some_pictures(200), game.folder, "dwarf", CastAs::Character, "Dwarf", place, game.err));
-        CHECK(game.files() == 3);
+        CHECK(game.files() == 6);
     }
     SUBCASE("the list can't be written")
     {
-        fs::create_directories(game.scratch.dir / "art.toml.tmp" / "x");
+        fs::create_directories(game.scratch.dir / "numbers.toml.tmp/x");
         CHECK_FALSE(put_in_game(some_pictures(200), game.folder, "dwarf", CastAs::Character, "Dwarf", place, game.err));
-        CHECK(game.files() == 3);
+        CHECK(game.files() == 6);
     }
     SUBCASE("there is no room")
     {
-        std::vector<Art> art = game.art();
+        const NumberedSprites before_it = game.sprites();
+        std::map<int, std::string> names = before_it.names();
 
-        art.push_back({.name = "All of it", .first = FIRST_NEW_SPRITE, .count = 30768});
-        REQUIRE(save_art(game.folder, art, game.err));
+        for (int nr = FIRST_NEW_SPRITE; nr <= ITEM_SPRITE_MAX; nr++) {
+            if (!before_it.taken(nr)) {
+                names.emplace(nr, "things/lamp");
+            }
+        }
+        game.write(SPRITE_NUMBERS_FILE, sprite_numbers_text(names));
         CHECK_FALSE(put_in_game(some_pictures(200), game.folder, "dwarf", CastAs::Character, "Dwarf", place, game.err));
         CHECK(game.err == "The game has no room for another character.");
-        CHECK(game.files() == 2);
-        CHECK(game.art().size() == 4);
+        CHECK_FALSE(put_in_game(some_pictures(200), game.folder, "dwarf", CastAs::InChains, "Dwarf", place, game.err));
+        CHECK(game.err == "The game has no room for more pictures.");
+        CHECK(game.files() == 6);
+        CHECK(game.sprites().names() == names);
         return;
     }
     CHECK_FALSE(game.err.empty());
     CHECK(place.first == 0);
-    CHECK(game.list() == before);
+    CHECK(game.read(SPRITE_NUMBERS_FILE) == before);
 }
 
-TEST_CASE("a list of art that can't be read is not written over")
+TEST_CASE("numbers that can't be read are not written over")
 {
     Game game;
     InGame place;
 
-    std::ofstream(game.scratch.file("art.toml")) << "art = [ [\"Lamp\", \"lamp\", 1, 1, 0] ]\n";
+    game.write(SPRITE_NUMBERS_FILE, "1 = \"things/no_lamp\"\n");
     CHECK_FALSE(find_in_game(game.folder, "dwarf", CastAs::Character, place, game.err));
     game.err.clear();
     CHECK_FALSE(put_in_game(some_pictures(200), game.folder, "dwarf", CastAs::Character, "Dwarf", place, game.err));
-    CHECK(game.err.find("art.toml") != std::string::npos);
-    CHECK(game.files() == 2);
-    CHECK(game.list().find("lamp") != std::string::npos);
+    CHECK(game.err == game.folder + "/numbers.toml: 1: there is no picture things/no_lamp");
+    CHECK(game.files() == 6);
+    CHECK(game.read(SPRITE_NUMBERS_FILE).find("no_lamp") != std::string::npos);
 }
 
-TEST_CASE("pictures that can't be replaced: it says how many are new already")
+TEST_CASE("when one picture can't be replaced, all are the old ones")
 {
     Game game;
     InGame place;
+    PictureSet there;
 
     REQUIRE(put_in_game(some_pictures(200), game.folder, "dwarf", CastAs::Character, "Dwarf", place, game.err));
-    fs::remove(game.scratch.file("62480.png"));
-    fs::create_directories(game.scratch.dir / "62480.png" / "x");
+    fs::create_directories(game.scratch.dir / "characters/dwarf/walk/up.1.png.old/x"); /* where the old one waits */
     CHECK_FALSE(put_in_game(some_pictures(90), game.folder, "dwarf", CastAs::Character, "Dwarf", place, game.err));
-    CHECK(game.err.find("(1 of 3 pictures were replaced)") != std::string::npos);
-    CHECK(game.files() == 5); /* those that were there; none is lost and nothing is left over */
-    CHECK(game.art().size() == 4);
+    CHECK(game.err.find("walk/up.1.png") != std::string::npos);
+    REQUIRE(load_original(game.folder, 63440, there, game.err));
+    CHECK(there == some_pictures(200));
+    CHECK(game.files() == 10); /* and nothing is left over */
 }
 
 TEST_CASE("the motions in which a character is cut off are named, with how much")
@@ -322,22 +321,22 @@ TEST_CASE("a whole set is drawn beside the window, as the character was when it 
     CHECK(set.cut_off().empty());
 }
 
-TEST_CASE("the game's characters are those its list of art names, by number")
+TEST_CASE("the game's characters are the sprites in the folder for them, by number")
 {
     Game g;
     std::vector<int> numbers;
-    std::vector<Art> art = g.art();
+    std::string names;
 
-    std::ranges::reverse(art);
-    art.push_back({.name = "Wall of a mine", .kind = ArtKind::Wall, .first = 16336});
-    REQUIRE(save_art(g.folder, art, g.err));
-    for (const Art &a : characters_of_game(g.folder, g.err)) {
+    REQUIRE(save_png(dot(1, 1), new_sprite(g.folder, 16336), g.err)); /* the wall of a mine: a set could begin there */
+    for (const GameCharacter &a : characters_of_game(g.folder, g.err)) {
         numbers.push_back(a.first);
+        names += a.name + ".";
     }
     CHECK(numbers == std::vector{5072, 64464});
+    CHECK(names == "Mercenary (M).golem."); /* without a title it is the folder's name */
     CHECK(g.err.empty());
 
-    std::ofstream(g.scratch.file("art.toml")) << "art = [";
+    g.write(SPRITE_NUMBERS_FILE, "5072 = ");
     CHECK(characters_of_game(g.folder, g.err).empty());
     CHECK_FALSE(g.err.empty());
 }

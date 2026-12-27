@@ -14,48 +14,24 @@
 #include "core/compat.h"
 #include "game/art_forms.h"
 #include <algorithm>
-#include <fstream>
-#include <sstream>
 #include "gfx/fx_bits.h"
 
-bool ArtForms::load(const std::string &file, std::string &err)
-{
-    std::ifstream in(file, std::ios::binary);
-    std::stringstream text;
-    std::vector<Art> art;
-
-    text << in.rdbuf();
-    if (!in) {
-        err = file + ": cannot be read";
-        return false;
-    }
-    if (!art_from_toml(text.str(), art, err)) {
-        err = file + ": " + err;
-        return false;
-    }
-    set(art);
-    return true;
-}
-
-void ArtForms::set(const std::vector<Art> &art)
+void ArtForms::read(const NumberedSprites &sprites)
 {
     known_.clear();
-    for (const Art &a : art) {
-        if (a.light == ArtLight()) {
-            continue; /* as what the file does not name */
-        }
-        if ((int)known_.size() < a.first + a.count) {
-            known_.resize((size_t)(a.first + a.count));
-        }
-        for (int nr = a.first; nr < a.first + a.count; nr++) {
-            const bool open = nr > a.first && (a.light.form == ArtForm::DoorX || a.light.form == ArtForm::DoorY);
-
-            known_[(size_t)nr] = a.light;
-            if (open) {
-                known_[(size_t)nr].form = ArtForm::Thing;
-            }
+    for (const int nr : sprites.all()) {
+        if (const ArtLight &light = sprites.picture(nr)->facts.light; light != ArtLight()) {
+            set(nr, light);
         }
     }
+}
+
+void ArtForms::set(int sprite, const ArtLight &light)
+{
+    if (sprite >= (int)known_.size()) {
+        known_.resize((size_t)sprite + 1);
+    }
+    known_[(size_t)sprite] = light;
 }
 
 int ArtForms::box(int sprite, const SpriteShape &shape) const

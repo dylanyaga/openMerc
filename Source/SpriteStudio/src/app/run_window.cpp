@@ -61,7 +61,7 @@ bool ask_folder(WindowOptions &options, SDL_Window *window, SDL_Renderer *render
     std::optional<Resources> found;
     AskFolder ask(window, "Where is the Resources folder?",
                   "Sprite Studio could not find it. It is in the top folder of openMerc and contains the\n"
-                  "characters (Figures) and the game's pictures (Graphics). Your choice is remembered.",
+                  "characters (Figures) and the game's pictures (Sprites). Your choice is remembered.",
                   [&found](const std::string &folder, std::string &err) {
                       found = resources_in(folder, err);
                       return found.has_value();

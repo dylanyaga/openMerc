@@ -12,8 +12,6 @@
  **************************************************************************/
 #include "app/textures.h"
 
-#include "Common/sprite_numbers.h"
-
 ImTextureID Textures::in_place(const std::string &place, const Picture &picture)
 {
     if (!renderer) {
@@ -43,7 +41,10 @@ Textures::Loaded Textures::sprite(int number)
     auto &[texture, loaded] = at->second;
 
     if (is_new) {
-        if (SDL_Surface *s = SDL_LoadPNG((graphics + "/" + sprite_file(number)).c_str())) {
+        if (std::string err; !sprites) { /* what is wrong with them says whoever lists them */
+            sprites.emplace().load(graphics, err);
+        }
+        if (SDL_Surface *s = SDL_LoadPNG(sprites->path(number).c_str())) {
             texture.reset(SDL_CreateTextureFromSurface(renderer, s));
             loaded = {(ImTextureID)(intptr_t)texture.get(), (float)s->w, (float)s->h};
             SDL_DestroySurface(s);

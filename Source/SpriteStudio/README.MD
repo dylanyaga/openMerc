@@ -60,7 +60,7 @@ Windows (built on Linux with MinGW; the first build downloads the SDL3 files):
     make PLATFORM=windows          # build/windows/openmerc-sprite-studio.exe, with SDL3.dll beside it
 
 The program is `build/linux/openmerc-sprite-studio`. It finds the characters and the game's pictures
-(`Resources/Figures`, `Resources/Graphics`) from where it was built, so it can be started from any folder. If it cannot
+(`Resources/Figures`, `Resources/Sprites`) from where it was built, so it can be started from any folder. If it cannot
 find them, because the program was copied elsewhere, it asks you for the `Resources` folder and remembers it. Add the
 file of a character to open that one: `build/linux/openmerc-sprite-studio ../../Resources/Figures/skeleton.toml`.
 

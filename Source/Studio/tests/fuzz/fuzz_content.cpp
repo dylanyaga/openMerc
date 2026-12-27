@@ -11,7 +11,7 @@
 
  **************************************************************************/
 
-/* libFuzzer: the text files Studio reads (and, through Common/, the server): art.toml and the content's records,
+/* libFuzzer: the text files Studio reads (and, through Common/, the server): the sprites' files and the content's records,
    chunks, zones, areas and recipe books. The first byte says which reader gets the rest. */
 #include <cstdint>
 #include <filesystem>
@@ -24,6 +24,7 @@
 #include "Common/recipe_text.h"
 #include "Common/toml.h"
 #include "Common/zone_text.h"
+#include "gfx/art_import.h"
 #include "world/art_library.h"
 
 namespace fs = std::filesystem;
@@ -37,16 +38,25 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     const std::string text((const char *)data + 1, size - 1);
     std::string err;
 
-    if (reader == 0) { /* the art library reads a folder */
+    if (reader ==
+        0) { /* the sprites are read from a folder: the numbers, then a sprite's own lines after the first empty line */
         static const fs::path dir = fs::temp_directory_path() / ("studio-fuzz-art-" + std::to_string(getpid()));
         std::error_code ec;
+        const size_t both = text.find("\n\n");
+        SpriteFiles files;
         ArtLibrary art;
 
-        fs::create_directories(dir, ec);
-        std::ofstream(dir / "art.toml", std::ios::binary) << text;
-        if (art.load(dir.string(), err)) {
-            art.at(34768);
-            art.save(dir.string(), err);
+        fs::create_directories(dir / "things", ec);
+        for (const char *const picture : {"things/lamp.png", "things/lamp.lit.1.png", "things/lamp.lit.2.png"}) {
+            std::ofstream(dir / picture) << "x";
+        }
+        std::ofstream(dir / SPRITE_NUMBERS_FILE, std::ios::binary) << text.substr(0, both);
+        std::ofstream(dir / "things/lamp.toml", std::ios::binary) << (both < text.size() ? text.substr(both) : "");
+        if (files.scan(dir.string(), err)) {
+            art.read(files.sprites());
+            for (const Art a : std::vector<Art>(art.entries)) {
+                save_art(files, art, a, a.first, err);
+            }
         }
         return 0;
     }

@@ -26,6 +26,7 @@
 #include "fit/compare.h"
 #include "fit/fit.h"
 #include "fit/search.h"
+#include "Common/tests/sprite_folder.h"
 
 namespace {
 
@@ -94,14 +95,16 @@ TEST_CASE("the game's pictures of a character are read by its first number")
     std::string err;
 
     CHECK_FALSE(load_original(s.dir.string(), 2000, back, err));
-    CHECK(err == "No character starts at picture 2000 in " + s.dir.string());
-    REQUIRE(save_png(set.at(0), s.file("02000.png"), err));
-    REQUIRE(save_png(set.at(447), s.file("02447.png"), err));
-    REQUIRE(save_png(set.at(8), s.file("02001.png"), err)); /* a number no character draws */
+    CHECK(err == s.dir.string() + "/numbers.toml: it cannot be read");
+    REQUIRE(save_png(set.at(0), new_sprite(s.dir, 2000, "characters/one/stand/up"), err));
+    CHECK_FALSE(load_original(s.dir.string(), 3024, back, err));
+    CHECK(err == "No character starts at picture 3024 in " + s.dir.string());
+    std::filesystem::create_directories(s.dir / "characters/one/skill");
+    REQUIRE(save_png(set.at(447), s.file("characters/one/skill/right.8.png"), err));
     SDL_Surface *small = SDL_CreateSurface(32, 64, SDL_PIXELFORMAT_RGBA32);
 
     REQUIRE(small);
-    REQUIRE(SDL_SavePNG(small, s.file("02008.png").c_str()));
+    REQUIRE(SDL_SavePNG(small, s.file("characters/one/stand/down.png").c_str()));
     SDL_DestroySurface(small);
     REQUIRE_MESSAGE(load_original(s.dir.string(), 2000, back, err), err);
     CHECK(back == PictureSet{{0, set.at(0)}, {447, set.at(447)}});

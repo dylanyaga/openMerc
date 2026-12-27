@@ -14,6 +14,8 @@
 #include "view/overview.h"
 
 #include <algorithm>
+#include <string>
+#include <utility>
 
 uint32_t Overview::blend(const SpriteInfo &floor, const SpriteInfo *object)
 {
@@ -50,13 +52,13 @@ void Overview::start(const MapData &map, const SpriteFiles &files)
     map_ = &map;
     files_ = &files;
 
-    /* the sprites the map uses */
-    std::vector<int> used;
+    /* the sprites the map uses; with their paths, as a picture may be added while the threads read */
+    std::vector<std::pair<int, std::string>> used;
     std::vector<bool> seen(MAX_SPRITE, false);
     auto note = [&](int nr) {
         if (nr > 0 && nr < MAX_SPRITE && !seen[(size_t)nr]) {
             seen[(size_t)nr] = true;
-            used.push_back(nr);
+            used.emplace_back(nr, files.path(nr));
         }
     };
 
@@ -69,7 +71,7 @@ void Overview::start(const MapData &map, const SpriteFiles &files)
     }
     total = (int)used.size();
 
-    worker = std::thread([this, &map, &files, used]() {
+    worker = std::thread([this, &map, used]() {
         std::atomic<size_t> next{0};
         auto job = [&]() {
             for (;;) {
@@ -78,8 +80,10 @@ void Overview::start(const MapData &map, const SpriteFiles &files)
                 if (i >= used.size() || cancel) {
                     return;
                 }
-                infos[(size_t)used[i]] = read_sprite_info(files.path(used[i]));
-                tried[(size_t)used[i]] = 1;
+                const auto &[nr, path] = used[i];
+
+                infos[(size_t)nr] = read_sprite_info(path);
+                tried[(size_t)nr] = 1;
                 handled++;
             }
         };

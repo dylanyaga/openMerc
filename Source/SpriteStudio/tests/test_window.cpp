@@ -15,7 +15,8 @@
 #include <fstream>
 #include <memory>
 
-#include "Common/art_text.h"
+#include "Common/sprite_numbers.h"
+#include "Common/tests/sprite_folder.h"
 #include "Common/tests/ui_screen.h"
 #include "app/window.h"
 #include "figure/figure_text.h"
@@ -29,6 +30,7 @@ struct Program {
     Scratch scratch;
     std::unique_ptr<Window> window; /* it reads the wardrobe as it begins */
     std::string err;
+    Picture guard;      /* the game's one character */
     double seconds = 0; /* that go by from one picture of the screen to the next */
     std::unique_ptr<UiScreen> screen;
 
@@ -42,8 +44,10 @@ struct Program {
 
             f.name = name;
             std::ofstream(scratch.file(file_name(name) + ".toml")) << figure_toml(f);
-            REQUIRE(save_png(draw_figure(f, {}, 0), scratch.file("graphics/02000.png"), err));
+            guard = draw_figure(f, {}, 0);
         }
+        REQUIRE(save_png(guard, new_sprite(scratch.dir / "graphics", 2000, "characters/guard/stand/up"), err));
+        std::ofstream(scratch.file("graphics/characters/guard/guard.toml")) << "title = \"Guard\"\n";
         for (const char *dir : {"wardrobe", "presets"}) {
             Figure look = plain_figure({ball(Bone::Weapon, Side::Right, 50, 2)});
 
@@ -327,17 +331,15 @@ TEST_CASE("the window: only what the game calls a character can stand beside our
 {
     Program p;
     const std::string dialog = "There are no characters in ";
+    const std::filesystem::path graphics = p.scratch.dir / "graphics", numbers = graphics / SPRITE_NUMBERS_FILE;
 
-    std::filesystem::copy(p.scratch.file("graphics/02000.png"), p.scratch.file("graphics/03024.png"));
+    std::filesystem::remove(numbers);
+    REQUIRE(save_png(p.guard, new_sprite(graphics, 3024), p.err));
     p.screen->click("Choose a game character...");
-    CHECK_FALSE_MESSAGE(p.screen->has("2000"), "nothing says that it is one");
     CHECK(p.screen->shows(dialog));
     p.screen->click("Cancel");
 
-    REQUIRE(save_art(p.scratch.file("graphics"),
-                     {{.name = "Wall of a mine", .kind = ArtKind::Wall, .first = 3024},
-                      {.name = "Guard", .kind = ArtKind::Character, .first = 2000, .count = 1024}},
-                     p.err));
+    std::ofstream(numbers, std::ios::app) << "2000 = \"characters/guard\"\n";
     p.screen->click("Choose a game character...");
     CHECK_FALSE(p.screen->shows(dialog));
     CHECK_FALSE_MESSAGE(p.screen->has("3024"), "a set could begin there, but it is a wall");
@@ -346,13 +348,13 @@ TEST_CASE("the window: only what the game calls a character can stand beside our
     CHECK(p.screen->shows("Picture 2000"));
 }
 
-TEST_CASE("the window: a list of art that can't be read is told where a character is chosen")
+TEST_CASE("the window: sprites that can't be read are told where a character is chosen")
 {
     Program p;
 
-    std::ofstream(p.scratch.file("graphics/art.toml")) << "art = [";
+    std::ofstream(p.scratch.file("graphics/numbers.toml")) << "2000 = ";
     p.screen->click("Choose a game character...");
-    CHECK(p.screen->shows("art.toml"));
+    CHECK(p.screen->shows("numbers.toml"));
 }
 
 TEST_CASE("the window: something is put on by its picture and taken off again")
@@ -786,7 +788,8 @@ TEST_CASE("the window: a character is put into the game, changed, and put there 
 {
     Program p;
     Document &d = p.window->document;
-    std::vector<Art> art;
+    const std::string graphics = p.scratch.file("graphics");
+    InGame place;
     PictureSet first, second;
 
     p.menu("File", "Export to game...");
@@ -798,11 +801,9 @@ TEST_CASE("the window: a character is put into the game, changed, and put there 
     p.screen->click("OK");
     p.wait();
     CHECK_FALSE(p.screen->has("OK"));
-    REQUIRE(load_art(p.scratch.file("graphics"), art, p.err));
-    REQUIRE(art.size() == 1);
-    CHECK(art[0].name == "One");
-    CHECK(art[0].figure == "one");
-    REQUIRE(load_original(p.scratch.file("graphics"), art[0].first, first, p.err));
+    REQUIRE(find_in_game(graphics, "one", CastAs::Character, place, p.err));
+    CHECK(place.name == "One");
+    REQUIRE(load_original(graphics, place.first, first, p.err));
     CHECK(first == draw_set(d.figure(), d.poses()));
 
     p.drag("Belly", 60);
@@ -820,18 +821,17 @@ TEST_CASE("the window: a character is put into the game, changed, and put there 
     until_drawn(p);
     p.screen->click("Update");
     CHECK_FALSE(d.dirty());
-    REQUIRE(load_original(p.scratch.file("graphics"), art[0].first, second, p.err));
+    REQUIRE(load_original(graphics, place.first, second, p.err));
     CHECK(second == draw_set(d.figure(), d.poses()));
     CHECK_FALSE(second == first);
-    REQUIRE(load_art(p.scratch.file("graphics"), art, p.err));
-    CHECK(art.size() == 1);
+    CHECK(characters_of_game(graphics, p.err).size() == 2); /* he and the guard */
 }
 
 TEST_CASE("the window: who can be in chains is shown so, and is put into the game as a thing")
 {
     Program p;
     PoseSet file = PoseSet::still({.lean = 30});
-    std::vector<Art> art;
+    InGame place;
 
     file.name = "In chains";
     CHECK_FALSE(p.screen->has("In chains")); /* there is no such pose */
@@ -848,15 +848,12 @@ TEST_CASE("the window: who can be in chains is shown so, and is put into the gam
     CHECK(p.screen->shows("Two in chains will be added to the game as an object"));
     until_drawn(p);
     p.screen->click("Export");
-    CHECK(p.screen->shows("Two in chains is in the game."));
+    CHECK(p.screen->shows("chained/two is in the game.")); /* what Studio calls it */
     p.wait();
     p.screen->click("OK");
     p.wait();
-    REQUIRE(load_art(p.scratch.file("graphics"), art, p.err));
-    REQUIRE(art.size() == 1);
-    CHECK(art[0].name == "Two in chains");
-    CHECK(art[0].kind == ArtKind::Object);
-    CHECK(art[0].figure == "two");
+    REQUIRE(find_in_game(p.scratch.file("graphics"), "two", CastAs::InChains, place, p.err));
+    CHECK(place.first == FIRST_NEW_SPRITE);
 
     std::filesystem::remove(p.scratch.file("poses/in_chains.toml")); /* now somebody who can't be */
     REQUIRE_MESSAGE(p.window->open(p.scratch.file("one.toml"), p.err), p.err);
@@ -878,17 +875,17 @@ TEST_CASE("the window: a character that is too large says so before it is put in
     CHECK(p.screen->has("Export"));
 }
 
-TEST_CASE("the window: a list of art that can't be read matters to the game, not to a folder")
+TEST_CASE("the window: sprites that can't be read matter to the game, not to a folder")
 {
     Program p;
 
-    std::ofstream(p.scratch.file("graphics/art.toml")) << "art = [";
+    std::ofstream(p.scratch.file("graphics/numbers.toml")) << "2000 = ";
     p.menu("File", "Export to game...");
-    CHECK(p.screen->shows("art.toml"));
+    CHECK(p.screen->shows("numbers.toml"));
     p.screen->click("Cancel");
     p.wait();
     p.menu("File", "Export pictures to folder...");
-    CHECK_FALSE(p.screen->shows("art.toml"));
+    CHECK_FALSE(p.screen->shows("numbers.toml"));
 }
 
 TEST_CASE("the window: the pictures are saved to a folder, and only replaced when asked to")
@@ -908,7 +905,7 @@ TEST_CASE("the window: the pictures are saved to a folder, and only replaced whe
     p.screen->click("OK");
     p.wait();
     CHECK(std::distance(std::filesystem::directory_iterator(folder), {}) == 392);
-    CHECK_FALSE(std::filesystem::exists(p.scratch.file("graphics/art.toml"))); /* the game has nothing of it */
+    CHECK(characters_of_game(p.scratch.file("graphics"), p.err).size() == 1); /* the game has nothing of it */
 
     p.menu("File", "Export pictures to folder...");
     until_drawn(p);

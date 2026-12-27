@@ -19,6 +19,7 @@
 #ifndef OPENMERC_CLIENT_APP_H
 #define OPENMERC_CLIENT_APP_H
 
+#include "Common/sprite_numbers.h"
 #include "app/screen.h"
 #include "app/setup_screen.h"
 
@@ -52,6 +53,8 @@ class App {
 
     SetupScreen setup_screen;
     GameScreen game_screen;
+
+    NumberedSprites sprites; /* the game's pictures: the folder sprites/, read at the start */
 
     int quit = 0;         /* leave the program (setup's Quit, the frame loop's end) */
     int init_done = 0;    /* engine() has set up: the mouse may act on the game */

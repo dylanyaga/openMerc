@@ -19,6 +19,7 @@
 #include "app/label_above.h"
 #include "app/sprite_cell.h"
 #include "app/sprite_chooser.h"
+#include "gfx/art_import.h"
 #include "world/words.h"
 
 PackImport::Thumbs::~Thumbs()
@@ -188,7 +189,8 @@ void pack_cell(const SpriteChoice &choice, PackImport &ui, const PackEntry &e)
 int import_ticked(const SpriteChoice &choice, PackImport &ui)
 {
     std::vector<SDL_Surface *> pics;
-    std::vector<int> wanted, made;
+    std::vector<Import> things;
+    std::vector<int> made;
     std::string err;
 
     for (const PackEntry &e : ui.pack.entries()) {
@@ -201,10 +203,9 @@ int import_ticked(const SpriteChoice &choice, PackImport &ui)
             break;
         }
         pics.push_back(s);
-        wanted.push_back(ui.keep_numbers ? e.number : 0);
+        things.push_back({"pack_" + std::to_string(e.number), s, ui.keep_numbers ? e.number : 0});
     }
-    const bool done =
-            err.empty() && pics.size() == ui.picked.size() && choice.files->import_surfaces(pics, wanted, made, err);
+    const bool done = err.empty() && pics.size() == ui.picked.size() && add_things(*choice.files, things, made, err);
 
     for (SDL_Surface *s : pics) {
         SDL_DestroySurface(s);

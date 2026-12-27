@@ -173,7 +173,7 @@ void GpuTextures::load(Slot &slot, const std::string &file, bool grey)
         return;
     }
     slot.tried = true;
-    SDL_Surface *read = SDL_LoadPNG((std::string(app().data_dir) + "gfx32/" + file).c_str());
+    SDL_Surface *read = SDL_LoadPNG((std::string(app().data_dir) + "sprites/" + file + ".png").c_str());
     SDL_Surface *s = read ? SDL_ConvertSurface(read, SDL_PIXELFORMAT_RGBA32) : nullptr;
 
     SDL_DestroySurface(read);
@@ -212,7 +212,6 @@ void GpuTextures::load(Slot &slot, const std::string &file, bool grey)
 const Texture &GpuTextures::sprite(int nr)
 {
     static const Texture none;
-    char file[16];
 
     if (nr <= 0 || nr >= (int)sprites_.size()) {
         return none;
@@ -220,8 +219,7 @@ const Texture &GpuTextures::sprite(int nr)
     Slot &slot = sprites_[(size_t)nr];
 
     if (!slot.tried) {
-        snprintf(file, sizeof(file), "%05d.png", nr);
-        load(slot, file, false);
+        load(slot, app().sprites.file(nr), false);
     }
     return slot.texture;
 }
@@ -230,7 +228,7 @@ const Texture &GpuTextures::named(const std::string &name)
 {
     Slot &slot = others_[name];
 
-    load(slot, name + ".png", false);
+    load(slot, name, false);
     return slot.texture;
 }
 
@@ -238,7 +236,7 @@ const Texture &GpuTextures::grey_font(int font)
 {
     Slot &slot = others_["grey font " + std::to_string(font)];
 
-    load(slot, "0070" + std::to_string(font) + ".png", true);
+    load(slot, "interface/font." + std::to_string(font + 1), true);
     return slot.texture;
 }
 

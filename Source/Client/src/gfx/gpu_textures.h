@@ -11,7 +11,7 @@
 
  **************************************************************************/
 /*
- * The GPU renderer's textures: pictures read from the game folder's gfx32/
+ * The GPU renderer's textures: pictures read from the game folder's sprites/
  * when they are first drawn, and ones made in memory (the minimap, the weather's
  * grids). Pictures of one size lie in the layers of common textures: nearly all
  * sprites have one of three sizes, so that whole rows of tiles are one drawing.
@@ -36,7 +36,7 @@ class GpuTextures {
     void open(SDL_GPUDevice *device);
     void close(void);
 
-    /* sprite nr (gfx32/NNNNN.png), or a picture by its name (gfx32/NAME.png); a missing one is looked for once */
+    /* the picture of a number (app().sprites), or one by its name ("interface/divider"); a missing one is looked for once */
     const Texture &sprite(int nr);
     const Texture &named(const std::string &name);
     /* the font's shading only, in grey: for text in a chosen colour */

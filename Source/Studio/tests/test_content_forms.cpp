@@ -433,10 +433,7 @@ struct Pictures {
         std::string err;
 
         for (const int nr : sprites) {
-            char name[16];
-
-            snprintf(name, sizeof(name), "%05d.png", nr);
-            write_test_png(folder.dir / name, 32, 32, 90);
+            write_test_png(new_sprite(folder.dir, nr), 32, 32, 90);
         }
         REQUIRE(renderer);
         REQUIRE(files.scan(folder.dir.string(), err));
@@ -573,8 +570,8 @@ TEST_CASE("a graphics pack: its pictures are selected by hand or all that are sh
     CHECK(pics.told == std::vector<int>{100, 101, FIRST_NEW_SPRITE}); /* 402 is taken */
     CHECK(first == 100);
     CHECK(ui.picked.empty());
-    CHECK(fs::exists(pics.folder.dir / "00101.png"));
-    CHECK_FALSE(fs::exists(pics.folder.dir / "00150.png"));
+    CHECK(fs::exists(pics.folder.dir / "things/pack_101.png"));
+    CHECK_FALSE(fs::exists(pics.folder.dir / "things/pack_150.png"));
     CHECK(screen.shows("Imported 3 sprites: 100 to " + std::to_string(FIRST_NEW_SPRITE)));
 
     screen.click("Keep the pack's numbers where they are free (otherwise use the next free ones)");

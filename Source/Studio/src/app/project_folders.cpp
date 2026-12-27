@@ -32,10 +32,9 @@ bool is_content(const fs::path &p)
 
 bool is_gfx(const fs::path &p)
 {
-    SpriteFiles files;
-    std::string err;
+    std::error_code ec;
 
-    return files.scan(p.string(), err);
+    return fs::is_regular_file(p / SPRITE_NUMBERS_FILE, ec);
 }
 
 } // namespace
@@ -66,7 +65,7 @@ Folders folders_in(const std::string &folder)
                 out.content = (p / sub).make_preferred().string();
             }
         }
-        for (const char *const sub : {"Graphics", "Resources/Graphics"}) {
+        for (const char *const sub : {"Sprites", "Resources/Sprites"}) {
             if (out.gfx.empty() && is_gfx(p / sub)) {
                 out.gfx = (p / sub).make_preferred().string();
             }
@@ -109,13 +108,13 @@ Folders still_there(const Folders &f)
 Folders checkout_folders()
 {
     return still_there({find_folder("../../../Server/content", "../Server/content"),
-                        find_folder("../../../../Resources/Graphics", "../../Resources/Graphics")});
+                        find_folder("../../../../Resources/Sprites", "../../Resources/Sprites")});
 }
 
 AskProject::AskProject(Project &p, const Folders &k, SDL_Window *over)
     : ask(over, "Where is openMerc?",
           "Studio cannot find the game's files. It needs the content (Source/Server/content)\nand the pictures "
-          "(Resources/Graphics). Choose the top folder of openMerc to find both.\nYour choice is remembered.",
+          "(Resources/Sprites). Choose the top folder of openMerc to find both.\nYour choice is remembered.",
           [this](const std::string &folder, std::string &err) { return good(folder, err); }),
       project(p), known(k)
 {}
@@ -154,8 +153,8 @@ bool read_project(Project &project, const Folders &folders, std::string &err)
     for (const std::string &w : fresh.warnings) {
         fprintf(stderr, "warning: %s\n", w.c_str());
     }
-    printf("%d map chunks, %zu placed items, %zu zones in %.2f s; %d sprite files\n", fresh.map.chunk_files,
-           fresh.map.items.size(), fresh.map.zones.size(), fresh.map.load_seconds, fresh.files.count());
+    printf("%d map chunks, %zu placed items, %zu zones in %.2f s; %zu sprites\n", fresh.map.chunk_files,
+           fresh.map.items.size(), fresh.map.zones.size(), fresh.map.load_seconds, fresh.files.all().size());
     project = std::move(fresh);
     return true;
 }

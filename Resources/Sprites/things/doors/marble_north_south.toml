@@ -1,0 +1,4 @@
+shows = "shut"
+light = "door north-south"
+open.light = "fence west-east"
+open.stands_at = [-9, 0]

@@ -111,7 +111,7 @@ SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game
 # the code both programs share (Common/): the protocol's framing, the
 # generated messages and the nanopb runtime (third-party and generated files
 # are built as they are, warnings off)
-COMMON_OBJS  = $(addprefix $(OBJDIR)/common/,envelope.o toml.o quote.o art_text.o sprite_book.o area_text.o content_text.o content_read.o placed.o placed_item.o placed_npc.o zone_text.o recipe_text.o quest_text.o knowledge_text.o knowledge_talk.o game_tables.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
+COMMON_OBJS  = $(addprefix $(OBJDIR)/common/,envelope.o toml.o quote.o sprite_book.o sprite_numbers.o sprite_change.o area_text.o content_text.o content_read.o placed.o placed_item.o placed_npc.o zone_text.o recipe_text.o quest_text.o knowledge_text.o knowledge_talk.o game_tables.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o) $(COMMON_OBJS)
 
 # header dependencies: each compile writes <object>.d (-MMD -MP: the headers

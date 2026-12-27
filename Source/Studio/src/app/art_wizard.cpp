@@ -18,6 +18,7 @@
 #include <algorithm>
 #include "Common/flags.h"
 #include "app/char_grid.h"
+#include "Common/sprite_change.h"
 #include "gfx/art_import.h"
 #include "world/anim.h"
 #include "world/words.h"
@@ -728,9 +729,17 @@ int art_wizard(ArtWizard &w, const ArtWizardEnv &env)
     } else if (step < last) {
         check_step(w, env);
     } else {
-        ImGui::TextUnformatted("Name in Studio");
+        const ArtKind kind = is_character              ? ArtKind::Character
+                             : w.kind == WIZARD_GROUND ? ArtKind::Floor
+                             : w.kind == WIZARD_WALL   ? ArtKind::Wall
+                                                       : ArtKind::Object;
+        const std::string name = is_character ? sprite_word(w.name) : sprite_path("", w.name);
+
+        ImGui::TextUnformatted("Name");
         ImGui::SetNextItemWidth(-1);
-        ImGui::InputText("##name", w.name, sizeof(w.name));
+        ImGui::InputTextWithHint("##name", is_character ? "Such as Old Knight" : "Such as lamps/old lantern", w.name,
+                                 sizeof(w.name));
+        ImGui::TextDisabled("Saved as %s%s", art_folder(kind), name.empty() ? "..." : name.c_str());
         if (w.kind == WIZARD_WALL) {
             ImGui::Spacing();
             blocks_boxes(w.blocks);
@@ -741,7 +750,7 @@ int art_wizard(ArtWizard &w, const ArtWizardEnv &env)
                         w.shown.empty() ? nullptr : &w.shown[0]);
         }
         ImGui::Spacing();
-        ImGui::TextWrapped("\"Add\" saves %d picture%s in the game's graphics folder. You can then %s.",
+        ImGui::TextWrapped("\"Add\" saves %d picture%s in the game's folder of sprites. You can then %s.",
                            (int)w.fitted.size(), w.fitted.size() == 1 ? "" : "s",
                            is_character                                       ? "create an NPC with it"
                            : w.kind == WIZARD_GROUND || w.kind == WIZARD_WALL ? "paint with it"
@@ -765,7 +774,7 @@ int art_wizard(ArtWizard &w, const ArtWizardEnv &env)
                       : "Loaded " + counted(w.read.size(), "picture") + ", but this needs " + needed_text(w.kind) + ".";
     } else if (step >= 2 && w.fitted.empty() && !w.stale) {
         why = w.note;
-    } else if (step == last && !w.name[0]) {
+    } else if (step == last && sprite_word(w.name).empty()) {
         why = "Enter a name.";
     }
     if (wizard_end(w.frame, count, "Add", why.empty() ? nullptr : why.c_str()) == WizardEnd::Finished) {
@@ -783,8 +792,8 @@ int art_wizard(ArtWizard &w, const ArtWizardEnv &env)
         for (size_t i = 0; i < w.offsets.size() && i < w.fitted.size(); i++) {
             by_offset[w.offsets[i]] = w.fitted[i];
         }
-        const int first = is_character ? add_character(*env.files, *env.library, env.gfx, w.name, by_offset, err)
-                                       : add_art(*env.files, *env.library, env.gfx, art, w.fitted, err);
+        const int first = is_character ? add_character(*env.files, *env.library, w.name, by_offset, err)
+                                       : add_art(*env.files, *env.library, art, w.fitted, err);
 
         if (first > 0) {
             made = first;

@@ -23,6 +23,7 @@
 #include "world/words.h"
 #include "world/looks.h"
 #include "world/sprite_names.h"
+#include "world/text_search.h"
 
 namespace {
 
@@ -82,6 +83,87 @@ void export_window(ArtUi &ui, const ArtEnv &env)
     ImGui::EndPopup();
 }
 
+/* chooses the asset that begins with this number, wherever it is in the list now */
+void choose_again(ArtUi &ui, const ArtEnv &env, int first)
+{
+    const std::vector<Art> &all = env.wizard.library->entries;
+    const auto at = std::ranges::find(all, first, &Art::first);
+
+    ui.selected = at == all.end() ? -1 : (int)(at - all.begin());
+    ui.name_for = -1;
+    ui.scroll = true;
+}
+
+/* what the name box shows: a character's title, else the name of the sprite without the folder of its kind */
+std::string name_of(const Art &a)
+{
+    return a.kind == ArtKind::Character ? a.name : a.sprite.substr(a.sprite.find('/') + 1);
+}
+
+/* the box with the name; a new one is written when the box is left */
+void name_box(ArtUi &ui, const ArtEnv &env, const Art &a)
+{
+    if (ui.name_for != ui.selected) {
+        snprintf(ui.name, sizeof(ui.name), "%s", name_of(a).c_str());
+        ui.name_for = ui.selected;
+    }
+    ImGui::TextUnformatted(
+            a.kind == ArtKind::Character ? "Name" : ("Name in " + a.sprite.substr(0, a.sprite.find('/'))).c_str());
+    ImGui::SetNextItemWidth(-1);
+    ImGui::InputText("##name", ui.name, sizeof(ui.name));
+    if (!ImGui::IsItemDeactivatedAfterEdit() || name_of(a) == ui.name) {
+        return;
+    }
+    const int first = a.first;
+    const bool is_character = a.kind == ArtKind::Character;
+
+    ui.note.clear();
+    if (rename_art(*env.wizard.files, *env.wizard.library, a, ui.name, ui.note)) {
+        if (is_character) {
+            sprite_names().name(first, ui.name);
+        }
+        choose_again(ui, env, first);
+    }
+}
+
+/* the number of the picture the page shows, or of the first where it shows them all by itself */
+int shown_picture(const ArtUi &ui, const Art &a)
+{
+    return a.first + (a.status == ART_PAIR ? (int)ui.in_use : std::clamp(ui.wall, 0, still_pictures(a) - 1));
+}
+
+/* what a wall blocks, and what the picture that is shown is to the light */
+void facts_boxes(ArtUi &ui, const ArtEnv &env, const Art &a)
+{
+    if (!ui.changed) {
+        ui.edited = a;
+        ui.edited_shown = shown_picture(ui, a);
+        if (const SpritePicture *p = env.wizard.files->sprites().picture(ui.edited_shown)) {
+            ui.edited.light = p->facts.light;
+        }
+    }
+    if (a.kind == ArtKind::Wall) {
+        ui.changed |= blocks_boxes(ui.edited.blocks);
+        ImGui::TextWrapped("New tiles get these flags when you paint with it. Tiles already on the map keep theirs: "
+                           "change those in the Flags workspace. \"Hide walls\" lowers only what blocks.");
+    }
+    if (a.kind == ArtKind::Wall || a.kind == ArtKind::Object) {
+        ImGui::Spacing();
+        ui.changed |= light_boxes(a.kind, ui.edited.light, env.store->get(ui.edited_shown));
+    }
+    if (ui.changed && !ImGui::IsAnyItemActive()) { /* not at each step of a slider */
+        ui.note.clear();
+        save_art(*env.wizard.files, *env.wizard.library, ui.edited, ui.edited_shown, ui.note);
+        ui.changed = false;
+    }
+}
+
+/* the game's own pictures are also drawn by the server and the client themselves: spells, worn armor, ranks */
+bool is_of_the_game(const Art &a)
+{
+    return a.first < FIRST_NEW_SPRITE;
+}
+
 /* what the art is, in words */
 std::string what_it_is(const Art &a)
 {
@@ -112,19 +194,22 @@ int still_pictures(const Art &art)
 
 void art_list(ArtUi &ui, const ArtEnv &env)
 {
-    std::vector<Art> &all = env.wizard.library->entries;
+    const std::vector<Art> &all = env.wizard.library->entries;
 
     if (ImGui::Button("Add art...", ImVec2(-1, 0))) {
         ui.wizard.frame.start();
     }
     if (const int first = art_wizard(ui.wizard, env.wizard); first > 0) {
-        ui.selected = (int)all.size() - 1;
-        ui.name_for = -1;
-        for (int nr = first; nr < first + all.back().count; nr++) {
+        const bool is_character = env.wizard.library->at(first)->kind == ArtKind::Character;
+        const int count = is_character ? CHARACTER_BLOCK : (int)ui.wizard.fitted.size();
+
+        for (int nr = first; nr < first + count; nr++) {
             if (env.wizard.files->has_file(nr)) {
                 env.added(nr);
             }
         }
+        ui.filter[0] = 0;
+        choose_again(ui, env, first);
     }
     if (ImGui::Button("Export character...", ImVec2(-1, 0))) {
         ui.export_note.clear();
@@ -135,26 +220,36 @@ void art_list(ArtUi &ui, const ArtEnv &env)
     if (all.empty()) {
         ImGui::TextDisabled("Nothing has been added yet.");
     }
+    ImGui::SetNextItemWidth(-1);
+    ImGui::InputTextWithHint("##artfilter", "Filter by name or number", ui.filter, sizeof(ui.filter));
+    const std::string want = lower_text(ui.filter);
+    const auto is_wanted = [&](const Art &a) {
+        return want.empty() || has_text(a.name, want) || std::to_string(a.first) == want;
+    };
     static constexpr std::pair<ArtKind, const char *> GROUPS[] = {{ArtKind::Character, "Characters"},
                                                                   {ArtKind::Object, "Objects"},
                                                                   {ArtKind::Wall, "Scenery: walls, trees, tables"},
                                                                   {ArtKind::Floor, "Ground"}};
 
     for (const auto &[kind, title] : GROUPS) {
-        const bool any = std::any_of(all.begin(), all.end(), [k = kind](const Art &a) { return a.kind == k; });
+        const bool any = std::ranges::any_of(all, [&, k = kind](const Art &a) { return a.kind == k && is_wanted(a); });
 
         if (!any || !ImGui::CollapsingHeader(title, ImGuiTreeNodeFlags_DefaultOpen)) {
             continue;
         }
-        for (int i = (int)all.size() - 1; i >= 0; i--) { /* the newest first */
+        for (int i = 0; i < (int)all.size(); i++) {
             const Art &a = all[(size_t)i];
 
-            if (a.kind != kind) {
+            if (a.kind != kind || !is_wanted(a)) {
                 continue;
             }
             ImGui::PushID(i);
             if (ImGui::Selectable((a.name + "  (" + std::to_string(a.first) + ")").c_str(), ui.selected == i)) {
                 ui.show(i);
+            }
+            if (ui.scroll && ui.selected == i) {
+                ImGui::SetScrollHereY();
+                ui.scroll = false;
             }
             ImGui::PopID();
         }
@@ -230,19 +325,10 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
         ImGui::TextDisabled("New pictures are added with the button on the left.");
         return nullptr;
     }
-    if (ui.name_for != ui.selected) {
-        snprintf(ui.name, sizeof(ui.name), "%s", a->name.c_str());
-        ui.name_for = ui.selected;
-    }
-    ImGui::TextUnformatted("Name");
-    ImGui::SetNextItemWidth(-1);
-    ImGui::InputText("##name", ui.name, sizeof(ui.name));
-    if (ImGui::IsItemDeactivatedAfterEdit() && ui.name[0]) {
-        env.wizard.library->entries[(size_t)ui.selected].name = ui.name;
-        if (a->kind == ArtKind::Character) {
-            sprite_names().name(a->first, ui.name);
-        }
-        env.wizard.library->save(env.wizard.gfx, ui.note);
+    name_box(ui, env, *a);
+    a = chosen(ui, env); /* the list is another one after a new name */
+    if (!a) {
+        return nullptr;
     }
     ImGui::TextUnformatted(what_it_is(*a).c_str());
     if (const Sprite *s = env.store->get(a->first)) {
@@ -266,32 +352,22 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
                       ImVec2(-1, 0))) {
         use = a;
     }
-    if (a->kind == ArtKind::Wall) {
-        if (blocks_boxes(env.wizard.library->entries[(size_t)ui.selected].blocks)) {
-            env.wizard.library->save(env.wizard.gfx, ui.note);
-        }
-        ImGui::TextWrapped("New tiles get these flags when you paint with it. Tiles already on the map keep theirs: "
-                           "change those in the Flags workspace. \"Hide walls\" lowers only what blocks.");
-    }
-    if (a->kind == ArtKind::Wall || a->kind == ArtKind::Object) {
-        Art &mine = env.wizard.library->entries[(size_t)ui.selected];
-
-        ImGui::Spacing();
-        if (light_boxes(mine.kind, mine.light, env.store->get(mine.first))) {
-            env.wizard.library->save(env.wizard.gfx, ui.note);
-        }
+    facts_boxes(ui, env, *a);
+    a = chosen(ui, env); /* the list has been read again if something was changed */
+    if (!a) {
+        return nullptr;
     }
     ImGui::Spacing();
     ImGui::SeparatorText("Used by");
     if (ui.uses_for != a->first || SDL_GetTicks() - ui.uses_at > 500) {
-        ui.uses = art_uses(*env.map, *a);
+        ui.uses = art_uses(*env.map, env.wizard.files->sprites(), a->sprite);
         ui.uses_for = a->first;
         ui.uses_at = SDL_GetTicks();
     }
     const std::vector<std::string> &uses = ui.uses;
 
     if (uses.empty()) {
-        ImGui::TextDisabled("Nothing yet.");
+        ImGui::TextDisabled(is_of_the_game(*a) ? "Nothing on the map and no kind." : "Nothing yet.");
     }
     for (size_t i = 0; i < uses.size() && i < 20; i++) {
         ImGui::Bullet();
@@ -299,13 +375,15 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
         ImGui::TextWrapped("%s", uses[i].c_str());
     }
     ImGui::Spacing();
-    ImGui::BeginDisabled(!uses.empty() || env.unsaved);
+    ImGui::BeginDisabled(!uses.empty() || env.unsaved || is_of_the_game(*a));
     if (ImGui::Button("Remove")) {
         ImGui::OpenPopup("Remove this art?");
     }
     ImGui::EndDisabled();
     if (!uses.empty()) {
         ImGui::TextDisabled("It cannot be removed while something uses it.");
+    } else if (is_of_the_game(*a)) {
+        ImGui::TextWrapped("One of the game's own pictures cannot be removed: the game itself may draw it.");
     } else if (env.unsaved) {
         ImGui::TextDisabled("Save your changes before removing art.");
     }
@@ -313,13 +391,15 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
         ImGui::TextColored(BAD, "%s", ui.note.c_str());
     }
     if (ImGui::BeginPopupModal("Remove this art?", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::Text("Its pictures are moved to the .removed folder in the graphics folder.");
+        ImGui::Text("Its pictures are moved to the folder .removed among the sprites.");
         if (ImGui::Button("Remove")) {
-            const Art gone = *a;
+            const std::vector<int> before = env.wizard.files->all();
 
-            if (remove_art(*env.wizard.files, *env.wizard.library, env.wizard.gfx, (size_t)ui.selected, ui.note)) {
-                for (int nr = gone.first; nr < gone.first + gone.count; nr++) {
-                    env.removed(nr);
+            if (remove_art(*env.wizard.files, *env.wizard.library, Art(*a), ui.note)) {
+                for (const int nr : before) {
+                    if (!env.wizard.files->has_file(nr)) {
+                        env.removed(nr);
+                    }
                 }
                 ui.run = -1;
                 ui.selected = ui.name_for = -1;

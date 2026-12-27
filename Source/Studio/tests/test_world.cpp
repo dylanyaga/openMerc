@@ -242,7 +242,7 @@ TEST_CASE("map check: missing pictures, unknown zones, NPCs in walls and doubled
     SpriteFiles files;
     Scratch s("studio-test-check");
 
-    write_test_png(s.dir / "00001.png", 4, 4, 10);
+    write_test_png(new_sprite(s.dir, 1), 4, 4, 10);
     REQUIRE(files.scan(s.dir.string(), err));
     map.tiles[(size_t)(10 + 10 * MAP_SIZE)].sprite = 12345; /* no such picture */
     map.tiles[(size_t)(11 + 10 * MAP_SIZE)].zone = 4242;    /* no such zone */

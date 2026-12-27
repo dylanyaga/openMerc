@@ -36,8 +36,8 @@ bool Comparison::with(int first, std::string &err)
         return false;
     }
     std::string unlisted;
-    const std::vector<Art> listed = characters_of_game(graphics, unlisted);
-    const auto at = std::ranges::find(listed, first, &Art::first);
+    const std::vector<GameCharacter> listed = characters_of_game(graphics, unlisted);
+    const auto at = std::ranges::find(listed, first, &GameCharacter::first);
 
     original = std::move(loaded);
     compared = first;
@@ -70,7 +70,7 @@ void Comparison::begin()
     problem.clear();
     all = characters_of_game(graphics, problem);
     if (all.empty() && problem.empty()) {
-        problem = "There are no characters in " + graphics + "/art.toml";
+        problem = "There are no characters in " + graphics;
     }
 }
 
@@ -80,7 +80,7 @@ void Comparison::choose(Textures &textures, std::string &err)
     int shown = 0;
 
     if (ImGui::BeginChild("all", ImVec2(IN_ROW * 78 + ImGui::GetStyle().ScrollbarSize, 460))) {
-        for (const Art &a : all) {
+        for (const GameCharacter &a : all) {
             const Textures::Loaded t = textures.sprite(a.first);
 
             if (!t.id) {

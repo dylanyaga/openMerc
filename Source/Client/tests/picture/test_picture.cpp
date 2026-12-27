@@ -23,7 +23,9 @@
 
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <functional>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -129,8 +131,35 @@ void write_png(const std::string &name, int w, int h, const std::function<unsign
             ((unsigned *)((unsigned char *)s->pixels + (size_t)y * (size_t)s->pitch))[x] = colour(x, y);
         }
     }
-    SDL_SavePNG(s, ("gfx32/" + name + ".png").c_str());
+    fs::create_directories(fs::path("sprites/" + name).parent_path());
+    SDL_SavePNG(s, ("sprites/" + name + ".png").c_str());
     SDL_DestroySurface(s);
+}
+
+/* the names of the numbers; read_sprites() has the client read them */
+std::map<int, std::string> &sprite_names()
+{
+    static std::map<int, std::string> names;
+
+    return names;
+}
+
+void write_sprite(int number, int w, int h, const std::function<unsigned(int, int)> &colour)
+{
+    sprite_names()[number] = "things/s" + std::to_string(number);
+    write_png(sprite_names()[number], w, h, colour);
+}
+
+bool read_sprites()
+{
+    std::string err;
+
+    std::ofstream(fs::path("sprites") / SPRITE_NUMBERS_FILE) << sprite_numbers_text(sprite_names());
+    if (!app().sprites.load("sprites", err)) {
+        fprintf(stderr, "picture tests: %s\n", err.c_str());
+        return false;
+    }
+    return true;
 }
 
 constexpr unsigned SOLID = 0xFF000000u;
@@ -149,24 +178,24 @@ enum : int {
 
 void write_pictures()
 {
-    fs::create_directory("gfx32");
-    write_png("00100", 32, 32, [](int x, int y) {
+    write_sprite(QUARTERS, 32, 32, [](int x, int y) {
         return y < 16 ? SOLID | (x < 16 ? TOP_LEFT : TOP_RIGHT) : x < 16 ? SOLID | BOTTOM_LEFT : 0u;
     });
-    write_png("00101", 32, 32, [](int, int) { return SOLID | GREY; });
-    write_png("00102", 32, 192, [](int, int) { return SOLID | GREY; });
-    write_png("00103", 32, 64, [](int, int) { return SOLID | GREY; });
-    write_png("00104", 32, 64, [](int, int y) { return y >= 27 ? SOLID | GREY : 0u; });
-    write_png("03000", 64, 64, [](int, int) { return SOLID | GREY; });
-    for (int font = 0; font < 4; font++) { /* glyph 'A' is a full block, every other one empty; half bright */
-        write_png("0070" + std::to_string(font), 96 * 6, 11,
+    write_sprite(PLAIN, 32, 32, [](int, int) { return SOLID | GREY; });
+    write_sprite(TALL, 32, 192, [](int, int) { return SOLID | GREY; });
+    write_sprite(BLOCK, 32, 64, [](int, int) { return SOLID | GREY; });
+    write_sprite(SHORT, 32, 64, [](int, int y) { return y >= 27 ? SOLID | GREY : 0u; });
+    write_sprite(PERSON, 64, 64, [](int, int) { return SOLID | GREY; });
+    for (int font = 1; font <= 4; font++) { /* glyph 'A' is a full block, every other one empty; half bright */
+        write_png("interface/font." + std::to_string(font), 96 * 6, 11,
                   [](int x, int y) { return x / 6 == 'A' - 32 && y >= 1 && y < 10 ? SOLID | 0x804000u : 0u; });
+        sprite_names()[699 + font] = "interface/font." + std::to_string(font);
     }
-    write_png("stone_red", 8, 8, [](int x, int) { return SOLID | (x == 0 ? 0xFF0000u : 0x400000u); });
-    write_png("mark_offer", 4, 14, [](int, int) { return SOLID | 0x808080u; });
-    write_png("mark_answer", 10, 14, [](int, int) { return SOLID | 0xffffffu; });
-    write_png("stone_navy", 8, 8, [](int, int) { return SOLID | 0x000040u; });
-    write_png("border_top", 4, 2, [](int, int y) { return SOLID | (y ? 0x605000u : 0xC0A000u); });
+    write_png("interface/stone_red", 8, 8, [](int x, int) { return SOLID | (x == 0 ? 0xFF0000u : 0x400000u); });
+    write_png("interface/mark_offer", 4, 14, [](int, int) { return SOLID | 0x808080u; });
+    write_png("interface/mark_answer", 10, 14, [](int, int) { return SOLID | 0xffffffu; });
+    write_png("interface/stone_navy", 8, 8, [](int, int) { return SOLID | 0x000040u; });
+    write_png("interface/border_top", 4, 2, [](int, int y) { return SOLID | (y ? 0x605000u : 0xC0A000u); });
 }
 
 /* the world's window as the game lays it out, its middle tile's foot at mid */
@@ -327,7 +356,8 @@ TEST_CASE("picture: a world shown at half its size has every four pixels as one,
     World w;
     constexpr int STRIPES = 5000; /* one light column, one dark one */
 
-    write_png("05000", 32, 32, [](int x, int) { return SOLID | (x % 2 ? 0xC0C0C0u : 0x000000u); });
+    write_sprite(STRIPES, 32, 32, [](int x, int) { return SOLID | (x % 2 ? 0xC0C0C0u : 0x000000u); });
+    REQUIRE(read_sprites());
     const Picture p = shot([&](Renderer &r) {
         r.fillrect(0, 0, 1024, 768, COL_RED);
         r.begin_world(w.zoomed(0.5f));
@@ -511,8 +541,9 @@ TEST_CASE("picture: every sprite has its own picture, however many of its size t
 
     for (int n = 0; n < MANY; n++) {
         const unsigned colour = SOLID | (unsigned)(n * 811 + 0x101010);
-        write_png("0" + std::to_string(FIRST + n), 16, 16, [&](int, int) { return colour; });
+        write_sprite(FIRST + n, 16, 16, [&](int, int) { return colour; });
     }
+    REQUIRE(read_sprites());
     const Picture p = shot([](Renderer &r) {
         for (int n = 0; n < MANY; n++) {
             r.icon(FIRST + n, n % 40 * 16, n / 40 * 16);
@@ -1502,7 +1533,10 @@ TEST_CASE("show a spell" * doctest::skip())
     static cmap tiles[TILEX * TILEY];
     const int kind = atoi(getenv("SHOW_SPELL"));
 
+    std::string err;
+
     snprintf(app().data_dir, sizeof(app().data_dir), "%s/", getenv("SHOW_GAME"));
+    REQUIRE_MESSAGE(app().sprites.load(std::string(app().data_dir) + "sprites", err), err);
     client().layout = Layout{};
     layout_modern(1920, 1080);
     client().world.map = tiles;
@@ -1550,6 +1584,9 @@ int main(int argc, char **argv)
     }
     fs::current_path(folder);
     write_pictures();
+    if (!read_sprites()) {
+        return 1;
+    }
     int result = 1;
     {
         TestPlatform the_platform;

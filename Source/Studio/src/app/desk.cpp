@@ -116,14 +116,8 @@ void Desk::sprite_added(int nr)
         sprite_names().name(has->first, has->name);
         return;
     }
-    if (nr >= FIRST_NEW_SPRITE && !has) { /* a new picture goes into the art library, unless it is part of an asset */
-        std::string why;
-
-        project.art.entries.push_back({"Imported", ArtKind::Object, nr, 1, 0});
-        project.files.hold(nr, 1);
-        if (!project.art.save(project.gfx, why)) {
-            say("Cannot save the art library: " + why);
-        }
+    if (!has) { /* the sprite chooser made it */
+        project.art.read(project.files.sprites());
     }
     overview.forget_sprite(nr);
     for (std::vector<int> *list : {&panels.item_sprites, &panels.all, &panels.everything, &panels.spare}) {
@@ -147,14 +141,14 @@ void Desk::sprite_removed(int nr)
 
 void Desk::follow_art()
 {
-    if (!overview.done() || !project.art.changed(project.gfx)) { /* it reads the list of files until it is done */
+    if (!overview.done() || !project.files.changed()) { /* it is told of new pictures once it is done */
         return;
     }
     const ArtLibrary before = project.art;
     std::string err, added;
 
     if (!project.load_art(err)) {
-        project.art.known(project.gfx);
+        project.files.known();
         say("Another program changed the art, but it could not be reloaded: " + err, 14);
         return;
     }
@@ -197,7 +191,7 @@ ArtEnv Desk::art_env()
     ArtEnv env;
 
     /* the ground and the character the preview shows come from the game */
-    env.wizard = {&project.files, &project.art, project.gfx, window, renderer, {}};
+    env.wizard = {&project.files, &project.art, window, renderer, {}};
     env.wizard.scene.ground = store.get(map.at(home_x, home_y).sprite);
     for (const Npc &n : map.npcs) {
         if (n.sprite && project.files.has_file(n.sprite + 8)) { /* standing, facing down */

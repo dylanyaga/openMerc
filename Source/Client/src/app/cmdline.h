@@ -18,7 +18,7 @@
  * 127.0.0.1:5555 by default) and can be overridden at start:
  *   -h <host>   server name or IPv4 address
  *   -p <port>   server port
- *   -d <dir>    folder that holds the graphics (gfx32/)
+ *   -d <dir>    folder that holds the graphics (sprites/)
  */
 #ifndef OPENMERC_CMDLINE_H
 #define OPENMERC_CMDLINE_H

@@ -26,29 +26,35 @@
      shows = "shut"                  the part that stands for the sprite where none is named
      variant_of = "walls/stone_1"    each picture and each line it does not have is that sprite's
      blocks = "way and sight"        what a wall blocks where it is painted: nothing, way, sight, way and sight
-     light = "wall"                  what it is to the light (art_form_name); a thing if it is not said
-     flame = 23                      it shines: the row of the picture its light comes from
+     light = "wall"                  what it is to the light: thing, wall, window, arch, no shadow, door north-south or
+                                     west-east, fence north-south, west-east, north-west ...; a thing if it is not said
+     flame = 23                      it shines: the row of the picture its light comes from; -1: it does not
      stands_at = [-10, 1]            where it touches the ground, right of and below the middle of its tile
      low = "walls/lava.low"          drawn instead while walls are hidden, if it is not its part "low"
-     sways = "tree"                  moves in the wind: tree, bush, plant; its part "low" does not
+     sways = "tree"                  moves in the wind: tree, bush, plant, or no; its part "low" does not
+     plays = 2                       its pictures are an animation: the status of an item that plays it
+                                     (Common/item_motion.h)
      figure = "templar"              what Sprite Studio draws it from
 
    A line for one part has the part before it, one for a single picture its number too: open.light, lit.2.flame.
 
    A character is a folder: characters/templar_m with templar_m.toml, stand/up.png (or stand/up.1.png to .8.png: it moves
-   while it stands), walk/up.1.png, turn/up_to_leftup.1.png, attack/up.1.png. It has all of them, or is a variant.
+   while it stands), walk/up.1.png, turn/up_to_leftup.1.png, attack/up.1.png. One it lacks is not drawn.
+
+   A folder whose name begins with a dot is not read, nor is numbers.toml (Common/sprite_numbers.h).
 
    The server, the client and both Studios read the folder by this. */
 #pragma once
 
 #include <array>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
 
-#include "Common/art_text.h"
+#include "Common/art_light.h"
 #include "Common/toml.h"
 
 inline constexpr std::array<const char *, 8> SPRITE_KINDS = {"ground", "scenery", "things",    "items",
@@ -70,6 +76,7 @@ struct SpriteFacts {
     ArtLight light;
     SpriteSway sways = SpriteSway::None;
     std::string figure;
+    int plays = 0;
 
     bool operator==(const SpriteFacts &) const = default;
 };
@@ -83,10 +90,11 @@ struct SpritePicture {
     SpriteFacts facts;
 };
 
-struct Sprite {
+struct NamedSprite {
     std::string name;
     std::string variant_of;   /* or empty */
     TomlTable own;            /* the lines of its file */
+    TomlTable inherited;      /* those of its base, with what that inherits */
     int first = 0, count = 0; /* its pictures; a character has one, which stands for all */
     std::vector<std::string>
             set; /* a character's files by their places, CHARACTER_PLACES of them; "": has none there */
@@ -102,19 +110,32 @@ class SpriteBook {
     {
         return pictures_;
     }
-    const std::vector<Sprite> &sprites() const
+    const std::vector<NamedSprite> &sprites() const
     {
         return sprites_;
     }
     /* A picture by its name, -1: there is none. A name without the number is the first of several, one without the part
        the part that is shown: things/orange_door is things/orange_door.shut. */
     int find(std::string_view name) const;
+    /* one that is there */
+    const SpritePicture &picture_of(std::string_view name) const
+    {
+        return pictures_[(size_t)find(name)];
+    }
 
   private:
     std::vector<SpritePicture> pictures_;
-    std::vector<Sprite> sprites_;
+    std::vector<NamedSprite> sprites_;
     std::unordered_map<std::string, int> by_name_;
 };
 
 /* the file of a character's place below its folder, "walk/up.1"; "" for a place without one */
 std::string character_place_name(int place);
+
+/* where the text file of a sprite is below the folder: things/orange_door.toml, characters/templar_m/templar_m.toml */
+std::string sprite_text_file(const std::string &sprite);
+/* that file's text */
+std::string sprite_text(const TomlTable &lines);
+/* The sprite's own lines, changed so that they say these facts of its part ("open", "2"; "": of the whole sprite). A
+   line that says what goes without saying is left out. A title or a figure that is empty stays as it was. */
+TomlTable with_facts(const NamedSprite &sprite, const std::string &part, const SpriteFacts &facts);

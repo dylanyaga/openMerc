@@ -36,7 +36,7 @@ Source/.tools/
 !/Source/Client/README.MD
 !/Source/Client/res/textures/README.MD
 !/Source/Client/third_party/README.MD
-!/Resources/Graphics/README.MD
+!/Resources/Sprites/README.MD
 !/Source/Server/LICENSE.MD
 !/Source/Server/README.MD
 !/Source/Server/content/README.MD
@@ -45,6 +45,6 @@ Source/.tools/
 !/Source/third_party/httplib/README.md
 !/Source/third_party/sqlite/README.md
 !/docs/original-notes/README.MD
-Resources/Graphics/.removed/
+Resources/Sprites/.removed/
 Source/Client/merc.dat
 Source/Client/merc.toml

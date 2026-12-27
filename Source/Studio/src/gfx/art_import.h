@@ -11,8 +11,8 @@
 
  **************************************************************************/
 
-/* Getting new art in and out: reading source pictures, saving them as a run of new sprites with an entry in the art
-   library, and taking an entry out again. No window. */
+/* Getting new art in and out: reading source pictures, making sprites of them, changing what a sprite is called and what it
+   is, and taking one out again. What changes the folder reads the library anew: its entries are others then. No window. */
 #ifndef STUDIO_ART_IMPORT_H
 #define STUDIO_ART_IMPORT_H
 
@@ -32,10 +32,18 @@ std::vector<SDL_Surface *> read_sheet(const std::string &file, int cols, int row
 /* the pictures first .. first + count - 1 of another client's graphics pack */
 std::vector<SDL_Surface *> read_pack(const std::string &folder, int first, int count, std::string &err);
 
-/* saves the pictures as a run of new numbers and adds `art` (its name, kind and status) to the library in `gfx`.
-   All or none. The first number, or -1 with err. */
-int add_art(SpriteFiles &files, ArtLibrary &library, const std::string &gfx, Art art,
-            const std::vector<SDL_Surface *> &pics, std::string &err);
+/* makes a sprite of the pictures, in the folder of its kind and with a run of new numbers; several walls are a sprite each.
+   `art` says what it is and what somebody typed as its name. All or none. The first number, or -1 with err. */
+int add_art(SpriteFiles &files, ArtLibrary &library, const Art &art, const std::vector<SDL_Surface *> &pics,
+            std::string &err);
+/* a picture that is to be a sprite of its own */
+struct Import {
+    std::string name; /* as typed; things/ goes before it if it does not begin with that or with items/ */
+    SDL_Surface *picture;
+    int wanted = 0; /* the number it is to have if that is free */
+};
+/* All or none; their numbers go to `made`. */
+bool add_things(SpriteFiles &files, const std::vector<Import> &things, std::vector<int> &made, std::string &err);
 /* which file holds which of a character's pictures: the last number in each name is the offset after the first
    picture. Names numbered as sprites (the smallest over 447) count from the start of the character set the smallest
    lies in, so a set copied from the game keeps its places even with pictures left out. Files with no number or one no
@@ -45,13 +53,19 @@ std::map<int, std::string> offset_files(const std::vector<std::string> &files, s
 std::map<int, SDL_Surface *> read_pack_character(const std::string &folder, int first, std::string &err);
 /* saves a character's pictures (by offset) into a set of its own and adds it to the library. Pictures may be missing
    (the game draws nothing for those). The first number, or -1 with err. */
-int add_character(SpriteFiles &files, ArtLibrary &library, const std::string &gfx, const std::string &name,
+int add_character(SpriteFiles &files, ArtLibrary &library, const std::string &name,
                   const std::map<int, SDL_Surface *> &pics, std::string &err);
 /* copies the character at `first` to `folder` as NNN.png by offset, a set to repaint. Nothing is replaced. The number
    of pictures, or -1 with err. */
 int export_character(const SpriteFiles &files, int first, const std::string &folder, std::string &err);
-/* takes entry `index` out: its pictures move to <gfx>/.removed/ and its numbers are free again. The caller makes sure
-   nothing uses them. */
-bool remove_art(SpriteFiles &files, ArtLibrary &library, const std::string &gfx, size_t index, std::string &err);
+/* writes what the asset is now: what it blocks, what it is to the light, a character's title. `shown` is the number of the
+   picture somebody looked at while changing it: those of the asset that were no different from it change with it, an open
+   door does not become a shut one. */
+bool save_art(SpriteFiles &files, ArtLibrary &library, const Art &art, int shown, std::string &err);
+/* gives the asset's sprite the name somebody typed; a character's is its title */
+bool rename_art(SpriteFiles &files, ArtLibrary &library, const Art &art, const std::string &typed, std::string &err);
+/* takes the asset's sprite out: its files move to the folder .removed and its numbers are free again. The caller makes
+   sure nothing uses them. */
+bool remove_art(SpriteFiles &files, ArtLibrary &library, const Art &art, std::string &err);
 
 #endif

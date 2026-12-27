@@ -71,7 +71,6 @@ struct ArtWizard {
 struct ArtWizardEnv {
     SpriteFiles *files = nullptr;
     ArtLibrary *library = nullptr;
-    std::string gfx; /* the graphics folder */
     SDL_Window *window = nullptr;
     SDL_Renderer *renderer = nullptr;
     StageScene scene; /* ground and person; the thing is the wizard's picture */

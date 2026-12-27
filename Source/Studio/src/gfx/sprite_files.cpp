@@ -14,325 +14,111 @@
 #include "gfx/sprite_files.h"
 
 #include <SDL3/SDL_surface.h>
-#include <algorithm>
-#include <filesystem>
+#include "Common/sprite_change.h"
 #include "gfx/art_fit.h"
 
-bool SpriteFiles::scan(const std::string &gfx, std::string &err)
+static std::filesystem::file_time_type written(const std::string &folder)
 {
-    namespace fs = std::filesystem;
-
-    root = gfx;
-    has.assign(MAX_SPRITE, false);
-    held.assign(MAX_SPRITE, false);
-    found = 0;
     std::error_code ec;
+    const auto when = std::filesystem::last_write_time(std::filesystem::path(folder) / SPRITE_NUMBERS_FILE, ec);
 
-    for (const auto &e : fs::directory_iterator(gfx, ec)) {
-        const int nr = sprite_number(e.path().filename().string());
-
-        if (nr > 0 && !has[(size_t)nr]) {
-            has[(size_t)nr] = true;
-            found++;
-        }
-    }
-    if (!found) {
-        err = gfx + ": no sprites found (expected NNNNN.png files)";
-    }
-    return found > 0;
+    return ec ? std::filesystem::file_time_type::min() : when;
 }
 
-std::vector<int> SpriteFiles::all() const
+bool SpriteFiles::scan(const std::string &folder, std::string &err)
 {
-    std::vector<int> out;
+    const auto when = written(folder); /* before it is read: a change meanwhile is seen then */
+    NumberedSprites now;
 
-    for (int nr = 1; nr < (int)has.size(); nr++) {
-        if (has[(size_t)nr]) {
-            out.push_back(nr);
-        }
+    if (!now.load(folder, err)) {
+        return false;
     }
-    return out;
+    there = std::move(now);
+    seen = when;
+    return true;
 }
 
-void SpriteFiles::hold(int first, int count)
+int SpriteFiles::next_run(int count) const
 {
-    for (int nr = std::max(first, 1); nr < first + count && nr < MAX_SPRITE; nr++) {
-        held[(size_t)nr] = true;
-    }
-}
-
-int SpriteFiles::next_free(int from, int to) const
-{
-    for (int nr = std::max(from, 1); nr <= to && nr < MAX_SPRITE; nr++) {
-        if (!has[(size_t)nr] && !is_held(nr)) {
-            return nr;
-        }
-    }
-    return -1;
-}
-
-int SpriteFiles::next_run(int count, int from, int to) const
-{
-    return free_run(count, [this](int nr) { return has_file(nr) || is_held(nr); }, from, std::min(to, MAX_SPRITE - 1));
+    return free_run(count, [this](int nr) { return there.taken(nr); });
 }
 
 int SpriteFiles::next_character() const
 {
-    const std::vector<int> free = free_character_sets([this](int nr) { return has_file(nr) || is_held(nr); });
+    const std::vector<int> free = free_character_sets([this](int nr) { return there.taken(nr); });
 
     return free.empty() ? -1 : free[0];
 }
 
-void SpriteFiles::forget(int nr)
+bool SpriteFiles::changed() const
 {
-    if (nr > 0 && nr < MAX_SPRITE) {
-        if (has[(size_t)nr]) {
-            has[(size_t)nr] = false;
-            found--;
-        }
-        held[(size_t)nr] = false;
-    }
+    return written(there.folder()) != seen;
 }
 
-namespace {
-
-/* saves each picture to NNNNN.png.tmp, then renames them all; on any failure no picture file is left or changed */
-bool save_pngs(const std::string &root, const std::vector<SDL_Surface *> &pics, const std::vector<int> &numbers,
-               std::string &err)
+void SpriteFiles::known()
 {
-    namespace fs = std::filesystem;
-    std::vector<fs::path> temps, targets;
-    std::error_code ec;
-    auto drop = [&](size_t renamed) { /* renamed = how many are already in place */
-                                      for (size_t i = 0; i < temps.size(); i++) {
-                                          fs::remove(i < renamed ? targets[i] : temps[i], ec);
-                                      }
-    };
+    seen = written(there.folder());
+}
 
-    for (size_t i = 0; i < pics.size(); i++) {
-        char name[16];
-
-        snprintf(name, sizeof(name), "%05d.png", numbers[i]);
-        targets.push_back(fs::path(root) / name);
-        temps.push_back(fs::path(root) / (std::string(name) + ".tmp"));
-        if (fs::exists(targets.back(), ec)) { /* never replace a picture */
-            err = targets.back().string() + ": already exists";
-            drop(0);
-            return false;
-        }
-        SDL_Surface *whole = pad_to_blocks(pics[i]);
-        const bool written = whole && SDL_SavePNG(whole, temps.back().string().c_str());
-
-        SDL_DestroySurface(whole);
-        if (!written) {
-            err = targets.back().string() + ": " + SDL_GetError();
-            drop(0);
-            return false;
-        }
-    }
-    for (size_t i = 0; i < temps.size(); i++) {
-        fs::rename(temps[i], targets[i], ec);
-        if (ec) {
-            err = targets[i].string() + ": " + ec.message();
-            drop(i);
-            return false;
-        }
+bool SpriteFiles::may_change(std::string &err) const
+{
+    if (changed()) { /* what is known here is old: another number may be free, another name */
+        err = "Another program has just changed the pictures. Please try again.";
+        return false;
     }
     return true;
 }
 
-} // namespace
-
-bool SpriteFiles::import_png(const std::string &source, int nr, bool for_item, std::string &err)
+bool SpriteFiles::add(const NewSprites &made, std::string &err)
 {
-    const int top = for_item ? ITEM_SPRITE_MAX : CLIENT_SPRITE_MAX;
+    std::map<int, std::string> numbers = there.names();
+    SpriteChange change(there.folder());
 
-    if (nr < 1 || nr > top) {
-        err = "The number must be 1 to " + std::to_string(top) + (for_item ? " (the limit for an item's sprite)" : "");
+    if (!may_change(err)) {
         return false;
     }
-    if (has[(size_t)nr]) {
-        err = "Sprite " + std::to_string(nr) + " already has a picture.";
-        return false;
-    }
-    SDL_Surface *s = SDL_LoadPNG(source.c_str());
-
-    if (!s) {
-        err = source + ": cannot be read as a PNG picture";
-        return false;
-    }
-    SDL_Surface *c = SDL_ConvertSurface(s, SDL_PIXELFORMAT_RGBA32);
-    const int w = s->w, h = s->h;
-
-    SDL_DestroySurface(s);
-    if (!c) {
-        err = source + ": cannot convert the picture";
-        return false;
-    }
-    if (w > NEW_SPRITE_SIZE_MAX || h > NEW_SPRITE_SIZE_MAX) {
-        SDL_DestroySurface(c);
-        err = "The picture is " + std::to_string(w) + " x " + std::to_string(h) + ", but the limit is " +
-              std::to_string(NEW_SPRITE_SIZE_MAX) + " on a side.";
-        return false;
-    }
-    const bool saved = save_pngs(root, {c}, {nr}, err);
-
-    SDL_DestroySurface(c);
-    if (!saved) {
-        return false;
-    }
-    has[(size_t)nr] = true;
-    found++;
-    return true;
-}
-
-bool SpriteFiles::import_surfaces(const std::vector<SDL_Surface *> &pics, const std::vector<int> &wanted,
-                                  std::vector<int> &made, std::string &err)
-{
-    std::vector<int> numbers;
-    std::vector<bool> taken = has;
-    int at = FIRST_NEW_SPRITE;
-
-    made.clear();
-    for (size_t i = 0; i < pics.size(); i++) {
-        int nr = i < wanted.size() ? wanted[i] : 0;
-
-        if (pics[i]->w > NEW_SPRITE_SIZE_MAX || pics[i]->h > NEW_SPRITE_SIZE_MAX) {
-            err = "A picture is " + std::to_string(pics[i]->w) + " x " + std::to_string(pics[i]->h) +
+    for (const auto &[file, picture] : made.pictures) {
+        if (picture->w > NEW_SPRITE_SIZE_MAX || picture->h > NEW_SPRITE_SIZE_MAX) {
+            err = "A picture is " + std::to_string(picture->w) + " x " + std::to_string(picture->h) +
                   ", but the limit is " + std::to_string(NEW_SPRITE_SIZE_MAX) + " on a side.";
             return false;
         }
-        if (nr < 1 || nr > ITEM_SPRITE_MAX || taken[(size_t)nr] || is_held(nr)) {
-            while (at <= ITEM_SPRITE_MAX && (taken[(size_t)at] || is_held(at))) {
-                at++;
-            }
-            if (at > ITEM_SPRITE_MAX) {
-                err = "There are no free sprite numbers left.";
-                return false;
-            }
-            nr = at;
-        }
-        taken[(size_t)nr] = true;
-        numbers.push_back(nr);
+        change.write(file + ".png", [picture](const std::string &path, std::string &why) {
+            SDL_Surface *const whole = pad_to_blocks(picture);
+            const bool saved = whole && SDL_SavePNG(whole, path.c_str());
+
+            SDL_DestroySurface(whole);
+            why = saved ? "" : path + ": " + SDL_GetError();
+            return saved;
+        });
     }
-    if (!save_pngs(root, pics, numbers, err)) {
-        return false;
+    for (const auto &[sprite, lines] : made.facts) {
+        change.write_lines(sprite, lines);
     }
-    for (int nr : numbers) {
-        has[(size_t)nr] = true;
-        found++;
-    }
-    made = numbers;
-    return true;
+    numbers.insert(made.numbers.begin(), made.numbers.end());
+    change.write(SPRITE_NUMBERS_FILE, sprite_numbers_text(numbers));
+    return change.finish(err) && scan(there.folder(), err);
 }
 
-bool SpriteFiles::import_sheet(const std::string &source, int cols, int rows, int first, std::vector<int> &made,
-                               std::string &err)
+bool SpriteFiles::rename(const std::string &sprite, const std::string &to, std::string &err)
 {
-    made.clear();
-    if (cols < 1 || rows < 1 || cols * rows > 400) {
-        err = "A sheet must have 1 to 400 cells.";
-        return false;
-    }
-    SDL_Surface *s = SDL_LoadPNG(source.c_str());
-
-    if (!s) {
-        err = source + ": cannot be read as a PNG picture";
-        return false;
-    }
-    SDL_Surface *c = SDL_ConvertSurface(s, SDL_PIXELFORMAT_RGBA32);
-
-    SDL_DestroySurface(s);
-    if (!c) {
-        err = source + ": cannot convert the picture";
-        return false;
-    }
-    if (c->w % cols || c->h % rows) {
-        err = "The picture is " + std::to_string(c->w) + " x " + std::to_string(c->h) + " and does not divide into " +
-              std::to_string(cols) + " x " + std::to_string(rows) + " equal cells.";
-        SDL_DestroySurface(c);
-        return false;
-    }
-    const int cw = c->w / cols, ch = c->h / rows;
-
-    if (cw > NEW_SPRITE_SIZE_MAX || ch > NEW_SPRITE_SIZE_MAX) {
-        err = "A cell is " + std::to_string(cw) + " x " + std::to_string(ch) + ", but the limit is " +
-              std::to_string(NEW_SPRITE_SIZE_MAX) + " on a side.";
-        SDL_DestroySurface(c);
-        return false;
-    }
-    std::vector<SDL_Surface *> cells;
-    bool ok = true;
-
-    for (int r = 0; r < rows && ok; r++) {
-        for (int k = 0; k < cols && ok; k++) {
-            SDL_Surface *cell = SDL_CreateSurface(cw, ch, SDL_PIXELFORMAT_RGBA32);
-            const SDL_Rect from = {k * cw, r * ch, cw, ch};
-
-            if (!cell || !SDL_SetSurfaceBlendMode(c, SDL_BLENDMODE_NONE) || !SDL_BlitSurface(c, &from, cell, nullptr)) {
-                err = SDL_GetError();
-                ok = false;
-                if (cell) {
-                    SDL_DestroySurface(cell);
-                }
-                break;
-            }
-            bool empty = true;
-
-            for (int y = 0; y < ch && empty; y++) {
-                const unsigned char *row = (const unsigned char *)cell->pixels + (size_t)y * (size_t)cell->pitch;
-
-                for (int x = 0; x < cw && empty; x++) {
-                    empty = row[x * 4 + 3] == 0;
-                }
-            }
-            if (empty) {
-                SDL_DestroySurface(cell);
-            } else {
-                cells.push_back(cell);
-            }
-        }
-    }
-    SDL_DestroySurface(c);
-    std::vector<int> numbers;
-    int at = first;
-
-    for (size_t i = 0; ok && i < cells.size(); i++) {
-        at = next_free(at, CLIENT_SPRITE_MAX);
-        if (at < 1 || at > CLIENT_SPRITE_MAX) {
-            err = "There are not enough free sprite numbers from " + std::to_string(first);
-            ok = false;
-            break;
-        }
-        numbers.push_back(at++);
-    }
-    if (ok && cells.empty()) {
-        err = "Every cell is empty.";
-        ok = false;
-    }
-    if (ok && !save_pngs(root, cells, numbers, err)) {
-        ok = false;
-    }
-    for (size_t i = 0; ok && i < cells.size(); i++) {
-        has[(size_t)numbers[i]] = true;
-        found++;
-        made.push_back(numbers[i]);
-    }
-    for (SDL_Surface *cell : cells) {
-        SDL_DestroySurface(cell);
-    }
-    return ok;
+    return may_change(err) && rename_sprite(there, sprite, to, err) && scan(there.folder(), err);
 }
 
-std::string SpriteFiles::path(int nr) const
+bool SpriteFiles::remove(const std::string &sprite, std::string &err)
 {
-    char name[16];
+    return may_change(err) && remove_sprite(there, sprite, err) && scan(there.folder(), err);
+}
 
-    if (nr <= 0 || nr >= MAX_SPRITE || !has[(size_t)nr]) {
-        return "";
+bool SpriteFiles::say(const std::string &sprite, const TomlTable &lines, std::string &err)
+{
+    SpriteChange change(there.folder());
+
+    if (!may_change(err)) {
+        return false;
     }
-    snprintf(name, sizeof(name), "%05d.png", nr);
-    return root + "/" + name;
+    change.write_lines(sprite, lines);
+    return change.finish(err) && scan(there.folder(), err);
 }
 
 SpriteInfo read_sprite_info(const std::string &path)

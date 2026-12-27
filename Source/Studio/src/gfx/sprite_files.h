@@ -11,11 +11,13 @@
 
  **************************************************************************/
 
-/* The game's sprites as PNG files (Resources/Graphics/NNNNN.png, one flat folder):
-   where each one is, and what a sprite looks like on average (for the overview). */
+/* The game's sprites as PNG files (Resources/Sprites, Common/sprite_book.h): where each number's is, new ones, and what a
+   sprite looks like on average (for the overview). */
 #ifndef STUDIO_SPRITE_FILES_H
 #define STUDIO_SPRITE_FILES_H
 
+#include <filesystem>
+#include <map>
 #include <string>
 #include <vector>
 #include "Common/sprite_numbers.h"
@@ -32,55 +34,55 @@ struct SpriteInfo {
     float coverage = 0;                /* the share of pixels that are opaque */
 };
 
+/* sprites to be added in one go */
+struct NewSprites {
+    std::map<std::string, SDL_Surface *> pictures; /* by their files below the folder, without .png */
+    std::map<int, std::string> numbers;            /* which number is for which picture (Common/sprite_numbers.h) */
+    std::map<std::string, TomlTable> facts;        /* the lines of a sprite's text file */
+};
+
 class SpriteFiles {
   public:
-    /* scans <gfx> for NNNNN.png; false when it holds no sprite */
-    bool scan(const std::string &gfx, std::string &err);
+    /* reads the folder; false with the reason, and what was read before stays */
+    bool scan(const std::string &folder, std::string &err);
+    const NumberedSprites &sprites() const
+    {
+        return there;
+    }
     /* the file of sprite nr, "" if it has none */
-    std::string path(int nr) const;
-    int count() const
+    std::string path(int nr) const
     {
-        return found;
+        return there.path(nr);
     }
-    /* the numbers of all sprites that have a file, ascending */
-    std::vector<int> all() const;
-    /* numbers that are not given out although they have no file (the art library's assets) */
-    void hold(int first, int count);
-    bool is_held(int nr) const
-    {
-        return nr > 0 && nr < MAX_SPRITE && held[(size_t)nr];
-    }
-    /* the first number in from..to that has no file and is not held, or -1 */
-    int next_free(int from = FIRST_NEW_SPRITE, int to = ITEM_SPRITE_MAX) const;
-    /* the first of `count` numbers in a row from `from` that are all free, or -1 */
-    int next_run(int count, int from = FIRST_NEW_SPRITE, int to = ITEM_SPRITE_MAX) const;
-    /* the first number of the set a new character gets, or -1 */
-    int next_character() const;
-    /* sprite nr's file is gone: the number is free again */
-    void forget(int nr);
     bool has_file(int nr) const
     {
-        return nr > 0 && nr < MAX_SPRITE && has[(size_t)nr];
+        return !there.file(nr).empty();
     }
-    /* cuts the PNG `source` into a grid of cols x rows equal cells and saves each one that is not empty (fully
-       transparent) as the next free sprite from `first`, row by row; the numbers made go to `made`. Refused, nothing
-       written, when the picture does not divide evenly, a cell is over NEW_SPRITE_SIZE_MAX, or the numbers run out. */
-    bool import_sheet(const std::string &source, int cols, int rows, int first, std::vector<int> &made,
-                      std::string &err);
-    /* copies the PNG `source` into the folder as sprite nr (written as 8-bit RGBA, padded to whole 32 pixel blocks). nr must be free and, for an item's
-       sprite, at most ITEM_SPRITE_MAX; the picture at most NEW_SPRITE_SIZE_MAX on a side. */
-    bool import_png(const std::string &source, int nr, bool for_item, std::string &err);
-    /* saves the pictures as new sprites, all or none. wanted[i] > 0 asks for that number (kept when it is free and in
-       range, else the next free one is used); 0 = the next free. The numbers made go to `made`. A picture over
-       NEW_SPRITE_SIZE_MAX on a side refuses the whole import. */
-    bool import_surfaces(const std::vector<SDL_Surface *> &pics, const std::vector<int> &wanted, std::vector<int> &made,
-                         std::string &err);
+    /* the numbers of all sprites that have a file, ascending */
+    std::vector<int> all() const
+    {
+        return there.all();
+    }
+    /* the first of `count` numbers in a row that are all free, or -1 */
+    int next_run(int count) const;
+    /* the first number of the set a new character gets, or -1 */
+    int next_character() const;
+    /* whether another program (Sprite Studio) has changed the sprites since they were read here, or since known() */
+    bool changed() const;
+    void known();
+    /* Changes the folder and reads it again: all of it or nothing, false with the reason. Pictures are written as 8-bit
+       RGBA, padded to whole 32 pixel blocks; one over NEW_SPRITE_SIZE_MAX on a side refuses them all. */
+    bool add(const NewSprites &made, std::string &err);
+    bool rename(const std::string &sprite, const std::string &to, std::string &err);
+    bool remove(const std::string &sprite, std::string &err);
+    /* the lines of the sprite's text file */
+    bool say(const std::string &sprite, const TomlTable &lines, std::string &err);
 
   private:
-    std::string root;
-    std::vector<bool> has = std::vector<bool>(MAX_SPRITE); /* per sprite number: there is a file */
-    std::vector<bool> held = std::vector<bool>(MAX_SPRITE);
-    int found = 0;
+    NumberedSprites there;
+    std::filesystem::file_time_type seen = std::filesystem::file_time_type::min(); /* of the file of numbers */
+
+    bool may_change(std::string &err) const;
 };
 
 /* reads the file's size and average colour (ok = false when it cannot be read) */

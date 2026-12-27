@@ -14,17 +14,57 @@
 #include "app/sprite_chooser.h"
 
 #include <cstdio>
+#include <filesystem>
 #include "imgui.h"
 #include "app/colours.h"
 #include "app/label_above.h"
 #include "app/list_table.h"
 #include "app/sprite_cell.h"
 #include "app/sprite_label.h"
+#include "gfx/art_fit.h"
+#include "gfx/art_import.h"
 
 namespace {
 
-/* "Import a new sprite": a PNG file becomes the next free sprite ui.number (kept for sprites made later) and is chosen.
-   Returns the ui.number, or 0 while nothing was imported. */
+/* the picture, or its cells, as sprites with the name from the form; the numbers made, none with the reason in the note */
+std::vector<int> make_sprites(const SpriteChoice &choice, SpriteImport &ui, int cols, int rows)
+{
+    const std::string stem = std::filesystem::path(ui.path).stem().string(), name = ui.name[0] ? ui.name : stem;
+    std::vector<SDL_Surface *> pics =
+            cols * rows == 1 ? read_pictures({ui.path}, ui.note) : read_sheet(ui.path, cols, rows, ui.note);
+    std::vector<Import> things;
+    std::vector<int> made;
+
+    for (SDL_Surface *s : pics) {
+        things.push_back({pics.size() == 1 ? name : name + "_" + std::to_string(things.size() + 1), s});
+    }
+    ui.failed = pics.empty() || !add_things(*choice.files, things, made, ui.note);
+    if (ui.failed && ui.note.empty()) {
+        ui.note = "Every cell is empty.";
+    }
+    free_frames(pics);
+    if (!ui.failed) {
+        ui.path[0] = ui.name[0] = 0;
+    }
+    for (const int nr : made) {
+        if (choice.imported) {
+            choice.imported(nr);
+        }
+    }
+    return made;
+}
+
+/* what the sprites with these numbers are called: "things/lamp", "things/lamp_1 to things/lamp_4" */
+std::string names_of(const SpriteChoice &choice, const std::vector<int> &made)
+{
+    const auto name = [&choice](int nr) {
+        return choice.files->sprites().picture(nr)->name;
+    };
+
+    return made.size() == 1 ? name(made[0]) : name(made.front()) + " to " + name(made.back());
+}
+
+/* "Import a new sprite": a PNG file becomes a sprite and is chosen. Returns its number, or 0 while nothing was imported. */
 int import_sprite(const SpriteChoice &choice, SpriteImport &ui)
 {
     int made = 0;
@@ -35,9 +75,6 @@ int import_sprite(const SpriteChoice &choice, SpriteImport &ui)
     if (std::vector<std::string> chosen; ui.dialog.chosen(chosen)) {
         snprintf(ui.path, sizeof(ui.path), "%s", chosen[0].c_str());
     }
-    if (ui.number <= 0 || choice.files->has_file(ui.number)) {
-        ui.number = choice.files->next_free();
-    }
     ImGui::TextUnformatted("Import a new sprite from a PNG file");
     ImGui::SetNextItemWidth(-110);
     ImGui::InputTextWithHint("##importpath", "Path of the PNG file", ui.path, sizeof(ui.path));
@@ -45,23 +82,14 @@ int import_sprite(const SpriteChoice &choice, SpriteImport &ui)
     if (ImGui::Button("Browse...")) {
         ui.dialog.png_files(choice.window);
     }
-    ImGui::SetNextItemWidth(110);
-    ImGui::InputInt("##importnr", &ui.number, 0);
-    ImGui::SameLine();
-    ImGui::TextDisabled("Number (next free: %d)", choice.files->next_free());
-    dim_text(std::to_string(FIRST_NEW_SPRITE) + " to " + std::to_string(ITEM_SPRITE_MAX) +
-             " are reserved for new sprites. Items cannot use higher numbers.");
+    ImGui::SetNextItemWidth(-1);
+    ImGui::InputTextWithHint("##importname", "Name, such as items/potions/blue (empty: like the file)", ui.name,
+                             sizeof(ui.name));
     ImGui::BeginDisabled(!ui.path[0]);
     if (ImGui::Button("Import and use")) {
-        ui.failed = !choice.files->import_png(ui.path, ui.number, true, ui.note);
-        if (!ui.failed) {
-            made = ui.number;
-            ui.note.clear();
-            ui.path[0] = 0;
-            ui.number = 0;
-            if (choice.imported) {
-                choice.imported(made);
-            }
+        ui.note.clear();
+        if (const std::vector<int> one = make_sprites(choice, ui, 1, 1); !one.empty()) {
+            made = one[0];
         }
     }
     ImGui::EndDisabled();
@@ -77,19 +105,10 @@ int import_sprite(const SpriteChoice &choice, SpriteImport &ui)
     }
     ImGui::BeginDisabled(!ui.path[0]);
     if (ImGui::Button("Cut into sprites")) {
-        std::vector<int> cut;
-
-        ui.failed = !choice.files->import_sheet(ui.path, ui.sheet_cols, ui.sheet_rows, ui.number, cut, ui.note);
-        if (!ui.failed) {
-            ui.note = "Created sprites " + std::to_string(cut.front()) + " to " + std::to_string(cut.back());
+        ui.note.clear();
+        if (const std::vector<int> cut = make_sprites(choice, ui, ui.sheet_cols, ui.sheet_rows); !cut.empty()) {
+            ui.note = "Created " + names_of(choice, cut);
             made = cut.front();
-            ui.path[0] = 0;
-            ui.number = 0;
-            for (int nr : cut) {
-                if (choice.imported) {
-                    choice.imported(nr);
-                }
-            }
         }
     }
     ImGui::EndDisabled();
@@ -213,11 +232,10 @@ int import_window(const SpriteChoice &choice, bool &open)
         if (const int now = import_sprite(choice, choice.chooser->import); now > 0) {
             made = last = now;
         }
-        if (last > 0) {
-            ImGui::TextColored(GOOD, "Imported as sprite %d", last);
+        if (choice.files && choice.files->has_file(last)) {
+            ImGui::TextColored(GOOD, "Imported as %s", names_of(choice, {last}).c_str());
         }
-        ImGui::TextWrapped("A new sprite gets the next free number from %d up. Choose it in an item's sprite chooser.",
-                           FIRST_NEW_SPRITE);
+        ImGui::TextWrapped("Choose a new sprite in an item's sprite chooser. Rename it in the Art workspace.");
     }
     ImGui::End();
     return made;

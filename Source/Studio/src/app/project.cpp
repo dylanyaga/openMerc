@@ -19,12 +19,10 @@ bool Project::load_art(std::string &err)
     SpriteFiles there;
     ArtLibrary library;
 
-    if (!there.scan(gfx, err) || !library.load(gfx, err)) {
+    if (!there.scan(gfx, err)) {
         return false;
     }
-    for (const Art &a : library.entries) {
-        there.hold(a.first, a.count);
-    }
+    library.read(there.sprites());
     files = std::move(there);
     art = std::move(library);
     return true;

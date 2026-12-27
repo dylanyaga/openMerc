@@ -57,11 +57,11 @@ int game_main(char *cmdline)
     load_windows();
     client().world.start();
 
-    std::string err;
-
-    if (!client().forms.load(std::string(app().data_dir) + "gfx32/art.toml", err)) {
-        fprintf(stderr, "%s: everything is lit as a thing that stands on its tile\n", err.c_str());
+    if (std::string err; !app().sprites.load(std::string(app().data_dir) + "sprites", err)) {
+        app().platform->message("No pictures", err.c_str(), 1);
+        app().system->exit(1);
     }
+    client().forms.read(app().sprites);
 
     /* the window and graphics come first: the setup screen is drawn in the
 	   game window with the game's font (the old Win32 dialog came before) */

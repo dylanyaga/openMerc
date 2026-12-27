@@ -265,5 +265,11 @@ TEST_CASE("decorations: their pictures count as used, and a missing one is repor
     REQUIRE(decors.size() == 1);
     CHECK(decors[0].sprite == CUP);
     CHECK(decors[0].count == 1);
-    CHECK_FALSE(art_uses(map, {"cup", ArtKind::Object, CUP, 1, 0}).empty());
+    const Scratch pictures("studio-test-cup");
+    SpriteFiles files;
+    std::string err;
+
+    write_test_png(new_sprite(pictures.dir, CUP, "things/cup"), 32, 32, 10);
+    REQUIRE(files.scan(pictures.dir.string(), err));
+    CHECK(art_uses(map, files.sprites(), "things/cup").size() == 1);
 }

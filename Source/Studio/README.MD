@@ -27,12 +27,13 @@ you changed.
   a green tint make a ghost. The map in Studio shows the result. What can be seen through throws no shadow in the game.
   An item that gives light also has a `light colour` (not set = that of a flame).
 - **Graphics**: bring in your own PNG files as new sprites, cut a sheet into sprites, or pick sprites out of the
-  original game's packaged graphics (or another Astonia client's) with tick boxes.
+  original game's packaged graphics (or another Astonia client's) with tick boxes. Every sprite has a name, which can be
+  changed.
 
 ## Getting it
 
-Studio needs the content folder of the server (`Source/Server/content`) and the converted sprites
-(`Resources/Graphics`, one `NNNNN.png` per sprite). It finds both from where it was built. If it can't find them,
+Studio needs the content folder of the server (`Source/Server/content`) and the game's sprites
+(`Resources/Sprites`). It finds both from where it was built. If it can't find them,
 because the program was copied elsewhere, it asks you for them (the top folder of openMerc leads to both) and remembers
 your answer.
 
@@ -147,23 +148,30 @@ bow or wave); the game draws nothing where a picture is missing. To start from a
 
 *Create NPC...* opens the NPC wizard with the new character. *Create item...* opens the item wizard with the picture (and the animation) already set. An object of several pictures, such as
 somebody in chains from Sprite Studio (one for each wall), has a slider beside it: the picture you see is the one that is used. The pictures are
-written to `Resources/Graphics` at once, with `art.toml` there naming them. Art that nothing uses can be removed: its
-pictures move to `Resources/Graphics/.removed/`. Build the client again to see new pictures in the game.
+written to `Resources/Sprites` at once ([what is in that folder](../../Resources/Sprites/README.MD)). Build the client again to
+see new pictures in the game.
+
+**Names**: a new picture is saved under the name you type, in the folder of its kind: "Lamps/Old lantern" for an object
+becomes `things/lamps/old_lantern.png`. The Art page's *Name* box renames any sprite with all its files, and what is on
+the map keeps its picture. A character's name there is what Studio calls it; its folder stays.
+
+**Removing**: a sprite you added can be removed when nothing uses it: its files move to `Resources/Sprites/.removed/`. The
+game's own cannot, because the game itself may draw them.
 
 ## Bringing in graphics
 
 Open the sprite chooser in an item form ("sprite 0...") and use the import section at the top:
 
-- **One PNG**: give the file or press Browse, check the number (new sprites are numbered from 34768) and press
-  *Import and use*. Pictures can be up to 512 pixels on a side. A sprite stands on its bottom middle; a floor sprite
+- **One PNG**: give the file or press Browse, type a name such as `items/potions/blue` (without one it is called like the
+  file) and press *Import and use*. Pictures can be up to 512 pixels on a side. A sprite stands on its bottom middle; a floor sprite
   is 32 x 32 with the 32 x 16 diamond in its lower half.
-- **A sheet**: the same file can be cut into a grid of equal cells, one sprite each; empty cells are skipped.
+- **A sheet**: the same file can be cut into a grid of equal cells, one sprite each (`vase_1`, `vase_2` ...); empty cells are skipped.
 - **A graphics pack**: *Import from a graphics pack* reads a folder holding `gx00.idx/.dat`, `pnglib.idx/.dat` or loose
   `NNNNN.png/.bmp` files, the original game's or another Astonia client's. Its pictures show as thumbnails; tick the
   ones you want and press *Import*. They become new sprites, keeping their own numbers where those are free. The
   original's magenta background becomes transparent.
 
-Imported pictures are written into `Resources/Graphics` through temporary files, so a failed import leaves no half
+Imported pictures are written into `Resources/Sprites` through temporary files, so a failed import leaves no half
 sprite behind and never replaces an existing one.
 
 ## Changing the icons
@@ -363,9 +371,8 @@ is green where it may go, red where not). The Item panel shows its fields: edit 
 Apply (one undo step); "Add a field..." lists every field the item files use. Delete removes the
 item, Duplicate puts a copy on a free tile nearby with the next free number, and the Items workspace lists the kinds: pick one, then click a free tile to place it (Esc stops). Walls, trees and tables are not items: they are painted in Terrain ("Ready-made objects") and belong to the Art library, which says what each blocks. A new pentagram gets the next pentagram number and the level set in the Pentagrams workspace. The list of kinds can be cut by item driver, that of NPC kinds by group (placed on the map, monsters, named people...). In the forms the attributes, skills, worn places, an NPC's phrases and data slots, and an item driver's data slots show their meaning.
 A new picture becomes a sprite in the item form: "Sprite 0..." (or the sprite button) opens the chooser, which starts with
-"Import a new sprite from a PNG file": give the file's path or press Browse, check the number (the next free one from 34768;
-34768 to 65535 are kept for sprites made later) and press "Import and
-use". The PNG is written as `Resources/Graphics/NNNNN.png` (8-bit RGBA, at most 512 on a side; a sprite stands on its bottom
+"Import a new sprite from a PNG file": give the file's path or press Browse, type a name and press "Import and
+use". The PNG is written to `Resources/Sprites` under that name (8-bit RGBA, at most 512 on a side; a sprite stands on its bottom
 middle, a floor sprite is 32 x 32 with the 32 x 16 diamond in its lower half), appears at once in the item chooser and the
 Terrain sprite grid, and is chosen. The client's package step copies it with the others.
 Ctrl+S writes the item files as `merc-server dump-content` does (`items/NNNNNN-name.toml`,

@@ -759,7 +759,6 @@ TEST_CASE("draw list: the shadows on a wall come after it and what hangs on it, 
     } order;
     DrawList l;
     const ArtForms before = client().forms;
-    Art wall{"Wall", ArtKind::Wall, 900, 2};
     auto add = [&](int nr, int x, int y, bool on_wall = false) {
         DrawItem it;
 
@@ -768,8 +767,7 @@ TEST_CASE("draw list: the shadows on a wall come after it and what hangs on it, 
     };
 
     fresh_map();
-    wall.light.form = ArtForm::Wall;
-    client().forms.set({wall});
+    client().forms.set(900, {.form = ArtForm::Wall});
     add(900, 4, 9);
     add(900, 5, 7);
     add(400, 5, 7, true); /* a picture on it */

@@ -1,3 +1,16 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
 /* The pictures by name (Common/sprite_book.h): what a folder of files is read as, and what is refused. */
 
 #include "core/server.h"
@@ -5,10 +18,14 @@
 
 #include <filesystem>
 #include <fstream>
+#include <iterator>
+#include <map>
+#include <set>
 #include <string>
 
 #include "Common/flags.h"
-#include "Common/sprite_book.h"
+#include "Common/sprite_change.h"
+#include "Common/sprite_numbers.h"
 
 namespace {
 
@@ -322,7 +339,43 @@ TEST_CASE("sprite book: a character that moves while it stands has eight picture
     CHECK(read(folder).sprites()[0].set[7] == "characters/flame/stand/up.8");
 
     fs::remove(folder.path / "characters/flame/stand/up.5.png");
-    CHECK(refused(folder) == "characters/flame: its picture stand/up.5 is missing");
+    CHECK(read(folder).sprites()[0].set[4].empty()); /* one it lacks is not drawn */
+}
+
+TEST_CASE("sprite book: a character need not have all its pictures, but one")
+{
+    Folder folder, empty;
+    const SpriteBook book = read(folder.pictures({"characters/imp/walk/up.3"}));
+
+    CHECK(picture(book, "characters/imp").name == "characters/imp");
+    REQUIRE(book.sprites()[0].set.size() == (size_t)CHARACTER_PLACES);
+    CHECK(book.sprites()[0].set[66] == "characters/imp/walk/up.3");
+    CHECK(book.sprites()[0].set[0].empty());
+    CHECK(refused(empty.file("characters/imp/imp.toml", "title = \"Imp\"\n")) ==
+          "characters/imp/imp.toml: it has no picture");
+}
+
+TEST_CASE("sprite book: what lies in a folder with a dot before its name is not read, nor is the file of numbers")
+{
+    Folder folder;
+    const SpriteBook book = read(folder.pictures({"things/lamp", ".removed/things/Old Lamp", "things/.old/lamp"})
+                                         .file("numbers.toml", "1 = \"things/lamp\"\n"));
+
+    CHECK(book.pictures().size() == 1);
+}
+
+TEST_CASE("sprite book: a part may say that it has nothing of what the sprite has")
+{
+    Folder folder;
+    const SpriteBook book = read(folder.pictures({"things/tree", "things/tree.cut"})
+                                         .file("things/tree.toml", "sways = \"tree\"\nflame = 0\nplays = 6\n"
+                                                                   "cut.sways = \"no\"\ncut.flame = -1\n"));
+
+    CHECK(picture(book, "things/tree").facts.sways == SpriteSway::Tree);
+    CHECK(picture(book, "things/tree").facts.light.flame == 0);
+    CHECK(picture(book, "things/tree").facts.plays == 6);
+    CHECK(picture(book, "things/tree.cut").facts.sways == SpriteSway::None);
+    CHECK(picture(book, "things/tree.cut").facts.light.flame == -1);
 }
 
 TEST_CASE("sprite book: a variant of a character has the pictures it does not bring from its base")
@@ -393,8 +446,6 @@ TEST_CASE("sprite book: pictures that are refused")
           "ground/grass.3.png: the one before it is missing: ground/grass.2.png");
     CHECK(why({"ground/grass.2"}) == "ground/grass.2.png: the one before it is missing: ground/grass.1.png");
     CHECK(why({"ground/grass", "ground/grass.1"}) == "ground/grass.png: it is there with a number and without one");
-    CHECK(why({"characters/imp/stand/up"}) == "characters/imp: its picture stand/down.1 is missing");
-    CHECK(why({"characters/imp/stand/down"}) == "characters/imp: its picture stand/up.1 is missing");
     CHECK(why({"characters/imp/dance/up.1"}) == "characters/imp/dance/up.1.png: a character has no such picture "
                                                 "(stand/up, walk/up.1, turn/up_to_leftup.1, attack/up.1)");
     CHECK(why({"characters/imp/walk/up"}).starts_with("characters/imp/walk/up.png: a character has no such picture"));
@@ -417,18 +468,18 @@ TEST_CASE("sprite book: lines that are refused")
     CHECK(why("light = \"walls\"") ==
           "things/door.toml: light: expected thing, wall, window, arch, no shadow, a door or a fence");
     CHECK(why("blocks = \"all\"") == "things/door.toml: blocks: expected nothing, way, sight or way and sight");
-    CHECK(why("flame = 256") == "things/door.toml: flame: expected the row of a picture, 0 to 255");
+    CHECK(why("flame = 256") == "things/door.toml: flame: expected the row of a picture, 0 to 255, or -1 for none");
     CHECK(why("stands_at = [1]") == "things/door.toml: stands_at: expected two numbers from -64 to 64");
     CHECK(why("stands_at = [65, 0]") == "things/door.toml: stands_at: expected two numbers from -64 to 64");
     CHECK(why("stands_at = [-65, 0]") == "things/door.toml: stands_at: expected two numbers from -64 to 64");
     CHECK(why("stands_at = [0, 65]") == "things/door.toml: stands_at: expected two numbers from -64 to 64");
     CHECK(why("stands_at = [0, -65]") == "things/door.toml: stands_at: expected two numbers from -64 to 64");
-    CHECK(why("flame = -1") == "things/door.toml: flame: expected the row of a picture, 0 to 255");
+    CHECK(why("flame = -2") == "things/door.toml: flame: expected the row of a picture, 0 to 255, or -1 for none");
     CHECK(why("title = \"\"") == "things/door.toml: title: expected a text");
     CHECK(why("low = \"\"") == "things/door.toml: low: expected the name of a picture");
     CHECK(why("variant_of = \"\"") == "things/door.toml: variant_of: expected the name of a sprite");
     CHECK(why("variant_of = 3") == "things/door.toml: variant_of: expected the name of a sprite");
-    CHECK(why("sways = \"\"") == "things/door.toml: sways: expected tree, bush or plant");
+    CHECK(why("sways = \"\"") == "things/door.toml: sways: expected tree, bush, plant or no");
     CHECK(why("title = 3") == "things/door.toml: title: expected a text");
     CHECK(why("shows = \"ajar\"") == "things/door.toml: shows: it has no part ajar");
     CHECK(why("open.shows = \"open\"") == "things/door.toml: open.shows: it is said for the whole sprite");
@@ -464,6 +515,336 @@ TEST_CASE("sprite book: a folder that is not there is refused")
 
     CHECK_FALSE(book.load("/nowhere/sprites", err));
     CHECK(err.starts_with("/nowhere/sprites: "));
+}
+
+TEST_CASE("sprite facts: the lines that say what a sprite is, and no more of them than are needed")
+{
+    Folder folder;
+    const auto lines = [&folder](const std::string &part, const SpriteFacts &facts, size_t which = 0) {
+        return sprite_text(with_facts(read(folder).sprites()[which], part, facts));
+    };
+
+    folder.pictures({"things/gate.shut", "things/gate.open"}).file("things/gate.toml", "shows = \"shut\"\n");
+    CHECK(lines("", {}) == "shows = \"shut\"\n"); /* what goes without saying */
+    CHECK(lines("", {.light = {.form = ArtForm::Wall, .flame = 3}}) ==
+          "shows = \"shut\"\nlight = \"wall\"\nflame = 3\n");
+    CHECK(lines("open", {.blocks = MF_MOVEBLOCK, .sways = SpriteSway::Bush}) ==
+          "shows = \"shut\"\nopen.blocks = \"way\"\nopen.sways = \"bush\"\n");
+    CHECK(lines("", {.light = {.stand_x = -3, .stand_y = 4}, .plays = 2}) ==
+          "shows = \"shut\"\nstands_at = [-3, 4]\nplays = 2\n");
+
+    folder.file("things/gate.toml", "light = \"wall\"\nshows = \"shut\"\nopen.light = \"thing\"\n");
+    CHECK(lines("", {.light = {.form = ArtForm::Arch}}) ==
+          "light = \"arch\"\nshows = \"shut\"\nopen.light = \"thing\"\n"); /* the line keeps its place */
+    CHECK(lines("open", {.light = {.form = ArtForm::Wall}}) == "light = \"wall\"\nshows = \"shut\"\n");
+    CHECK(lines("open", {}) == "light = \"wall\"\nshows = \"shut\"\nopen.light = \"thing\"\n");
+
+    folder.pictures({"things/red_gate.shut"}).file("things/red_gate.toml", "variant_of = \"things/gate\"\n");
+    CHECK(lines("", {.light = {.form = ArtForm::Wall}}, 1) == "variant_of = \"things/gate\"\n"); /* as its base */
+    CHECK(lines("", {}, 1) == "variant_of = \"things/gate\"\nlight = \"thing\"\n");
+}
+
+namespace {
+
+/* the sprites of the folder with these numbers */
+NumberedSprites numbered(Folder &folder, const std::string &numbers)
+{
+    NumberedSprites sprites;
+    std::string err;
+
+    folder.file(SPRITE_NUMBERS_FILE, numbers);
+    REQUIRE_MESSAGE(sprites.load(folder.path.string(), err), err);
+    return sprites;
+}
+
+/* the text of a file, "-" if there is none */
+std::string text_of(const Folder &folder, const std::string &name)
+{
+    std::ifstream in(folder.path / name);
+
+    return in ? std::string(std::istreambuf_iterator<char>(in), {}) : "-";
+}
+
+/* every file below the folder */
+std::set<std::string> files_in(const Folder &folder)
+{
+    std::set<std::string> out;
+
+    for (const auto &e : fs::recursive_directory_iterator(folder.path)) {
+        if (e.is_regular_file()) {
+            out.insert(fs::relative(e.path(), folder.path).generic_string());
+        }
+    }
+    return out;
+}
+
+} // namespace
+
+TEST_CASE("sprite numbers: which picture a number has")
+{
+    Folder folder;
+    const NumberedSprites sprites = numbered(
+            folder.pictures({"things/lamp", "things/lamp.lit.1", "things/lamp.lit.2", "ground/moss.1"}),
+            "5 = \"things/lamp\"\n6 = \"things/lamp.lit.2\"\n9 = \"things/lamp\"\n65535 = \"ground/moss.1\"\n");
+
+    CHECK(sprites.file(6) == "things/lamp.lit.2");
+    CHECK(sprites.path(6) == folder.path.string() + "/things/lamp.lit.2.png");
+    CHECK(sprites.picture(9)->name == "things/lamp");
+    CHECK(sprites.all() == std::vector<int>{5, 6, 9, 65535});
+    CHECK(sprites.number_of("things/lamp") == 5); /* the lowest */
+    CHECK(sprites.number_of("things/lamp.lit.1") == 0);
+    CHECK(sprites.number_of("things/rug") == 0);
+    CHECK(sprites.taken(9));
+    for (const int none : {-1, 0, 4, 7, 65536, 1000000}) {
+        CAPTURE(none);
+        CHECK(sprites.file(none).empty());
+        CHECK(sprites.path(none).empty());
+        CHECK(sprites.picture(none) == nullptr);
+        CHECK_FALSE(sprites.taken(none));
+    }
+}
+
+TEST_CASE("sprite numbers: a character has a block of them, also for the pictures it lacks")
+{
+    Folder folder;
+    const NumberedSprites sprites = numbered(folder.pictures({"characters/imp/stand/up", "characters/imp/walk/up.3"}),
+                                             "2000 = \"characters/imp\"\n");
+
+    CHECK(sprites.file(2000) == "characters/imp/stand/up");
+    CHECK(sprites.file(2066) == "characters/imp/walk/up.3");
+    CHECK(sprites.picture(2066)->name == "characters/imp");
+    CHECK(sprites.file(2001).empty());
+    CHECK(sprites.taken(2001));
+    CHECK(sprites.taken(3023));
+    CHECK_FALSE(sprites.taken(3024));
+    CHECK(sprites.all() == std::vector<int>{2000, 2066});
+}
+
+TEST_CASE("sprite numbers: a file that is refused")
+{
+    Folder folder;
+    const std::string file = (folder.path / SPRITE_NUMBERS_FILE).string();
+    const auto why = [&](const std::string &numbers) {
+        NumberedSprites sprites;
+        std::string err;
+
+        folder.file(SPRITE_NUMBERS_FILE, numbers);
+        CHECK_FALSE(sprites.load(folder.path.string(), err));
+        CHECK(sprites.all().empty());
+        return err.starts_with(file + ": ") ? err.substr(file.size() + 2) : err;
+    };
+    NumberedSprites none;
+    std::string err;
+
+    folder.pictures({"things/lamp"});
+    CHECK_FALSE(none.load(folder.path.string(), err));
+    CHECK(err == file + ": it cannot be read");
+    CHECK(why("0 = \"things/lamp\"") == "0: expected a number from 1 to 65535");
+    CHECK(why("65536 = \"things/lamp\"") == "65536: expected a number from 1 to 65535");
+    CHECK(why("999999 = \"things/lamp\"") == "999999: expected a number from 1 to 65535");
+    CHECK(why("lamp = \"things/lamp\"") == "lamp: expected a number from 1 to 65535");
+    CHECK(why("5 = \"things/rug\"") == "5: there is no picture things/rug");
+    CHECK(why("5 = 6") == "5: there is no picture ");
+    CHECK(why("5 = [") != "");
+}
+
+TEST_CASE("sprite numbers: the file's text is read back")
+{
+    Folder folder;
+    const std::map<int, std::string> names = {{7, "things/lamp"}, {12, "things/rug"}};
+
+    CHECK(numbered(folder.pictures({"things/lamp", "things/rug"}), sprite_numbers_text(names)).names() == names);
+}
+
+TEST_CASE("sprite change: all of it is done, or nothing")
+{
+    Folder folder;
+    const auto start = [&folder] {
+        folder.file("a", "old a").file("b", "old b").file("things/c", "old c");
+    };
+    const std::set<std::string> before = {"a", "b", "things/c"};
+    std::string err;
+
+    start();
+    {
+        SpriteChange change(folder.path.string());
+
+        CHECK(change.write("a", "new a"));
+        CHECK(change.write("deep/down/d", "new d"));
+        change.move("things/c", "elsewhere/c");
+        change.remove("b");
+        CHECK(text_of(folder, "a") == "old a"); /* not before the end */
+        CHECK_MESSAGE(change.finish(err), err);
+    }
+    CHECK(files_in(folder) == std::set<std::string>{"a", "deep/down/d", "elsewhere/c", ".removed/b"});
+    CHECK(text_of(folder, "a") == "new a");
+    CHECK_FALSE(fs::exists(folder.path / "things")); /* nothing was left in it */
+
+    fs::remove_all(folder.path);
+    start();
+    {
+        SpriteChange change(folder.path.string());
+
+        change.write("a", "new a");
+        change.move("b", "things/b");
+        change.move("nothing", "things/d"); /* there is no such file */
+        CHECK_FALSE(change.finish(err));
+        CHECK(err.find("things/d") != std::string::npos);
+    }
+    CHECK(files_in(folder) == before);
+    CHECK(text_of(folder, "a") == "old a");
+    {
+        SpriteChange change(folder.path.string());
+
+        change.write("a", "new a");
+        change.move("b", "things/c"); /* another file is there */
+        CHECK_FALSE(change.finish(err));
+        CHECK(err.ends_with("things/c: there is such a file already"));
+    }
+    CHECK(files_in(folder) == before);
+    CHECK(text_of(folder, "a") == "old a");
+    CHECK(text_of(folder, "things/c") == "old c");
+    {
+        SpriteChange change(folder.path.string());
+
+        change.write("a", "new a");
+        CHECK_FALSE(change.write("d", [](const std::string &, std::string &why) {
+            why = "no paint";
+            return false;
+        }));
+        CHECK_FALSE(change.finish(err));
+        CHECK(err == "no paint");
+    }
+    CHECK(files_in(folder) == before);
+    {
+        SpriteChange change(folder.path.string());
+
+        change.write("a", "new a"); /* it is not finished: nothing is left behind */
+    }
+    CHECK(files_in(folder) == before);
+}
+
+TEST_CASE("sprite change: what is removed twice is there twice")
+{
+    Folder folder;
+    std::string err;
+
+    for (const char *text : {"first", "second"}) {
+        SpriteChange change(folder.file("things/a.png", text).path.string());
+
+        change.remove("things/a.png");
+        CHECK(change.finish(err));
+    }
+    CHECK(files_in(folder) == std::set<std::string>{".removed/things/a.png", ".removed/things/a.png.2"});
+    CHECK(text_of(folder, ".removed/things/a.png") == "first");
+}
+
+TEST_CASE("sprite change: a sprite with nothing to say has no text file")
+{
+    Folder folder;
+    std::string err;
+    TomlTable lines;
+
+    REQUIRE(toml_parse("flame = 5\n", lines, err));
+    for (const TomlTable &say : {lines, TomlTable(), TomlTable()}) {
+        SpriteChange change(folder.path.string());
+
+        CHECK(change.write_lines("things/lamp", say));
+        CHECK(change.finish(err));
+        CHECK(text_of(folder, "things/lamp.toml") == (say.empty() ? "-" : "flame = 5\n"));
+    }
+    CHECK(files_in(folder).empty());
+}
+
+TEST_CASE("sprite names: what is typed becomes a name for a file")
+{
+    CHECK(sprite_word("Big red vase!") == "big_red_vase");
+    CHECK(sprite_word("  Bob's -- lamp 2 ") == "bobs_lamp_2");
+    CHECK(sprite_word("?!") == "");
+    CHECK(sprite_path("things/", "Lamps/Old lamp") == "things/lamps/old_lamp");
+    CHECK(sprite_path("things/", "/ lamps // old/") == "things/lamps/old");
+    CHECK(sprite_path("things/", " / ") == "");
+    Folder folder;
+    const SpriteBook book = read(folder.pictures({"things/lamp", "things/lamp_2"}));
+
+    CHECK(free_sprite_name(book, "things/rug") == "things/rug");
+    CHECK(free_sprite_name(book, "things/lamp") == "things/lamp_3");
+}
+
+TEST_CASE("a sprite is renamed: its files, its numbers, and what others say of it")
+{
+    Folder folder;
+    std::string err;
+    const NumberedSprites sprites = numbered(
+            folder.pictures({"scenery/oak", "scenery/oak.low", "scenery/oak_2", "scenery/elm", "scenery/red_oak"})
+                    .file("scenery/oak.toml", "low = \"scenery/oak.low\"\n")
+                    .file("scenery/elm.toml", "low = \"scenery/oak.low\"\nblocks = \"way\"\n")
+                    .file("scenery/red_oak.toml", "variant_of = \"scenery/oak\"\n"),
+            "1 = \"scenery/oak\"\n2 = \"scenery/oak.low\"\n3 = \"scenery/oak_2\"\n");
+
+    REQUIRE_MESSAGE(rename_sprite(sprites, "scenery/oak", "scenery/trees/old_oak", err), err);
+    NumberedSprites now;
+
+    REQUIRE_MESSAGE(now.load(folder.path.string(), err), err);
+    CHECK(now.names() == std::map<int, std::string>{
+                                 {1, "scenery/trees/old_oak"}, {2, "scenery/trees/old_oak.low"}, {3, "scenery/oak_2"}});
+    CHECK(now.book().find("scenery/oak") == -1);
+    CHECK(text_of(folder, "scenery/trees/old_oak.toml") == "low = \"scenery/trees/old_oak.low\"\n");
+    CHECK(text_of(folder, "scenery/elm.toml") == "low = \"scenery/trees/old_oak.low\"\nblocks = \"way\"\n");
+    CHECK(text_of(folder, "scenery/red_oak.toml") == "variant_of = \"scenery/trees/old_oak\"\n");
+    CHECK_FALSE(fs::exists(folder.path / "scenery/oak.toml"));
+
+    for (const char *no : {"scenery/elm", "things/oak", "scenery/", "scenery", "scenery/Elm", "scenery//x",
+                           "scenery/x/", "scenery/x.low"}) {
+        CAPTURE(no);
+        CHECK_FALSE(rename_sprite(now, "scenery/oak_2", no, err));
+    }
+    CHECK_FALSE(rename_sprite(now, "scenery/oak", "scenery/ash", err));
+    CHECK(err == "There is no sprite scenery/oak");
+}
+
+TEST_CASE("a character is renamed with its folder")
+{
+    Folder folder;
+    std::string err;
+    const NumberedSprites sprites = numbered(folder.pictures({"characters/imp/stand/up", "characters/imp/walk/up.1"})
+                                                     .file("characters/imp/imp.toml", "title = \"Imp\"\n"),
+                                             "2000 = \"characters/imp\"\n");
+
+    CHECK_FALSE(rename_sprite(sprites, "characters/imp", "characters/small/imp", err));
+    REQUIRE_MESSAGE(rename_sprite(sprites, "characters/imp", "characters/devil", err), err);
+    CHECK(files_in(folder) == std::set<std::string>{"characters/devil/devil.toml", "characters/devil/stand/up.png",
+                                                    "characters/devil/walk/up.1.png", "numbers.toml"});
+    NumberedSprites now;
+
+    REQUIRE_MESSAGE(now.load(folder.path.string(), err), err);
+    CHECK(now.file(2064) == "characters/devil/walk/up.1");
+}
+
+TEST_CASE("a sprite is removed with its files and numbers, but not while another needs it")
+{
+    Folder folder;
+    std::string err;
+
+    folder.pictures({"things/lamp", "things/lamp.lit.1", "things/red_lamp", "things/lampshade"})
+            .file("things/lamp.toml", "lit.flame = 5\n")
+            .file("things/red_lamp.toml", "variant_of = \"things/lamp\"\n");
+    const std::string numbers = "1 = \"things/lamp\"\n2 = \"things/lamp.lit.1\"\n3 = \"things/lampshade\"\n";
+
+    CHECK_FALSE(remove_sprite(numbered(folder, numbers), "things/lamp", err));
+    CHECK(err == "things/red_lamp needs it");
+    CHECK_FALSE(remove_sprite(numbered(folder, numbers), "things/rug", err));
+    REQUIRE_MESSAGE(remove_sprite(numbered(folder, numbers), "things/red_lamp", err), err); /* its base's stay */
+    CHECK(fs::exists(folder.path / "things/lamp.lit.1.png"));
+    REQUIRE_MESSAGE(remove_sprite(numbered(folder, numbers), "things/lamp", err), err);
+    NumberedSprites now;
+
+    REQUIRE_MESSAGE(now.load(folder.path.string(), err), err);
+    CHECK(now.names() == std::map<int, std::string>{{3, "things/lampshade"}});
+    CHECK(files_in(folder) == std::set<std::string>{".removed/things/lamp.lit.1.png", ".removed/things/lamp.png",
+                                                    ".removed/things/lamp.toml", ".removed/things/red_lamp.png",
+                                                    ".removed/things/red_lamp.toml", "numbers.toml",
+                                                    "things/lampshade.png"});
 }
 
 TEST_CASE("toml: a key may have dots between its words")

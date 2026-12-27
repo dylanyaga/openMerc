@@ -141,7 +141,7 @@ $(BUILD)/app/cmdline.o: CFLAGS += $(SERVER_CFLAGS)
 # the code both programs share (Common/): the protocol's framing, the
 # generated messages and the nanopb runtime (third-party and generated files
 # are built as they are, warnings off)
-COMMON_OBJS = $(addprefix $(BUILD)/common/,envelope.o art_text.o toml.o quote.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
+COMMON_OBJS = $(addprefix $(BUILD)/common/,envelope.o sprite_book.o sprite_numbers.o toml.o quote.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
 OBJS     = $(SRCS:src/%.cpp=$(BUILD)/%.o) $(COMMON_OBJS) $(PLAT_OBJS)
 # the headers of each object: its compile writes them into <object>.d (-MMD -MP), read back at the end of this file. An
 # object without its .d is made again (the empty rule for the .d files)
@@ -196,13 +196,17 @@ $(LIBZ): $(ZLIB_OBJS)
 # files are lower-cased (11.WAV -> 11.wav): the game asks for lower case
 # and Linux file names are case-sensitive. The cursors are the original
 # .cur files, read by platform_sdl.cpp.
-# gfx32/ holds the sprites (straight-alpha RGBA PNGs, one NNNNN.png per
-# sprite, and the interface's stone and border pictures), copied from the one
-# folder Resources/Graphics/ (a packaging format comes later).
+# sprites/ is Resources/Sprites/ as it is (straight-alpha RGBA PNGs and what
+# they are); a file that is no longer there goes, for the game would still
+# find it (a packaging format comes later).
 package: $(EXE)
-	mkdir -p $(PKG)/gfx32 $(PKG)/sfx $(PKG)/cursors
-	cp -u $(RES)/Graphics/*.png $(RES)/Graphics/art.toml $(PKG)/gfx32/
-	@cd $(PKG) && rm -f gx00.dat gx00.idx pnglib.dat pnglib.idx # (the graphics up to 2026)
+	mkdir -p $(PKG)/sprites $(PKG)/sfx $(PKG)/cursors
+	@cd $(RES)/Sprites && find . -name '.?*' -prune -o -type f \( -name '*.png' -o -name '*.toml' \) -print | \
+		LC_ALL=C sort >$(abspath $(BUILD))/sprites.list
+	@cd $(PKG)/sprites && find . -type f | LC_ALL=C sort | LC_ALL=C comm -13 $(abspath $(BUILD))/sprites.list - | \
+		tr '\n' '\0' | xargs -0 -r rm -f && find . -mindepth 1 -type d -empty -delete
+	cd $(RES)/Sprites && tr '\n' '\0' <$(abspath $(BUILD))/sprites.list | xargs -0 cp -u --parents -t $(abspath $(PKG))/sprites
+	@cd $(PKG) && rm -rf gx00.dat gx00.idx pnglib.dat pnglib.idx gfx32 # (the graphics up to 2026)
 	for f in $(RES)/Sound/sfx/*; do \
 		cp -u "$$f" "$(PKG)/sfx/$$(basename "$$f" | tr 'A-Z' 'a-z')"; \
 	done
@@ -273,8 +277,8 @@ GAMEFILES = openmerc openmerc.png
 install: package
 	mkdir -p $(GAMEDIR) $(APPDIR)
 	cd $(PKG) && cp -f $(GAMEFILES) $(GAMEDIR)/
-	cd $(GAMEDIR) && rm -f gx00.dat gx00.idx pnglib.dat pnglib.idx # (the graphics up to 2026)
-	cp -rf $(PKG)/sfx $(PKG)/cursors $(PKG)/gfx32 $(GAMEDIR)/
+	cd $(GAMEDIR) && rm -rf gx00.dat gx00.idx pnglib.dat pnglib.idx gfx32 sprites # (the graphics up to now)
+	cp -rf $(PKG)/sfx $(PKG)/cursors $(PKG)/sprites $(GAMEDIR)/
 	sed 's|@GAMEDIR@|$(GAMEDIR)|g' res/openmerc.desktop.in > $(APPDIR)/openmerc.desktop
 	for s in 32 64 128 256; do \
 		mkdir -p $(ICONDIR)/$${s}x$${s}/apps; \
@@ -286,7 +290,7 @@ install: package
 
 uninstall:
 	cd $(GAMEDIR) && rm -f $(GAMEFILES) gx00.dat gx00.idx pnglib.dat pnglib.idx
-	cd $(GAMEDIR) && rm -rf sfx cursors gfx gfx32
+	cd $(GAMEDIR) && rm -rf sfx cursors gfx gfx32 sprites
 	rm -f $(APPDIR)/openmerc.desktop
 	for s in 32 64 128 256; do rm -f $(ICONDIR)/$${s}x$${s}/apps/openmerc.png; done
 	-update-desktop-database $(APPDIR) 2>/dev/null
@@ -500,7 +504,7 @@ check-picture:
 	$(MAKE) PLATFORM=linux $@
 endif
 
-DEPFILES = $(patsubst %.o,%.d,$(SRCS:src/%.cpp=$(BUILD)/%.o) $(addprefix $(BUILD)/common/,envelope.o art_text.o toml.o quote.o) \
+DEPFILES = $(patsubst %.o,%.d,$(SRCS:src/%.cpp=$(BUILD)/%.o) $(addprefix $(BUILD)/common/,envelope.o sprite_book.o sprite_numbers.o toml.o quote.o) \
 	$(UNIT_OBJS) $(PICTURE_OBJS) $(UNIT_TESTS:tests/%.cpp=$(TEST_DIR)/tests/%.o) $(TEST_DIR)/tests/picture/test_picture.o \
 	$(TEST_DIR)/tests/bench/bench.o)
 $(DEPFILES):

@@ -15,7 +15,7 @@
    gx00.idx/.dat (RGB565 pictures, magenta 0xF81F = clear; the index is 40000 entries of width, height, offset),
    pnglib.idx/.dat (one int offset per sprite number into a file of whole PNGs), and loose NNNNN.bmp/.png files in the
    folder or its gfx subfolder. A number found in several places is taken as the client does: loose PNG, pnglib,
-   loose BMP, gx00. Pictures come out as straight-alpha RGBA the way Source/Graphics' converter made Resources/Graphics. */
+   loose BMP, gx00. Pictures come out as straight-alpha RGBA the way the game's own pictures were made of them. */
 #ifndef STUDIO_LEGACY_PACK_H
 #define STUDIO_LEGACY_PACK_H
 

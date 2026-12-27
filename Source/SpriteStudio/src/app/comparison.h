@@ -49,7 +49,7 @@ class Comparison {
     PictureSet original;
     int compared = 0;
     std::string name; /* what the game calls it */
-    std::vector<Art> all;
+    std::vector<GameCharacter> all;
     std::string problem; /* why there are none */
 };
 

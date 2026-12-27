@@ -42,7 +42,7 @@ void usage()
     fprintf(stderr, "usage: openmerc-studio [--content DIR] [--gfx DIR] [--at X,Y] [--zoom Z]\n"
                     "                       [--screenshot FILE.png]\n"
                     "  --content DIR  the server's content folder (default: Server/content of this checkout)\n"
-                    "  --gfx DIR      the sprites, NNNNN.png (default: Resources/Graphics)\n"
+                    "  --gfx DIR      the sprites (default: Resources/Sprites)\n"
                     "  --server PROGRAM --world DIR  whose players the Players workspace shows\n");
 }
 

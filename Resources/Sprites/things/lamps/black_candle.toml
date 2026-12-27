@@ -1,0 +1,3 @@
+shows = "lit"
+stands_at = [1, -2]
+lit.flame = 10

@@ -26,13 +26,13 @@ namespace {
 struct Checkout {
     Scratch scratch;
     fs::path top = fs::canonical(scratch.dir), resources = top / "Resources";
-    Resources its{(resources / "Figures").string(), (resources / "Graphics").string()};
+    Resources its{(resources / "Figures").string(), (resources / "Sprites").string()};
     std::string err;
 
     Checkout()
     {
         fs::create_directories(resources / "Figures" / "wardrobe");
-        fs::create_directories(resources / "Graphics");
+        fs::create_directories(resources / "Sprites");
         fs::create_directories(top / "elsewhere");
         character("zoe.toml");
     }
@@ -58,7 +58,7 @@ TEST_CASE("the Resources folder is known by itself, by the folder it is in and b
 {
     Checkout c;
 
-    for (const fs::path &p : {c.resources, c.top, c.resources / "Figures", c.resources / "Graphics"}) {
+    for (const fs::path &p : {c.resources, c.top, c.resources / "Figures", c.resources / "Sprites"}) {
         CAPTURE(p.string());
         const std::optional<Resources> found = resources_in(p.string(), c.err);
 
@@ -82,7 +82,7 @@ TEST_CASE("a folder that is not the Resources folder is refused, with the reason
     Checkout c;
 
     CHECK_FALSE(resources_in((c.top / "elsewhere").string(), c.err));
-    CHECK(c.err == "The folders Figures and Graphics are not in " + (c.top / "elsewhere").string());
+    CHECK(c.err == "The folders Figures and Sprites are not in " + (c.top / "elsewhere").string());
     CHECK_FALSE(resources_in((c.top / "nowhere").string(), c.err));
     CHECK(c.err == "There is no folder " + (c.top / "nowhere").string());
     CHECK_FALSE(resources_in("", c.err));
@@ -92,11 +92,11 @@ TEST_CASE("a folder that is not the Resources folder is refused, with the reason
     CHECK(c.err == "There are no characters in " + c.its.figures);
 
     c.character("zoe.toml");
-    for (const char *missing : {"Graphics", "Figures"}) {
+    for (const char *missing : {"Sprites", "Figures"}) {
         CAPTURE(missing);
         fs::rename(c.resources / missing, c.top / "away");
         CHECK_FALSE(resources_in(c.top.string(), c.err));
-        CHECK(c.err == "The folders Figures and Graphics are not in " + c.top.string());
+        CHECK(c.err == "The folders Figures and Sprites are not in " + c.top.string());
         fs::rename(c.top / "away", c.resources / missing);
     }
 }
@@ -143,7 +143,7 @@ TEST_CASE("the question: a wrong folder is refused and he may try again, a right
     CHECK(q.screen.shows("it could not be found"));
     q.screen.type("##folder", (q.top / "elsewhere").string());
     CHECK_FALSE(q.ask.answered);
-    CHECK(q.screen.shows("The folders Figures and Graphics are not in"));
+    CHECK(q.screen.shows("The folders Figures and Sprites are not in"));
     q.screen.type("##folder", q.top.string());
     REQUIRE(q.ask.answered);
     CHECK(*q.found == q.its);
@@ -160,7 +160,7 @@ TEST_CASE("the question: a folder chosen in the system's dialog is the answer at
     q.screen.frame();
     q.screen.frame();
     CHECK_FALSE(q.ask.answered);
-    CHECK(q.screen.shows("The folders Figures and Graphics are not in"));
+    CHECK(q.screen.shows("The folders Figures and Sprites are not in"));
     FileDialog::done(q.ask.dialog.new_ticket(), second, 0);
     q.screen.frame();
     REQUIRE(q.ask.answered);

@@ -11,21 +11,20 @@
 
  **************************************************************************/
 
-/* What the pictures are to the light: walls, windows, shut doors, and where a lamp's flame is. The graphics folder's
-   art.toml says so (Common/art_text.h; Studio edits it); a picture it does not name is a thing. */
+/* What the pictures are to the light: walls, windows, shut doors, and where a lamp's flame is. The sprites' files say so
+   (Common/sprite_book.h; Studio edits them); a number without a picture is a thing. */
 #ifndef OPENMERC_CLIENT_ART_FORMS_H
 #define OPENMERC_CLIENT_ART_FORMS_H
 
-#include <string>
 #include <vector>
-#include "Common/art_text.h"
+#include "Common/art_light.h"
+#include "Common/sprite_numbers.h"
 #include "gfx/render.h"
 
 class ArtForms {
   public:
-    /* from the file; false with the reason in `err` */
-    bool load(const std::string &file, std::string &err);
-    void set(const std::vector<Art> &art);
+    void read(const NumberedSprites &sprites);
+    void set(int sprite, const ArtLight &light);
 
     ArtForm form(int sprite) const
     {

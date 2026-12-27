@@ -29,7 +29,7 @@ class Overview {
     {
         stop();
     }
-    /* starts the work; the map and the files must stay until done() or stop() */
+    /* starts the work; the map must stay as it is until done() or stop() */
     void start(const MapData &map, const SpriteFiles &files);
     void stop();
     bool done() const

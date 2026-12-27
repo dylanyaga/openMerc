@@ -19,6 +19,7 @@
 #include <cmath>
 
 #include "Common/char_motion.h"
+#include "Common/sprite_numbers.h"
 
 namespace {
 
@@ -99,13 +100,16 @@ double resemblance(const Picture &a, const Picture &b)
 
 bool load_original(const std::string &graphics, int first, PictureSet &out, std::string &err)
 {
+    NumberedSprites sprites;
+
     out.clear();
+    if (!sprites.load(graphics, err)) {
+        return false;
+    }
     for (const SetPicture &p : plan()) {
-        char name[16];
         Picture picture;
 
-        snprintf(name, sizeof(name), "/%05d.png", first + p.offset);
-        if (read_picture(graphics + name, picture)) {
+        if (const std::string path = sprites.path(first + p.offset); !path.empty() && read_picture(path, picture)) {
             out[p.offset] = picture;
         }
     }

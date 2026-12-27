@@ -82,12 +82,10 @@ struct Paper {
     }
     void picture(int nr, Colour c)
     {
-        char name[16];
         SDL_Surface *s = SDL_CreateSurface(32, 32, SDL_PIXELFORMAT_RGBA32);
 
-        snprintf(name, sizeof(name), "%05d.png", nr);
         SDL_FillSurfaceRect(s, nullptr, SDL_MapSurfaceRGBA(s, (Uint8)c.r, (Uint8)c.g, (Uint8)c.b, 255));
-        REQUIRE(SDL_SavePNG(s, (folder.dir / name).string().c_str()));
+        REQUIRE(SDL_SavePNG(s, new_sprite(folder.dir, nr).c_str()));
         SDL_DestroySurface(s);
     }
     Tile &tile(int dx = 0, int dy = 0)

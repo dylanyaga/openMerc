@@ -10,119 +10,89 @@
    Non-commercial use only, as the original licence asks.
 
  **************************************************************************/
+
 #include "edit/in_game.h"
 
 #include <algorithm>
-#include <filesystem>
 #include <iterator>
 
-#include "Common/sprite_numbers.h"
-
-namespace fs = std::filesystem;
+#include "Common/sprite_change.h"
 
 namespace {
 
-/* what an entry of the list is for each CastAs, and the offset of its first picture among all we draw */
-struct Entry {
-    ArtKind kind;
-    int count, first_offset;
-    ArtLight light;
-};
-constexpr Entry ENTRIES[] = {{ArtKind::Character, CHARACTER_BLOCK, 0, {}},
-                             /* his feet are a little nearer to us than the middle of the tile */
-                             {ArtKind::Object, (int)std::size(CHAINED_FACINGS), FIRST_CHAINED, {.stand_y = 1}}};
+constexpr int CHAINED = (int)std::size(CHAINED_FACINGS);
+/* the pictures of somebody in chains: the wall he hangs on, in the order of CHAINED_FACINGS */
+constexpr const char *WALLS[CHAINED] = {"north", "east"};
 
 /* the first numbers a new one can have, the best one first */
-std::vector<int> free_places(const std::string &graphics, const std::vector<Art> &art, CastAs as)
+std::vector<int> free_places(const NumberedSprites &sprites, CastAs as)
 {
-    std::vector<bool> taken(CLIENT_SPRITE_MAX + 1);
-    std::error_code ec;
-    const auto is_taken = [&taken](int number) {
-        return taken[(size_t)number];
+    const auto is_taken = [&sprites](int number) {
+        return sprites.taken(number);
     };
 
-    for (const auto &file : fs::directory_iterator(graphics, ec)) {
-        const int number = sprite_number(file.path().filename().string());
-
-        if (number <= CLIENT_SPRITE_MAX) {
-            taken[(size_t)number] = true;
-        }
-    }
-    for (const Art &a : art) {
-        for (int number = a.first; number < a.first + a.count && number <= CLIENT_SPRITE_MAX; number++) {
-            taken[(size_t)number] = true;
-        }
-    }
     if (as == CastAs::Character) {
         return free_character_sets(is_taken);
     }
-    const int first = free_run(ENTRIES[(int)as].count, is_taken);
+    const int first = free_run(CHAINED, is_taken);
 
     return first < 0 ? std::vector<int>() : std::vector<int>{first};
 }
 
-const Art *entry_of(const std::vector<Art> &art, const std::string &figure, CastAs as)
+const SpriteFacts &facts_of(const NumberedSprites &sprites, const NamedSprite &s)
 {
-    const auto at = std::ranges::find_if(
-            art, [&](const Art &a) { return a.figure == figure && a.kind == ENTRIES[(int)as].kind; });
-
-    return at == art.end() ? nullptr : &*at;
+    return sprites.book().pictures()[(size_t)s.first].facts;
 }
 
-/* Pictures on their way to the game: all are written beside the files they are to be first, so that a full disk costs
-   nothing. */
-class NewPictures {
-  public:
-    /* `replaces`: the files are there already */
-    explicit NewPictures(bool replaces) : over_old(replaces)
-    {}
+/* the sprite drawn from the figure; nullptr: there is none */
+const NamedSprite *sprite_of(const NumberedSprites &sprites, const std::string &figure, CastAs as)
+{
+    const std::vector<NamedSprite> &all = sprites.book().sprites();
+    const auto at = std::ranges::find_if(all, [&](const NamedSprite &s) {
+        return s.set.empty() == (as == CastAs::InChains) && facts_of(sprites, s).figure == figure;
+    });
 
-    bool write(const Picture &picture, const fs::path &file, std::string &err)
-    {
-        files.push_back({file.string() + ".tmp", file});
-        return save_png(picture, files.back().written.string(), err);
+    return at == all.end() ? nullptr : &*at;
+}
+
+std::string shown_name(const NumberedSprites &sprites, const NamedSprite &s)
+{
+    const std::string &title = facts_of(sprites, s).title;
+
+    return title.empty() ? s.name.substr(s.name.find('/') + 1) : title;
+}
+
+/* the file of a picture, by its place in what draw_cast() gives: the one it has, else its place's */
+std::string file_of(const std::string &sprite, const NamedSprite *old, int offset)
+{
+    if (offset >= FIRST_CHAINED) {
+        return sprite + "." + WALLS[offset - FIRST_CHAINED];
     }
-    bool put_in_place(std::string &err)
-    {
-        for (const File &f : files) {
-            std::error_code failed;
-
-            fs::rename(f.written, f.final, failed);
-            if (failed) {
-                err = f.final.string() + ": " + failed.message();
-                if (over_old) {
-                    err += " (" + std::to_string(placed) + " of " + std::to_string(files.size()) +
-                           " pictures were replaced)";
-                }
-                return false;
-            }
-            placed++;
-        }
-        return true;
+    if (old && old->set[(size_t)offset].starts_with(sprite + "/")) {
+        return old->set[(size_t)offset];
     }
-    /* removes what is there because of us; one that has replaced an old picture stays */
-    void take_back()
-    {
-        std::error_code ec;
+    std::string place = character_place_name(offset);
 
-        for (size_t i = 0; i < files.size(); i++) {
-            if (i >= placed) {
-                fs::remove(files[i].written, ec);
-            } else if (!over_old) {
-                fs::remove(files[i].final, ec);
-            }
-        }
+    if (offset < 64) { /* ours stand still */
+        place.resize(place.rfind('.'));
     }
+    return sprite + "/" + place;
+}
 
-  private:
-    struct File {
-        fs::path written, final;
-    };
+/* the lines of a new one */
+TomlTable new_lines(const std::string &name, const std::string &figure, CastAs as)
+{
+    TomlTable lines;
+    std::string why;
+    const std::string drawn_from = "figure = " + toml_quote(figure) + "\n";
 
-    bool over_old;
-    std::vector<File> files;
-    size_t placed = 0;
-};
+    toml_parse(as == CastAs::Character
+                       ? "title = " + toml_quote(name) + "\n" + drawn_from
+                       /* his feet are a little nearer to us than the middle of the tile */
+                       : std::string("shows = \"") + WALLS[0] + "\"\n" + drawn_from + "stands_at = [0, 1]\n",
+               lines, why);
+    return lines;
+}
 
 } // namespace
 
@@ -136,70 +106,75 @@ std::string cast_name(const Figure &figure, CastAs as)
     return figure.name + (as == CastAs::Character ? "" : " in chains");
 }
 
-std::vector<Art> characters_of_game(const std::string &graphics, std::string &err)
+std::vector<GameCharacter> characters_of_game(const std::string &graphics, std::string &err)
 {
-    std::vector<Art> art;
+    NumberedSprites sprites;
+    std::vector<GameCharacter> out;
 
-    load_art(graphics, art, err);
-    std::erase_if(art, [](const Art &a) { return a.kind != ArtKind::Character; });
-    std::ranges::sort(art, {}, &Art::first);
-    return art;
+    sprites.load(graphics, err);
+    for (const auto &[number, name] : sprites.names()) {
+        const NamedSprite &s = sprites.book().sprites()[(size_t)sprites.book().picture_of(name).sprite];
+
+        if (!s.set.empty()) {
+            out.push_back({number, shown_name(sprites, s)});
+        }
+    }
+    return out;
 }
 
 bool find_in_game(const std::string &graphics, const std::string &figure, CastAs as, InGame &out, std::string &err)
 {
-    std::vector<Art> art;
+    NumberedSprites sprites;
 
-    if (!load_art(graphics, art, err)) {
+    if (!sprites.load(graphics, err)) {
         return false;
     }
-    const Art *entry = entry_of(art, figure, as);
+    const NamedSprite *there = sprite_of(sprites, figure, as);
 
-    out = {.first = entry ? entry->first : 0,
-           .name = entry ? entry->name : "",
-           .places = (int)free_places(graphics, art, as).size()};
+    out = {.first = there ? sprites.number_of(there->name) : 0,
+           .name = there ? shown_name(sprites, *there) : "",
+           .places = (int)free_places(sprites, as).size()};
     return true;
 }
 
 bool put_in_game(const PictureSet &pictures, const std::string &graphics, const std::string &figure, CastAs as,
                  const std::string &name, InGame &out, std::string &err)
 {
-    const Entry &what = ENTRIES[(int)as];
-    std::vector<Art> art; /* as it is now: Studio may have changed it */
+    NumberedSprites sprites; /* as they are now: Studio may have changed them */
 
-    if (!load_art(graphics, art, err)) {
+    if (!sprites.load(graphics, err)) {
         return false;
     }
-    const Art *entry = entry_of(art, figure, as);
-    NewPictures files(entry != nullptr);
+    const NamedSprite *there = sprite_of(sprites, figure, as);
+    std::map<int, std::string> names = sprites.names();
+    std::string sprite = there ? there->name : "";
+    SpriteChange change(graphics);
 
-    if (!entry) {
-        const std::vector<int> free = free_places(graphics, art, as);
+    if (!there) {
+        const std::vector<int> free = free_places(sprites, as);
+        const std::string word = sprite_word(as == CastAs::Character ? name : figure);
 
         if (free.empty()) {
             err = as == CastAs::Character ? "The game has no room for another character."
                                           : "The game has no room for more pictures.";
             return false;
         }
-        art.push_back({.name = name,
-                       .kind = what.kind,
-                       .first = free[0],
-                       .count = what.count,
-                       .light = what.light,
-                       .figure = figure});
-        entry = &art.back();
+        sprite = free_sprite_name(sprites.book(), (as == CastAs::Character ? "characters/" : "things/chained/") +
+                                                          (word.empty() ? "nameless" : word));
+        change.write(sprite_text_file(sprite), sprite_text(new_lines(name, figure, as)));
+        if (as == CastAs::Character) {
+            names[free[0]] = sprite;
+        } else {
+            for (int i = 0; i < CHAINED; i++) {
+                names[free[0] + i] = sprite + "." + WALLS[i];
+            }
+        }
     }
-    const bool written = std::ranges::all_of(pictures, [&](const auto &p) {
-        const auto &[offset, picture] = p;
-
-        return files.write(picture, fs::path(graphics) / sprite_file(entry->first + offset - what.first_offset), err);
-    });
-
-    /* the list last, and also if it says nothing new: Studio looks at the pictures again when this file is written */
-    if (!written || !files.put_in_place(err) || !save_art(graphics, art, err)) {
-        files.take_back();
-        return false;
+    for (const auto &[offset, picture] : pictures) {
+        change.write(file_of(sprite, there, offset) + ".png",
+                     [&picture](const std::string &path, std::string &why) { return save_png(picture, path, why); });
     }
-    out = {.first = entry->first, .name = entry->name, .places = (int)free_places(graphics, art, as).size()};
-    return true;
+    /* the numbers last, and also if they say nothing new: Studio looks at the pictures again when this file is written */
+    change.write(SPRITE_NUMBERS_FILE, sprite_numbers_text(names));
+    return change.finish(err) && find_in_game(graphics, figure, as, out, err);
 }

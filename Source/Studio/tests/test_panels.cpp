@@ -375,13 +375,13 @@ TEST_CASE("the wizard does not go on while the spawner calls up nothing")
     CHECK(state.frame.step == KIND_STEP_SETTINGS);
 }
 
-TEST_CASE("a sprite is chosen from a file: the dialog's answer, a new number, the item's picture")
+TEST_CASE("a sprite is chosen from a file: the dialog's answer, a new sprite, the item's picture")
 {
     Scratch gfx("studio-chooser-gfx"), from("studio-chooser-from");
     SpriteFiles files;
     std::string err;
 
-    write_test_png(gfx.dir / "00402.png", 32, 32, 90);
+    write_test_png(new_sprite(gfx.dir, 402), 32, 32, 90);
     write_test_png(from.dir / "vase.png", 32, 32, 10);
     REQUIRE(files.scan(gfx.dir.string(), err));
     SpriteStore store(nullptr, files);
@@ -406,7 +406,8 @@ TEST_CASE("a sprite is chosen from a file: the dialog's answer, a new number, th
     CHECK(changed);
     CHECK(sprites.array[1].integer == FIRST_NEW_SPRITE);
     CHECK(sprites.array[0].integer == 7);
-    CHECK_FALSE(screen.has("None (0)")); /* the chooser is closed */
+    CHECK(files.sprites().picture(told)->name == "things/vase"); /* called like the file */
+    CHECK_FALSE(screen.has("None (0)"));                         /* the chooser is closed */
     screen.click("Sprite 0...");
     screen.click("None (0)");
     CHECK(sprites.array[0].integer == 0);

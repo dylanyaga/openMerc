@@ -18,9 +18,11 @@
 #include <SDL3/SDL.h>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 
 #include "imgui.h"
+#include "Common/sprite_numbers.h"
 #include "draw/picture.h"
 
 /* While it is there, what goes into the draw list keeps its pixels sharp: ImGui's renderer smooths every picture, whatever
@@ -60,6 +62,7 @@ class Textures {
     void forget_files()
     {
         files.clear();
+        sprites.reset();
     }
 
   private:
@@ -78,6 +81,7 @@ class Textures {
     SDL_Renderer *renderer;
     std::string graphics;
     std::map<std::string, Place> places;
+    std::optional<NumberedSprites> sprites; /* the names of the files, read when the first is asked for */
     std::map<int, std::pair<Texture, Loaded>> files;
 };
 

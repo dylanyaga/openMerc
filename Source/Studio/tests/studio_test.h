@@ -78,12 +78,13 @@
 #include "world/poles.h"
 #include "world/shrines.h"
 #include "Common/labels.h"
+#include "Common/tests/sprite_folder.h"
 
 namespace fs = std::filesystem;
 
 const std::string REPO = std::string(STUDIO_SOURCE_DIR) + "/..";
 const std::string CONTENT = REPO + "/Server/content";
-const std::string GFX = REPO + "/../Resources/Graphics";
+const std::string GFX = REPO + "/../Resources/Sprites";
 
 /* a scratch content folder with one chunk file */
 struct Scratch {

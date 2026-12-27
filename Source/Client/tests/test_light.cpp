@@ -60,14 +60,12 @@ struct Lit : GameScene {
 
     Lit()
     {
-        Art wall{"Wall", ArtKind::Wall, WALL, 2}, window{"Window", ArtKind::Wall, WINDOW, 2};
-        Art door{"Door", ArtKind::Object, DOOR, 2}, lamp{"Lamp", ArtKind::Object, LAMP, 1};
-
-        wall.light.form = ArtForm::Wall;
-        window.light.form = ArtForm::Window;
-        door.light.form = ArtForm::DoorX;
-        lamp.light.flame = 10;
-        forms.set({wall, window, door, lamp});
+        for (const int with_low : {0, 1}) {
+            forms.set(WALL + with_low, {.form = ArtForm::Wall});
+            forms.set(WINDOW + with_low, {.form = ArtForm::Window});
+        }
+        forms.set(DOOR, {.form = ArtForm::DoorX});
+        forms.set(LAMP, {.flame = 10});
         for (int n = 0; n < TILEX * TILEY; n++) {
             tiles[n].ba_sprite = FLOOR;
             tiles[n].light = tiles[n].lamp = 15;
@@ -157,16 +155,11 @@ TEST_CASE("art forms: what the file says of a picture, of a door only its shut o
     CHECK(s.forms.flame(LAMP, s.shapes.shape(LAMP)) == 10);
     CHECK(s.forms.flame(PERSON, s.shapes.shape(PERSON)) == 33); /* its middle */
 
-    Art fence{"Fence", ArtKind::Wall, 40, 1};
-    fence.light = {ArtForm::FenceNE, -1, 3, -2};
-    s.forms.set({fence});
+    s.forms.set(40, {ArtForm::FenceNE, -1, 3, -2});
     CHECK(s.forms.caster(40).fence == (FENCE_NORTH | FENCE_EAST));
     CHECK(s.forms.caster(40).stand_x == 3);
     CHECK(s.forms.caster(40).stand_y == -2);
-    CHECK(s.forms.form(WALL) == ArtForm::Thing);
-    std::string err;
-    CHECK_FALSE(s.forms.load("no/such/file.toml", err));
-    CHECK(err.find("no/such/file.toml") != std::string::npos);
+    CHECK(s.forms.form(41) == ArtForm::Thing);
 }
 
 TEST_CASE("light: a character throws a shadow from every lamp he can be seen from, not from one behind a wall")
@@ -529,10 +522,7 @@ TEST_CASE("light: a lamp's light is where its flame is, over its foot, and in a 
         return s.lights.light().sources[0];
     };
     auto stands = [&](int x, int y, int flame) {
-        Art lamp{"Lamp", ArtKind::Object, LAMP, 1};
-
-        lamp.light.stand_x = x, lamp.light.stand_y = y, lamp.light.flame = flame;
-        s.forms.set({lamp});
+        s.forms.set(LAMP, {.flame = flame, .stand_x = x, .stand_y = y});
     };
 
     s.lamp(20, 30);
@@ -722,13 +712,9 @@ TEST_CASE("light: a fence throws a shadow, the way it runs; a wall and a door ha
           Way{ArtForm::FenceNW, FENCE_NORTH | FENCE_WEST}, Way{ArtForm::FenceNE, FENCE_NORTH | FENCE_EAST},
           Way{ArtForm::FenceSW, FENCE_SOUTH | FENCE_WEST}, Way{ArtForm::FenceSE, FENCE_SOUTH | FENCE_EAST}}) {
         Lit s;
-        Art fence{"Fence", ArtKind::Wall, FENCE, 1}, lamp{"Lamp", ArtKind::Object, LAMP, 1};
-        Art door{"Door", ArtKind::Object, DOOR, 2};
 
-        fence.light.form = w.form;
-        lamp.light.flame = 10;
-        door.light.form = ArtForm::DoorY;
-        s.forms.set({fence, lamp, door});
+        s.forms.set(FENCE, {.form = w.form});
+        s.forms.set(DOOR, {.form = ArtForm::DoorY});
         s.lamp(20, 20);
         s.stand(20, 24, 0, FENCE);
         s.stand(24, 24, 0, DOOR);

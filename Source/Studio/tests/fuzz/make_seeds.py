@@ -51,7 +51,7 @@ write(packs, "png", pack(2, b"", png(4, 4)))
 write(packs, "bmp", pack(3, b"", bmp(4, 4)))
 
 texts = os.path.join(os.path.dirname(packs), "content")
-art = b'art = [ ["Lamp", "object", 34768, 8, 8], ["Rat", "character", 64464, 1024, 0] ]\n'
+art = b'34768 = "things/lamp"\n34769 = "things/lamp.lit.1"\n\nplays = 6\nlit.flame = 5\nlit.2.light = "wall"\n'
 write(texts, "art", bytes((0,)) + art)
 for reader, pattern in enumerate(("items/*.toml", "char_templates/*.toml", "map/*.toml", "zones/*.toml",
                                   "areas.toml", "recipes/*.toml"), start=1):

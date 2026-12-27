@@ -48,7 +48,7 @@ int usage(bool asked = false)
             "                    and one for a wall to the east; it is among the objects on Studio's Art page\n"
             "openmerc-sprite-studio compare FIGURE.toml FIRST [--graphics FOLDER] [--sheet MOTION FILE.png]\n"
             "    shows how similar the figure is to the game's character whose first picture is FIRST\n"
-            "    --graphics      folder with the game's pictures (default: Resources/Graphics of this checkout)\n"
+            "    --graphics      folder with the game's pictures (default: Resources/Sprites of this checkout)\n"
             "    --sheet         also saves a picture of both in one motion: stand, walk, turn, attack, pick_up, ...\n"
             "openmerc-sprite-studio fit FIGURE.toml FIRST WHAT [--graphics FOLDER] [--rounds N]\n"
             "    changes the figure's files to make it more similar to that character. WHAT is one of\n"

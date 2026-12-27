@@ -29,7 +29,7 @@
 /* the form of "Import a new sprite" */
 struct SpriteImport {
     char path[512] = {};
-    int number = 0; /* the number it gets, 0 = the next free one */
+    char name[80] = {}; /* what it is called; empty: like its file */
     int sheet_cols = 4, sheet_rows = 1;
     std::string note; /* why the last one failed, or what it made */
     bool failed = false;

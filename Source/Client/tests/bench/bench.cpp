@@ -303,10 +303,11 @@ int main(int argc, char **argv)
     const char *const only = getenv("ONLY");                       /* the scenes with this in their name */
 
     app().platform = &platform;
-    if (std::string err; !client().forms.load(std::string(argv[1]) + "/gfx32/art.toml", err)) {
+    if (std::string err; !app().sprites.load(std::string(argv[1]) + "/sprites", err)) {
         fprintf(stderr, "bench: %s\n", err.c_str());
         return 1;
     }
+    client().forms.read(app().sprites);
     app().renderer = &screen;
     app().socket = &socket;
     app().init_done = 1;

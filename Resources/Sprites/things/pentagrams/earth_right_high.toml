@@ -1,0 +1,4 @@
+shows = "lit"
+light = "wall"
+flame = 27
+dim.flame = 26

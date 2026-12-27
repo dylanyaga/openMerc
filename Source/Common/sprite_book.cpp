@@ -20,6 +20,7 @@
 
 #include "Common/char_motion.h"
 #include "Common/flags.h"
+#include "Common/item_motion.h"
 
 namespace {
 
@@ -30,7 +31,23 @@ constexpr const char *ACTS[] = {"attack", "pick_up", "attack_around", "attack_ot
 /* by DX_* */
 constexpr const char *FACINGS[] = {"", "right", "left", "up", "down", "leftup", "leftdown", "rightup", "rightdown"};
 constexpr const char *BLOCKS[] = {"nothing", "way", "sight", "way and sight"};
-constexpr const char *SWAYS[] = {"", "tree", "bush", "plant"};
+constexpr const char *SWAYS[] = {"no", "tree", "bush", "plant"};
+constexpr const char *FORMS[ART_FORMS] = {"thing",
+                                          "wall",
+                                          "window",
+                                          "arch",
+                                          "door north-south",
+                                          "door west-east",
+                                          "no shadow",
+                                          "fence north-south",
+                                          "fence west-east",
+                                          "fence north-west",
+                                          "fence north-east",
+                                          "fence south-west",
+                                          "fence south-east"};
+
+/* the lines that say what one picture is */
+constexpr const char *FACTS[] = {"title", "blocks", "light", "flame", "stands_at", "sways", "figure", "plays"};
 
 /* the word's place in the list, -1: it is not there */
 template <size_t N> int place_of(const char *const (&words)[N], const std::string &word)
@@ -98,11 +115,25 @@ std::string joined(const std::string &sprite, const std::string &part, int numbe
     return sprite + (part.empty() ? "" : "." + part) + (number ? "." + std::to_string(number) : "");
 }
 
+/* the line for a picture: the one that names it, else its part's, else the sprite's */
+const TomlValue *line_for(const TomlTable &lines, const Parsed &p, const std::string &key)
+{
+    const std::string number = p.number ? std::to_string(p.number) + "." : "";
+    const std::string part = p.part.empty() ? "" : p.part + ".";
+
+    for (const std::string &before : {part + number, part, std::string()}) {
+        if (const TomlValue *v = toml_find(lines, before + key)) {
+            return v;
+        }
+    }
+    return nullptr;
+}
+
 /* A sprite while the folder is read. */
 struct Draft {
     std::map<std::string, std::map<int, std::string>> parts; /* part, number: the file; a character has none */
     std::vector<std::string> set;                            /* a character's files by their places */
-    TomlTable own, lines;                                    /* its own lines, and with those of its base */
+    TomlTable own, inherited, lines;                         /* its own lines, those of its base, and both */
     std::string variant_of;
     enum {
         Waiting,
@@ -118,7 +149,7 @@ class Reader {
 
     std::string err;
     std::vector<SpritePicture> pictures;
-    std::vector<Sprite> sprites;
+    std::vector<NamedSprite> sprites;
     std::unordered_map<std::string, int> by_name;
 
     bool read()
@@ -153,8 +184,13 @@ class Reader {
         std::vector<fs::path> files;
 
         for (fs::recursive_directory_iterator at(folder_, ec), end; !ec && at != end; at.increment(ec)) {
-            if (at->path().extension() == ".png" || at->path().extension() == ".toml") {
-                files.push_back(at->path());
+            const fs::path &path = at->path();
+
+            if (path.filename().string().starts_with(".") && at->is_directory(ec)) {
+                at.disable_recursion_pending();
+            } else if (path.extension() == ".png" ||
+                       (path.extension() == ".toml" && !(at.depth() == 0 && path.filename() == "numbers.toml"))) {
+                files.push_back(path);
             }
         }
         if (ec) {
@@ -270,11 +306,6 @@ class Reader {
         return true;
     }
 
-    static std::string text_file(const std::string &sprite)
-    {
-        return sprite + (sprite.starts_with(CHARACTERS) ? sprite.substr(sprite.rfind('/')) : "") + ".toml";
-    }
-
     /* what it does not have itself is its base's, which may be a variant too */
     bool inherit(const std::string &name, Draft &d)
     {
@@ -282,7 +313,7 @@ class Reader {
             return true;
         }
         if (d.state == Draft::Following) {
-            return fail(text_file(name), "variant_of: it is a variant of itself");
+            return fail(sprite_text_file(name), "variant_of: it is a variant of itself");
         }
         d.state = Draft::Following;
         d.lines = d.own;
@@ -290,10 +321,10 @@ class Reader {
             const auto base = drafts_.find(d.variant_of);
 
             if (base == drafts_.end()) {
-                return fail(text_file(name), "variant_of: there is no sprite " + d.variant_of);
+                return fail(sprite_text_file(name), "variant_of: there is no sprite " + d.variant_of);
             }
             if (name.starts_with(CHARACTERS) != d.variant_of.starts_with(CHARACTERS)) {
-                return fail(text_file(name), "variant_of: a character's is a character, and nothing else's is");
+                return fail(sprite_text_file(name), "variant_of: a character's is a character, and nothing else's is");
             }
             if (!inherit(base->first, base->second)) {
                 return false;
@@ -306,7 +337,7 @@ class Reader {
 
     static void take_over(const Draft &base, Draft &d)
     {
-        d.lines = base.lines;
+        d.inherited = d.lines = base.lines;
         for (const auto &[key, value] : d.own) {
             toml_set(d.lines, key, value);
         }
@@ -330,16 +361,15 @@ class Reader {
     /* the sprite's pictures and what its lines say of them */
     bool add(const std::string &name, const Draft &d)
     {
-        Sprite s{name, d.variant_of, d.own, (int)pictures.size(), 0, d.set};
+        NamedSprite s{name, d.variant_of, d.own, d.inherited, (int)pictures.size(), 0, d.set};
 
         if (d.parts.empty() && d.set.empty()) {
-            return fail(text_file(name), "it has no picture");
+            return fail(sprite_text_file(name), "it has no picture");
         }
         if (!d.set.empty()) {
-            if (!check_set(name, d.set)) {
-                return false;
-            }
-            pictures.push_back({name, d.set[0], (int)sprites.size(), -1, s.first, {}});
+            const std::string &stands_for_all = *std::ranges::find_if(d.set, [](const auto &f) { return !f.empty(); });
+
+            pictures.push_back({name, stands_for_all, (int)sprites.size(), -1, s.first, {}});
         }
         for (const std::string &part : parts_in_order(d)) {
             if (!add_part(name, part, d.parts.at(part))) {
@@ -355,18 +385,6 @@ class Reader {
         }
         add_short_names(s);
         sprites.push_back(std::move(s));
-        return true;
-    }
-
-    bool check_set(const std::string &name, const std::vector<std::string> &set)
-    {
-        for (int place = 0; place < CHARACTER_PLACES; place++) {
-            const bool idle = place < 64 && place % 8, moves = idle && !set[(size_t)(place - place % 8 + 1)].empty();
-
-            if (set[(size_t)place].empty() && (!idle || moves)) {
-                return fail(name, "its picture " + character_place_name(place) + " is missing");
-            }
-        }
         return true;
     }
 
@@ -411,7 +429,7 @@ class Reader {
     }
 
     /* things/orange_door for its first picture, things/candle.lit for things/candle.lit.1 */
-    void add_short_names(const Sprite &s)
+    void add_short_names(const NamedSprite &s)
     {
         by_name.emplace(s.name, s.first);
         for (int i = s.first; i < s.first + s.count; i++) {
@@ -423,31 +441,17 @@ class Reader {
         }
     }
 
-    /* the line for a picture: the one that names it, else its part's, else the sprite's */
-    static const TomlValue *line_for(const TomlTable &lines, const Parsed &p, const std::string &key)
-    {
-        const std::string number = p.number ? std::to_string(p.number) + "." : "";
-        const std::string part = p.part.empty() ? "" : p.part + ".";
-
-        for (const std::string &before : {part + number, part, std::string()}) {
-            if (const TomlValue *v = toml_find(lines, before + key)) {
-                return v;
-            }
-        }
-        return nullptr;
-    }
-
-    bool set_facts(const Sprite &s, const Draft &d)
+    bool set_facts(const NamedSprite &s, const Draft &d)
     {
         for (const auto &[key, value] : d.own) {
             if (std::string why; !check_line(s, key, value, why)) {
-                return fail(text_file(s.name), key + ": " + why);
+                return fail(sprite_text_file(s.name), key + ": " + why);
             }
         }
         for (int i = s.first; i < s.first + s.count; i++) {
             SpritePicture &picture = pictures[(size_t)i];
 
-            for (const char *key : {"title", "blocks", "light", "flame", "stands_at", "sways", "figure"}) {
+            for (const char *key : FACTS) {
                 if (const TomlValue *v = line_for(d.lines, *parse(picture.name), key)) {
                     std::string why;
 
@@ -461,7 +465,7 @@ class Reader {
         return true;
     }
 
-    bool check_line(const Sprite &s, const std::string &key, const TomlValue &v, std::string &why) const
+    bool check_line(const NamedSprite &s, const std::string &key, const TomlValue &v, std::string &why) const
     {
         const size_t dot = key.rfind('.');
         const std::string fact = dot == std::string::npos ? key : key.substr(dot + 1);
@@ -488,7 +492,7 @@ class Reader {
     }
 
     /* `part` is lit, lit.2 or 2 */
-    bool has_part(const Sprite &s, const std::string &part) const
+    bool has_part(const NamedSprite &s, const std::string &part) const
     {
         const std::string name = s.name + "." + part;
 
@@ -511,16 +515,13 @@ class Reader {
             to.blocks = (blocks & 1 ? (uint32_t)MF_MOVEBLOCK : 0) | (blocks & 2 ? (uint32_t)MF_SIGHTBLOCK : 0);
             why = blocks >= 0 ? "" : "expected nothing, way, sight or way and sight";
         } else if (key == "light") {
-            int form = 0;
+            const int form = text ? place_of(FORMS, v.string) : -1;
 
-            while (form < ART_FORMS && !(text && v.string == art_form_name((ArtForm)form))) {
-                form++;
-            }
-            to.light.form = form < ART_FORMS ? (ArtForm)form : ArtForm::Thing;
-            why = form < ART_FORMS ? "" : "expected thing, wall, window, arch, no shadow, a door or a fence";
+            to.light.form = (ArtForm)std::max(form, 0);
+            why = form >= 0 ? "" : "expected thing, wall, window, arch, no shadow, a door or a fence";
         } else if (key == "flame") {
             to.light.flame = (int)v.integer;
-            why = toml_is_number(v, 0, 255) ? "" : "expected the row of a picture, 0 to 255";
+            why = toml_is_number(v, -1, 255) ? "" : "expected the row of a picture, 0 to 255, or -1 for none";
         } else if (key == "stands_at") {
             const bool two = v.type == TomlValue::Type::array && v.array.size() == 2 &&
                              toml_is_number(v.array[0], -64, 64) && toml_is_number(v.array[1], -64, 64);
@@ -531,8 +532,13 @@ class Reader {
         } else if (key == "sways") {
             const int sway = text ? place_of(SWAYS, v.string) : -1;
 
-            to.sways = sway > 0 ? (SpriteSway)sway : SpriteSway::None;
-            why = sway > 0 ? "" : "expected tree, bush or plant";
+            to.sways = (SpriteSway)std::max(sway, 0);
+            why = sway >= 0 ? "" : "expected tree, bush, plant or no";
+        } else if (key == "plays") {
+            const ItemMotion *motion = toml_is_number(v, 0, 255) ? item_motion((int)v.integer) : nullptr;
+
+            to.plays = (int)v.integer;
+            why = motion && motion->first == v.integer ? "" : "expected the first status of an item's motion";
         } else {
             why = "there is no such line";
         }
@@ -542,7 +548,7 @@ class Reader {
     /* its part "low" (of a row the one with the same number, if there is one), else the picture its line names */
     bool set_low_pictures()
     {
-        for (const Sprite &s : sprites) {
+        for (const NamedSprite &s : sprites) {
             const Draft &d = drafts_.at(s.name);
 
             for (int i = s.first; i < s.first + s.count; i++) {
@@ -556,7 +562,7 @@ class Reader {
                     const auto at = by_name.find(line->string);
 
                     if (at == by_name.end()) {
-                        return fail(text_file(s.name), "low: there is no picture " + line->string);
+                        return fail(sprite_text_file(s.name), "low: there is no picture " + line->string);
                     }
                     pictures[(size_t)i].low = at->second;
                     continue;
@@ -574,6 +580,93 @@ class Reader {
 };
 
 } // namespace
+
+std::string sprite_text_file(const std::string &sprite)
+{
+    return sprite + (sprite.starts_with(CHARACTERS) ? sprite.substr(sprite.rfind('/')) : "") + ".toml";
+}
+
+static std::string value_text(const TomlValue &v)
+{
+    if (v.type == TomlValue::Type::string) {
+        return toml_quote(v.string);
+    }
+    if (v.type == TomlValue::Type::integer) {
+        return std::to_string(v.integer);
+    }
+    std::string all;
+
+    for (const TomlValue &one : v.array) {
+        all += (all.empty() ? "" : ", ") + value_text(one);
+    }
+    return "[" + all + "]";
+}
+
+std::string sprite_text(const TomlTable &lines)
+{
+    std::string text;
+
+    for (const auto &[key, value] : lines) {
+        text += key + " = " + value_text(value) + "\n";
+    }
+    return text;
+}
+
+/* what the line of a fact says; `key` is one of FACTS */
+static std::string fact_text(const std::string &key, const SpriteFacts &f)
+{
+    if (key == "title") {
+        return toml_quote(f.title);
+    }
+    if (key == "blocks") {
+        return toml_quote(BLOCKS[(f.blocks & MF_MOVEBLOCK ? 1 : 0) + (f.blocks & MF_SIGHTBLOCK ? 2 : 0)]);
+    }
+    if (key == "light") {
+        return toml_quote(FORMS[(int)f.light.form]);
+    }
+    if (key == "flame") {
+        return std::to_string(f.light.flame);
+    }
+    if (key == "stands_at") {
+        return "[" + std::to_string(f.light.stand_x) + ", " + std::to_string(f.light.stand_y) + "]";
+    }
+    if (key == "sways") {
+        return toml_quote(SWAYS[(int)f.sways]);
+    }
+    return key == "figure" ? toml_quote(f.figure) : std::to_string(f.plays);
+}
+
+TomlTable with_facts(const NamedSprite &sprite, const std::string &part, const SpriteFacts &facts)
+{
+    const Parsed whose = parse(sprite.name + (part.empty() ? "" : "." + part)).value_or(Parsed());
+    TomlTable own = sprite.own;
+
+    for (const std::string key : FACTS) {
+        const std::string line = (part.empty() ? "" : part + ".") + key, wanted = fact_text(key, facts);
+
+        if (wanted == "\"\"") {
+            continue;
+        }
+        const auto old = std::ranges::find(own, line, &TomlTable::value_type::first);
+        const std::ptrdiff_t at = old - own.begin();
+
+        if (old != own.end()) {
+            own.erase(old);
+        }
+        TomlTable without = sprite.inherited, said;
+        std::string why;
+
+        for (const auto &[k, v] : own) {
+            toml_set(without, k, v);
+        }
+        const TomlValue *says = line_for(without, whose, key);
+
+        if ((says ? value_text(*says) : fact_text(key, {})) != wanted && toml_parse(line + " = " + wanted, said, why)) {
+            own.insert(own.begin() + at, said[0]);
+        }
+    }
+    return own;
+}
 
 std::string character_place_name(int place)
 {

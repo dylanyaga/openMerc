@@ -15,6 +15,8 @@
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
+#include <set>
+#include "Common/sprite_change.h"
 #include "gfx/art_fit.h"
 #include "gfx/legacy_pack.h"
 #include "world/anim.h"
@@ -148,49 +150,157 @@ std::vector<SDL_Surface *> read_pack(const std::string &folder, int first, int c
     return out;
 }
 
-/* the pictures under the wanted numbers and `art` in the library, all or nothing; its first number, or -1 */
-static int add_entry(SpriteFiles &files, ArtLibrary &library, const std::string &gfx, const Art &art,
-                     const std::vector<SDL_Surface *> &pics, const std::vector<int> &wanted, std::string &err)
+namespace {
+
+bool is_door(ArtForm form)
 {
-    std::vector<int> made;
-
-    if (!files.import_surfaces(pics, wanted, made, err)) {
-        return -1;
-    }
-    library.entries.push_back(art);
-    files.hold(art.first, art.count);
-    if (!library.save(gfx, err)) {
-        std::error_code ec;
-
-        library.entries.pop_back();
-        for (int nr : made) {
-            fs::remove(files.path(nr), ec);
-            files.forget(nr);
-        }
-        return -1;
-    }
-    return art.first;
+    return form == ArtForm::DoorX || form == ArtForm::DoorY;
 }
 
-int add_art(SpriteFiles &files, ArtLibrary &library, const std::string &gfx, Art art,
-            const std::vector<SDL_Surface *> &pics, std::string &err)
+/* what the asset says of one of its pictures; a shut door is one of them only */
+SpriteFacts facts_of(const Art &art, SpriteFacts facts, bool is_shut)
 {
-    if (pics.empty() || art.name.empty()) {
+    facts.blocks = art.blocks;
+    facts.light = art.light;
+    if (!is_shut && is_door(art.light.form)) {
+        facts.light.form = ArtForm::Thing;
+    }
+    if (art.kind == ArtKind::Character) {
+        facts.title = art.name;
+    }
+    return facts;
+}
+
+struct PartFacts {
+    std::string part; /* picture_part() */
+    SpriteFacts facts;
+};
+
+/* the lines that say this of the sprite's pictures: once for all of them if that is enough, else for a part, else for one */
+TomlTable lines_saying(NamedSprite sprite, const std::vector<PartFacts> &pictures)
+{
+    std::set<std::string> said;
+
+    for (const PartFacts &p : pictures) {
+        for (const std::string &of : {std::string(), p.part.substr(0, p.part.find('.')), p.part}) {
+            if (said.insert(of).second) {
+                sprite.own = with_facts(sprite, of, p.facts);
+            }
+        }
+    }
+    return sprite.own;
+}
+
+/* what the new asset's pictures are called, in the order of their numbers: a wall and its lowered one, at rest and in use,
+   an animation's and their lowered ones */
+std::vector<std::string> names_for(const SpriteBook &book, const Art &art, const std::string &wanted, int count)
+{
+    const ObjectAnim *const anim = art.status > 0 ? object_anim(art.status) : nullptr;
+    const bool has_low = art.kind == ArtKind::Wall || (anim && anim->step == 2);
+    std::vector<std::string> out;
+
+    for (int i = 0; i < count; i++) {
+        const std::string number = std::to_string(has_low ? i / 2 + 1 : i + 1), low = has_low && i % 2 ? ".low" : "";
+
+        if (art.kind == ArtKind::Wall) {
+            out.push_back(free_sprite_name(book, wanted + (count > 2 ? "_" + number : "")) + low);
+        } else if (art.status == ART_PAIR) {
+            out.push_back(free_sprite_name(book, wanted) + (i ? ".active" : ""));
+        } else {
+            out.push_back(free_sprite_name(book, wanted) + low + (count > 1 ? "." + number : ""));
+        }
+    }
+    return out;
+}
+
+/* the asset's sprite */
+const NamedSprite &sprite_of(const SpriteFiles &files, const Art &art)
+{
+    const SpriteBook &book = files.sprites().book();
+
+    return book.sprites()[(size_t)files.sprites().picture(art.first)->sprite];
+}
+
+} // namespace
+
+int add_art(SpriteFiles &files, ArtLibrary &library, const Art &art, const std::vector<SDL_Surface *> &pics,
+            std::string &err)
+{
+    const std::string wanted = sprite_path(art_folder(art.kind), art.name);
+    const int count = (int)pics.size(), first = files.next_run(count);
+    std::map<std::string, std::vector<PartFacts>> facts;
+    NewSprites made;
+
+    if (pics.empty() || wanted.empty()) {
         err = pics.empty() ? "There are no pictures." : "Enter a name.";
         return -1;
     }
-    art.count = (int)pics.size();
-    art.first = files.next_run(art.count);
-    if (art.first < 0) {
-        err = "There is no run of " + std::to_string(art.count) + " free sprite numbers left.";
+    if (first < 0) {
+        err = "There is no run of " + std::to_string(count) + " free sprite numbers left.";
         return -1;
     }
-    std::vector<int> wanted;
+    const std::vector<std::string> names = names_for(files.sprites().book(), art, wanted, count);
 
-    for (int i = 0; i < art.count; i++) {
-        wanted.push_back(art.first + i);
+    for (int i = 0; i < count; i++) {
+        const std::string &name = names[(size_t)i], part = picture_part(name);
+
+        made.pictures[name] = pics[(size_t)i];
+        made.numbers[first + i] = name;
+        if (!is_low_part(part)) {
+            facts[name.substr(0, name.find('.'))].push_back(
+                    {part, facts_of(art, {.plays = std::max(art.status, 0)}, i == 0)});
+        }
     }
-    return add_entry(files, library, gfx, art, pics, wanted, err);
+    for (const auto &[sprite, pictures] : facts) {
+        NamedSprite one;
+
+        one.name = sprite;
+        made.facts[sprite] = lines_saying(one, pictures);
+    }
+    if (!files.add(made, err)) {
+        return -1;
+    }
+    library.read(files.sprites());
+    return first;
+}
+
+bool add_things(SpriteFiles &files, const std::vector<Import> &things, std::vector<int> &made, std::string &err)
+{
+    const NumberedSprites &there = files.sprites();
+    NewSprites all;
+    std::set<std::string> given;
+
+    made.clear();
+    for (const Import &one : things) {
+        const bool names_folder = one.name.starts_with("things/") || one.name.starts_with("items/");
+        const size_t slash = names_folder ? one.name.find('/') + 1 : 0;
+        const std::string wanted = sprite_path(names_folder ? one.name.substr(0, slash) : art_folder(ArtKind::Object),
+                                               one.name.substr(slash));
+        const auto is_free = [&](int nr) {
+            return nr > 0 && nr <= ITEM_SPRITE_MAX && !there.taken(nr) && !all.numbers.contains(nr);
+        };
+        const int number = is_free(one.wanted) ? one.wanted : free_run(1, [&](int nr) { return !is_free(nr); });
+
+        if (wanted.empty() || number < 0) {
+            err = wanted.empty() ? "Enter a name." : "There are no free sprite numbers left.";
+            return false;
+        }
+        std::string name = free_sprite_name(there.book(), wanted);
+
+        for (int n = 2; given.contains(name); n++) { /* two of them have the same name */
+            name = free_sprite_name(there.book(), wanted + "_" + std::to_string(n));
+        }
+        given.insert(name);
+        all.pictures[name] = one.picture;
+        all.numbers[number] = name;
+        made.push_back(number);
+    }
+    if (things.empty() || !files.add(all, err)) {
+        err = things.empty() ? "There are no pictures." : err;
+        made.clear();
+        return false;
+    }
+    return true;
 }
 
 std::map<int, std::string> offset_files(const std::vector<std::string> &files, std::string &err)
@@ -271,36 +381,45 @@ std::map<int, SDL_Surface *> read_pack_character(const std::string &folder, int 
     return out;
 }
 
-int add_character(SpriteFiles &files, ArtLibrary &library, const std::string &gfx, const std::string &name,
+int add_character(SpriteFiles &files, ArtLibrary &library, const std::string &name,
                   const std::map<int, SDL_Surface *> &pics, std::string &err)
 {
-    Art art;
-    std::vector<SDL_Surface *> list;
-    std::vector<int> wanted;
+    const std::string word = sprite_word(name);
+    const int first = files.next_character();
+    NewSprites made;
 
-    for (int offset : character_offsets()) {
-        if (pics.count(offset)) {
-            list.push_back(pics.at(offset));
+    if (word.empty() || first < 0) {
+        err = word.empty() ? "Enter a name." : "There is no free block of numbers for another character.";
+        return -1;
+    }
+    NamedSprite sprite;
+
+    sprite.name = free_sprite_name(files.sprites().book(), art_folder(ArtKind::Character) + word);
+    for (const auto &[offset, picture] : pics) {
+        std::string file = character_place_name(offset);
+        const int facing = offset / 8 * 8; /* of standing: one picture, or eight if it moves */
+        const bool moves =
+                offset < 64 &&
+                std::ranges::any_of(pics, [facing](const auto &p) { return p.first > facing && p.first < facing + 8; });
+
+        if (offset < 64 && !moves) {
+            file.resize(file.rfind('.'));
+        }
+        if (!file.empty()) {
+            made.pictures[sprite.name + "/" + file] = picture;
         }
     }
-    if (list.empty()) {
+    if (made.pictures.empty()) {
         err = "There are no pictures.";
         return -1;
     }
-    art.name = name;
-    art.kind = ArtKind::Character;
-    art.count = CHARACTER_BLOCK;
-    art.first = files.next_character();
-    if (name.empty() || art.first < 0) {
-        err = name.empty() ? "Enter a name." : "There is no free block of numbers for another character.";
+    made.numbers[first] = sprite.name;
+    made.facts[sprite.name] = with_facts(sprite, "", {.title = name});
+    if (!files.add(made, err)) {
         return -1;
     }
-    for (int offset : character_offsets()) {
-        if (pics.count(offset)) {
-            wanted.push_back(art.first + offset);
-        }
-    }
-    return add_entry(files, library, gfx, art, list, wanted, err);
+    library.read(files.sprites());
+    return first;
 }
 
 int export_character(const SpriteFiles &files, int first, const std::string &folder, std::string &err)
@@ -334,44 +453,61 @@ int export_character(const SpriteFiles &files, int first, const std::string &fol
     return (int)copies.size();
 }
 
-bool remove_art(SpriteFiles &files, ArtLibrary &library, const std::string &gfx, size_t index, std::string &err)
+bool save_art(SpriteFiles &files, ArtLibrary &library, const Art &art, int shown, std::string &err)
 {
-    const Art art = library.entries.at(index);
-    const fs::path bin = fs::path(gfx) / ".removed";
-    std::vector<std::pair<fs::path, fs::path>> moved;
-    std::error_code ec;
-    auto put_back = [&]() {
-        std::error_code ignored;
+    const SpriteBook &book = files.sprites().book();
+    const NamedSprite &sprite = sprite_of(files, art);
+    const SpritePicture *const looked_at = files.sprites().picture(shown);
+    std::set<const SpritePicture *> its;
+    std::vector<PartFacts> pictures;
 
-        for (const auto &m : moved) {
-            fs::rename(m.second, m.first, ignored);
-        }
-    };
-
-    fs::create_directories(bin, ec);
-    for (int nr = art.first; nr < art.first + art.count && !ec; nr++) {
-        if (files.has_file(nr)) {
-            const fs::path from = files.path(nr), to = bin / from.filename();
-
-            fs::rename(from, to, ec);
-            if (!ec) {
-                moved.push_back({from, to});
-            }
-        }
-    }
-    if (ec) {
-        err = bin.string() + ": " + ec.message();
-        put_back();
-        return false;
-    }
-    library.entries.erase(library.entries.begin() + (std::ptrdiff_t)index);
-    if (!library.save(gfx, err)) {
-        library.entries.insert(library.entries.begin() + (std::ptrdiff_t)index, art);
-        put_back();
-        return false;
-    }
     for (int nr = art.first; nr < art.first + art.count; nr++) {
-        files.forget(nr);
+        its.insert(files.sprites().picture(nr));
     }
+    for (int i = sprite.first; i < sprite.first + sprite.count; i++) {
+        const SpritePicture &p = book.pictures()[(size_t)i];
+        const std::string part = picture_part(p.name);
+        const bool changes = its.contains(&p) && p.facts == looked_at->facts;
+
+        if (!is_low_part(part)) {
+            /* the one that stands for the sprite says what is so for all of them */
+            pictures.insert(i == book.find(sprite.name) ? pictures.begin() : pictures.end(),
+                            {part, changes ? facts_of(art, p.facts, &p == looked_at) : p.facts});
+        }
+    }
+    const bool saved = files.say(sprite.name, lines_saying(sprite, pictures), err);
+
+    library.read(files.sprites());
+    return saved;
+}
+
+bool rename_art(SpriteFiles &files, ArtLibrary &library, const Art &art, const std::string &typed, std::string &err)
+{
+    if (art.kind == ArtKind::Character) {
+        Art now = art;
+
+        now.name = typed;
+        return save_art(files, library, now, now.first, err);
+    }
+    const std::string kind = art.sprite.substr(0, art.sprite.find('/') + 1);
+    const std::string to = sprite_path(kind, typed.starts_with(kind) ? typed.substr(kind.size()) : typed);
+
+    if (to.empty()) {
+        err = "Enter a name.";
+        return false;
+    }
+    if (to != art.sprite && !files.rename(art.sprite, to, err)) {
+        return false;
+    }
+    library.read(files.sprites());
+    return true;
+}
+
+bool remove_art(SpriteFiles &files, ArtLibrary &library, const Art &art, std::string &err)
+{
+    if (!files.remove(art.sprite, err)) {
+        return false;
+    }
+    library.read(files.sprites());
     return true;
 }

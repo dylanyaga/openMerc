@@ -12,9 +12,11 @@
  **************************************************************************/
 
 #include "world/art_library.h"
-#include <algorithm>
 
-#include <filesystem>
+#include <algorithm>
+#include <cstdlib>
+#include <functional>
+#include <map>
 #include "Common/flags.h"
 #include "Common/toml.h"
 #include "gfx/sprite_files.h"
@@ -22,38 +24,110 @@
 #include "world/map_data.h"
 #include "world/text_search.h"
 
-static std::filesystem::file_time_type written(const std::string &dir)
-{
-    std::error_code ec;
-    const auto when = std::filesystem::last_write_time(std::filesystem::path(dir) / "art.toml", ec);
+namespace {
 
-    return ec ? std::filesystem::file_time_type::min() : when;
+struct KindFolder {
+    ArtKind kind;
+    const char *folder;
+};
+/* the first of a kind is where its new ones go */
+constexpr KindFolder FOLDERS[] = {{ArtKind::Object, "things/"},
+                                  {ArtKind::Object, "items/"},
+                                  {ArtKind::Floor, "ground/"},
+                                  {ArtKind::Wall, "scenery/"},
+                                  {ArtKind::Character, "characters/"}};
+
+/* the 2 of "lit.2"; 0: it has none */
+int number_in(const std::string &part)
+{
+    const std::string last = part.substr(part.rfind('.') + 1);
+
+    return last.find_first_not_of("0123456789") == std::string::npos ? std::atoi(last.c_str()) : 0;
 }
 
-bool ArtLibrary::load(const std::string &dir, std::string &err)
+/* the pictures with these numbers in a row as an asset */
+Art asset(const NumberedSprites &sprites, const KindFolder &of, int first, int count, bool is_later)
 {
-    known(dir);
-    return load_art(dir, entries, err);
-}
+    const SpritePicture &p = *sprites.picture(first);
+    const std::string &sprite = sprites.book().sprites()[(size_t)p.sprite].name;
+    const std::string part = picture_part(p.name),
+                      next = count == 2 ? picture_part(sprites.picture(first + 1)->name) : "";
+    Art a;
 
-bool ArtLibrary::save(const std::string &dir, std::string &err)
-{
-    const bool saved = save_art(dir, entries, err);
-
-    if (saved) {
-        known(dir);
+    a.name = sprite.substr(std::string(of.folder).size());
+    if (is_later && !part.empty()) { /* its other pictures have numbers elsewhere */
+        a.name += "." + part.substr(0, part.find('.'));
     }
-    return saved;
+    a.kind = of.kind;
+    a.first = first;
+    a.count = count;
+    a.sprite = sprite;
+    a.blocks = p.facts.blocks;
+    a.light = p.facts.light;
+    a.figure = p.facts.figure;
+    if (of.kind == ArtKind::Character) {
+        a.count = CHARACTER_BLOCK;
+        a.name = p.facts.title.empty() ? a.name : p.facts.title;
+    } else if (of.kind == ArtKind::Object) {
+        a.status = p.facts.plays                                                              ? p.facts.plays
+                   : count == 2 && !number_in(part) && !is_low_part(next) && a.figure.empty() ? ART_PAIR
+                                                                                              : 0;
+    }
+    return a;
 }
 
-bool ArtLibrary::changed(const std::string &dir) const
+/* a run of numbers begins with it: it is not the lowered picture of another, nor a later one of several */
+bool begins(const NumberedSprites &sprites, int number)
 {
-    return written(dir) != seen;
+    const std::string part = picture_part(sprites.picture(number)->name);
+
+    return !is_low_part(part) && number_in(part) <= 1;
 }
 
-void ArtLibrary::known(const std::string &dir)
+} // namespace
+
+const char *art_folder(ArtKind kind)
 {
-    seen = written(dir);
+    return std::ranges::find(FOLDERS, kind, &KindFolder::kind)->folder;
+}
+
+std::string picture_part(const std::string &picture)
+{
+    const size_t dot = picture.find('.');
+
+    return dot == std::string::npos ? "" : picture.substr(dot + 1);
+}
+
+bool is_low_part(const std::string &part)
+{
+    return part == "low" || part.starts_with("low.");
+}
+
+void ArtLibrary::read(const NumberedSprites &sprites)
+{
+    std::map<int, std::vector<int>> numbers; /* a sprite's, ascending */
+
+    entries.clear();
+    for (const auto &[number, name] : sprites.names()) {
+        numbers[sprites.book().picture_of(name).sprite].push_back(number);
+    }
+    for (const auto &[sprite, all] : numbers) {
+        const std::string &name = sprites.book().sprites()[(size_t)sprite].name;
+        const auto of =
+                std::ranges::find_if(FOLDERS, [&name](const KindFolder &f) { return name.starts_with(f.folder); });
+        bool is_later = false;
+
+        for (size_t from = 0, to = 0; of != std::end(FOLDERS) && from < all.size(); from = to) {
+            for (to = from + 1; to < all.size() && all[to] == all[to - 1] + 1;) {
+                to++;
+            }
+            if (begins(sprites, all[from])) {
+                entries.push_back(asset(sprites, *of, all[from], (int)(to - from), is_later));
+                is_later = true;
+            }
+        }
+    }
+    std::ranges::stable_sort(entries, {}, [](const Art &a) { return lower_text(a.name); });
 }
 
 const Art *ArtLibrary::at(int nr) const
@@ -66,11 +140,15 @@ const Art *ArtLibrary::at(int nr) const
     return nullptr;
 }
 
-std::vector<std::string> art_uses(const MapData &map, const Art &art)
+std::vector<std::string> art_uses(const MapData &map, const NumberedSprites &sprites, const std::string &sprite)
 {
     std::vector<std::string> out;
-    const auto ours = [&art](int64_t nr) {
-        return art.has((int)nr);
+    const int picture = sprites.book().find(sprite),
+              wanted = picture < 0 ? -1 : sprites.book().picture_of(sprite).sprite;
+    const auto ours = [&sprites, wanted](int64_t nr) {
+        const SpritePicture *p = sprites.picture((int)nr);
+
+        return p && p->sprite == wanted;
     };
     const auto draws = [&ours](const TomlTable &t) {
         const TomlValue *s = toml_find(t, "sprite");
@@ -153,31 +231,30 @@ std::vector<int> terrain_sprites(const ArtLibrary &art, bool foreground, const s
                                  const std::vector<int> &spare)
 {
     std::vector<int> out;
-    const ArtKind mine = foreground ? ArtKind::Wall : ArtKind::Floor;
+    std::vector<const Art *> added;
 
     /* the game's own scenery has names too, but it is no news: it stays where the map's use puts it */
-    const auto is_added = [](const Art &a) {
-        return a.first >= FIRST_NEW_SPRITE;
-    };
-
-    for (size_t i = art.entries.size(); i-- > 0;) {
-        const Art &a = art.entries[i];
-
-        for (int k = 0; is_added(a) && a.kind == mine && k < a.count; k += foreground ? 2 : 1) {
-            out.push_back(a.first + k);
+    for (const Art &a : art.entries) {
+        if (a.first >= FIRST_NEW_SPRITE && (a.kind == ArtKind::Floor || a.kind == ArtKind::Wall)) {
+            added.push_back(&a);
         }
     }
-    const std::vector<int> added = out;
+    std::ranges::sort(added, std::greater(), &Art::first);
+    for (const Art *a : added) {
+        for (int k = 0; a->kind == (foreground ? ArtKind::Wall : ArtKind::Floor) && k < a->count;
+             k += foreground ? 2 : 1) {
+            out.push_back(a->first + k);
+        }
+    }
+    const std::vector<int> first = out;
 
     for (const int nr : used) {
-        if (std::find(added.begin(), added.end(), nr) == added.end()) {
+        if (std::ranges::find(first, nr) == first.end()) {
             out.push_back(nr);
         }
     }
     for (const int nr : spare) {
-        const Art *a = art.at(nr);
-
-        if (!a || !is_added(*a) || (a->kind != ArtKind::Floor && a->kind != ArtKind::Wall)) {
+        if (std::ranges::none_of(added, [nr](const Art *a) { return a->has(nr); })) {
             out.push_back(nr);
         }
     }

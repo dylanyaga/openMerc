@@ -48,6 +48,7 @@ class DrawEmblem {
     int facing = 0;
     BodyKind kind = BodyKind::Person; /* of who it is drawn for */
     std::string name, problem;
+    Wardrobe::Named there = Wardrobe::Named::No; /* what there is of this name */
     Tool tool = Tool::Draw;
     size_t colour = 0;          /* that is drawn with */
     int last_x = 0, last_y = 0; /* the square the mouse was on */

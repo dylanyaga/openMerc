@@ -846,6 +846,19 @@ TEST_CASE("the window: the pictures are saved to a folder, and only replaced whe
     p.screen->click("Save them");
     CHECK(p.screen->shows("008.png: already exists"));
     std::ofstream(folder + "/000.png") << "one";
+TEST_CASE("the window: a list of art that can't be read matters to the game, not to a folder")
+{
+    Program p;
+
+    std::ofstream(p.scratch.file("graphics/art.toml")) << "art = [";
+    p.menu("File", "Put in the game...");
+    CHECK(p.screen->shows("art.toml"));
+    p.screen->click("Cancel");
+    p.wait();
+    p.menu("File", "Save pictures to a folder...");
+    CHECK_FALSE(p.screen->shows("art.toml"));
+}
+
     std::filesystem::remove(folder + "/008.png");
     p.wait();
     p.screen->click("Replace them");

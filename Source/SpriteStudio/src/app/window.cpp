@@ -641,11 +641,13 @@ void Window::material(size_t which, const std::vector<std::string> &on)
 void Window::look_panel()
 {
     ImGui::SeparatorText("Colours");
-    const std::vector<std::vector<std::string>> on = seen_on(document.figure());
-
-    for (size_t i = 0; i < on.size(); i++) {
-        if (!on[i].empty()) {
-            material(i, on[i]);
+    if (made_of_revision != document.revision()) {
+        made_of = seen_on(document.figure());
+        made_of_revision = document.revision();
+    }
+    for (size_t i = 0; i < made_of.size(); i++) {
+        if (!made_of[i].empty()) {
+            material(i, made_of[i]);
         }
     }
     ImGui::Dummy(ImVec2(0, 14));
@@ -906,23 +908,13 @@ void Window::popups()
 {
     if (!open_next.empty()) {
         if (open_next == "Open a character") {
-            characters.clear();
-            std::error_code ec;
-
-            for (const auto &f : fs::directory_iterator(figures, ec)) {
-                Figure figure;
-                PoseSet poses;
-                std::string err;
-
-                if (f.path().extension() == ".toml" && load_figure(f.path().string(), figure, poses, err)) {
-                    characters.push_back({f.path().string(), draw_figure(figure, poses.stand, facing_yaw(DX_UP))});
-                }
-            }
-            std::ranges::sort(characters, {}, [](const auto &c) { return c.first; });
-        } else if (open_next == "Put in the game" || open_next == "Save pictures to a folder") {
-            hand_over.begin(document);
+            characters = characters_in(figures);
+        } else if (open_next == "Put in the game") {
+            hand_over.begin_game(document, CastAs::Character);
         } else if (open_next == "Put in the game in chains") {
-            hand_over.begin(document, CastAs::InChains);
+            hand_over.begin_game(document, CastAs::InChains);
+        } else if (open_next == "Save pictures to a folder") {
+            hand_over.begin_folder(document);
         }
         ImGui::OpenPopup(open_next.c_str());
         open_next.clear();
@@ -978,7 +970,10 @@ void Window::popups()
         const bool enter = ImGui::InputText("name", text, sizeof(text), ImGuiInputTextFlags_EnterReturnsTrue);
 
         new_preset = text;
-        const bool there = wardrobe.has_preset(new_preset);
+        if (ImGui::IsWindowAppearing() || ImGui::IsItemEdited()) {
+            preset_there = wardrobe.has_preset(new_preset);
+        }
+        const bool there = preset_there;
 
         if (there) {
             ImGui::TextColored(BAD, "There is a preset of this name.");

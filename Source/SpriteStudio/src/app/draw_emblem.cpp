@@ -314,7 +314,6 @@ bool DrawEmblem::show(Document &document, Wardrobe &wardrobe, Textures &textures
     ImGui::Separator();
 
     char text[40];
-    const Wardrobe::Named there = wardrobe.piece_named(name);
 
     snprintf(text, sizeof(text), "%s", name.c_str());
     ImGui::SetNextItemWidth(200);
@@ -323,6 +322,9 @@ bool DrawEmblem::show(Document &document, Wardrobe &wardrobe, Textures &textures
 
     name = text;
     ImGui::SameLine();
+    if (ImGui::IsWindowAppearing() || ImGui::IsItemEdited()) {
+        there = wardrobe.piece_named(name);
+    }
     ImGui::BeginDisabled(board.empty() || name.empty() || there == Wardrobe::Named::Clothes);
     if (ImGui::Button(there == Wardrobe::Named::Emblem ? "Replace it" : "Save it") ||
         (enter && there == Wardrobe::Named::No && !board.empty() && !name.empty())) {

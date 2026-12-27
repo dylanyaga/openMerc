@@ -23,6 +23,7 @@
 #include "app/draw_emblem.h"
 #include "app/hand_over.h"
 #include "app/textures.h"
+#include "edit/character_files.h"
 #include "edit/document.h"
 #include "edit/fittings.h"
 #include "edit/pictures.h"
@@ -103,7 +104,10 @@ class Window {
     std::string wanted;    /* the file to open once the question is answered */
     std::string open_next; /* a popup's name */
     std::string new_name, new_preset, problem;
-    std::vector<std::pair<std::string, Picture>> characters; /* the files, and how each looks */
+    bool preset_there = false; /* there is one of the name `new_preset` */
+    std::vector<CharacterFile> characters;
+    std::vector<std::vector<std::string>> made_of; /* seen_on() the character at this revision */
+    unsigned made_of_revision = 0;
 };
 
 /* Opens the window and shows it until it is closed; the program's exit status. Without `figures` or `graphics` it asks

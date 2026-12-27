@@ -26,7 +26,8 @@ class HandOver {
     HandOver(SDL_Renderer *renderer, std::string graphics);
 
     /* the question comes up: begins to draw the character, or him in chains */
-    void begin(const Document &document, CastAs cast = CastAs::Character);
+    void begin_game(const Document &document, CastAs cast);
+    void begin_folder(const Document &document);
     /* what the question's window shows. True once when the pictures of the game are others now. */
     bool game(Document &document);
     void folder(const Document &document);
@@ -37,6 +38,7 @@ class HandOver {
     }
 
   private:
+    void begin(const Document &document, CastAs cast);
     /* the pictures, or nullptr while they are being drawn; shows how far they are and what is wrong */
     const PictureSet *drawn();
     void close_button(const char *name);

@@ -46,10 +46,13 @@ void Pictures::want(const std::vector<int> &offsets)
             missing.push_back(&wanted->second);
         }
     }
-    const std::vector<Picture> made = draw_pictures(figure, poses, missing, {}, cores(1));
+    if (missing.empty()) { /* as in most frames */
+        return;
+    }
+    std::vector<Picture> made = draw_pictures(figure, poses, missing, {}, cores(1));
 
     for (size_t i = 0; i < missing.size(); i++) {
-        drawn[missing[i]->offset] = made[i];
+        drawn[missing[i]->offset] = std::move(made[i]);
     }
 }
 

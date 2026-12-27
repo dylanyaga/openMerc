@@ -19,6 +19,7 @@
 #include <sstream>
 
 #include "draw/character_set.h"
+#include "edit/character_files.h"
 #include "edit/document.h"
 #include "edit/pictures.h"
 #include "edit/stage.h"
@@ -629,6 +630,32 @@ TEST_CASE("what can't be opened leaves the open character alone")
     CHECK(f.d.path() == f.path);
     CHECK(f.d.shape(Shape::Size) == 80);
     CHECK(f.d.can_undo());
+}
+
+TEST_CASE("the characters in a folder are found by path, each with its own picture, without what is no character")
+{
+    Scratch s;
+    const auto add = [&s](const std::string &file, double radius) {
+        Figure f = plain_figure({ball(Bone::Torso, Side::Middle, 50, radius)});
+
+        std::ofstream(s.file(file)) << figure_toml(f);
+        return draw_figure(f, {}, facing_yaw(DX_UP));
+    };
+
+    CHECK(characters_in(s.file("nowhere")).empty());
+    std::filesystem::create_directories(s.dir / "poses");
+    std::ofstream(s.file("poses/test.toml")) << poses_toml(standing());
+    const Picture stout = add("stout.toml", 9), slim = add("slim.toml", 4);
+
+    std::ofstream(s.file("broken.toml")) << "name = ";
+    std::ofstream(s.file("notes.txt")) << "not one of them";
+    const std::vector<CharacterFile> found = characters_in(s.dir.string());
+
+    REQUIRE(found.size() == 2);
+    CHECK(found[0].path == s.file("slim.toml"));
+    CHECK(found[0].picture == slim);
+    CHECK(found[1].path == s.file("stout.toml"));
+    CHECK(found[1].picture == stout);
 }
 
 TEST_CASE("the stage shows the pictures of the motion asked for, from the side asked for")

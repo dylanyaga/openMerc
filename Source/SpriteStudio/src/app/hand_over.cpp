@@ -37,8 +37,18 @@ void HandOver::begin(const Document &document, CastAs cast)
     as = cast;
     problem.clear();
     done = false;
-    find_in_game(graphics, figure_of(document), as, place, problem);
     set.draw(document, as);
+}
+
+void HandOver::begin_game(const Document &document, CastAs cast)
+{
+    begin(document, cast);
+    find_in_game(graphics, figure_of(document), as, place, problem);
+}
+
+void HandOver::begin_folder(const Document &document)
+{
+    begin(document, CastAs::Character);
 }
 
 const PictureSet *HandOver::drawn()

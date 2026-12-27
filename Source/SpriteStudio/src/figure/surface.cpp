@@ -20,6 +20,7 @@
 
 #include "figure/clear_arms.h"
 #include "figure/cloak.h"
+#include "figure/edge.h"
 #include "figure/extent.h"
 #include "figure/fur.h"
 #include "figure/irons.h"
@@ -944,6 +945,7 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh)
     }
     if (!spider) {
         clear_arms(skeleton, figure);
+        turn_edges(skeleton, figure);
         clear_weapons(skeleton, figure);
     }
     s.materials = figure.materials;

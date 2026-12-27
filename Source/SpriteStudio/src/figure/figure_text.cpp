@@ -147,6 +147,7 @@ size_t read_material_name(Check &check, const TomlValue &v, const std::vector<Ma
 }
 
 constexpr const char *PLATE = "plate";     /* the word for a part that lies on one side only */
+constexpr const char *EDGE = "edge";       /* and for one that is a weapon's edge */
 constexpr const char *POINTED = "pointed"; /* after "open": its lower edge runs down to a point */
 
 Part read_part(Check &check, const TomlValue &row, const std::vector<Material> &materials)
@@ -181,9 +182,14 @@ Part read_part(Check &check, const TomlValue &row, const std::vector<Material> &
     if (v[FIXED].type == Type::string) {
         first++;
         p.plate = v[FIXED].string == PLATE;
-        p.hang = p.plate ? Hang::No : (Hang)check.word(v[FIXED], HANG_NAMES, HANGS, p.name + ": how it hangs");
+        p.edge = v[FIXED].string == EDGE;
+        p.hang =
+                p.plate || p.edge ? Hang::No : (Hang)check.word(v[FIXED], HANG_NAMES, HANGS, p.name + ": how it hangs");
         if (p.hang != Hang::No && (p.bone != Bone::Hips || p.side != Side::Middle)) {
             check.wrong(p.name + ": only a part on the middle of the hips can hang");
+        }
+        if (p.edge && p.bone != Bone::Weapon) {
+            check.wrong(p.name + ": only a weapon has an edge");
         }
     }
     if (p.hang == Hang::Open && v[first].type == Type::string) {
@@ -331,6 +337,8 @@ std::string part_row(const Part &p, const std::vector<Material> &materials, cons
         text += ", " + toml_quote(HANG_NAMES[(int)p.hang]) + (p.pointed ? ", " + toml_quote(POINTED) : "");
     } else if (p.plate) {
         text += ", " + toml_quote(PLATE);
+    } else if (p.edge) {
+        text += ", " + toml_quote(EDGE);
     }
     for (const Ring &r : p.rings) {
         text += (&r == &p.rings.front() ? ",\n" + indent + "  [" : ", [") + std::to_string(std::lround(r.at)) + ", " +
@@ -387,8 +395,9 @@ std::string parts_and_worn(const Figure &f, bool body)
             "\n# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge\n"
             "# out, how far it is off the bone (to the front, outwards); \"closed\", \"open\" or \"flap\" if it\n"
             "# is hanging cloth, after \"open\" also \"pointed\" if its lower edge runs down to a point, \"plate\"\n"
-            "# if it lies on one side only; then its rings: the place on the bone in percent, its width to either\n"
-            "# side, to the front and to the back. All but the percents in tenths of a pixel.\n";
+            "# if it lies on one side only, \"edge\" if it is the blade of a weapon that faces his opponent; then\n"
+            "# its rings: the place on the bone in percent, its width to either side, to the front and to the\n"
+            "# back. All but the percents in tenths of a pixel.\n";
     if (body) {
         text += "# These are his body's, with nothing on.\nparts = [\n";
         for (const Part &p : f.parts) {

@@ -325,6 +325,7 @@ struct Part {
     double shift_front = 0, shift_out = 0; /* pixels off the bone, to its front and away from the middle */
     Hang hang = Hang::No;
     bool pointed = false; /* only what hangs open: its lower edge runs down to a point behind him */
+    bool edge = false;    /* only of a weapon: its front is an edge, which is turned to whoever is before him */
     bool plate = false;   /* it lies on one side only: what it is worn over is seen beside it (a greave, a claw) */
     /* Worked out by as_seen() from what the part belongs to, not written into a file. Percent: so much of its length hangs
        in tongues if its lower end is loose, and the more, the more holes there are in it. */

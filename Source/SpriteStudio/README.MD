@@ -15,7 +15,7 @@ style.
   or bare bones. So a skeleton is a body with six bare limbs, and a zombie is anything in between.
 - **Clothes**: weapons, hats and helmets, hair, beards, tops, tunics and tabards to wear over them, shoulders, arms,
   legs, feet and cloaks. They fit every shape by themselves, and a skeleton too. The **torn** slider puts holes into
-  anything he wears and leaves its edge in rags.
+  anything he wears and leaves its edge in rags. The blade of an axe always faces his opponent.
 - **Lizards**: open `lizard.toml` for one. Its head, claws, tail, shoulder spikes and the frill down its back are for
   lizards only, and so is the Lizardman preset. A lizard wears no hair, clothes or armour of people, but it wields every
   weapon they do, and an emblem on its scales is war paint.

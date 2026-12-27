@@ -24,7 +24,7 @@ materials = [
 
 # A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
 # off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth, after "open" also "pointed"
-# if its lower edge runs down to a point; then its rings:
+# if its lower edge runs down to a point, "edge" if it is the blade of a weapon that faces his opponent; then its rings:
 # the place on the bone in percent, its width to either side, to the front and to the back. All but the percents in
 # tenths of a pixel.
 # What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
@@ -95,7 +95,7 @@ worn = [
   ["weapon", "Double axe", [], [], [
     ["Shaft", "weapon", "right", "wood", 0, [3, 6], [0, -4],
       [-16, 8, 8, 8], [104, 8, 8, 8]],
-    ["Axe blades", "weapon", "right", "iron", 100, [0, 0], [0, -4],
+    ["Axe blades", "weapon", "right", "iron", 100, [0, 0], [0, -4], "edge",
       [62, 2, 62, 62], [68, 4, 58, 58], [75, 8, 28, 28], [85, 8, 28, 28], [93, 4, 58, 58], [101, 2, 64, 64]],
   ]],
 ]

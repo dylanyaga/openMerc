@@ -442,22 +442,25 @@ TEST_CASE("blood pentagrams: wiping starts the blood coming back, a step of its 
     Seeker s;
     Item p = make_item({.name = "blood", .flags = IF_USE | IF_USESPECIAL, .driver = IDR_BLOODPENTA, .x = 20, .y = 20});
 
-    BloodPentagramData(p).set_sprite(5000);
+    for (int place = 1; place <= 8; place++) {
+        game().sprites.add(5000 - place, "things/blood." + std::to_string(place)); /* the numbers are in no order */
+    }
+    p->sprite[0] = 4999;
     CHECK(use(s.c, p) == 1);
     CHECK(has(s.heard(), "You try to wipe off the blood, but it seems to be coming back slowly."));
     CHECK(BloodPentagramData(p).state() == 1u);
-    CHECK(p->sprite[0] == 5001);
+    CHECK(p->sprite[0] == 4998);
     for (int step = 2; step <= 7; step++) {
         item_kind(IDR_BLOODPENTA).expire(p);
         CHECK(BloodPentagramData(p).state() == (unsigned)step);
-        CHECK(p->sprite[0] == 5000 + step);
+        CHECK(p->sprite[0] == 4999 - step);
     }
     item_kind(IDR_BLOODPENTA).expire(p);
     CHECK(BloodPentagramData(p).state() == 0u);
-    CHECK(p->sprite[0] == 5000);
+    CHECK(p->sprite[0] == 4999);
     item_kind(IDR_BLOODPENTA).expire(p); /* clean: nothing changes */
     CHECK(BloodPentagramData(p).state() == 0u);
-    CHECK(p->sprite[0] == 5000);
+    CHECK(p->sprite[0] == 4999);
 }
 
 TEST_CASE("pentagrams: solving the quest lights only pentagrams, and pays only those somebody plays")

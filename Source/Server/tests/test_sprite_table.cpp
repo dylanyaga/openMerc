@@ -1,0 +1,117 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/*
+ * What the world calls its sprites (game/world/sprite_table.h), and how it learns the names with its content.
+ */
+#include "testutil.h"
+
+#include "core/server.h"
+#include "app/app.h"
+#include "game/world/sprite_table.h"
+#include "storage/content_files.h"
+#include "storage/db/sprites_db.h"
+
+#include "new_db.h"
+
+TEST_CASE("sprite table: each number has a name and each name a number")
+{
+    SpriteTable t;
+
+    CHECK(t.add(7, "items/sword"));
+    CHECK(t.add(65535, "items/bow"));
+    CHECK(t.name(7) == "items/sword");
+    CHECK(t.number("items/sword") == 7);
+    CHECK(t.name(8).empty());
+    CHECK(t.number("items/axe") == 0);
+    CHECK_FALSE(t.add(7, "items/axe"));
+    CHECK_FALSE(t.add(8, "items/sword"));
+    CHECK_FALSE(t.add(0, "items/axe"));
+    CHECK_FALSE(t.add(65536, "items/axe"));
+    CHECK_FALSE(t.add(8, ""));
+    CHECK(t.names() == std::map<int, std::string>{{7, "items/sword"}, {65535, "items/bow"}});
+}
+
+TEST_CASE("sprite table: a picture is followed by the next of its own row, whatever number that has")
+{
+    SpriteTable t;
+
+    t.add(50, "items/sword.1");
+    t.add(20, "items/sword.2");
+    t.add(30, "items/sword.3");
+    t.add(31, "items/ring");
+    t.add(32, "things/lamp.lit.1");
+    t.add(33, "things/lamp.lit.2");
+    t.add(34, "things/lamp.out");
+    t.add(35, "items/gem.9");
+    t.add(36, "items/gem.10");
+    CHECK(t.next(50) == 20);
+    CHECK(t.next(20) == 30);
+    CHECK(t.next(30) == 30); /* the last, though 31 is a ring */
+    CHECK(t.next(31) == 31);
+    CHECK(t.next(32) == 33);
+    CHECK(t.next(33) == 33);
+    CHECK(t.next(34) == 34);
+    CHECK(t.next(35) == 36);
+    CHECK(t.next(99) == 99); /* it knows none */
+    CHECK(t.next(0) == 0);
+
+    CHECK(t.in_row(50, 0) == 50);
+    CHECK(t.in_row(30, 0) == 50);
+    CHECK(t.in_row(20, 2) == 30);
+    CHECK(t.in_row(50, 7) == 30);
+    CHECK(t.in_row(33, 0) == 32);
+    CHECK(t.in_row(31, 2) == 31);
+    CHECK(t.in_row(99, 2) == 99);
+}
+
+TEST_CASE("sprite table: world.db keeps it")
+{
+    TempDir d;
+    Cwd cwd(d.path);
+    TestDb t;
+    SpriteTable kept, read;
+    size_t rows = 0;
+
+    CHECK(sprites_table(read).load_all(t.db, &rows) == 0); /* none yet */
+    kept.add(9, "items/sword.1");
+    kept.add(4, "items/sword.2");
+    REQUIRE(sprites_table(kept).save_all(t.db));
+    CHECK(sprites_table(read).load_all(t.db, &rows) == 1);
+    CHECK(rows == 2);
+    CHECK(read == kept);
+    kept.add(5, "items/ring");
+    REQUIRE(sprites_table(kept).save_all(t.db)); /* instead of what was there */
+    CHECK(sprites_table(read).load_all(t.db, &rows) == 1);
+    CHECK(read == kept);
+}
+
+TEST_CASE("the sprites that go with a folder of content: server.conf's, those beside it, or the source tree's")
+{
+    TempDir d;
+    Cwd cwd(d.path);
+    const fs::path here = fs::canonical(d.path);
+
+    fs::create_directories("tree/Source/Server/content");
+    CHECK(sprites_folder("tree/Source/Server/content").empty());
+    fs::create_directories("tree/Resources/Sprites");
+    CHECK(fs::canonical(sprites_folder("tree/Source/Server/content")) == here / "tree/Resources/Sprites");
+    fs::create_directories("tree/Source/Server/sprites");
+    CHECK(fs::canonical(sprites_folder("tree/Source/Server/content")) == here / "tree/Source/Server/sprites");
+    write_file("server.conf", "sprites = /somewhere/else\n");
+    REQUIRE(app().config.load("server.conf") == 0);
+    CHECK(sprites_folder("tree/Source/Server/content") == "/somewhere/else");
+    write_file("server.conf", "sprites =\n");
+    REQUIRE(app().config.load("server.conf") == 0); /* for the cases after this one */
+    CHECK(fs::canonical(sprites_folder("tree/Source/Server/content")) == here / "tree/Source/Server/sprites");
+}

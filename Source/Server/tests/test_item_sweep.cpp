@@ -160,13 +160,16 @@ TEST_CASE("things on the ground: an open door shuts when its time is over, and b
                                   .y = ARENA_Y});
 
     door->active = 1;
-    BloodPentagramData(blood).set_sprite(5000);
+    for (int place = 1; place <= 3; place++) {
+        game().sprites.add(5000 + place, "things/blood." + std::to_string(place));
+    }
+    blood->sprite[0] = 5002;
     BloodPentagramData(blood).set_state(1);
     visit_all();
     CHECK(door->active == 0u);
     CHECK(door.has(IF_MOVEBLOCK));
     CHECK(BloodPentagramData(blood).state() == 2u);
-    CHECK(blood->sprite[0] == 5002);
+    CHECK(blood->sprite[0] == 5003);
 }
 
 TEST_CASE("things on the ground: what wears by the light lying there wears faster in the light")

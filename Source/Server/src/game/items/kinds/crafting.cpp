@@ -252,7 +252,7 @@ static int eye_collector_craft(Character c, Item it, Item eye)
     chlog(c.nr(), "Added %s to %s", eye->name, it->name);
 
     it.set_data(n, 0);
-    it->sprite[0]++;
+    it->sprite[0] = (unsigned short)game().sprites.next(it->sprite[0]);
     it->flags |= IF_UPDATE;
     it->temp = 0;
 

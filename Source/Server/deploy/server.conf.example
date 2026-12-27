@@ -58,6 +58,11 @@ log_time_format = classic
 # `merc-server migrate` (serve does it too).
 db_file = world.db
 
+# The folder of the sprites, whose names load-content brings into the world.
+# Empty (the default): sprites/ beside the content folder, or Resources/Sprites
+# of the source tree the content is in.
+sprites =
+
 # Seconds between two world snapshots (each one writes
 # what changed since the last, in one transaction; a crash loses at most
 # this long). A login, logout, give/shop/depot or ban change takes one

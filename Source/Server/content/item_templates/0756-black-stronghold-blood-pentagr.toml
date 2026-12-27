@@ -6,4 +6,3 @@ description         = "A dark stone wall with a pentagram painted on it. The pai
 flags               = 68719478291
 sprite              = [16558, 0]
 driver              = 49
-data                = [0, 16558, 0, 0, 0, 0, 0, 0, 0, 0]

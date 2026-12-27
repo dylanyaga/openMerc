@@ -28,6 +28,7 @@
 #include "Common/content_read.h"
 #include "Common/game_tables.h"
 #include "Common/knowledge_data.h"
+#include "Common/sprite_numbers.h"
 #include "core/server.h"
 #include "game/quests/quest_book.h"
 #include "game/world/recipes.h"
@@ -39,6 +40,10 @@ inline constexpr int CHUNKS_X = MAPX / CHUNK, CHUNKS_Y = MAPY / CHUNK;
 /* the .toml files of each kind, in a folder of their own */
 inline constexpr const char *CONTENT_FOLDERS[] = {"char_templates", "npcs",  "item_templates", "items",     "map",
                                                   "recipes",        "zones", "quests",         "knowledge", "tables"};
+
+/* The folder of sprites that goes with a folder of content: the one server.conf names (sprites), else sprites/ beside the
+   content, else where the source tree has it. Empty: there is none. */
+std::filesystem::path sprites_folder(const std::filesystem::path &content);
 
 struct ContentFiles {
     /* all of them; false with the reason ("<file>: <why>") when one cannot be loaded */
@@ -53,9 +58,11 @@ struct ContentFiles {
     QuestBook quests;
     Knowledge knowledge;
     GameTables tables;
+    std::optional<NumberedSprites> sprites; /* none: no folder of them was found, the world keeps the ones it knows */
     std::optional<std::vector<Area>> areas; /* none: a folder without areas.toml leaves the areas as they are */
 
   private:
+    bool read_sprites(const std::filesystem::path &dir, std::string &err);
     bool read_templates(const std::filesystem::path &dir, std::string &err);
     bool read_npcs(const std::filesystem::path &dir, std::string &err);
     bool read_items(const std::filesystem::path &dir, std::string &err);

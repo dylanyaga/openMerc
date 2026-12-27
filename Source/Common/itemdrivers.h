@@ -206,12 +206,10 @@ enum {
     IDD_SPELL_POWER = 1,
     IDD_SPELL_CHARGES = 2,
     /* IDR_BLOODPENTA */
-    IDD_BLOODPENTA_STATE = 0,  /* animation step, 0 = inactive */
-    IDD_BLOODPENTA_SPRITE = 1, /* first sprite */
+    IDD_BLOODPENTA_STATE = 0, /* animation step, 0 = inactive */
     /* IDR_PRISONER */
     IDD_PRISONER_TEMPLATE = 0, /* character template created */
     /* IDR_BSCOIN */
-    IDD_COIN_SPRITE = 0,   /* first sprite */
     IDD_COIN_ROTATION = 1, /* 0-3 */
     /* IDR_LAB8KEY */
     IDD_L8KEY_FITS1 = 0,   /* part template that fits */

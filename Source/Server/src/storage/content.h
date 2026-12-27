@@ -53,6 +53,8 @@
  *                                     each npc_know_area; beside them words.toml (words not read,
  *                                     words read as another), riddles.toml and switches.toml (the
  *                                     labyrinth's)
+ * With it goes the folder of the sprites (Resources/Sprites, sprites_folder() in content_files.h): the world learns their
+ * names from it, not their pictures. dump-content does not write it.
  * A file's number is what counts; the name after it is for people. Every
  * field of a record is a key (TOML, toml.h); strings are written whole, so
  * the leftover bytes after the NUL show as \u0000... and survive.
@@ -86,7 +88,8 @@ int dump_content(const char *dir, DumpCounts &counts);
 
 struct LoadCounts {
     int templates_changed, templates_deleted, chunks_changed, items_changed, items_removed, recipe_files_changed,
-            zones_changed, areas_changed, quests_changed, knowledge_changed, tables_changed;
+            zones_changed, areas_changed, quests_changed, knowledge_changed, tables_changed, sprites_changed;
+    bool sprites_found;                       /* false: no folder of sprites, the world keeps those it knows */
     std::vector<int> npcs_changed, npcs_gone; /* the placed ones, by their numbers */
 };
 /* read and check every file in dir (default content/), then give the world, which is open, the files' content; false:

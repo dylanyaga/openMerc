@@ -33,6 +33,7 @@
 #include "storage/content_files.h"
 #include "storage/db/record_fields.h"
 #include "storage/record_toml.h"
+#include "app/app.h"
 #include "app/game.h"
 
 namespace fs = std::filesystem;
@@ -246,12 +247,36 @@ bool is_loose(const struct item &x, unsigned long long tile_flags)
     return x.driver == IDR_TOMB || ((x.flags & IF_TAKE) && (tile_flags & MF_NOEXPIRE));
 }
 
+fs::path sprites_folder(const fs::path &content)
+{
+    const std::string named = app().config.get("sprites", "");
+    const fs::path above = fs::absolute(content).lexically_normal() / "..";
+
+    if (!named.empty()) {
+        return named;
+    }
+    for (const fs::path &there : {above / "sprites", above / "../../Resources/Sprites"}) {
+        if (fs::is_directory(there)) {
+            return there.lexically_normal();
+        }
+    }
+    return {};
+}
+
 bool ContentFiles::read(const fs::path &dir, std::string &err)
 {
-    return read_templates(dir, err) && read_npcs(dir / "npcs", err) && read_items(dir / "items", err) &&
-           read_map(dir / "map", err) && check_loose(err) && read_recipes(dir / "recipes", err) &&
-           read_zones(dir / "zones", err) && read_areas(dir / "areas.toml", err) && read_quests(dir / "quests", err) &&
+    return read_sprites(dir, err) && read_templates(dir, err) && read_npcs(dir / "npcs", err) &&
+           read_items(dir / "items", err) && read_map(dir / "map", err) && check_loose(err) &&
+           read_recipes(dir / "recipes", err) && read_zones(dir / "zones", err) &&
+           read_areas(dir / "areas.toml", err) && read_quests(dir / "quests", err) &&
            read_knowledge(dir / "knowledge", err) && read_tables(dir / "tables", err);
+}
+
+bool ContentFiles::read_sprites(const fs::path &dir, std::string &err)
+{
+    const fs::path folder = sprites_folder(dir);
+
+    return folder.empty() || sprites.emplace().load(folder.string(), err);
 }
 
 bool ContentFiles::read_templates(const fs::path &dir, std::string &err)

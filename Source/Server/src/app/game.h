@@ -39,6 +39,7 @@
 #include "game/items/item_pool.h"
 #include "game/session/ban_list.h"
 #include "game/world/recipes.h"
+#include "game/world/sprite_table.h"
 #include "Common/game_tables.h"
 #include "Common/knowledge_data.h"
 #include "game/world/area.h"
@@ -151,6 +152,7 @@ class Game {
     ItemPool item_pool;
     BanList bans;
     Recipes recipes;
+    SpriteTable sprites;
     GameTables tables;   /* treasures, gear, rare weapons, the Labyrinth's parts */
     Knowledge knowledge; /* what the NPCs answer, the riddles and the notes on switches */
     Areas areas;

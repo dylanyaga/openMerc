@@ -45,7 +45,7 @@ int bring_in_content(const char *dir, WorldIs world, std::string &msg)
 {
     const bool running = world == WorldIs::running;
     LoadCounts n;
-    char text[600];
+    char text[700];
 
     if (!load_content(dir, running, n, msg)) {
         return 1;
@@ -81,10 +81,11 @@ int bring_in_content(const char *dir, WorldIs world, std::string &msg)
     snprintf(text, sizeof(text),
              "Loaded %s: %d templates changed or added, %d deleted; %d map chunks changed; %d placed items changed or "
              "added, %d removed; %d recipe files changed; %d zones changed; %d areas changed; %d quests "
-             "changed; %d knowledge files changed; %d files of tables changed.",
+             "changed; %d knowledge files changed; %d files of tables changed; %d sprites changed.%s",
              dir && *dir ? dir : "content", n.templates_changed, n.templates_deleted, n.chunks_changed, n.items_changed,
              n.items_removed, n.recipe_files_changed, n.zones_changed, n.areas_changed, n.quests_changed,
-             n.knowledge_changed, n.tables_changed);
+             n.knowledge_changed, n.tables_changed, n.sprites_changed,
+             n.sprites_found ? "" : " (No folder of sprites was found: see sprites in server.conf.)");
     msg = text;
     return 0;
 }

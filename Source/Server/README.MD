@@ -31,8 +31,8 @@ or `--data-dir DIR`, or `$MERC_DATA_DIR` (so e.g. `export MERC_DATA_DIR=/home/me
 | `attach` | the console of the running server, from any shell; `detach` (or Ctrl+D) leaves it running |
 | `reset-password <player>` | new login keys for a player (while the server runs, through its console; else in `world.db`) |
 | `respawn <number\|name>` | reset an NPC now, or list the NPCs and kinds matching a name |
-| `init <dir> [--from DIR]` | create a new world in `<dir>`: `content/` loaded into a new `world.db` and populated (the NPCs appear about ten seconds after the server starts), badnames/badwords and `server.conf` (default source: the source tree next to `merc-server`) |
-| `dump-content [dir]`, `load-content [dir]` | the kinds, NPCs, placed items and map as text files (`content/`, committed), and back. `load-content` also works while the server runs: the game stops for about two seconds, NPCs that changed come back after ten, doors and switches are as the files have them, and what players dropped stays |
+| `init <dir> [--from DIR]` | create a new world in `<dir>`: `content/` and the sprites' names (`Resources/Sprites`, or `sprites` in `server.conf`) loaded into a new `world.db` and populated (the NPCs appear about ten seconds after the server starts), badnames/badwords and `server.conf` (default source: the source tree next to `merc-server`) |
+| `dump-content [dir]`, `load-content [dir]` | the kinds, NPCs, placed items and map as text files (`content/`, committed), and back. `load-content` also works while the server runs: the game stops for about two seconds, NPCs that changed come back after ten, doors and switches are as the files have them, and what players dropped stays. It also tells the world the names of the sprites, which it needs to show an item's wear |
 | `migrate` | create `world.db` or bring its schema up to date (`serve` does it too) |
 | `api <path>` | print what the web API answers for a path (`status`, `who`, `top`, `char/<n>`, ...) on this world, without a running server |
 | `players [text]`, `player <number\|name>` | list the players / print a player's whole record (TOML) |

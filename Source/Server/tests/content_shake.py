@@ -114,6 +114,7 @@ def build(root, seed):
     shutil.copytree('content', root + '/from/content')
     for d in ('data', 'deploy'):
         os.symlink(os.path.abspath(d), root + '/from/' + d)
+    os.symlink(os.path.abspath('../../Resources/Sprites'), root + '/from/sprites')
     edit_descriptions(rng, root + '/from', 20)
     edit_values(rng, root + '/from', 20)
     move_items(rng, root + '/from', 20)

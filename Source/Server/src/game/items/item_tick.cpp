@@ -63,7 +63,7 @@ bool Item::step_down() const
                 it->weapon[n] = after_wear(it->weapon[n], least * 2, 2);
             }
             if (it->max_age[n]) {
-                it->sprite[n]++;
+                it->sprite[n] = (unsigned short)game().sprites.next(it->sprite[n]);
             }
         }
         return true;

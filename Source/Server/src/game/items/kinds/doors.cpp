@@ -231,7 +231,7 @@ static int coin_use(Character c, Item coin)
     if (CoinData(coin).rotation() > 3) {
         CoinData(coin).set_rotation(0);
     }
-    coin->sprite[0] = CoinData(coin).sprite() + CoinData(coin).rotation();
+    coin->sprite[0] = (unsigned short)game().sprites.in_row(coin->sprite[0], (int)CoinData(coin).rotation());
     coin->flags |= IF_UPDATE;
 
     return 1;

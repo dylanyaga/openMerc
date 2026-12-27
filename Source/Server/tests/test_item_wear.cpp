@@ -331,6 +331,10 @@ TEST_CASE("wearing down: one step when its age or its damage goes beyond the lim
                 {"at its damage", 0, {0, 0}, {0, 0}, 100, 100, false},
                 {"past its damage", 0, {0, 0}, {0, 0}, 100, 101, true}};
 
+    game().sprites.add(10, "items/thing.1");
+    game().sprites.add(9, "items/thing.2");
+    game().sprites.add(20, "items/thing.lit.1");
+    game().sprites.add(30, "items/thing.lit.2");
     for (const auto &r : rows) {
         INFO("row: ", r.name);
         Item it = make_item(
@@ -351,8 +355,8 @@ TEST_CASE("wearing down: one step when its age or its damage goes beyond the lim
             CHECK(it->current_age[0] == 0);
             CHECK(it->current_age[1] == 0);
         }
-        CHECK(it->sprite[0] == 10 + (r.steps && r.max_age[0] ? 1 : 0)); /* only what ages looks older */
-        CHECK(it->sprite[1] == 20 + (r.steps && r.max_age[1] ? 1 : 0));
+        CHECK(it->sprite[0] == (r.steps && r.max_age[0] ? 9 : 10)); /* only what ages looks older */
+        CHECK(it->sprite[1] == (r.steps && r.max_age[1] ? 30 : 20));
         Tile::at(ARENA_X + 1, ARENA_Y)->it = 0;
         it->used = USE_EMPTY;
     }

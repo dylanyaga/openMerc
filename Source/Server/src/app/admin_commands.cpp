@@ -41,6 +41,7 @@
 #include "app/game.h"
 #include "storage/storage.h"
 #include "app/content_commands.h"
+#include "storage/content_files.h"
 #include "app/player_commands.h"
 #include "Common/quote.h"
 #include "app/console.h"
@@ -254,7 +255,8 @@ void set_starting_switches(void)
 
 /* merc-server init <dir> [--from <dir>]: a new world from a source tree
    (content/, data/badnames.txt and badwords.txt, deploy/server.conf.example;
-   in an installed server they are beside content/), by default the one
+   in an installed server they are beside content/; the sprites' names from
+   sprites/ beside it or Resources/Sprites), by default the one
    merc-server is in: the content loaded into an empty world.db, then
    populated (every NPC template gets its respawn timer: the NPCs appear
    about ten seconds after the server starts) */
@@ -273,6 +275,12 @@ int cmd_init(const char *dest, const char *from)
     src = fs::absolute(src, ec);
     if (!fs::is_directory(src / "content", ec)) {
         fprintf(stderr, "merc-server: no content/ in %s; use --from <dir> (a source tree)\n", src.c_str());
+        return 1;
+    }
+    if (sprites_folder(src / "content").empty()) {
+        fprintf(stderr,
+                "merc-server: no sprites for %s: neither %s nor Resources/Sprites of its source tree is there\n",
+                (src / "content").c_str(), (src / "sprites").c_str());
         return 1;
     }
     if (fs::exists(dst / "world.db", ec)) {

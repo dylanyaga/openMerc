@@ -53,6 +53,7 @@
 #include "game/npc/lab9.h"
 #include "game/world/populator.h"
 #include "command_speaker.h"
+#include "Common/tests/sprite_folder.h"
 #include "fixture.h"
 #include "knowledge_fixture.h"
 
@@ -803,6 +804,35 @@ TEST_CASE("loading: areas.toml holds the areas; without it they stay as they are
     fs::remove("content/areas.toml");
     REQUIRE(load() == 0);
     with_world([] { CHECK(game().areas.list.size() == 2); });
+}
+
+TEST_CASE("loading: the world learns its sprites' names from the folder beside the content, and keeps them without it")
+{
+    SmallWorld w([] { game().sprites.add(3, "items/old"); });
+    const auto picture = [](int number, const std::string &name) {
+        write_file(new_sprite("sprites", number, name), "");
+    };
+    std::string err, out;
+
+    REQUIRE(load(nullptr, &out) == 0);
+    CHECK(out.find("No folder of sprites was found") != std::string::npos);
+    with_world([] { CHECK(game().sprites.name(3) == "items/old"); });
+
+    picture(5, "items/sword.1");
+    picture(4, "items/sword.2");
+    REQUIRE(load(nullptr, &out) == 0);
+    CHECK(out.find("; 3 sprites changed.") != std::string::npos); /* two are new, one is gone */
+    CHECK(out.find("No folder") == std::string::npos);
+    with_world([] {
+        CHECK(game().sprites.names() == std::map<int, std::string>{{4, "items/sword.2"}, {5, "items/sword.1"}});
+    });
+    REQUIRE(load(nullptr, &out) == 0);
+    CHECK(out.find("; 0 sprites changed.") != std::string::npos);
+
+    write_file("sprites/items/sword.toml", "light = \"no such thing\"\n");
+    CHECK(load(&err) == 1);
+    CHECK(err.find("items/sword.toml: light") != std::string::npos);
+    with_world([] { CHECK(game().sprites.number("items/sword.1") == 5); });
 }
 
 TEST_CASE("loading: a quest for each file; what the players did stays, but not with a quest that is gone")

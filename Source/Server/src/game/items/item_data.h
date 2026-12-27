@@ -887,15 +887,6 @@ class BloodPentagramData {
     {
         h_->data[IDD_BLOODPENTA_STATE] = v;
     }
-    /* first sprite */
-    unsigned int sprite() const
-    {
-        return h_->data[IDD_BLOODPENTA_SPRITE];
-    }
-    void set_sprite(unsigned int v) const
-    {
-        h_->data[IDD_BLOODPENTA_SPRITE] = v;
-    }
 
   private:
     Item h_;
@@ -925,15 +916,6 @@ class CoinData {
   public:
     constexpr explicit CoinData(Item h) : h_(h)
     {}
-    /* first sprite */
-    unsigned int sprite() const
-    {
-        return h_->data[IDD_COIN_SPRITE];
-    }
-    void set_sprite(unsigned int v) const
-    {
-        h_->data[IDD_COIN_SPRITE] = v;
-    }
     /* 0-3 */
     unsigned int rotation() const
     {

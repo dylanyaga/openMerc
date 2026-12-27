@@ -959,6 +959,13 @@ static const char *const migrations[] = {
         /* 36: the colour of an item's light (0xRRGGBB, 0 = as a flame) */
         "ALTER TABLE items ADD COLUMN light_colour INTEGER NOT NULL DEFAULT 0;"
         "ALTER TABLE item_templates ADD COLUMN light_colour INTEGER NOT NULL DEFAULT 0;",
+
+        /* 37: what the sprites are called whose numbers the records and the map have (game/world/sprite_table.h).
+           load-content fills it in */
+        "CREATE TABLE sprites ("
+        "  id   INTEGER PRIMARY KEY CHECK (id BETWEEN 1 AND 65535),"
+        "  name TEXT NOT NULL UNIQUE CHECK (length(name)>0)"
+        ") STRICT;",
 };
 
 int db_schema_version(void)

@@ -139,11 +139,17 @@ int PentagramKind::use(Character c, Item it) const
     return 1;
 }
 
+/* each step of the blood coming back is a picture of its sprite */
+static void show_blood(Item it)
+{
+    it->sprite[0] = (unsigned short)game().sprites.in_row(it->sprite[0], (int)BloodPentagramData(it).state());
+}
+
 static int blood_penta_use(Character c, Item it)
 {
     c.log(1, "You try to wipe off the blood, but it seems to be coming back slowly.\n");
     BloodPentagramData(it).set_state(1);
-    it->sprite[0] = BloodPentagramData(it).sprite() + BloodPentagramData(it).state();
+    show_blood(it);
 
     return 1;
 }
@@ -155,7 +161,7 @@ static void blood_penta_expire(Item it)
         if (BloodPentagramData(it).state() > 7) {
             BloodPentagramData(it).set_state(0);
         }
-        it->sprite[0] = BloodPentagramData(it).sprite() + BloodPentagramData(it).state();
+        show_blood(it);
     }
 }
 

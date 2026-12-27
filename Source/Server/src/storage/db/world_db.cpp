@@ -25,6 +25,7 @@
 #include "storage/db/record_fields.h"
 #include "storage/db/recipes_db.h"
 #include "storage/db/areas_db.h"
+#include "storage/db/sprites_db.h"
 #include "storage/db/quests_db.h"
 #include "storage/db/text_files_db.h"
 #include "storage/db/zones_db.h"
@@ -71,6 +72,7 @@ WorldTables world_tables(void)
                                               MAXITEM, items_base));
     t.push_back(std::make_unique<RecordTable>("effects", effect_record_fields, effect_record_field_count,
                                               sizeof(struct effect), MAXEFFECT, effects_base));
+    t.push_back(std::make_unique<EncodedTable>(sprites_table(game().sprites)));
     t.push_back(std::make_unique<EncodedTable>(recipes_table(game().recipes)));
     t.push_back(std::make_unique<EncodedTable>(areas_table(game().areas)));
     t.push_back(std::make_unique<EncodedTable>(zones_table(game().zones)));

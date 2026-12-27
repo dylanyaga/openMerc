@@ -94,13 +94,13 @@ SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game
 	src/game/items/item_tick.cpp src/game/items/item_step.cpp src/game/items/item_look.cpp \
 	src/game/effects/effect_kind.cpp src/game/effects/effects.cpp src/game/effects/graves.cpp src/game/npc/npc_actions.cpp src/game/npc/orders.cpp src/game/npc/driver_generic.cpp \
 	src/game/world/populate.cpp src/core/helper.cpp src/game/skills/skill_driver.cpp src/game/skills/spell_steps.cpp src/game/skills/identify.cpp src/game/skills/targeted.cpp src/game/skills/targeted_spells.cpp src/game/skills/hostile.cpp src/game/skills/hostile_spells.cpp src/game/skills/spells.cpp src/game/skills/skills.cpp \
-	src/game/npc/conversation.cpp src/game/world/area.cpp src/game/world/path.cpp src/game/world/visibility.cpp src/game/world/map.cpp src/game/session/messages.cpp src/game/characters/stats.cpp src/game/characters/character_rules.cpp src/game/characters/player_rules.cpp src/game/characters/stat.cpp src/game/world/sight.cpp src/game/characters/lookup.cpp src/game/characters/combat.cpp src/game/characters/inventory.cpp src/game/characters/look.cpp src/game/characters/shop.cpp src/game/characters/depot.cpp src/game/characters/creation.cpp src/game/world/placement.cpp src/game/world/tick_counters.cpp src/game/npc/brains/stunrun_brain.cpp \
+	src/game/npc/conversation.cpp src/game/world/area.cpp src/game/world/sprite_table.cpp src/game/world/path.cpp src/game/world/visibility.cpp src/game/world/map.cpp src/game/session/messages.cpp src/game/characters/stats.cpp src/game/characters/character_rules.cpp src/game/characters/player_rules.cpp src/game/characters/stat.cpp src/game/world/sight.cpp src/game/characters/lookup.cpp src/game/characters/combat.cpp src/game/characters/inventory.cpp src/game/characters/look.cpp src/game/characters/shop.cpp src/game/characters/depot.cpp src/game/characters/creation.cpp src/game/world/placement.cpp src/game/world/tick_counters.cpp src/game/npc/brains/stunrun_brain.cpp \
 	src/game/npc/brains/city_attack_brain.cpp src/game/npc/brains/malte_brain.cpp src/game/npc/lab9.cpp src/core/rdtsc.cpp \
 	src/app/sim.cpp src/app/config.cpp src/app/app.cpp src/app/log.cpp src/app/main.cpp src/app/cli.cpp \
 	src/app/admin_commands.cpp src/app/player_commands.cpp src/app/console.cpp src/storage/checkpoint.cpp src/app/attach.cpp \
 	src/app/lineedit.cpp src/net/connection.cpp src/net/packet_stats.cpp src/app/profiler.cpp src/game/session/motd.cpp src/net/netserver.cpp src/app/game_net.cpp src/app/game.cpp src/app/content_commands.cpp \
 	src/game/npc/brains/npc_brain.cpp src/game/npc/brains/unknown_brain.cpp src/game/npc/brains/brain_base.cpp src/game/npc/brains/generic_brain.cpp src/game/npc/looting.cpp src/game/npc/brains/scripted_brain.cpp src/game/npc/sights/npc_sight.cpp src/game/npc/sights/city_guard_sight.cpp src/storage/storage.cpp \
-	src/storage/db/db.cpp src/storage/db/db_schema.cpp src/storage/db/record_db.cpp src/storage/db/globals_db.cpp src/storage/db/recipes_db.cpp src/storage/db/zones_db.cpp src/storage/db/areas_db.cpp src/storage/db/quests_db.cpp src/storage/db/text_files_db.cpp \
+	src/storage/db/db.cpp src/storage/db/db_schema.cpp src/storage/db/record_db.cpp src/storage/db/globals_db.cpp src/storage/db/recipes_db.cpp src/storage/db/zones_db.cpp src/storage/db/areas_db.cpp src/storage/db/sprites_db.cpp src/storage/db/quests_db.cpp src/storage/db/text_files_db.cpp \
 	src/game/quests/quest_book.cpp src/game/quests/quest_log.cpp src/game/quests/quest_goals.cpp src/game/quests/quest_items.cpp src/game/quests/quest_gifts.cpp src/game/quests/quest_rules.cpp src/game/quests/quest_view.cpp \
 	src/storage/db/record_fields.cpp src/storage/db/slot_split.cpp src/storage/db/map_db.cpp src/storage/db/world_db.cpp \
 	src/storage/snapshot.cpp src/storage/content.cpp src/storage/content_files.cpp src/storage/record_toml.cpp src/web/web.cpp \
@@ -204,6 +204,7 @@ $(OBJDIR)/tests/world_rules.o $(OBJDIR)/tests/test_random_play.o $(OBJDIR)/tests
 #   testworld  the seed after the test world script's ten game minutes (NPCs up,
 #              two players): the unit tests and the web tests
 CONTENT_FILES := $(shell find content -name '*.toml' 2>/dev/null)
+SPRITE_NAMES  = ../../Resources/Sprites/numbers.toml
 SEED_DIR      = ./$(OBJDIR)/seed
 TESTWORLD_DIR = ./$(OBJDIR)/testworld
 SEED      = $(SEED_DIR)/world.db
@@ -211,7 +212,7 @@ TESTWORLD = $(TESTWORLD_DIR)/world.db
 SHAKEWORLD = ./$(OBJDIR)/shake/testworld/world.db
 seed: $(SEED)
 testworld: $(TESTWORLD)
-$(SEED): $(SERVER_BIN) $(CONTENT_FILES) data/badnames.txt data/badwords.txt deploy/server.conf.example
+$(SEED): $(SERVER_BIN) $(CONTENT_FILES) $(SPRITE_NAMES) data/badnames.txt data/badwords.txt deploy/server.conf.example
 	rm -rf $(SEED_DIR)
 	./$(SERVER_BIN) init $(SEED_DIR) --from . > $(OBJDIR)/seed.log 2>&1 || { cat $(OBJDIR)/seed.log; exit 1; }
 $(TESTWORLD): $(SEED) tests/world/testworld.sim
@@ -229,7 +230,7 @@ test: $(TEST_BIN) $(TESTWORLD)
 test-serial: $(TEST_BIN) $(TESTWORLD)
 	$(TEST_BIN) $(ARGS) </dev/null
 
-$(SHAKEWORLD): $(SERVER_BIN) $(CONTENT_FILES) data/badnames.txt data/badwords.txt deploy/server.conf.example \
+$(SHAKEWORLD): $(SERVER_BIN) $(CONTENT_FILES) $(SPRITE_NAMES) data/badnames.txt data/badwords.txt deploy/server.conf.example \
 		tests/world/testworld.sim tests/content_shake.py
 	python3 -I tests/content_shake.py --world-only
 

@@ -582,7 +582,7 @@ void uncover_loose(bool running)
     }
 }
 
-/* the files are the recipes, the zones, the areas, the quests and what the NPCs know; what the players have done stays theirs */
+/* the files are the sprites' names, the recipes, the zones, the areas, the quests and what the NPCs know; what the players have done stays theirs */
 void apply_rules(ContentFiles &files, LoadCounts &n)
 {
     const auto now = game().recipes.books(), from = files.recipes.books();
@@ -590,6 +590,18 @@ void apply_rules(ContentFiles &files, LoadCounts &n)
     for (size_t b = 0; b < now.size(); b++) {
         n.recipe_files_changed += !(*now[b].book == *from[b].book);
     }
+    if (files.sprites) {
+        SpriteTable sprites;
+
+        sprites.take(*files.sprites);
+        n.sprites_found = true;
+        n.sprites_changed = (int)std::ranges::count_if(
+                sprites.names(), [](const auto &s) { return game().sprites.name(s.first) != s.second; });
+        n.sprites_changed += (int)std::ranges::count_if(game().sprites.names(),
+                                                        [&](const auto &s) { return sprites.name(s.first).empty(); });
+        game().sprites = std::move(sprites);
+    }
+
     n.recipe_files_changed += game().recipes.soulstone_equipment != files.recipes.soulstone_equipment;
     game().recipes = std::move(files.recipes);
 

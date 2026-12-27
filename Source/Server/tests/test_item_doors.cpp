@@ -406,12 +406,15 @@ TEST_CASE("the Stronghold's coins: each use turns one a quarter, and its picture
     Character c = make_player({});
     Item coin = make_item({.driver = IDR_BSCOIN, .x = X, .y = Y});
 
-    CoinData(coin).set_sprite(700);
+    for (int place = 1; place <= 4; place++) {
+        game().sprites.add(710 - place, "items/coin." + std::to_string(place)); /* the numbers are in no order */
+    }
+    coin->sprite[0] = 709;
     for (unsigned turned : {1u, 2u, 3u, 0u, 1u}) {
         coin->flags &= ~IF_UPDATE;
         CHECK(item_kind(IDR_BSCOIN).use(c, coin) == 1);
         CHECK(CoinData(coin).rotation() == turned);
-        CHECK(coin->sprite[0] == 700 + (int)turned);
+        CHECK(coin->sprite[0] == 709 - (int)turned);
         CHECK(coin.has(IF_UPDATE));
     }
     CHECK(item_kind(IDR_BSCOIN).use(Character(), coin) == 0); /* only by somebody */

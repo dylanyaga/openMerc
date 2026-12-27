@@ -262,8 +262,10 @@ TEST_CASE(
         "crafting: a collector takes each eye once, tells which are missing, and with the last becomes something else")
 {
     Crafter t(IDR_EYECOLLECTOR);
-    const int sprite = t.it->sprite[0];
 
+    game().sprites.add(300, "items/collector.1");
+    game().sprites.add(200, "items/collector.2");
+    t.it->sprite[0] = 300;
     copy_text(t.it->description, "A collector.");
     define_item_template(HERB, {.name = "red eye"});
     define_item_template(OTHER, {.name = "blue eye"});
@@ -287,7 +289,7 @@ TEST_CASE(
     CHECK(t.held->used == USE_EMPTY);
     CHECK(t.c.hand().empty());
     CHECK(t.it->used == USE_ACTIVE);
-    CHECK(t.it->sprite[0] == sprite + 1);
+    CHECK(t.it->sprite[0] == 200);
     CHECK(t.it.has(IF_UPDATE));
     CHECK(t.it->temp == 0); /* it is no longer like any other */
     item_kind(IDR_EYECOLLECTOR).look(t.c, t.it);

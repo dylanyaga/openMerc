@@ -930,7 +930,7 @@ void lay_on_him(Cloak &cloak, Skin &lower, const std::vector<Arm> &arms, const P
 
 } // namespace
 
-Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh)
+Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh, const ArmTurns &arm_turns)
 {
     const bool spider = whole.kind == BodyKind::Spider;
     Figure figure = as_seen(pose.in_irons ? disarmed(whole) : whole);
@@ -944,7 +944,7 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh)
         put_in_irons(figure);
     }
     if (!spider) {
-        clear_arms(skeleton, figure);
+        clear_arms(skeleton, figure, arm_turns);
         turn_edges(skeleton, figure);
         clear_weapons(skeleton, figure);
     }

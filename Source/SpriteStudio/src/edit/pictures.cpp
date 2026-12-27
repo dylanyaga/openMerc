@@ -22,11 +22,12 @@ void Pictures::follow(const Document &document)
         return;
     }
     figure = document.figure();
+    poses = document.poses();
     revision = document.revision();
     any = true;
     drawn.clear();
     all.clear();
-    for (const std::vector<SetPicture> &some : {set_pictures(document.poses()), chained_pictures(document.poses())}) {
+    for (const std::vector<SetPicture> &some : {set_pictures(poses), chained_pictures(poses)}) {
         for (const SetPicture &p : some) {
             all.emplace(p.offset, p);
         }
@@ -45,7 +46,7 @@ void Pictures::want(const std::vector<int> &offsets)
             missing.push_back(&wanted->second);
         }
     }
-    const std::vector<Picture> made = draw_pictures(figure, missing, {}, cores(1));
+    const std::vector<Picture> made = draw_pictures(figure, poses, missing, {}, cores(1));
 
     for (size_t i = 0; i < missing.size(); i++) {
         drawn[missing[i]->offset] = made[i];

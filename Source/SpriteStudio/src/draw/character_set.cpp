@@ -13,11 +13,14 @@
 
 #include "draw/character_set.h"
 
-#include <filesystem>
 #include <algorithm>
+#include <filesystem>
+#include <iterator>
 
 #include "Common/char_motion.h"
 #include "draw/parallel.h"
+#include "figure/clear_arms.h"
+#include "figure/worn.h"
 
 namespace fs = std::filesystem;
 
@@ -73,26 +76,67 @@ std::vector<SetPicture> set_pictures(const PoseSet &poses)
     return out;
 }
 
-std::vector<Picture> draw_pictures(const Figure &figure, const std::vector<const SetPicture *> &wanted,
-                                   const View &view, unsigned threads)
+namespace {
+
+/* a picture's figure: its pose, and where its arms start (clear_arms.h) */
+struct Posed {
+    Pose pose;
+    ArmTurns arms;
+
+    bool operator==(const Posed &) const = default;
+};
+
+/* of each motion among these pictures, where the arms start in each of its frames */
+std::map<std::string, std::vector<ArmTurns>> arms_of(const Figure &figure, const PoseSet &poses,
+                                                     const std::vector<const SetPicture *> &wanted, unsigned threads)
 {
-    std::vector<const Pose *> poses; /* each once */
-    std::vector<size_t> pose_of;     /* a picture's among them */
+    std::map<std::string, std::vector<ArmTurns>> out;
 
+    if (figure.kind == BodyKind::Spider) {
+        return out;
+    }
     for (const SetPicture *p : wanted) {
-        const auto same = std::ranges::find_if(poses, [p](const Pose *pose) { return *pose == p->pose; });
-
-        pose_of.push_back((size_t)(same - poses.begin()));
-        if (same == poses.end()) {
-            poses.push_back(&p->pose);
+        if (frames_of(poses, p->motion)) {
+            out[p->motion];
         }
     }
-    std::vector<Surface> surfaces(poses.size());
+    const Figure seen = as_seen(figure);
+
+    for_each_index(out.size(), threads, [&](size_t i) {
+        auto &[motion, arms] = *std::next(out.begin(), (std::ptrdiff_t)i);
+        const auto &frames = *frames_of(poses, motion);
+
+        arms = arms_in_motion(seen, {frames.begin(), frames.end()}, motion == "walk");
+    });
+    return out;
+}
+
+} // namespace
+
+std::vector<Picture> draw_pictures(const Figure &figure, const PoseSet &poses,
+                                   const std::vector<const SetPicture *> &wanted, const View &view, unsigned threads)
+{
+    const std::map<std::string, std::vector<ArmTurns>> arms = arms_of(figure, poses, wanted, threads);
+    std::vector<Posed> posed;     /* each once */
+    std::vector<size_t> posed_of; /* a picture's among them */
+
+    for (const SetPicture *p : wanted) {
+        const auto motion = arms.find(p->motion);
+        const Posed is = {p->pose, motion == arms.end() ? ArmTurns{} : motion->second[(size_t)p->frame]};
+        const auto same = std::ranges::find(posed, is);
+
+        posed_of.push_back((size_t)(same - posed.begin()));
+        if (same == posed.end()) {
+            posed.push_back(is);
+        }
+    }
+    std::vector<Surface> surfaces(posed.size());
     std::vector<Picture> drawn(wanted.size());
 
-    for_each_index(poses.size(), threads, [&](size_t i) { surfaces[i] = figure_surface(figure, *poses[i]); });
+    for_each_index(posed.size(), threads,
+                   [&](size_t i) { surfaces[i] = figure_surface(figure, posed[i].pose, {}, posed[i].arms); });
     for_each_index(wanted.size(), threads,
-                   [&](size_t i) { drawn[i] = draw_surface(surfaces[pose_of[i]], wanted[i]->yaw, view); });
+                   [&](size_t i) { drawn[i] = draw_surface(surfaces[posed_of[i]], wanted[i]->yaw, view); });
     return drawn;
 }
 
@@ -112,7 +156,7 @@ std::vector<SetPicture> chained_pictures(const PoseSet &poses)
 
 namespace {
 
-PictureSet draw_all(const Figure &figure, const std::vector<SetPicture> &all, const View &view)
+PictureSet draw_all(const Figure &figure, const PoseSet &poses, const std::vector<SetPicture> &all, const View &view)
 {
     std::vector<const SetPicture *> wanted;
     PictureSet out;
@@ -120,7 +164,7 @@ PictureSet draw_all(const Figure &figure, const std::vector<SetPicture> &all, co
     for (const SetPicture &p : all) {
         wanted.push_back(&p);
     }
-    const std::vector<Picture> drawn = draw_pictures(figure, wanted, view, cores());
+    const std::vector<Picture> drawn = draw_pictures(figure, poses, wanted, view, cores());
 
     for (size_t i = 0; i < all.size(); i++) {
         out[all[i].offset] = drawn[i];
@@ -132,12 +176,12 @@ PictureSet draw_all(const Figure &figure, const std::vector<SetPicture> &all, co
 
 PictureSet draw_set(const Figure &figure, const PoseSet &poses, const View &view)
 {
-    return draw_all(figure, set_pictures(poses), view);
+    return draw_all(figure, poses, set_pictures(poses), view);
 }
 
 PictureSet draw_chained(const Figure &figure, const PoseSet &poses)
 {
-    return draw_all(figure, chained_pictures(poses), {});
+    return draw_all(figure, poses, chained_pictures(poses), {});
 }
 
 bool save_set(const PictureSet &pictures, const std::string &folder, bool replace, std::string &err)

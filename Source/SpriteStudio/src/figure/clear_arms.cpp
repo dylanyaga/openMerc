@@ -34,6 +34,7 @@ constexpr double IN_HAND = 7;            /* pixels of it around the hand: his ot
 constexpr double MOST_HELD = 60;         /* degrees it is turned in the hand at most */
 constexpr double OFF_HEAD = 0.25;        /* pixels a shoulder piece is moved at a time */
 constexpr double MOST_OFF = 3;           /* and at most: farther it would not lie on the shoulder */
+constexpr int EVENED = 4;                /* times the pictures of a motion are evened out */
 constexpr int AROUND = 12;               /* places around it that are looked at */
 constexpr int WAYS = 12;                 /* it may turn */
 constexpr Bone ARM[] = {Bone::UpperArm, Bone::Forearm, Bone::Hand, Bone::Weapon};
@@ -319,30 +320,34 @@ void turn_arm(Skeleton &skeleton, Side side, const Vec3 &axis, double degrees)
 
 /* Turns something of his by as little as it takes to have it out of him, away from where it points in whichever direction
    that is. `turn` turns it in a skeleton by so many degrees around an axis; `depth` says how deep it is in him then, or
-   anything from `enough` on if it is no less than that. */
+   anything from `enough` on if it is no less than that. Returns the axis, as long as the degrees. */
 template <class Turned, class Depth>
-void turn_out(Skeleton &skeleton, const Vec3 &points, double most, const Turned &turn, const Depth &depth)
+Vec3 turn_out(Skeleton &skeleton, const Vec3 &points, double most, const Turned &turn, const Depth &depth)
 {
     const Skeleton before = skeleton;
     const Vec3 one = unit(cross(points, std::abs(points.z) < 0.7 ? Vec3{0, 0, 1} : Vec3{1, 0, 0}));
     const Vec3 other = cross(points, one);
     double least = depth(before, 1000.0), turned_by = 0;
+    Vec3 out;
 
     for (double degrees = DEGREES; degrees <= most && least > 0; degrees += DEGREES) {
         for (int way = 0; way < WAYS; way++) {
             const double round = 360.0 * way / WAYS;
+            const Vec3 axis = one * std::cos(radians(round)) + other * std::sin(radians(round));
             Skeleton tried = before;
 
-            turn(tried, one * std::cos(radians(round)) + other * std::sin(radians(round)), degrees);
+            turn(tried, axis, degrees);
             const double wanted = least - (degrees - turned_by) * GAINS;
 
             if (const double in = depth(tried, wanted); in < wanted) {
                 least = in;
                 turned_by = degrees;
                 skeleton = tried;
+                out = axis * degrees;
             }
         }
     }
+    return out;
 }
 
 } // namespace
@@ -352,20 +357,51 @@ double arm_in_body(const Figure &seen, const Skeleton &skeleton, Side side)
     return deepest(solids(seen, skeleton), skeleton, side, spots(seen, side));
 }
 
-void clear_arms(Skeleton &skeleton, const Figure &seen)
+ArmTurns clear_arms(Skeleton &skeleton, const Figure &seen, const ArmTurns &start)
 {
     const std::vector<Solid> around = solids(seen, skeleton);
+    ArmTurns turns = start;
 
     for (const Side side : {Side::Right, Side::Left}) {
         const std::vector<Spot> arm = spots(seen, side);
+        Vec3 &turn = turns[side == Side::Left ? 1 : 0];
+
+        if (const double degrees = length(turn); degrees > 0) {
+            turn_arm(skeleton, side, turn * (1 / degrees), degrees);
+        }
         /* whichever way the hand goes from where it is */
         const Vec3 reach = unit(skeleton.bone(Bone::Hand, side).point(100) - skeleton.bone(Bone::UpperArm, side).from);
 
-        turn_out(
+        turn += turn_out(
                 skeleton, reach, MOST,
                 [side](Skeleton &tried, const Vec3 &axis, double degrees) { turn_arm(tried, side, axis, degrees); },
                 [&](const Skeleton &tried, double enough) { return deepest(around, tried, side, arm, enough); });
     }
+    return turns;
+}
+
+std::vector<ArmTurns> arms_in_motion(const Figure &seen, const std::vector<Pose> &poses, bool ring)
+{
+    const size_t n = poses.size();
+    std::vector<ArmTurns> starts(n);
+
+    for (int i = 0; i < EVENED && n > 1; i++) {
+        std::vector<ArmTurns> turns;
+
+        for (size_t k = 0; k < n; k++) {
+            Skeleton skeleton = place_bones(seen.body, poses[k]);
+
+            turns.push_back(clear_arms(skeleton, seen, starts[k]));
+        }
+        for (size_t k = 0; k < n; k++) {
+            const size_t before = k > 0 ? k - 1 : ring ? n - 1 : k, after = k + 1 < n ? k + 1 : ring ? 0 : k;
+
+            for (size_t arm = 0; arm < starts[k].size(); arm++) {
+                starts[k][arm] = turns[k][arm] * 0.5 + (turns[before][arm] + turns[after][arm]) * 0.25;
+            }
+        }
+    }
+    return starts;
 }
 
 void clear_weapons(Skeleton &skeleton, const Figure &seen)

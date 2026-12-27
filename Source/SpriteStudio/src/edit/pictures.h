@@ -32,6 +32,7 @@ class Pictures {
 
   private:
     Figure figure;
+    PoseSet poses;
     unsigned revision = 0;
     bool any = false;
     std::map<int, SetPicture> all;

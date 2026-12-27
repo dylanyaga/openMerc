@@ -162,15 +162,6 @@ double Judge::operator()(const Subject &subject) const
 namespace {
 
 using Frames = std::array<Pose, WALK_FRAMES>;
-static_assert(WALK_FRAMES == ACTION_FRAMES);
-
-/* the poses of "walk" or of an action, from a PoseSet that may be changed or one that may not */
-template <class Set> auto &frames_of(Set &poses, const std::string &motion)
-{
-    const auto action = std::ranges::find(ACTION_NAMES, motion);
-
-    return action == std::end(ACTION_NAMES) ? poses.walk : poses.actions[(size_t)(action - std::begin(ACTION_NAMES))];
-}
 
 /* the picture numbers of a set that `wanted` says yes to and the original has */
 template <class Wanted> Judge judge_by(const PictureSet &original, const Wanted &wanted)
@@ -295,7 +286,7 @@ Judge judge_frame(const PictureSet &original, const std::string &motion, int fra
 
 std::vector<double> between_neighbours(const PoseSet &poses, const std::string &motion, int frame)
 {
-    const Frames &all = frames_of(poses, motion);
+    const Frames &all = *frames_of(poses, motion);
     const bool walks = motion == "walk";
     const Pose &last = !walks && frame == 0 ? poses.stand : all[(size_t)(frame + WALK_FRAMES - 1) % WALK_FRAMES];
     const Pose &next = !walks && frame == WALK_FRAMES - 1 ? poses.stand : all[(size_t)(frame + 1) % WALK_FRAMES];
@@ -476,7 +467,7 @@ class MotionRound {
     MotionRound(const Subject &so_far, const PictureSet &pictures, const std::string &of, const Effort &how_long,
                 int nth)
         : subject(so_far), original(pictures), motion(of), effort(how_long), round(nth),
-          before(frames_of(so_far.poses, of))
+          before(*frames_of(so_far.poses, of))
     {}
 
     /* the first: each pose of a walk by itself, from legs that step */
@@ -526,7 +517,7 @@ class MotionRound {
 
             settle(s, angles_of(frame), judge_frame(original, motion, (int)frame), pull);
             found[frame] = {
-                    look(frame, frames_of(s.poses, motion)[frame], pull, options(frame, effort.steps * 2 / 3, 1))};
+                    look(frame, (*frames_of(s.poses, motion))[frame], pull, options(frame, effort.steps * 2 / 3, 1))};
         });
     }
 
@@ -536,7 +527,7 @@ class MotionRound {
         double sum = 0;
 
         for (size_t frame = 0; frame < N; frame++) {
-            frames_of(out.poses, motion)[frame] = best(frame).pose;
+            (*frames_of(out.poses, motion))[frame] = best(frame).pose;
             sum += best(frame).score;
         }
         return sum / (double)N;
@@ -555,12 +546,12 @@ class MotionRound {
     {
         Subject s = subject;
 
-        frames_of(s.poses, motion)[frame] = pose;
+        (*frames_of(s.poses, motion))[frame] = pose;
         return s;
     }
     std::vector<Knob> angles_of(size_t frame) const
     {
-        return pose_knobs([this, frame](Subject &s) -> Pose & { return frames_of(s.poses, motion)[frame]; },
+        return pose_knobs([this, frame](Subject &s) -> Pose & { return (*frames_of(s.poses, motion))[frame]; },
                           wears_cloak(subject.figure));
     }
     Attempt look(size_t frame, const Pose &from, const Pull &pull, const SearchOptions &options) const
@@ -568,7 +559,7 @@ class MotionRound {
         Subject s = with(frame, from);
         const double score = improve(s, angles_of(frame), judge_frame(original, motion, (int)frame), options, pull);
 
-        return {score, frames_of(s.poses, motion)[frame]};
+        return {score, (*frames_of(s.poses, motion))[frame]};
     }
     /* the same with the arm somewhere else, if that is clearly better */
     Pose elsewhere(const Pose &now, size_t frame, const Arm &arm) const
@@ -613,7 +604,7 @@ class MotionRound {
             all.insert(all.end(), holds.begin(), holds.end());
         }
         follow_up(thrown, all, judge, effort.steps / 6, effort.workers);
-        return judge(thrown.at(0)) > judge(is) + CLEARLY ? frames_of(thrown[0].poses, motion)[frame] : now;
+        return judge(thrown.at(0)) > judge(is) + CLEARLY ? (*frames_of(thrown[0].poses, motion))[frame] : now;
     }
     SearchOptions options(size_t job, int steps, unsigned workers) const
     {

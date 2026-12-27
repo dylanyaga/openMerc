@@ -15,7 +15,11 @@
 #ifndef FIGURES_CLEAR_ARMS_H
 #define FIGURES_CLEAR_ARMS_H
 
+#include <array>
+#include <vector>
+
 #include "figure/figure.h"
+#include "figure/pose.h"
 #include "figure/skeleton.h"
 
 /* How many pixels too deep an arm is in him: in his trunk, his head or a leg, or in what he wears there. 0 if it is
@@ -24,9 +28,18 @@
    it. */
 double arm_in_body(const Figure &seen, const Skeleton &skeleton, Side side);
 
+/* how far his right and his left arm are turned at the shoulder: around this axis, as many degrees as it is long */
+using ArmTurns = std::array<Vec3, 2>;
+
 /* The poses are made for a slim body: on a stout one, in a wide robe or beside a hat an arm would go through him. Each
-   arm that does is turned at the shoulder, as little as it takes; what it holds goes on pointing where it did. */
-void clear_arms(Skeleton &skeleton, const Figure &seen);
+   arm that does is turned at the shoulder, as little as it takes from `start` on; what it holds goes on pointing where
+   it did. Returns how far they are turned then, all in all. */
+ArmTurns clear_arms(Skeleton &skeleton, const Figure &seen, const ArmTurns &start = {});
+
+/* Where clear_arms() is to start in each picture of a motion. By itself one picture may take an arm around him on
+   another side than the next, or only one of them has to, and his hand would jump: here each goes along with those
+   beside it. `ring`: after the last picture comes the first. */
+std::vector<ArmTurns> arms_in_motion(const Figure &seen, const std::vector<Pose> &poses, bool ring);
 
 /* The same for what he holds, once his arms are where they stay: it is turned in the hand, out of his trunk, his head, his
    legs, his arms and the ground. Near the hand his other hand and arm do not count, they may hold it too. */

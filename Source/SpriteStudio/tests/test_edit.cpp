@@ -597,6 +597,38 @@ TEST_CASE("the pictures follow the character")
     CHECK(p.at(0) == drawn(DX_UP));
 }
 
+TEST_CASE("the window shows a motion as the whole set has it, its arms going along with each other")
+{
+    const Scratch scratch;
+    Document d;
+    Pictures p;
+    std::string err;
+    std::vector<Part> parts = {ball(Bone::Hips, Side::Middle, 0, 1)};
+    PoseSet poses = standing();
+
+    parts[0].rings = {{-100, 8, 8, 8}, {100, 8, 8, 8}}; /* in the way of a hand */
+    for (const Bone b : {Bone::UpperArm, Bone::Forearm, Bone::Hand}) {
+        parts.push_back(ball(b, Side::Both, 0, 1, 1));
+        parts.back().rings = {{0, 1, 1, 1}, {100, 1, 1, 1}};
+    }
+    for (size_t i = 0; i < poses.walk.size(); i++) {
+        poses.walk[i].left_arm_out = i % 2 ? 40 : 0;
+    }
+    std::filesystem::create_directories(scratch.dir / "poses");
+    REQUIRE(save_text(poses_toml(poses), scratch.file("poses/test.toml"), err));
+    REQUIRE(save_text(figure_toml(plain_figure(parts)), scratch.file("wide.toml"), err));
+    REQUIRE_MESSAGE(d.open(scratch.file("wide.toml"), err), err);
+    p.follow(d);
+    const PictureSet all = draw_set(d.figure(), d.poses());
+    int alone = 0;
+
+    for (int i = 64; i < 72; i++) {
+        CHECK(p.at(i) == all.at(i));
+        alone += p.at(i) == draw_figure(d.figure(), d.poses().walk[(size_t)i - 64], facing_yaw(DX_UP));
+    }
+    CHECK(alone < 8);
+}
+
 TEST_CASE("a spider's sliders change its own parts, and a person's do nothing to it")
 {
     Figure spider = plain_figure({ball(Bone::Head, Side::Middle, 50, 2), ball(Bone::Abdomen, Side::Middle, 50, 2)});

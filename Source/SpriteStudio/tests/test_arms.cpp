@@ -14,8 +14,14 @@
 /* What an arm goes around: whatever he wears, beside him, before him and above his shoulders. */
 #include "figures_test.h"
 
+#include <algorithm>
+#include <vector>
+
+#include "draw/character_set.h"
 #include "figure/clear_arms.h"
 #include "figure/skeleton.h"
+#include "figure/surface.h"
+#include "figure/worn.h"
 
 namespace {
 
@@ -285,4 +291,175 @@ TEST_CASE("a hand goes around a leg, and farther if a skirt is over it")
     const Figure cloaked = with({thigh, skirt});
 
     CHECK(arm_in_body(cloaked, place_bones(cloaked.body, knee_up), Side::Left) == doctest::Approx(in));
+}
+
+namespace {
+
+/* how far his left hand is moved in each picture, from where the pose has it */
+struct Swing {
+    std::vector<Vec3> moved;
+    double deepest = 0; /* that an arm is in him still */
+};
+
+Swing swing(const Figure &f, const std::vector<Pose> &poses, const std::vector<ArmTurns> &starts)
+{
+    Swing out;
+
+    for (size_t i = 0; i < poses.size(); i++) {
+        const Skeleton was = place_bones(f.body, poses[i]);
+        Skeleton is = was;
+
+        clear_arms(is, f, starts[i]);
+        out.moved.push_back(is.bone(Bone::Hand, Side::Left).from - was.bone(Bone::Hand, Side::Left).from);
+        out.deepest = std::max(out.deepest, arm_in_body(f, is, Side::Left));
+    }
+    return out;
+}
+
+Swing one_by_one(const Figure &f, const std::vector<Pose> &poses)
+{
+    return swing(f, poses, std::vector<ArmTurns>(poses.size()));
+}
+
+Swing together(const Figure &f, const std::vector<Pose> &poses, bool ring = false)
+{
+    return swing(f, poses, arms_in_motion(f, poses, ring));
+}
+
+/* the farthest it jumps from one picture to the next */
+double jump(const Swing &s)
+{
+    double most = 0;
+
+    for (size_t i = 0; i + 1 < s.moved.size(); i++) {
+        most = std::max(most, length(s.moved[i + 1] - s.moved[i]));
+    }
+    return most;
+}
+
+/* his raised left hand in each picture: the larger the angle, the farther over his head */
+std::vector<Pose> over_head(const std::vector<double> &angles)
+{
+    std::vector<Pose> out;
+
+    for (const double angle : angles) {
+        out.push_back(raised());
+        out.back().left_arm_out = angle;
+    }
+    return out;
+}
+
+/* he waves, and only in the middle his hand has to go around his hat */
+std::vector<Pose> wave()
+{
+    return over_head({-30, -20, -8, 0, 14, 2, -12, -30});
+}
+
+Figure in_a_hat()
+{
+    return with({tube("Hat", Bone::Head, Side::Middle, 0, 200, 4, Place::Hat)});
+}
+
+} // namespace
+
+TEST_CASE("an arm that has to go around him in one picture does not jump there from the picture before")
+{
+    const Figure he = in_a_hat();
+    const Swing alone = one_by_one(he, wave()), all = together(he, wave());
+
+    CHECK(jump(alone) > 3);
+    CHECK(jump(all) < 0.6 * jump(alone));
+    CHECK_MESSAGE(all.deepest < 0.1, "and it still goes around him");
+}
+
+TEST_CASE("an arm goes around him on the same side in all pictures of a motion")
+{
+    const Figure he = in_a_hat();
+    const std::vector<Pose> poses =
+            over_head({35, 40, 35, 40, 35, 40, 35, 40}); /* by itself one goes left, one right */
+    const Swing alone = one_by_one(he, poses), all = together(he, poses);
+
+    CHECK(jump(alone) > 15);
+    CHECK(jump(all) < 5);
+    CHECK(all.deepest < 0.1);
+}
+
+TEST_CASE("where no arm is in the way, or every picture is the same, a motion is as its pictures are by themselves")
+{
+    const Figure slim = with({}), he = in_a_hat();
+
+    for (const Vec3 &v : together(slim, wave()).moved) {
+        CHECK(length(v) == 0);
+    }
+    const Pose up = raised();
+    const std::vector<Pose> still(5, up);
+    const Swing alone = one_by_one(he, still), all = together(he, still);
+
+    CHECK(length(alone.moved[0]) > 0.5);
+    for (size_t i = 0; i < still.size(); i++) {
+        CHECK(length(all.moved[i] - alone.moved[i]) < 0.1);
+    }
+    CHECK(arms_in_motion(he, {up}, true) == std::vector<ArmTurns>(1));
+    CHECK(arms_in_motion(he, {}, true).empty());
+}
+
+TEST_CASE("only in a walk the last picture and the first go along with each other")
+{
+    const Figure he = in_a_hat();
+    std::vector<Pose> last_only(12, HANGING);
+
+    last_only.back() = raised();
+    CHECK(length(arms_in_motion(he, last_only, false).front()[1]) == 0);
+    CHECK(length(arms_in_motion(he, last_only, true).front()[1]) > 0.5);
+    std::ranges::reverse(last_only);
+    CHECK(length(arms_in_motion(he, last_only, false).back()[1]) == 0);
+    CHECK(length(arms_in_motion(he, last_only, true).back()[1]) > 0.5);
+}
+
+TEST_CASE("an arm is turned from where it is told to start, and no farther if it is clear of him there")
+{
+    const Figure he = in_a_hat();
+    const Pose up = raised();
+    const auto turned_from = [&](const ArmTurns &start) {
+        Skeleton s = place_bones(he.body, up);
+
+        return clear_arms(s, he, start);
+    };
+    const ArmTurns by_itself = turned_from({});
+
+    CHECK(length(by_itself[0]) == 0);
+    CHECK(length(by_itself[1]) > 1);
+    CHECK_MESSAGE(turned_from(by_itself) == by_itself, "there it is clear");
+    const ArmTurns half = {Vec3{}, by_itself[1] * 0.5}, from_half = turned_from(half);
+
+    CHECK(length(from_half[1]) > length(half[1]) + 0.5);
+    CHECK(turned_from({Vec3{0, 0, 7}, by_itself[1]})[0] == Vec3{0, 0, 7});
+}
+
+TEST_CASE("the pictures of a set are drawn with the arms of their motion")
+{
+    Figure he = in_a_hat();
+    PoseSet s = standing();
+    const std::vector<Pose> frames = wave();
+
+    he.shape[(size_t)Shape::Head] = 130; /* his arms go around him as he is seen */
+    const Figure seen = as_seen(he);
+
+    std::ranges::copy(frames, s.walk.begin());
+    std::ranges::copy(frames, s.actions[5].begin());
+    const std::vector<ArmTurns> walk = arms_in_motion(seen, frames, true), action = arms_in_motion(seen, frames, false);
+    const PictureSet drawn = draw_set(he, s);
+    int wrong = 0, differ = 0;
+
+    for (const SetPicture &p : set_pictures(s)) {
+        const auto frame = (size_t)p.frame;
+        const ArmTurns start = p.motion == std::string("walk")   ? walk[frame]
+                               : p.motion == std::string("wave") ? action[frame]
+                                                                 : ArmTurns{};
+
+        wrong += drawn.at(p.offset) != draw_surface(figure_surface(he, p.pose, {}, start), p.yaw);
+        differ += drawn.at(p.offset) != draw_figure(he, p.pose, p.yaw);
+    }
+    CHECK(wrong == 0);
+    CHECK(differ > 20);
 }

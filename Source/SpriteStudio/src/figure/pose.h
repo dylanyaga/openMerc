@@ -15,9 +15,12 @@
 #ifndef FIGURES_POSE_H
 #define FIGURES_POSE_H
 
+#include <algorithm>
 #include <array>
+#include <iterator>
 #include <optional>
 #include <string>
+#include <string_view>
 
 inline constexpr int WALK_FRAMES = 8;
 inline constexpr int TURN_FRAMES = 4;
@@ -140,5 +143,17 @@ inline constexpr const char *IN_CHAINS = "in_chains";
 /* the actions' names in a file, in the order of their pictures */
 inline constexpr const char *ACTION_NAMES[ACTIONS] = {"attack", "pick_up", "attack_around", "attack_other",
                                                       "bow",    "wave",    "give",          "skill"};
+
+/* the poses of "walk" or of an action, from a PoseSet that may be changed or one that may not; nullptr if `motion` is
+   neither */
+template <class Set> auto *frames_of(Set &poses, std::string_view motion)
+{
+    static_assert(WALK_FRAMES == ACTION_FRAMES);
+    const auto action = std::ranges::find(ACTION_NAMES, motion);
+
+    return motion == "walk"                   ? &poses.walk
+           : action == std::end(ACTION_NAMES) ? nullptr
+                                              : &poses.actions[(size_t)(action - std::begin(ACTION_NAMES))];
+}
 
 #endif

@@ -33,6 +33,7 @@ struct Vec3 {
     {
         return {x * f, y * f, z * f};
     }
+    bool operator==(const Vec3 &) const = default;
     Vec3 &operator+=(const Vec3 &o)
     {
         return *this = *this + o;

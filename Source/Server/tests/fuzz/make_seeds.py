@@ -22,6 +22,8 @@ login:  the set-up byte's bits turn on the player cap and the ban; the
         pass1 = pass2 = 0 are filled in by the harness (fuzz_login.cpp).
 """
 import os
+import pathlib
+import re
 import sys
 
 
@@ -108,8 +110,10 @@ def login_seeds(outdir):
     # ChallengeAnswer field 3 (an empty one: the harness fills it)
     def piece(env):
         return bytes([len(env)]) + env
-    new_hello = piece(bytes([0x0a, 0x06, 0x08, 0x01, 0x18, 0x01, 0x20, 0x03]))
-    old_hello = piece(bytes([0x0a, 0x04, 0x08, 0x01, 0x28, 0x01]))
+    proto = pathlib.Path(__file__).resolve().parents[3] / 'Common/proto/merc.proto'
+    version = int(re.search(r'PROTOCOL_VERSION = (\d+);', proto.read_text())[1])  # another one is refused at once
+    new_hello = piece(bytes([0x0a, 0x06, 0x08, version, 0x18, 0x01, 0x20, 0x03]))
+    old_hello = piece(bytes([0x0a, 0x04, 0x08, version, 0x28, 0x01]))
     old_protocol = piece(bytes([0x0a, 0x04, 0x08, 0x00, 0x28, 0x01]))
     framed_answer = piece(bytes([0x1a, 0x00]))
     wrong_answer = piece(bytes([0x1a, 0x03, 0x08, 0xb9, 0x60]))

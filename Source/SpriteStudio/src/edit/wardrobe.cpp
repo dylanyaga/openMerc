@@ -78,8 +78,9 @@ Wardrobe::Named Wardrobe::piece_named(const std::string &name) const
 {
     Figure there;
     std::string err;
+    std::error_code ec;
 
-    if (file_name(name).empty() || !fs::exists(piece_path(name))) {
+    if (file_name(name).empty() || !fs::exists(piece_path(name), ec)) {
         return Named::No;
     }
     return load_look(piece_path(name), there, err) && fitting(there, Place::OnChest) ? Named::Emblem : Named::Clothes;
@@ -108,7 +109,9 @@ std::string Wardrobe::preset_path(const std::string &name) const
 
 bool Wardrobe::has_preset(const std::string &name) const
 {
-    return !file_name(name).empty() && fs::exists(preset_path(name));
+    std::error_code ec;
+
+    return !file_name(name).empty() && fs::exists(preset_path(name), ec);
 }
 
 bool Wardrobe::save_preset(const Figure &figure, const std::string &name, std::string &err)

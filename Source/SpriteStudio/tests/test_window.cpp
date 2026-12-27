@@ -279,6 +279,29 @@ TEST_CASE("the window: nothing is lost without a question")
     CHECK_FALSE(d.dirty());
 }
 
+TEST_CASE("the window: the question about changes says why they can't be saved, and goes on asking")
+{
+    Program p;
+    const std::string file = p.scratch.file("one.toml");
+    const std::string in_question = "not saved.\n" + file; /* the bar at the top says it too */
+
+    p.drag("Head", 30);
+    std::filesystem::remove(file);
+    std::filesystem::create_directory(file); /* nothing can be written there */
+    p.window->quit();
+    p.wait();
+    CHECK_FALSE(p.screen->shows(file));
+    p.screen->click("Save");
+    p.wait();
+    CHECK(p.window->running);
+    CHECK(p.screen->shows(in_question));
+    p.screen->click("Cancel");
+    p.wait();
+    p.window->quit();
+    p.wait();
+    CHECK_FALSE_MESSAGE(p.screen->shows(in_question), "it is asked anew");
+}
+
 TEST_CASE("the window: with nothing changed it closes at once")
 {
     Program p;
@@ -543,6 +566,10 @@ TEST_CASE("the window: an emblem is drawn on the grid, saved under a name and wo
     p.screen->hold(false);
     p.screen->press(ImGuiMod_Ctrl, ImGuiKey_Z);
     p.screen->press(ImGuiMod_Ctrl, ImGuiKey_Y);
+    p.screen->press(ImGuiMod_Ctrl, ImGuiKey_Z);
+    p.screen->hold_key(ImGuiMod_Shift, true);
+    p.screen->press(ImGuiMod_Ctrl, ImGuiKey_Z);
+    p.screen->hold_key(ImGuiMod_Shift, false);
     p.screen->click("Replace it");
     p.wait();
     CHECK(worn_at(d.figure(), Place::OnBack)->drawing.rows[8] == ".....22..22.....");
@@ -819,6 +846,19 @@ TEST_CASE("the window: a character that is too large says so before it is put in
     CHECK(p.screen->has("Put it in the game"));
 }
 
+TEST_CASE("the window: a list of art that can't be read matters to the game, not to a folder")
+{
+    Program p;
+
+    std::ofstream(p.scratch.file("graphics/art.toml")) << "art = [";
+    p.menu("File", "Put in the game...");
+    CHECK(p.screen->shows("art.toml"));
+    p.screen->click("Cancel");
+    p.wait();
+    p.menu("File", "Save pictures to a folder...");
+    CHECK_FALSE(p.screen->shows("art.toml"));
+}
+
 TEST_CASE("the window: the pictures are saved to a folder, and only replaced when asked to")
 {
     Program p;
@@ -846,19 +886,6 @@ TEST_CASE("the window: the pictures are saved to a folder, and only replaced whe
     p.screen->click("Save them");
     CHECK(p.screen->shows("008.png: already exists"));
     std::ofstream(folder + "/000.png") << "one";
-TEST_CASE("the window: a list of art that can't be read matters to the game, not to a folder")
-{
-    Program p;
-
-    std::ofstream(p.scratch.file("graphics/art.toml")) << "art = [";
-    p.menu("File", "Put in the game...");
-    CHECK(p.screen->shows("art.toml"));
-    p.screen->click("Cancel");
-    p.wait();
-    p.menu("File", "Save pictures to a folder...");
-    CHECK_FALSE(p.screen->shows("art.toml"));
-}
-
     std::filesystem::remove(folder + "/008.png");
     p.wait();
     p.screen->click("Replace them");

@@ -235,7 +235,11 @@ void read_worn(Check &check, const TomlValue &row, Figure &f)
 
     w.name = check.text(v[1], "the name of something worn");
     w.place = (Place)check.word(v[0], PLACE_NAMES, PLACES, w.name + ": the place");
-    if (w.place == Place::Body || is_emblem(w.place) || worn_at(f, w.place)) {
+    if (w.place == Place::Body) {
+        check.wrong(w.name + ": nothing can be worn at the place " + v[0].string);
+    } else if (is_emblem(w.place)) {
+        check.wrong(w.name + ": the place " + v[0].string + " is for an emblem");
+    } else if (worn_at(f, w.place)) {
         check.wrong(w.name + ": the place " + v[0].string + " is taken");
     }
     for (const TomlValue &c : check.list(v[2], 0, MOST_PARTS, w.name + ": what it covers")) {

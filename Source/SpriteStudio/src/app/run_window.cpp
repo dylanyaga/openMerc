@@ -35,6 +35,54 @@ int failed(const std::string &why)
     return 1;
 }
 
+/* SDL's window with ImGui on it, for as long as this is there */
+struct Screen {
+    SDL_Window *window = nullptr;
+    SDL_Renderer *renderer = nullptr;
+
+    Screen(int width, int height)
+    {
+        SDL_SetAppMetadata("openMerc Sprite Studio", "0.1", "openmerc-sprite-studio");
+        if (!SDL_Init(SDL_INIT_VIDEO)) {
+            return;
+        }
+        window = SDL_CreateWindow("openMerc Sprite Studio", width, height,
+                                  SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+        renderer = window ? SDL_CreateRenderer(window, nullptr) : nullptr;
+        if (!renderer) {
+            return;
+        }
+        SDL_SetRenderVSync(renderer, 1);
+        SDL_ShowWindow(window);
+        ImGui::CreateContext();
+        ImGui::GetIO().IniFilename = nullptr;
+        ImGui::StyleColorsDark();
+        ImGui_ImplSDL3_InitForSDLRenderer(window, renderer);
+        ImGui_ImplSDLRenderer3_Init(renderer);
+    }
+    ~Screen()
+    {
+        if (renderer) {
+            ImGui_ImplSDLRenderer3_Shutdown();
+            ImGui_ImplSDL3_Shutdown();
+            ImGui::DestroyContext();
+            SDL_DestroyRenderer(renderer);
+        }
+        if (window) {
+            SDL_DestroyWindow(window);
+        }
+        SDL_Quit();
+    }
+    Screen(const Screen &) = delete;
+    Screen &operator=(const Screen &) = delete;
+
+    /* false: SDL_GetError() says why */
+    bool works() const
+    {
+        return renderer != nullptr;
+    }
+};
+
 void loop(Window &app, SDL_Window *window, SDL_Renderer *renderer, const std::string &screenshot)
 {
     Uint64 last = SDL_GetTicksNS();
@@ -98,48 +146,24 @@ bool ask_folder(WindowOptions &options, SDL_Window *window, SDL_Renderer *render
 
 int run_window(WindowOptions options)
 {
-    SDL_SetAppMetadata("openMerc Sprite Studio", "0.1", "openmerc-sprite-studio");
-    if (!SDL_Init(SDL_INIT_VIDEO)) {
+    const Screen screen(options.width, options.height);
+
+    if (!screen.works()) {
         return failed(std::string("SDL: ") + SDL_GetError());
     }
-    SDL_Window *window = SDL_CreateWindow("openMerc Sprite Studio", options.width, options.height,
-                                          SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
-    SDL_Renderer *renderer = window ? SDL_CreateRenderer(window, nullptr) : nullptr;
-
-    if (!renderer) {
-        return failed(std::string("SDL: ") + SDL_GetError());
+    if ((options.figures.empty() || options.graphics.empty()) && !ask_folder(options, screen.window, screen.renderer)) {
+        return options.screenshot.empty() ? 0 : 1; /* the picture is not the one that was asked for */
     }
-    SDL_SetRenderVSync(renderer, 1);
-    SDL_ShowWindow(window);
-    ImGui::CreateContext();
-    ImGui::GetIO().IniFilename = nullptr;
-    ImGui::StyleColorsDark();
-    ImGui_ImplSDL3_InitForSDLRenderer(window, renderer);
-    ImGui_ImplSDLRenderer3_Init(renderer);
+    Window app(screen.renderer, options.figures, options.graphics); /* its textures go before the renderer */
+    std::string err;
 
-    int status = 0;
-
-    if ((options.figures.empty() || options.graphics.empty()) && !ask_folder(options, window, renderer)) {
-        status = options.screenshot.empty() ? 0 : 1; /* the picture is not the one that was asked for */
-    } else {                                         /* its textures go before the renderer */
-        Window app(renderer, options.figures, options.graphics);
-        std::string err;
-
-        if (options.motion >= 0) {
-            app.stage.motion = options.motion;
-        }
-        if (app.open(options.open.empty() ? first_character(options.figures) : options.open, err) &&
-            app.compare_with(options.compare, err)) {
-            loop(app, window, renderer, options.screenshot);
-        } else {
-            status = failed(err);
-        }
+    if (options.motion >= 0) {
+        app.stage.motion = options.motion;
     }
-    ImGui_ImplSDLRenderer3_Shutdown();
-    ImGui_ImplSDL3_Shutdown();
-    ImGui::DestroyContext();
-    SDL_DestroyRenderer(renderer);
-    SDL_DestroyWindow(window);
-    SDL_Quit();
-    return status;
+    if (!app.open(options.open.empty() ? first_character(options.figures) : options.open, err) ||
+        !app.compare_with(options.compare, err)) {
+        return failed(err);
+    }
+    loop(app, screen.window, screen.renderer, options.screenshot);
+    return 0;
 }

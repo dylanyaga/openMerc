@@ -101,8 +101,9 @@ class Window {
     int compared = 0;
     int floor = 0;
     Ask ask = Ask::Nothing;
-    std::string wanted;    /* the file to open once the question is answered */
-    std::string open_next; /* a popup's name */
+    std::string wanted;       /* the file to open once the question is answered */
+    std::string save_problem; /* why it could not be saved before that */
+    std::string open_next;    /* a popup's name */
     std::string new_name, new_preset, problem;
     bool preset_there = false; /* there is one of the name `new_preset` */
     std::vector<CharacterFile> characters;

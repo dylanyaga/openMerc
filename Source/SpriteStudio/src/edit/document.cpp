@@ -74,7 +74,7 @@ bool Document::save_as(const std::string &name, std::string &err)
     }
     const std::string path = (fs::path(file).parent_path() / (word + ".toml")).string();
 
-    if (fs::exists(path)) {
+    if (std::error_code ec; fs::exists(path, ec)) {
         err = "there is a character in " + path + " already";
         return false;
     }

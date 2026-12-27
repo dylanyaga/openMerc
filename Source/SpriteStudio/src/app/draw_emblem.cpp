@@ -22,6 +22,7 @@
 #include "app/colours.h"
 #include "app/cut_out.h"
 #include "app/help.h"
+#include "app/undo_keys.h"
 #include "draw/character_set.h"
 #include "edit/stage.h"
 #include "figure/worn.h"
@@ -139,17 +140,17 @@ void DrawEmblem::tools()
     ImGui::Dummy(ImVec2(8, 1));
     ImGui::SameLine(0, 4);
 
-    const bool keys = !ImGui::GetIO().WantTextInput && ImGui::GetIO().KeyCtrl;
+    const UndoKey key = undo_key();
 
     ImGui::BeginDisabled(!board.can_undo());
-    if (ImGui::Button("Undo") || (keys && ImGui::IsKeyPressed(ImGuiKey_Z) && !ImGui::GetIO().KeyShift)) {
+    if (ImGui::Button("Undo") || key == UndoKey::Undo) {
         board.undo();
     }
     ImGui::EndDisabled();
     help("Ctrl+Z");
     ImGui::SameLine(0, 4);
     ImGui::BeginDisabled(!board.can_redo());
-    if (ImGui::Button("Redo") || (keys && ImGui::IsKeyPressed(ImGuiKey_Y))) {
+    if (ImGui::Button("Redo") || key == UndoKey::Redo) {
         board.redo();
     }
     ImGui::EndDisabled();
@@ -321,10 +322,10 @@ bool DrawEmblem::show(Document &document, Wardrobe &wardrobe, Textures &textures
             ImGui::InputTextWithHint("##name", "its name", text, sizeof(text), ImGuiInputTextFlags_EnterReturnsTrue);
 
     name = text;
-    ImGui::SameLine();
     if (ImGui::IsWindowAppearing() || ImGui::IsItemEdited()) {
         there = wardrobe.piece_named(name);
     }
+    ImGui::SameLine();
     ImGui::BeginDisabled(board.empty() || name.empty() || there == Wardrobe::Named::Clothes);
     if (ImGui::Button(there == Wardrobe::Named::Emblem ? "Replace it" : "Save it") ||
         (enter && there == Wardrobe::Named::No && !board.empty() && !name.empty())) {

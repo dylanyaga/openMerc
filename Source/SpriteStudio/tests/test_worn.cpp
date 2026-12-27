@@ -643,7 +643,7 @@ TEST_CASE("a mistake in what is worn is named")
     CHECK(told(cloth("hips", "middle", "\"loose\", ")) == "Cloth: how it hangs is unknown: loose");
     CHECK(told(cloth("torso", "middle", "\"open\", ")) == "Cloth: only a part on the middle of the hips can hang");
     CHECK(told("worn = [[\"wing\", \"X\", [], [], []]]\n") == "X: the place is unknown: wing");
-    CHECK(told("worn = [[\"body\", \"X\", [], [], []]]\n") == "X: the place body is taken");
+    CHECK(told("worn = [[\"body\", \"X\", [], [], []]]\n") == "X: nothing can be worn at the place body");
     CHECK(told("worn = [[\"hat\", \"X\", [], [], []], [\"hat\", \"Y\", [], [], []]]\n") == "Y: the place hat is taken");
     CHECK(told("worn = [[\"hat\", \"X\", [[\"gold\", \"Trunk\"]], [], []]]\n") == "X: there is no material gold");
     CHECK(told("worn = [[\"hat\", \"X\", [], [], [], 120]]\n") == "X: how torn it is must be a number from 0 to 100");
@@ -1228,6 +1228,7 @@ TEST_CASE("a look is kept as a preset without the body it was made on")
     CHECK_FALSE(w.save_preset(f, "?", err));
     CHECK(err.find("letter") != std::string::npos);
     CHECK_FALSE(w.has_preset("?"));
+    CHECK_FALSE_MESSAGE(w.has_preset(std::string(300, 'a')), "no file can have such a long name");
 }
 
 TEST_CASE("the wardrobe that comes with the program fits the characters that do")

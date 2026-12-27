@@ -295,6 +295,7 @@ TEST_CASE("a drawn emblem is kept with the others, but never instead of clothes"
 
     CHECK(w.piece_named("Heart") == Wardrobe::Named::No);
     CHECK(w.piece_named("") == Wardrobe::Named::No);
+    CHECK_MESSAGE(w.piece_named(std::string(300, 'a')) == Wardrobe::Named::No, "no file can have such a long name");
     REQUIRE_MESSAGE(w.save_emblem(b.look("Heart", false), err), err);
     CHECK(w.piece_named("heart") == Wardrobe::Named::Emblem);
     REQUIRE(w.pieces(Place::OnBack, BodyKind::Person).size() == 1);

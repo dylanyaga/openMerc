@@ -20,6 +20,7 @@
 #include "app/colour_editor.h"
 #include "app/colours.h"
 #include "app/help.h"
+#include "app/undo_keys.h"
 #include "figure/figure_text.h"
 #include "figure/worn.h"
 #include "fit/compare.h"
@@ -191,6 +192,7 @@ void Window::quit()
 void Window::lose(Ask what)
 {
     ask = what;
+    save_problem.clear();
     if (document.dirty()) {
         open_next = "Not saved yet";
     } else if (what == Ask::Quit) {
@@ -276,10 +278,8 @@ void Window::keys()
         return;
     }
     if (io.KeyCtrl) {
-        if (ImGui::IsKeyPressed(ImGuiKey_Z)) {
-            io.KeyShift ? document.redo() : document.undo();
-        } else if (ImGui::IsKeyPressed(ImGuiKey_Y)) {
-            document.redo();
+        if (const UndoKey key = undo_key(); key != UndoKey::None) {
+            key == UndoKey::Undo ? document.undo() : document.redo();
         } else if (ImGui::IsKeyPressed(ImGuiKey_S, false) && document.dirty()) {
             save();
         } else if (ImGui::IsKeyPressed(ImGuiKey_O, false)) {
@@ -1014,8 +1014,12 @@ void Window::popups()
         };
 
         ImGui::Text("%s has changes that are not saved.", document.figure().name.c_str());
+        if (!save_problem.empty()) {
+            ImGui::TextColored(BAD, "%s", save_problem.c_str());
+        }
         if (ImGui::Button("Save")) {
             save();
+            save_problem = problem;
             if (problem.empty()) {
                 go_on();
             }

@@ -417,7 +417,7 @@ TEST_CASE("a mistake in an emblem is named")
     CHECK(told("emblems = [" + row("hat", "\"1\"") + "]") == "X: there can't be an emblem hat");
     CHECK(told("emblems = [" + row("on the chest", "\"1\"") + ", " + row("on the chest", "\"1\"") + "]") ==
           "X: there can't be an emblem on the chest");
-    CHECK(told("worn = [[\"on the chest\", \"X\", [], [], []]]") == "X: the place on the chest is taken");
+    CHECK(told("worn = [[\"on the chest\", \"X\", [], [], []]]") == "X: the place on the chest is for an emblem");
     CHECK(told("emblems = [" + row("on the chest", "\"1\"", "5") + "]") ==
           "X: its width must be a number from 10 to 600");
     CHECK(told("emblems = [" + row("on the chest", "") + "]") == "X: its picture must be a list of 1 to 64");

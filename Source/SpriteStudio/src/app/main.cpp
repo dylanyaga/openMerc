@@ -12,10 +12,11 @@
  **************************************************************************/
 
 /* The program: makes a character's pictures from a figure's file, and holds a figure against a character of the game. */
+#include <algorithm>
+#include <charconv>
 #include <cstdio>
-#include <cstdlib>
-#include <string>
 #include <filesystem>
+#include <string>
 #include <vector>
 
 #include "Common/find_folder.h"
@@ -67,6 +68,21 @@ int failed(const std::string &err)
     return 1;
 }
 
+/* a whole number from 1 up; false with err if the word is something else */
+bool read_number(const std::string &word, const std::string &what, int &out, std::string &err)
+{
+    const char *const end = word.data() + word.size();
+    int n = 0;
+    const auto [stopped, why] = std::from_chars(word.data(), end, n);
+
+    if (why != std::errc() || stopped != end || n < 1) {
+        err = what + " must be a whole number from 1 up, not \"" + word + "\"";
+        return false;
+    }
+    out = n;
+    return true;
+}
+
 /* takes "--name" and the `count` words after it out of the arguments; empty if it is not there or too short */
 std::vector<std::string> take(std::vector<std::string> &args, const std::string &name, size_t count)
 {
@@ -98,14 +114,15 @@ struct Asked {
     std::vector<std::string> words;
     bool replace = false;
     CastAs as = CastAs::Character;
-    std::string figures, graphics;                              /* empty: not found */
-    std::vector<std::string> sheet, rounds, beside, screenshot; /* empty: not given */
+    std::string figures, graphics;              /* empty: not found */
+    std::vector<std::string> sheet, screenshot; /* empty: not given */
+    int rounds = 3, beside = 0;
+    int first = 0; /* the first picture of the game's character a command is about */
 };
 
-Asked asked(std::vector<std::string> args)
+/* false with err if an option says something it can't */
+bool read_options(std::vector<std::string> args, Asked &a, std::string &err)
 {
-    Asked a;
-
     const Resources found = find_resources();
 
     a.figures = found.figures;
@@ -116,11 +133,16 @@ Asked asked(std::vector<std::string> args)
         a.graphics = folder[0];
     }
     a.sheet = take(args, "--sheet", 2);
-    a.rounds = take(args, "--rounds", 1);
-    a.beside = take(args, "--beside", 1);
     a.screenshot = take(args, "--screenshot", 1);
+    for (const auto &[name, value] : {std::pair("--rounds", &a.rounds), std::pair("--beside", &a.beside)}) {
+        const std::vector<std::string> given = take(args, name, 1);
+
+        if (!given.empty() && !read_number(given[0], name, *value, err)) {
+            return false;
+        }
+    }
     a.words = args;
-    return a;
+    return true;
 }
 
 int window(const Asked &a)
@@ -134,7 +156,7 @@ int window(const Asked &a)
                        .graphics = a.graphics,
                        .open = figure.string(),
                        .screenshot = a.screenshot.empty() ? "" : a.screenshot[0],
-                       .compare = a.beside.empty() ? 0 : atoi(a.beside[0].c_str())});
+                       .compare = a.beside});
 }
 
 /* The commands. Each gets the words, of which the first is its name and the second the file `subject` came from. */
@@ -178,7 +200,7 @@ int compare(const Asked &a, Subject &subject)
     PictureSet original;
     std::string err;
 
-    if (!load_original(a.graphics, atoi(a.words[2].c_str()), original, err)) {
+    if (!load_original(a.graphics, a.first, original, err)) {
         return failed(err);
     }
     const PictureSet copy = draw_set(subject.figure, subject.poses);
@@ -195,7 +217,7 @@ int fit(const Asked &a, Subject &subject)
     PictureSet original;
     std::string err;
 
-    if (!load_original(a.graphics, atoi(a.words[2].c_str()), original, err)) {
+    if (!load_original(a.graphics, a.first, original, err)) {
         return failed(err);
     }
     if (subject.figure.kind == BodyKind::Spider) {
@@ -204,7 +226,7 @@ int fit(const Asked &a, Subject &subject)
     const std::string &file = a.words[1], &what = a.words[3];
     std::string doing = what;
     const bool poses_stay = what == "figure" || what == "look"; /* others may share them */
-    const Effort effort = {.rounds = a.rounds.empty() ? 3 : atoi(a.rounds[0].c_str()), .workers = cores(2)};
+    const Effort effort = {.rounds = a.rounds, .workers = cores(2)};
     const Told told = [&](int round, double score) {
         printf("%s, round %d: %.4f\n", doing.c_str(), round, score);
         fflush(stdout);
@@ -237,23 +259,35 @@ constexpr struct {
     const char *name;
     size_t words;  /* with it */
     bool graphics; /* it needs the game's pictures */
+    bool original; /* its third word is FIRST */
     int (*run)(const Asked &a, Subject &subject);
-} COMMANDS[] = {{"draw", 3, false, draw}, {"put", 2, true, put}, {"compare", 3, true, compare}, {"fit", 4, true, fit}};
+} COMMANDS[] = {{"draw", 3, false, false, draw},
+                {"put", 2, true, false, put},
+                {"compare", 3, true, true, compare},
+                {"fit", 4, true, true, fit}};
 
 } // namespace
 
 int main(int argc, char **argv)
 {
-    const Asked a = asked({argv + 1, argv + argc});
+    Asked a;
+    std::string err;
 
+    if (!read_options({argv + 1, argv + argc}, a, err)) {
+        failed(err);
+        return 2;
+    }
     if (a.words.empty() || a.words[0].ends_with(".toml")) {
         return window(a);
     }
     for (const auto &command : COMMANDS) {
         if (a.words[0] == command.name && a.words.size() == command.words) {
             Subject subject;
-            std::string err;
 
+            if (command.original && !read_number(a.words[2], "FIRST", a.first, err)) {
+                failed(err);
+                return 2;
+            }
             if (command.graphics && a.graphics.empty()) {
                 return failed("The game's pictures can't be found: say where they are with --graphics FOLDER");
             }

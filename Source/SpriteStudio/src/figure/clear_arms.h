@@ -11,7 +11,7 @@
 
  **************************************************************************/
 
-/* Arms go around him, not through him. */
+/* Arms and what he holds go around him, not through him. */
 #ifndef FIGURES_CLEAR_ARMS_H
 #define FIGURES_CLEAR_ARMS_H
 
@@ -25,7 +25,11 @@
 double arm_in_body(const Figure &seen, const Skeleton &skeleton, Side side);
 
 /* The poses are made for a slim body: on a stout one, in a wide robe or beside a hat an arm would go through him. Each
-   arm that does is turned at the shoulder, with what it holds, as little as it takes. */
+   arm that does is turned at the shoulder, as little as it takes; what it holds goes on pointing where it did. */
 void clear_arms(Skeleton &skeleton, const Figure &seen);
+
+/* The same for what he holds, once his arms are where they stay: it is turned in the hand, out of his trunk, his head, his
+   legs, his arms and the ground. Near the hand his other hand and arm do not count, they may hold it too. */
+void clear_weapons(Skeleton &skeleton, const Figure &seen);
 
 #endif

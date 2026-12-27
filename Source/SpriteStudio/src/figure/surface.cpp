@@ -761,6 +761,7 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh)
     }
     if (!spider) {
         clear_arms(skeleton, figure);
+        clear_weapons(skeleton, figure);
     }
     s.materials = figure.materials;
 

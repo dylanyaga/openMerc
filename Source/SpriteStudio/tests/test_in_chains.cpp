@@ -67,11 +67,13 @@ Pose hanging()
     return p;
 }
 
-/* a trunk 10 pixels thick and forearms */
+/* a trunk 10 pixels thick from front to back and forearms, which hang free beside it */
 Figure stout()
 {
-    return plain_figure({tube("Trunk", Bone::Torso, Side::Middle, -10, 100, 5),
-                         tube("Forearm", Bone::Forearm, Side::Both, 0, 100, 1),
+    Part trunk = tube("Trunk", Bone::Torso, Side::Middle, -10, 100, 5);
+
+    trunk.rings[0].wide = trunk.rings[1].wide = 4;
+    return plain_figure({trunk, tube("Forearm", Bone::Forearm, Side::Both, 0, 100, 1),
                          tube("Hand", Bone::Hand, Side::Both, 0, 100, 1)});
 }
 

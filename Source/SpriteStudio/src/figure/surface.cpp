@@ -20,6 +20,7 @@
 
 #include "figure/clear_arms.h"
 #include "figure/irons.h"
+#include "figure/extent.h"
 #include "figure/layers.h"
 #include "figure/worn.h"
 
@@ -361,7 +362,7 @@ Vec3 at_height(const Vec3 &low, const Vec3 &up, double z)
 }
 
 constexpr int CLOTH_AROUND = 72; /* corners: the tip of a foot far behind him, which pushes cloth out, is narrow */
-constexpr double CLOTH_THICK = 0.6, GROUND = 0.4; /* pixels: off the legs, off the ground */
+constexpr double GROUND = 0.4;   /* pixels: cloth is off the ground */
 
 /* how far up and down a leg pushes hanging cloth: one that is between two slices pushes both of them */
 double reach_of(const std::vector<Slice> &all, double length)

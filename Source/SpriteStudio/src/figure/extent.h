@@ -35,6 +35,8 @@ struct Extent {
     }
 };
 
+inline constexpr double CLOTH_THICK = 0.6; /* pixels hanging cloth is off the legs under it */
+
 /* how square a cross-section is, as the power its outline goes by: 2 is an ellipse (around_ring in surface.cpp) */
 inline double outline_power(double square)
 {

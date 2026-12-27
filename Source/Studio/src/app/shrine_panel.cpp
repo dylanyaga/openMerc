@@ -83,7 +83,7 @@ void shrine_list(Editor &ed, const MapData &map, ItemUi &ui, ShrineUi &state)
                 state.facing = (Facing)f;
             }
         }
-        dim_text("North is toward smaller y, East toward larger x. In the plan, gold is the shrine, blue the door, "
+        dim_text("North is up left on the map, East up right. In the plan, gold is the shrine, blue the door, "
                  "orange the candles and grey the walls.");
         plan(state.facing);
         if (!state.custom_name) {

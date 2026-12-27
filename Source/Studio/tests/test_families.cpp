@@ -753,7 +753,7 @@ TEST_CASE("a new pole gets the next free bit, its legacy name and its experience
     const int bit = next_free_pole_bit(map);
     int fx = 0, fy = 0;
 
-    REQUIRE(free_room(map, Facing::North, fx, fy));
+    REQUIRE(free_room(map, Facing::West, fx, fy));
     const int made = add_pole(ed, fx, fy, 12345, err);
 
     REQUIRE(made >= 0);
@@ -783,7 +783,7 @@ TEST_CASE("shrines: the room is the measured one, turned to each side")
 {
     for (int f = 0; f < FACINGS; f++) {
         const ShrineStamp s = shrine_stamp((Facing)f);
-        const bool across = f == (int)Facing::North || f == (int)Facing::South;
+        const bool across = f == (int)Facing::West || f == (int)Facing::East;
 
         INFO(facing_name((Facing)f));
         CHECK(s.tiles.size() == 42);
@@ -831,14 +831,14 @@ TEST_CASE("shrines: the room is the measured one, turned to each side")
         }
         return std::make_pair(99, 99);
     };
-    CHECK(door_of(Facing::North) == std::make_pair(0, -4));
-    CHECK(door_of(Facing::South) == std::make_pair(0, 4));
-    CHECK(door_of(Facing::West) == std::make_pair(-4, 0));
-    CHECK(door_of(Facing::East) == std::make_pair(4, 0));
-    CHECK(shrine_stamp(Facing::North).y1 == 1);
-    CHECK(shrine_stamp(Facing::South).y0 == -1);
-    CHECK(shrine_stamp(Facing::West).x1 == 1);
-    CHECK(shrine_stamp(Facing::East).x0 == -1);
+    CHECK(door_of(Facing::West) == std::make_pair(0, -4));
+    CHECK(door_of(Facing::East) == std::make_pair(0, 4));
+    CHECK(door_of(Facing::North) == std::make_pair(-4, 0));
+    CHECK(door_of(Facing::South) == std::make_pair(4, 0));
+    CHECK(shrine_stamp(Facing::West).y1 == 1);
+    CHECK(shrine_stamp(Facing::East).y0 == -1);
+    CHECK(shrine_stamp(Facing::North).x1 == 1);
+    CHECK(shrine_stamp(Facing::South).x0 == -1);
 }
 
 TEST_CASE("shrines on the real map: each has a bit of its own, and the standard room is one they stand in")
@@ -963,14 +963,14 @@ TEST_CASE("a shrine is refused where something stands in the room or the room le
     const PlacedItem &old = map.items[(size_t)all[0].item];
     const size_t items = map.items.size(), templates = map.item_templates.size();
 
-    CHECK(add_shrine(ed, Facing::North, old.x, old.y, "x", err) < 0); /* on top of a shrine */
+    CHECK(add_shrine(ed, Facing::West, old.x, old.y, "x", err) < 0); /* on top of a shrine */
     CHECK(err.find("item") != std::string::npos);
-    CHECK(add_shrine(ed, Facing::North, 1, 1, "x", err) < 0); /* off the map */
+    CHECK(add_shrine(ed, Facing::West, 1, 1, "x", err) < 0); /* off the map */
     CHECK(err.find("map") != std::string::npos);
     int fx = 0, fy = 0;
 
-    REQUIRE(free_room(map, Facing::South, fx, fy));
-    CHECK(add_shrine(ed, Facing::South, fx, fy, "", err) < 0); /* no name */
+    REQUIRE(free_room(map, Facing::East, fx, fy));
+    CHECK(add_shrine(ed, Facing::East, fx, fy, "", err) < 0); /* no name */
     CHECK(map.items.size() == items);
     CHECK(map.item_templates.size() == templates);
     CHECK_FALSE(ed.history.undo()); /* nothing was recorded */
@@ -979,7 +979,7 @@ TEST_CASE("a shrine is refused where something stands in the room or the room le
         if (map.npcs[i].on_map() && map.npcs[i].x > 8 && map.npcs[i].y > 8) {
             const int nx = map.npcs[i].x, ny = map.npcs[i].y;
 
-            CHECK(add_shrine(ed, Facing::East, nx, ny, "x", err) < 0);
+            CHECK(add_shrine(ed, Facing::South, nx, ny, "x", err) < 0);
             break;
         }
     }
@@ -1040,14 +1040,14 @@ TEST_CASE("a shrine's room is rebuilt to the standard one: the shrine and its bi
     const int number = map.items[(size_t)shrine].number;
     const std::vector<Tile> before = map.tiles;
 
-    REQUIRE(rebuild_shrine_room(ed, shrine, Facing::North, err));
+    REQUIRE(rebuild_shrine_room(ed, shrine, Facing::West, err));
     CHECK(map.items[(size_t)shrine].x == x);
     CHECK(map.items[(size_t)shrine].y == y);
     CHECK(map.items[(size_t)shrine].number == number);
     CHECK(shrine_bit(map.items[(size_t)shrine].table) == 1);
     int doors = 0, candles = 0;
 
-    for (const ShrineItem &i : shrine_stamp(Facing::North).items) {
+    for (const ShrineItem &i : shrine_stamp(Facing::West).items) {
         const int at = map.item_at(x + i.dx, y + i.dy);
 
         REQUIRE(at >= 0);
@@ -1070,6 +1070,6 @@ TEST_CASE("a shrine's room is rebuilt to the standard one: the shrine and its bi
     int other = ed.add_item(0, x + 1, y - 2, err);
 
     if (other >= 0) {
-        CHECK_FALSE(rebuild_shrine_room(ed, shrine, Facing::North, err));
+        CHECK_FALSE(rebuild_shrine_room(ed, shrine, Facing::West, err));
     }
 }

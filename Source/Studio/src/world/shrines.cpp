@@ -98,9 +98,9 @@ constexpr uint32_t MOVEBLOCK = 1, SIGHTBLOCK = 2, INDOORS = 4;
 /* the other two bits the existing shrines' door tiles carry (measured: every door tile is 0x18) */
 constexpr uint32_t DOOR_TILE_BITS = 0x18;
 
-/* the room with its door in the north wall, from the shrine's tile (0, 0): walls x -3..3 at y -4 (the door in the
+/* the room with its door in the west wall, from the shrine's tile (0, 0): walls x -3..3 at y -4 (the door in the
    middle) and y 1, at x -3 and 3 between; the floor x -2..2, y -3..0 */
-void north_room(std::vector<ShrineTile> &tiles, std::vector<ShrineItem> &items)
+void west_room(std::vector<ShrineTile> &tiles, std::vector<ShrineItem> &items)
 {
     for (int y = -4; y <= 1; y++) {
         for (int x = -3; x <= 3; x++) {
@@ -121,22 +121,22 @@ void north_room(std::vector<ShrineTile> &tiles, std::vector<ShrineItem> &items)
     items.push_back({2, 0, ShrineItem::Role::Candle});
 }
 
-/* the north room turned so the door is on the side f: south mirrors it, west swaps the axes, east swaps and mirrors */
+/* the west room turned so the door is on the side f: east mirrors it, north swaps the axes, south swaps and mirrors */
 void turn(Facing f, int &x, int &y)
 {
     const int ox = x, oy = y;
 
     switch (f) {
-    case Facing::North:
+    case Facing::West:
         break;
-    case Facing::South:
+    case Facing::East:
         y = -oy;
         break;
-    case Facing::West:
+    case Facing::North:
         x = oy;
         y = ox;
         break;
-    case Facing::East:
+    case Facing::South:
         x = -oy;
         y = ox;
         break;
@@ -149,7 +149,7 @@ ShrineStamp shrine_stamp(Facing f)
 {
     ShrineStamp s;
 
-    north_room(s.tiles, s.items);
+    west_room(s.tiles, s.items);
     s.x0 = s.y0 = 1000;
     s.x1 = s.y1 = -1000;
     for (ShrineTile &t : s.tiles) {

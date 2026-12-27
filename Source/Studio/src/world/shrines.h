@@ -48,7 +48,7 @@ std::vector<ShrineInfo> shrines(const MapData &map);
 /* the smallest bit no placed shrine and no shrine template has, or -1 when all 32 are taken */
 int next_free_shrine_bit(const MapData &map);
 
-/* the side of the room the door is in */
+/* the side of the room the door is in, by the map's compass: a growing x is south, a growing y is east */
 enum class Facing {
     North,
     East,

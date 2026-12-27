@@ -24,7 +24,7 @@
 struct ShrineUi {
     char filter[64] = {};
     bool problems_only = false;
-    Facing facing = Facing::North;
+    Facing facing = Facing::West;
     char name[96] = "Shrine";
     bool custom_name = false; /* the name was typed: it is not made from the area any more */
     std::string area;         /* the area under the cursor, for the default name (set by the caller each frame) */

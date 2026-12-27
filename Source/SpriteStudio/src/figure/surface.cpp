@@ -605,8 +605,8 @@ Skin skin_of(const Part &part, const PlacedBone &bone, const Mesh &mesh, const s
     return {corners_of(all, part, bone, fine.around), fine.around, all};
 }
 
-/* Where a shoulder piece is when the arm is raised: a shoulder tilts with it only so far, then it rises and moves in.
-   Turned with the arm all the way, a piece would come out below, at the armpit. */
+/* Where a shoulder piece is when the arm is raised to the side: a shoulder tilts with it only so far, then it rises and
+   moves in. Turned with the arm all the way, a piece would come out below, at the armpit. */
 constexpr double SHOULDER_TILTS = 40;                /* degrees from hanging down */
 constexpr double SHOULDER_IN = 2.5, SHOULDER_UP = 1; /* pixels, once the arm is level */
 
@@ -647,19 +647,22 @@ Part muscle_of(Part arm, double lifted)
     return arm;
 }
 
-PlacedBone on_shoulder(PlacedBone arm, const PlacedBone &torso)
+/* It goes with the arm to the side only: when the arm goes forward or up before him, it comes out from under the piece,
+   which stays on his trunk. Turned forward, the piece's upper end would come out behind him, through his cape. */
+PlacedBone on_shoulder(const PlacedBone &arm, const PlacedBone &torso)
 {
-    const double raised = raised_by(arm, torso), lifted = lifted_by(raised);
+    const double raised = raised_by(arm, torso), aside = aside_by(arm, torso), lifted = lifted_by(raised) * aside;
+    const Vec3 down = torso.along * -1, forward = cross(down, torso.out);
+    PlacedBone piece = arm;
 
-    if (raised > SHOULDER_TILTS) {
-        const Vec3 back = unit(cross(arm.along, torso.along * -1));
-
-        for (Vec3 *v : {&arm.along, &arm.front, &arm.out}) {
-            *v = turned(*v, back, raised - SHOULDER_TILTS);
-        }
-        arm.from += torso.out * (-SHOULDER_IN * lifted) + torso.along * (SHOULDER_UP * lifted);
+    piece.along = down;
+    piece.front = torso.front;
+    piece.out = torso.out;
+    for (Vec3 *v : {&piece.along, &piece.out}) {
+        *v = turned(*v, forward, std::min(raised * aside, SHOULDER_TILTS));
     }
-    return arm;
+    piece.from += torso.out * (-SHOULDER_IN * lifted) + torso.along * (SHOULDER_UP * lifted);
+    return piece;
 }
 
 /* a part on one of his two sides that does not hang, before it is part of the surface */
@@ -785,7 +788,16 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh)
         s.emblems.push_back(placed(w, figure, skeleton));
     }
     std::vector<Dressed> dressed;
+    Skeleton shoulders = skeleton; /* its upper arms are where the shoulder pieces are */
 
+    if (!spider) {
+        for (const Side side : {Side::Right, Side::Left}) {
+            PlacedBone &piece = shoulders.bones[(int)Bone::UpperArm][side == Side::Left ? 1 : 0];
+
+            piece = on_shoulder(piece, skeleton.bone(Bone::Torso, side));
+        }
+        clear_shoulders(shoulders, figure);
+    }
     for (const Part &p : figure.parts) {
         for (const Side side : {Side::Right, Side::Left}) {
             const bool middle = p.side == Side::Middle && side == Side::Right;
@@ -796,8 +808,9 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh)
             }
             const PlacedBone &itself = skeleton.bone(p.bone, side), &torso = skeleton.bone(Bone::Torso, side);
             const bool arm = p.bone == Bone::UpperArm, flesh = arm && p.worn_at == Place::Body;
-            const bool lifted = arm && p.worn_at == Place::Shoulders && raised_by(itself, torso) > SHOULDER_TILTS;
-            const PlacedBone bone = lifted ? on_shoulder(itself, torso) : itself;
+            const bool piece = arm && p.worn_at == Place::Shoulders;
+            const bool lifted = piece && raised_by(itself, torso) > SHOULDER_TILTS;
+            const PlacedBone &bone = piece ? shoulders.bone(p.bone, side) : itself;
 
             dressed.push_back(
                     {&p, side, bone,

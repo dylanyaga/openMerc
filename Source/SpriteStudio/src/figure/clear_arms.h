@@ -32,4 +32,8 @@ void clear_arms(Skeleton &skeleton, const Figure &seen);
    legs, his arms and the ground. Near the hand his other hand and arm do not count, they may hold it too. */
 void clear_weapons(Skeleton &skeleton, const Figure &seen);
 
+/* What he wears on his shoulders: `pieces` is the skeleton with each upper arm where the pieces of that side are. They
+   are moved to the side, off his head and what he wears on it, and never far. The pieces of a side go together. */
+void clear_shoulders(Skeleton &pieces, const Figure &seen);
+
 #endif

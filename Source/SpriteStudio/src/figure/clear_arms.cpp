@@ -32,6 +32,9 @@ constexpr double GAINS = 0.05;           /* pixels a degree: to turn it farther 
 constexpr double HELD_STEP = 1;          /* pixels from one place on what he holds to the next */
 constexpr double IN_HAND = 7;            /* pixels of it around the hand: his other hand may be there */
 constexpr double MOST_HELD = 60;         /* degrees it is turned in the hand at most */
+constexpr double OFF_HEAD = 0.25;        /* pixels a shoulder piece is moved at a time */
+constexpr double MOST_OFF = 3;           /* and at most: farther it would not lie on the shoulder */
+constexpr int AROUND = 12;               /* places around it that are looked at */
 constexpr int WAYS = 12;                 /* it may turn */
 constexpr Bone ARM[] = {Bone::UpperArm, Bone::Forearm, Bone::Hand, Bone::Weapon};
 
@@ -124,35 +127,62 @@ double thick_towards(const Spot &spot, const PlacedBone &bone, const Vec3 &way)
                       out * (out > 0 ? spot.reach.out : spot.reach.in));
 }
 
-/* how many pixels too deep the arm is there */
-double too_deep(const Solid &s, const Spot &spot, const PlacedBone &arm)
+/* how far a place is from the outside of what is around it at that height */
+struct Inside {
+    double pixels; /* less than 0 if it is outside */
+    Vec3 back;     /* the way from there to the middle */
+    double ahead;  /* 1 if that is straight back, 0 if it is beside the middle or behind it */
+};
+
+/* With its round ends or without: an arm is not turned for a chin, it would jump from one picture to the next. */
+std::optional<Inside> inside(const Solid &s, const Vec3 &at, bool round_ends = false)
 {
     const Part &p = *s.part;
-    const double share = s.trunk ? spot.share : 1;
-    const Vec3 at = arm.point(spot.at), d = at - s.bone.from;
+    const Vec3 d = at - s.bone.from;
     const double up = dot(d, s.bone.along) / s.bone.length * 100;
+    Ring r = outline_at(p.rings, up);
 
-    if (share <= 0 || up < p.rings.front().at || up > p.rings.back().at) {
-        return 0;
+    if (up != r.at) { /* beyond its last cross-section */
+        const double bulge = up < r.at ? p.round_start : p.round_end;
+        const double beyond = std::abs(up - r.at) / 100 * s.bone.length;
+
+        if (!round_ends || beyond >= bulge) {
+            return {};
+        }
+        const double w = std::sqrt(1 - beyond * beyond / (bulge * bulge));
+
+        r = {r.at, r.wide * w, r.fore * w, r.back * w};
     }
-    const Ring r = outline_at(p.rings, up);
     const double front = dot(d, s.bone.front) - p.shift_front, out = dot(d, s.bone.out) - p.shift_out;
     const double fore = front > 0 ? r.fore : r.back, far = std::hypot(front, out);
 
     if (fore <= 0 || r.wide <= 0) {
-        return 0;
+        return {};
     }
     if (far < 0.01) {
-        return std::min(fore, r.wide);
+        return Inside{std::min(fore, r.wide), {}, 1};
     }
     const double power = outline_power(p.square), ahead = front / fore;
     const double of_it = std::pow(std::pow(std::abs(ahead), power) + std::pow(std::abs(out) / r.wide, power),
                                   1 / power); /* of the way to its outside */
-    const double thick = share * thick_towards(spot, arm, (s.bone.front * front + s.bone.out * out) * (-1 / far));
-    /* before him it is seen how deep the arm is in him; beside him it lies on him */
-    const double faces = std::max(0.0, ahead / of_it);
 
-    return far / of_it - far + s.over + thick - TOUCHES - LIES * thick * (1 - faces);
+    return Inside{far / of_it - far, (s.bone.front * front + s.bone.out * out) * (-1 / far),
+                  std::max(0.0, ahead / of_it)};
+}
+
+/* how many pixels too deep the arm is there */
+double too_deep(const Solid &s, const Spot &spot, const PlacedBone &arm)
+{
+    const double share = s.trunk ? spot.share : 1;
+    const std::optional<Inside> in = share > 0 ? inside(s, arm.point(spot.at)) : std::nullopt;
+
+    if (!in) {
+        return 0;
+    }
+    const double thick = share * thick_towards(spot, arm, in->back);
+
+    /* before him it is seen how deep the arm is in him; beside him it lies on him */
+    return in->pixels + s.over + thick - TOUCHES - LIES * thick * (1 - in->ahead);
 }
 
 std::vector<Spot> spots(const Figure &seen, Side side)
@@ -194,6 +224,47 @@ std::vector<Spot> spots_held(const Figure &seen, Side side, double pixels)
         }
     }
     return out;
+}
+
+/* places all over the outside of what he wears on this shoulder */
+std::vector<Vec3> outside_of_pieces(const Figure &seen, Side side, const PlacedBone &arm)
+{
+    std::vector<Vec3> out;
+
+    for (const Part &p : seen.parts) {
+        if (p.bone != Bone::UpperArm || p.worn_at != Place::Shoulders || (p.side != side && p.side != Side::Both)) {
+            continue;
+        }
+        const double low = p.rings.front().at, high = p.rings.back().at;
+        const int places = std::max(1, (int)std::ceil((high - low) / 100 * arm.length / HELD_STEP));
+
+        for (int i = 0; i <= places; i++) {
+            const Ring r = outline_at(p.rings, low + (high - low) * i / places);
+
+            for (int k = 0; k < AROUND; k++) {
+                const double round = radians(360.0 * k / AROUND), front = std::cos(round);
+
+                out.push_back(arm.point(r.at) + arm.front * (p.shift_front + front * (front > 0 ? r.fore : r.back)) +
+                              arm.out * (p.shift_out + std::sin(round) * r.wide));
+            }
+        }
+    }
+    return out;
+}
+
+/* how many pixels these places are in him at most once they are moved by this */
+double deepest_in(const std::vector<Solid> &around, const std::vector<Vec3> &places, const Vec3 &by)
+{
+    double most = 0;
+
+    for (const Vec3 &at : places) {
+        for (const Solid &s : around) {
+            if (const std::optional<Inside> in = inside(s, at + by, true)) {
+                most = std::max(most, in->pixels);
+            }
+        }
+    }
+    return most;
 }
 
 /* the most of all these places, and of the ground for what he holds; if it is `enough` or more, it does not matter how
@@ -310,5 +381,23 @@ void clear_weapons(Skeleton &skeleton, const Figure &seen)
                     turn_bone(tried.bones[(int)Bone::Weapon][side == Side::Left ? 1 : 0], axis, degrees);
                 },
                 [&](const Skeleton &tried, double enough) { return deepest(around, tried, side, held, enough); });
+    }
+}
+
+void clear_shoulders(Skeleton &pieces, const Figure &seen)
+{
+    std::vector<Solid> head = solids(seen, pieces);
+
+    std::erase_if(head, [](const Solid &s) { return s.part->bone != Bone::Head; });
+    for (const Side side : {Side::Right, Side::Left}) {
+        PlacedBone &arm = pieces.bones[(int)Bone::UpperArm][side == Side::Left ? 1 : 0];
+        const PlacedBone &torso = pieces.bone(Bone::Torso, side);
+        const std::vector<Vec3> outside = outside_of_pieces(seen, side, arm);
+        double moved = 0;
+
+        while (moved < MOST_OFF && deepest_in(head, outside, torso.out * moved) > TOUCHES) {
+            moved += OFF_HEAD;
+        }
+        arm.from += torso.out * moved;
     }
 }

@@ -18,6 +18,7 @@
 
 #include "figure/figure_text.h"
 #include "figure/skeleton.h"
+#include "figure/outline.h"
 #include "figure/surface.h"
 #include "figure/worn.h"
 

@@ -19,7 +19,7 @@
 #include <vector>
 
 #include "figure/extent.h"
-#include "figure/surface.h"
+#include "figure/outline.h"
 
 namespace {
 

@@ -16,7 +16,7 @@
 #include <cmath>
 #include <optional>
 
-#include "figure/surface.h"
+#include "figure/outline.h"
 
 namespace {
 

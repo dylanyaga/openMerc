@@ -15,7 +15,7 @@
 
 #include <cmath>
 
-#include "figure/surface.h"
+#include "figure/outline.h"
 
 namespace {
 
@@ -34,14 +34,6 @@ std::optional<Extent> extent_of(const Part &p, Bone bone, Side side, double at)
 }
 
 } // namespace
-
-double share_of_way(const Ring &ring, double square, double front, double out)
-{
-    const double power = outline_power(square);
-
-    return std::pow(std::pow(std::abs(front) / ring.towards(front), power) + std::pow(std::abs(out) / ring.wide, power),
-                    1 / power);
-}
 
 std::optional<Extent> extent_at(const Figure &seen, Bone bone, Side side, double at)
 {

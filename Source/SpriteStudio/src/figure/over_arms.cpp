@@ -118,7 +118,7 @@ template <class Tell> void behind(const Beside &r, const std::vector<Line> &line
 
 } // namespace
 
-void lie_over(const std::vector<ClothRing> &cloth, const std::vector<Arm> &arms)
+void lie_over(const std::vector<ClothRing> &cloth, const std::vector<Lines> &arms)
 {
     const size_t n = cloth.size();
     std::vector<Beside> rings;
@@ -133,7 +133,7 @@ void lie_over(const std::vector<ClothRing> &cloth, const std::vector<Arm> &arms)
         rings.push_back({cloth[i], back_of(cloth[i]), seen_from(cloth[i], cloth[i].middle()).up,
                          std::max({LEAST_REACH, gap[i] / 2, i > 0 ? gap[i - 1] / 2 : 0})});
     }
-    for (const Arm &arm : arms) {
+    for (const Lines &arm : arms) {
         double most = 0;
 
         for (const Beside &r : rings) {

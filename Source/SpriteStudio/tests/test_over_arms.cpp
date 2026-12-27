@@ -82,7 +82,7 @@ size_t back_corner(double out)
 }
 
 /* the cloth over these arms */
-Sheet over(const std::vector<Arm> &arms)
+Sheet over(const std::vector<Lines> &arms)
 {
     Sheet s;
 
@@ -105,7 +105,7 @@ double moved(const Sheet &s, int ring = -1)
 }
 
 /* an arm straight across the back, `out` to the side, so far behind him at its lower and its upper end */
-Arm arm_at(double out, double low_back, double high_back, double low = 14, double high = 30)
+Lines arm_at(double out, double low_back, double high_back, double low = 14, double high = 30)
 {
     return {{at(out, high_back, high), at(out, low_back, low)}};
 }
@@ -224,7 +224,7 @@ TEST_CASE("cloth gives way little by little when an arm goes back")
 
 TEST_CASE("each arm moves the cloth for itself: one that hangs at the edge does not, because the other is behind")
 {
-    const Arm behind = arm_at(5, 7, 7), hangs = arm_at(-SIDE + 0.4, 6, 6);
+    const Lines behind = arm_at(5, 7, 7), hangs = arm_at(-SIDE + 0.4, 6, 6);
     const Sheet one = over({behind}), both = over({behind, hangs}), turned = over({hangs, behind});
 
     for (size_t i = 0; i < RINGS; i++) {
@@ -241,8 +241,8 @@ TEST_CASE("each arm moves the cloth for itself: one that hangs at the edge does 
 
 TEST_CASE("the part of an arm that is beside the cloth does not count, the rest of it does")
 {
-    const Arm behind = arm_at(5, 7, 7), beside = arm_at(SIDE + 2, 12, 12);
-    Arm across = behind;
+    const Lines behind = arm_at(5, 7, 7), beside = arm_at(SIDE + 2, 12, 12);
+    Lines across = behind;
 
     across.insert(across.end(), beside.begin(), beside.end());
     const Sheet one = over({behind}), both = over({across});

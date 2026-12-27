@@ -15,6 +15,7 @@
 #include <cmath>
 
 #include "draw/picture.h"
+#include "figure/outline.h"
 #include "figure/surface.h"
 #include "figure/under_hat.h"
 #include "figure/worn.h"

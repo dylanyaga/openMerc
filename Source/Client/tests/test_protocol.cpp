@@ -881,6 +881,8 @@ TEST_CASE("protocol: a slot message writes only its own slots")
         CHECK(first(k.slots - 1) == 1234);
         CHECK(second(0) == 77);
         CHECK(second(k.slots - 1) == 77);
+        feed_message(slots_message(k.kind, 0, 65535, 77)); /* the highest number a sprite can have */
+        CHECK(first(0) == 65535);
     }
 }
 

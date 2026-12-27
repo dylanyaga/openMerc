@@ -280,6 +280,28 @@ TEST_CASE("view sync: worn slots: the picture and where the item fits, once, aga
     CHECK(slots_of(rig.step(), merc_Slots_Kind_WORN).empty());
 }
 
+TEST_CASE("view sync: a picture with a high number arrives whole: in the pack, worn, on a spell and in the hand")
+{
+    Rig rig;
+
+    carry_item(rig.me, Carried::pack, 2, {.name = "sword", .sprite = 40000});
+    carry_item(rig.me, Carried::worn, WN_HEAD, {.name = "helmet", .sprite = 40001});
+    carry_item(rig.me, Carried::hand, 0, {.name = "stick", .sprite = 40002});
+    Item spell = carry_item(rig.me, Carried::pack, 0, {.name = "bless"});
+    rig.me->item[0] = 0;
+    rig.me->spell[3] = (unsigned)spell.nr();
+    spell->sprite[1] = 65535;
+    spell->active = spell->duration = 1000;
+    const Messages m = rig.step();
+
+    CHECK(slots_of(m, merc_Slots_Kind_BACKPACK)[2].sprite == 40000);
+    CHECK(slots_of(m, merc_Slots_Kind_WORN)[WN_HEAD].sprite == 40001);
+    CHECK(slots_of(m, merc_Slots_Kind_SPELL)[3].sprite == 65535);
+    const auto hand = body(m, merc_Envelope_hand_tag);
+    REQUIRE(hand.has_value());
+    CHECK(hand->body.hand.sprite == 40002);
+}
+
 TEST_CASE("view sync: a spell and what is in the hand are told again when asked to, once")
 {
     Rig rig;

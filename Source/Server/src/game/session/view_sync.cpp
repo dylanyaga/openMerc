@@ -56,7 +56,8 @@ namespace {
 
 /* how an item looks in a slot (none: an empty one): its picture, switched on or off, and where it is worn */
 struct SlotLook {
-    short sprite = 0, placement = 0;
+    unsigned short sprite = 0;
+    short placement = 0;
 
     explicit SlotLook(Item it)
     {
@@ -385,7 +386,7 @@ struct Delta {
 
             if (cpl->spell[n] != in.nr() || cpl->spell_end[n] != end || cpl->spell_duration[n] != duration ||
                 (in->flags & IF_UPDATE)) {
-                short sprite = 0;
+                unsigned short sprite = 0;
                 unsigned ticks_left = 0;
 
                 if (in) {
@@ -410,7 +411,7 @@ struct Delta {
         if (cpl->citem != held || (!ch.hand().holds_money() && (in->flags & IF_UPDATE))) {
             const int money = ch.hand().money();
             const SlotLook look(in);
-            const short sprite = ch.hand().holds_money() ? coin_pile(money).sprite : look.sprite;
+            const unsigned short sprite = ch.hand().holds_money() ? coin_pile(money).sprite : look.sprite;
 
             if (in) {
                 in->flags &= ~IF_UPDATE;

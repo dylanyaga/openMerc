@@ -318,13 +318,13 @@ void on_slots(const merc_Slots &slots)
         const unsigned n = v.index;
 
         if (kind == merc_Slots_Kind_BACKPACK && n < (unsigned)MAXINV) {
-            pl.item[n] = (short)v.sprite;
+            pl.item[n] = (unsigned short)v.sprite;
             pl.item_p[n] = (short)v.placement;
         } else if (kind == merc_Slots_Kind_WORN && n < (unsigned)MAXWORN) {
-            pl.worn[n] = (short)v.sprite;
+            pl.worn[n] = (unsigned short)v.sprite;
             pl.worn_p[n] = (short)v.placement;
         } else if (kind == merc_Slots_Kind_SPELL && n < (unsigned)MAXSPELL) {
-            pl.spell[n] = (short)v.sprite;
+            pl.spell[n] = (unsigned short)v.sprite;
             pl.spell_end[n] = client().world.ticker + (int)std::min(v.ticks_left, day); /* the server counts from now */
             pl.spell_duration[n] = (int)std::min(v.duration, day);
             pl.spell_perm[n] = v.permanent;
@@ -339,7 +339,7 @@ void on_hand(const merc_Hand &hand)
     cplayer &pl = client().world.pl;
 
     client().item_tip.forget();
-    pl.citem = (short)hand.sprite;
+    pl.citem = (unsigned short)hand.sprite;
     pl.citem_p = (short)hand.placement;
     pl.citem_money = hand.money;
 }

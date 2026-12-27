@@ -20,7 +20,7 @@
 /* SDL's window with ImGui on it, for as long as this is there: whatever was begun is ended again, also when the window
    could not be opened */
 class UiWindow {
-public:
+  public:
     /* `id` is the app id the desktop matches to the launcher (its name and icon) */
     UiWindow(const char *title, const char *id, int width, int height, SDL_WindowFlags more_flags = 0);
     ~UiWindow();

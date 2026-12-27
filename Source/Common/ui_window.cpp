@@ -24,9 +24,9 @@ UiWindow::UiWindow(const char *title, const char *id, int width, int height, SDL
     if (SDL_Init(SDL_INIT_VIDEO)) {
         /* hidden until the renderer exists: making it rebuilds the window, and GNOME's dock drops the icon of a
            launcher's app whose window is rebuilt on screen */
-        window = SDL_CreateWindow(title, width, height,
-                                  SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY |
-                                      more_flags);
+        window =
+                SDL_CreateWindow(title, width, height,
+                                 SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | more_flags);
         renderer = window ? SDL_CreateRenderer(window, nullptr) : nullptr;
     }
     if (!renderer) {

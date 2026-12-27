@@ -1023,7 +1023,7 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh, 
         if (of_arm(*d.part)) {
             lines_along(arms[d.side == Side::Left ? 1 : 0], d.skin);
         }
-        if (d.part->bone == Bone::Thigh || d.part->bone == Bone::Shin) {
+        if (d.part->bone == Bone::Thigh || d.part->bone == Bone::Shin || d.part->bone == Bone::Foot) {
             hangs_over(under, d.skin);
         }
     }

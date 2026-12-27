@@ -183,14 +183,14 @@ double reach_at(const Surface &s, int material, double z, const Vec3 &way)
 }
 
 /* the farthest a leg comes out of the cloth, all around him and from the hem to the hips */
-double out_of_cloth(Hang hang, const Pose &pose)
+double out_of_cloth(const Figure &f, const Pose &pose)
 {
-    const Figure f = clothed(hang);
     const Surface s = figure_surface(f, pose);
-    const double waist = place_bones(f.body, pose).bone(Bone::Hips, Side::Right).from.z;
+    const PlacedBone hips = place_bones(f.body, pose).bone(Bone::Hips, Side::Right);
+    const double waist = hips.from.z, hem = waist + (f.parts.back().rings.front().at + 5) / 100 * hips.length;
     double most = -100;
 
-    for (double z = waist - 1.25 * f.body.torso; z < waist - 4; z += 0.5) {
+    for (double z = hem; z < waist - 4; z += 0.5) {
         for (int k = 0; k < 16; k++) {
             const double a = 2 * std::numbers::pi * k / 16;
             const Vec3 way{std::cos(a), std::sin(a), 0};
@@ -199,6 +199,11 @@ double out_of_cloth(Hang hang, const Pose &pose)
         }
     }
     return most;
+}
+
+double out_of_cloth(Hang hang, const Pose &pose)
+{
+    return out_of_cloth(clothed(hang), pose);
 }
 
 /* its cloth is torn */
@@ -659,6 +664,28 @@ TEST_CASE("legs do not come through a robe, however long the step")
         p.left_leg_out = 3.0 * k;
         CAPTURE(k);
         CHECK(out_of_cloth(Hang::Closed, p) < 0.25); /* pixels: the tip of a foot kicked far back */
+    }
+}
+
+TEST_CASE("a foot that is lifted behind him stays under a long robe")
+{
+    Figure f = clothed(Hang::Closed);
+    Part foot = ball(Bone::Foot, Side::Both, 0, 1.5);
+
+    foot.rings = {{0, 1.5, 1.5, 1.5}, {100, 1.5, 1.5, 1.5}};
+    f.parts.insert(f.parts.begin(), foot);
+    f.parts.back().rings.front().at = -190;
+    for (const double knee : {30.0, 60.0, 80.0}) {
+        for (const double ankle : {-30.0, 0.0, 30.0}) {
+            Pose p;
+
+            p.right_leg = -15;
+            p.right_knee = knee;
+            p.right_ankle = ankle;
+            CAPTURE(knee);
+            CAPTURE(ankle);
+            CHECK(out_of_cloth(f, p) < 0.3);
+        }
     }
 }
 

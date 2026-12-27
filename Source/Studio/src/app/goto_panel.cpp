@@ -32,7 +32,7 @@ bool goto_popup(GotoUi &ui, const MapData &map, GotoHit &out)
         ImGui::SetKeyboardFocusHere();
     }
     ImGui::SetNextItemWidth(-1);
-    const bool enter = ImGui::InputTextWithHint("##goto", "x,y  or an area, item or NPC name or number", ui.query,
+    const bool enter = ImGui::InputTextWithHint("##goto", "x,y or the name or number of an area, item or NPC", ui.query,
                                                 sizeof(ui.query), ImGuiInputTextFlags_EnterReturnsTrue);
     const std::vector<GotoHit> hits = goto_find(map, ui.query);
 
@@ -46,7 +46,7 @@ bool goto_popup(GotoUi &ui, const MapData &map, GotoHit &out)
         ImGui::PopID();
     }
     if (hits.empty() && ui.query[0]) {
-        ImGui::TextDisabled("nothing found");
+        ImGui::TextDisabled("Nothing found");
     }
     ImGui::EndChild();
     if (chosen) {

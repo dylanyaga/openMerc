@@ -97,7 +97,7 @@ TEST_CASE("quests: an edit is saved in its file and can be undone")
     q.title = "The Ring";
     f.ed.put_quest(q);
     CHECK(f.ed.history.quests_changed());
-    CHECK(has_line(f.ed.history.unsaved_files(), "quest 3: The Ring"));
+    CHECK(has_line(f.ed.history.unsaved_files(), "Quest 3: The Ring"));
     CHECK(f.save() == 1);
     CHECK_FALSE(f.ed.history.dirty());
     CHECK_FALSE(fs::exists(old_file)); /* the name is the title's */
@@ -115,7 +115,7 @@ TEST_CASE("quests: a deleted one loses its file, and undo brings it back")
 
     f.ed.delete_quest(3);
     CHECK(f.map.quests.empty());
-    CHECK(has_line(f.ed.history.unsaved_files(), "quest removed 3"));
+    CHECK(has_line(f.ed.history.unsaved_files(), "Quest removed 3"));
     f.save();
     CHECK_FALSE(fs::exists(file));
     f.ed.history.undo();
@@ -184,7 +184,7 @@ TEST_CASE("quests: one whose NPC went away is still read, and the check of the m
     for (const MapIssue &i : check_map(f.map, nullptr)) {
         found.push_back(i.text);
     }
-    CHECK(has_line(found, "quest 3 (The Lost Ring): Given by: "));
+    CHECK(has_line(found, "Quest 3 (The Lost Ring): Given by: "));
 }
 
 TEST_CASE("quests: a file that is no quest is an error that names it")
@@ -237,7 +237,7 @@ TEST_CASE("the Quests workspace: one is chosen, retitled, given more to do and u
     std::map<int, Quest> &quests = s.map().quests;
 
     CHECK(s.picks().quests.chosen == 3); /* the first */
-    CHECK(s.screen->shows("Nothing is wrong with it."));
+    CHECK(s.screen->shows("No problems found."));
     s.screen->type("##title", "The Ring");
     CHECK(quests.at(3).title == "The Ring");
     s.screen->type("##line", "His ring");
@@ -272,7 +272,7 @@ TEST_CASE("the Quests workspace: a new one says what it needs, and is deleted ag
     s.screen->frame();
     REQUIRE(quests.contains(1));
     CHECK(s.picks().quests.chosen == 1);
-    CHECK(s.screen->shows("it still needs an NPC who gives it"));
+    CHECK(s.screen->shows("It still needs an NPC who gives it"));
     s.screen->click("Add an objective");
     s.screen->frame();
     REQUIRE(quests.at(1).objectives.size() == 1);
@@ -284,7 +284,7 @@ TEST_CASE("the Quests workspace: a new one says what it needs, and is deleted ag
     s.screen->frame();
     CHECK_FALSE(quests.contains(2));
     CHECK(s.picks().quests.chosen == 3);
-    CHECK(s.said("deleted quest 2"));
+    CHECK(s.said("Deleted quest 2"));
 }
 
 TEST_CASE("the Quests workspace: a monster class goes by its name")
@@ -297,7 +297,7 @@ TEST_CASE("the Quests workspace: a monster class goes by its name")
     q.objectives[0].item = 0;
     s.desk->editor.put_quest(q);
     s.screen->frame();
-    CHECK(s.screen->shows("(no class)"));
+    CHECK(s.screen->shows("(No class)"));
     q.objectives[0].monster_class = 2; /* (a test cannot open the list) */
     s.desk->editor.put_quest(q);
     s.screen->frame();

@@ -251,9 +251,9 @@ TEST_CASE("map check: missing pictures, unknown zones, NPCs in walls and doubled
     bool floor = false, zone = false, twice = false;
 
     for (const MapIssue &i : found) {
-        floor |= i.text.find("background sprite 12345") != std::string::npos && i.x == 10 && i.y == 10;
-        zone |= i.text.find("zone 4242") != std::string::npos && i.x == 11;
-        twice |= i.text.find("two areas are called") != std::string::npos;
+        floor |= i.text.find("Background sprite 12345") != std::string::npos && i.x == 10 && i.y == 10;
+        zone |= i.text.find("Zone 4242") != std::string::npos && i.x == 11;
+        twice |= i.text.find("Two areas are called") != std::string::npos;
     }
     CHECK(floor);
     CHECK(zone);

@@ -29,7 +29,7 @@ std::string summary(const MapData &map, const PlacedItem &p)
     const int d = (int)table_int(p.table, "driver");
 
     if (d == IDR_CRYSTAL) {
-        return "group " + std::to_string(item_slot(p.table, 0)) + ", keeps " + std::to_string(item_slot(p.table, 1));
+        return "Group " + std::to_string(item_slot(p.table, 0)) + ", keeps " + std::to_string(item_slot(p.table, 1));
     }
     const std::vector<int> nrs = spawned_templates(p.table);
 
@@ -68,7 +68,7 @@ bool spawner_spawn_fields(const MapData &map, const SpawnerKind &kind, TomlTable
             changed = true;
         }
         if (const Npc *n = char_template(map, v)) {
-            ImGui::TextDisabled("group %d%s", template_group(*n),
+            ImGui::TextDisabled("Group %d%s", template_group(*n),
                                 n->on_map() ? "  (it also stands on the map and respawns)" : "");
         }
         ImGui::PopID();
@@ -82,14 +82,14 @@ bool spawner_spawn_fields(const MapData &map, const SpawnerKind &kind, TomlTable
     ImGui::Spacing();
     ImGui::TextUnformatted("What it spawns (one of these, at random)");
     if (picks.empty()) {
-        ImGui::TextDisabled("built in:");
+        ImGui::TextDisabled("Built in:");
         for (int nr : spawned_templates(fields)) {
             const Npc *n = char_template(map, nr);
 
             ImGui::TextDisabled("  %s (%d)", n ? n->name.c_str() : "?", nr);
         }
         if (spawned_templates(fields).empty()) {
-            ImGui::TextDisabled("  the server's own random monsters");
+            ImGui::TextDisabled("  The server's own random monsters");
         }
     }
     const bool rows = !picks.empty() && begin_list("##choices", {{"Kind", 0}, {"", 58}}, false);
@@ -116,7 +116,7 @@ bool spawner_spawn_fields(const MapData &map, const SpawnerKind &kind, TomlTable
         set_chosen_templates(fields, picks);
         changed = true;
     }
-    if ((int)picks.size() < kind.choices && pick_template("##addchoice", spawn_entries(map), added, "add a kind...") &&
+    if ((int)picks.size() < kind.choices && pick_template("##addchoice", spawn_entries(map), added, "Add a kind...") &&
         added) {
         picks.push_back(added);
         set_chosen_templates(fields, picks);
@@ -146,7 +146,7 @@ bool spawner_option_fields(const MapData &map, const SpawnerKind &kind, TomlTabl
         setting_row(s.label);
         switch (s.kind) {
         case SlotKind::ItemTemplate:
-            if (pick_template("##item", item_entries(map), v, "none")) {
+            if (pick_template("##item", item_entries(map), v, "(None)")) {
                 set_item_slot(fields, (size_t)s.slot, v);
                 changed = true;
             }
@@ -184,9 +184,9 @@ bool spawner_option_fields(const MapData &map, const SpawnerKind &kind, TomlTabl
                 char hint[96];
 
                 if (v) {
-                    snprintf(hint, sizeof(hint), "about %.1f minutes each, on average", v / 60.0);
+                    snprintf(hint, sizeof(hint), "About %.1f minutes each, on average", v / 60.0);
                 } else {
-                    snprintf(hint, sizeof(hint), "0: the built-in pace, about %d minutes",
+                    snprintf(hint, sizeof(hint), "0 = the built-in pace, about %d minutes",
                              kind.driver == IDR_SPIDERWEB ? 14 : 5);
                 }
                 cell_hint(hint);
@@ -232,7 +232,7 @@ std::vector<std::string> contents(const MapData &map, const TomlTable &fields)
         out.push_back((n ? n->name : "?") + " (" + std::to_string(nr) + ")");
     }
     if (out.empty()) {
-        out.push_back("the server's own random monsters");
+        out.push_back("The server's own random monsters");
     }
     return out;
 }
@@ -248,12 +248,12 @@ const KindFamily SPAWNER_FAMILY = {
         .kinds = kind_names(spawner_kinds),
         .summary = summary,
         .problems = spawner_problems,
-        .add = "Add a new spawner...",
-        .filter_hint = "filter by name, number, place or what it spawns",
+        .add = "New spawner...",
+        .filter_hint = "Filter by name, number, place or what it spawns",
         .problems_only = "Only spawners with a problem",
         .plural = "spawners",
         .summary_title = "Makes",
-        .wizard_title = "Add a new spawner",
+        .wizard_title = "New spawner",
         .content_step = "What it spawns",
         .content = content_step,
         .settings = settings_step,

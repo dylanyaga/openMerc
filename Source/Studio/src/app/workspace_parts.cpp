@@ -60,13 +60,13 @@ void terrain_left(Desk &d)
     }
     ImGui::Separator();
     if (tool == Tool::Pick) {
-        ImGui::TextDisabled("Click a tile to take its sprite on this tab into the brush.");
+        ImGui::TextDisabled("Click a tile to use its sprite on this tab as the brush.");
     } else if (tool == Tool::Select || tool == Tool::Region) { /* a click takes the tab's part of the tiles */
         select_options(d.picks.selection, false);
         ImGui::Separator();
         ImGui::TextDisabled("%s", d.world_layer == WorldLayer::Decor
                                           ? "Click a decoration, then drag it or press the arrow keys to move it by "
-                                            "pixels; Delete takes it away."
+                                            "pixels. Press Delete to remove it."
                                           : "Select tiles, then fill them with the brush or clear them (Delete).");
     } else {
         if (d.world_layer == WorldLayer::Fsprite) {
@@ -100,18 +100,18 @@ void move_left(Desk &d)
 {
     select_options(d.picks.selection, true); /* any layers together */
     ImGui::Separator();
-    ImGui::TextDisabled(d.editor.brush.tool == Tool::Region ? "Drag a rectangle; Ctrl+C, X, V copy, cut and paste it."
-                                                            : "Click to select; hold and drag to move.");
+    ImGui::TextDisabled(d.editor.brush.tool == Tool::Region
+                                ? "Drag a rectangle. Ctrl+C, X and V copy, cut and paste it."
+                                : "Click to select, drag to move.");
 }
 
 void move_right(Desk &d)
 {
     selected_things(d);
     if (d.picks.selection.sel.empty()) {
-        ImGui::TextWrapped("Select background, foreground, decorations, items and NPCs (the checkboxes on the left say "
-                           "which), then "
-                           "drag them or use Ctrl+C, X, V. Right-click for Edit in the Terrain Builder, Items or "
-                           "NPCs.");
+        ImGui::TextWrapped(
+                "Select background, foreground, decorations, items and NPCs (chosen with the checkboxes on the left), "
+                "then drag them or use Ctrl+C, X and V. Right-click to edit them in Terrain Builder, Items or NPCs.");
     }
 }
 
@@ -183,7 +183,7 @@ void portals_left(Desk &d)
 {
     PortalUi &ui = d.picks.portals;
 
-    if (ImGui::Button("Add a new portal...", ImVec2(-1, 0))) {
+    if (ImGui::Button("New portal...", ImVec2(-1, 0))) {
         ui.wizard.frame.start();
     }
     portal_wizard(d.editor, d.map, d.picks.items, ui, ui.wizard);
@@ -240,7 +240,7 @@ void portal_press(Desk &d, const Mouse &m)
     }
     d.picks.items.selected = made;
     ui.second = false;
-    d.say(recipe.driver_b ? "placed both ends: they lead to each other" : "placed the portal");
+    d.say(recipe.driver_b ? "Placed both ends. They lead to each other." : "Placed the portal");
 }
 
 void portal_show(Desk &d, const Mouse &m)
@@ -283,7 +283,7 @@ void pole_press(Desk &d, const Mouse &m)
     std::string why;
     const int made = add_pole(d.editor, m.cx, m.cy, d.picks.poles.exp, why);
 
-    placed(d, made, "placed a pole with the next free bit", why);
+    placed(d, made, "Placed a pole with the next free bit", why);
 }
 
 void pole_show(Desk &d, const Mouse &m)
@@ -310,7 +310,7 @@ void shrine_press(Desk &d, const Mouse &m)
     std::string why;
     const int made = add_shrine(d.editor, d.picks.shrines.facing, m.cx, m.cy, d.picks.shrines.name, why);
 
-    placed(d, made, "built the shrine and its room; it has the next free bit", why);
+    placed(d, made, "Built the shrine and its room. It has the next free bit.", why);
 }
 
 /* the room as it would stand, and its outline: green, or red when it cannot */
@@ -345,7 +345,7 @@ void npcs_left(Desk &d)
 {
     NpcUi &ui = d.picks.npcs;
 
-    if (ImGui::Button("Add a new NPC...", ImVec2(-1, 0))) {
+    if (ImGui::Button("New NPC...", ImVec2(-1, 0))) {
         d.picks.npc_wizard.frame.start();
     }
     npc_wizard(d.editor, d.map, ui, d.picks.items.choice, d.picks.npc_wizard);

@@ -93,7 +93,7 @@ struct Sitting {
                 return (int)i;
             }
         }
-        FAIL("no such item");
+        FAIL("There is no such item.");
         return -1;
     }
     bool said(const std::string &text)

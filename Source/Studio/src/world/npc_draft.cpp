@@ -60,36 +60,36 @@ bool townsperson(const Npc &n)
 
 const std::vector<NpcRole> ROLES = {
         {"Monster",
-         "attacks players; may wander about",
+         "Attacks players; may wander about",
          monster,
-         {{"alignment", "alignment (below 0 is evil)"},
-          {"npc_random_walk", "wanders every (ticks, 0 = stays)"},
-          {"npc_random_walk_distance", "how far it wanders"},
-          {"npc_attack_groups", "attacks these groups"},
-          {"npc_help_group", "helps the others of this group"},
-          {"npc_say_enemy", "says on seeing an enemy"},
-          {"npc_say_kill", "says on a kill"},
-          {"npc_say_death", "says on dying"},
-          {"gold", "gold it carries"}}},
+         {{"alignment", "Alignment (below 0 is evil)"},
+          {"npc_random_walk", "Wanders every (ticks, 0 = stays)"},
+          {"npc_random_walk_distance", "How far it wanders"},
+          {"npc_attack_groups", "Attacks these groups"},
+          {"npc_help_group", "Helps the others of this group"},
+          {"npc_say_enemy", "Says on seeing an enemy"},
+          {"npc_say_kill", "Says on a kill"},
+          {"npc_say_death", "Says on dying"},
+          {"gold", "Gold it carries"}}},
         {"Guard",
-         "keeps order and shouts for help",
+         "Keeps order and shouts for help",
          guard,
-         {{"alignment", "alignment"},
-          {"npc_help_group", "helps the others of this group"},
-          {"npc_attack_groups", "attacks these groups"},
-          {"npc_say_guard_shout", "shouts for help with"},
-          {"npc_say_enemy", "says on seeing an enemy"}}},
+         {{"alignment", "Alignment"},
+          {"npc_help_group", "Helps the others of this group"},
+          {"npc_attack_groups", "Attacks these groups"},
+          {"npc_say_guard_shout", "Shouts for help with"},
+          {"npc_say_enemy", "Says on seeing an enemy"}}},
         {"Merchant",
-         "buys and sells",
+         "Buys and sells",
          merchant,
-         {{"item", "sells"},
-          {"npc_sale", "also interested in"},
-          {"gold", "gold it has"},
-          {"npc_say_greeting", "greets with"}}},
+         {{"item", "Sells"},
+          {"npc_sale", "Also interested in"},
+          {"gold", "Gold it has"},
+          {"npc_say_greeting", "Greets with"}}},
         {"Townsperson",
-         "lives in the town and talks",
+         "Lives in the town and talks",
          townsperson,
-         {{"npc_talkative", "how talkative"}, {"npc_say_greeting", "greets with"}}},
+         {{"npc_talkative", "How talkative"}, {"npc_say_greeting", "Greets with"}}},
 };
 
 /* what only one character in its place holds, and what it has lived through */
@@ -278,16 +278,16 @@ std::vector<std::string> npc_problems(const NpcRole &role, const TomlTable &fiel
     const int64_t alignment = table_int(fields, "alignment");
 
     if (table_string(fields, "name").empty()) {
-        out.push_back("it needs a name");
+        out.push_back("Enter a name.");
     }
     if (table_int(fields, "sprite") <= 0) {
-        out.push_back("it needs a picture");
+        out.push_back("Choose a picture.");
     }
     if (alignment < -10000 || alignment > 10000) {
-        out.push_back("the alignment goes from -10000 to 10000");
+        out.push_back("The alignment must be from -10000 to 10000.");
     }
     if (std::string(role.name) == "Merchant" && !any_number(fields, "item") && !any_number(fields, "npc_sale")) {
-        out.push_back("a merchant needs something to sell");
+        out.push_back("Give the merchant something to sell.");
     }
     return out;
 }

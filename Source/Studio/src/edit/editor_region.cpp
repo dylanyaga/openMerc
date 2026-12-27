@@ -140,11 +140,11 @@ Clip Editor::cut(int x0, int y0, int x1, int y1, const SelectMask &mask)
 bool Editor::paste_in_step(const Clip &clip, int x, int y, std::string &err)
 {
     if (clip.empty()) {
-        err = "nothing to paste";
+        err = "There is nothing to paste.";
         return false;
     }
     if (!MapData::inside(x, y)) {
-        err = "paste on the map";
+        err = "Click a tile on the map to paste.";
         return false;
     }
     for (int dy = 0; dy < clip.h; dy++) {
@@ -181,7 +181,7 @@ bool Editor::paste_in_step(const Clip &clip, int x, int y, std::string &err)
         table_set(it.table, "y", int_value(ty));
         it.number = next_item_number();
         if (it.number > MAXITEM - 1) {
-            err = "no item number is free";
+            err = "There is no free item number.";
             return false;
         }
         it.sync();
@@ -213,7 +213,7 @@ bool Editor::paste_in_step(const Clip &clip, int x, int y, std::string &err)
         }
     }
     if (skipped) {
-        err = std::to_string(skipped) + " items or NPCs did not fit";
+        err = "Items or NPCs that did not fit: " + std::to_string(skipped);
     }
     return true;
 }
@@ -287,7 +287,7 @@ bool Editor::move_selection(const Selection &sel, int dx, int dy, std::string &e
     }
     for (const Place &pl : places) {
         if (!MapData::inside(pl.tile % MAP_SIZE + dx, pl.tile / MAP_SIZE + dy)) {
-            err = "that would move part of it off the map";
+            err = "This would move part of it off the map.";
             return false;
         }
     }

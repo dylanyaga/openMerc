@@ -19,6 +19,7 @@
 #include "app/label_above.h"
 #include "app/sprite_cell.h"
 #include "app/sprite_chooser.h"
+#include "world/words.h"
 
 PackImport::Thumbs::~Thumbs()
 {
@@ -103,7 +104,7 @@ void pack_folder(const SpriteChoice &choice, PackImport &ui)
         snprintf(ui.path, sizeof(ui.path), "%s", chosen[0].c_str());
     }
     ImGui::SetNextItemWidth(-170);
-    ImGui::InputTextWithHint("##packpath", "folder with gx00.idx/.dat, pnglib.idx/.dat or NNNNN.png/.bmp", ui.path,
+    ImGui::InputTextWithHint("##packpath", "Folder with gx00.idx/.dat, pnglib.idx/.dat or NNNNN.png/.bmp", ui.path,
                              sizeof(ui.path));
     same_line_if_fits("Browse...##pack");
     if (ImGui::Button("Browse...##pack")) {
@@ -132,25 +133,24 @@ void pack_filter(PackImport &ui)
     if (strcmp(ui.filter, ui.last_filter) != 0) {
         refilter(ui);
     }
-    ImGui::Text("%zu pictures in %s", ui.pack.entries().size(), ui.pack.where().c_str());
+    ImGui::Text("%s in %s", counted(ui.pack.entries().size(), "picture").c_str(), ui.pack.where().c_str());
     ImGui::SetNextItemWidth(130);
-    ImGui::InputTextWithHint("##packfilter", "number, 100-200, gx00...", ui.filter, sizeof(ui.filter));
-    same_line_if_fits("Tick shown");
-    if (ImGui::Button("Tick shown")) {
+    ImGui::InputTextWithHint("##packfilter", "Number, 100-200, gx00...", ui.filter, sizeof(ui.filter));
+    same_line_if_fits("Select shown");
+    if (ImGui::Button("Select shown")) {
         for (int i : ui.shown) {
             if (const PackEntry &e = ui.pack.entries()[(size_t)i]; !too_big(e)) {
                 ui.picked.insert(e.number);
             }
         }
     }
-    same_line_if_fits("Clear ticks");
-    if (ImGui::Button("Clear ticks")) {
+    same_line_if_fits("Clear selection");
+    if (ImGui::Button("Clear selection")) {
         ui.picked.clear();
     }
     ImGui::SameLine();
     sprite_zoom_slider();
-    ImGui::Checkbox("keep the pack's numbers where they are free (else the next free numbers from the new range)",
-                    &ui.keep_numbers);
+    ImGui::Checkbox("Keep the pack's numbers where they are free (otherwise use the next free ones)", &ui.keep_numbers);
 }
 
 /* one picture of the pack: a click on it or on the box below ticks it */
@@ -211,10 +211,10 @@ int import_ticked(const SpriteChoice &choice, PackImport &ui)
     }
     ui.note_bad = !done;
     if (!done) {
-        ui.note = err.empty() ? "some pictures could not be read" : err;
+        ui.note = err.empty() ? "Some pictures could not be read." : err;
         return 0;
     }
-    ui.note = "imported " + std::to_string(made.size()) + " sprites: " + std::to_string(made.front()) +
+    ui.note = "Imported " + counted(made.size(), "sprite") + ": " + std::to_string(made.front()) +
               (made.size() > 1 ? " to " + std::to_string(made.back()) : "");
     ui.picked.clear();
     for (int nr : made) {
@@ -250,7 +250,7 @@ int pack_import(const SpriteChoice &choice, PackImport &ui)
         ImGui::BeginDisabled(ui.picked.empty());
         char label[48];
 
-        snprintf(label, sizeof(label), "Import %zu ticked##pack", ui.picked.size());
+        snprintf(label, sizeof(label), "Import %zu selected##pack", ui.picked.size());
         if (ImGui::Button(label)) {
             first = import_ticked(choice, ui);
         }

@@ -20,6 +20,7 @@
 #include "app/char_grid.h"
 #include "gfx/art_import.h"
 #include "world/anim.h"
+#include "world/words.h"
 #include "world/looks.h"
 #include "world/sprite_names.h"
 
@@ -35,7 +36,7 @@ const Art *chosen(const ArtUi &ui, const ArtEnv &env)
 /* any character of the game as a set of files to repaint, named as the wizard reads them */
 void export_window(ArtUi &ui, const ArtEnv &env)
 {
-    if (!ImGui::BeginPopupModal("Export a character's pictures", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+    if (!ImGui::BeginPopupModal("Export character pictures", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         return;
     }
     const std::vector<Look> characters = looks(*env.map, *env.wizard.library);
@@ -46,9 +47,9 @@ void export_window(ArtUi &ui, const ArtEnv &env)
     const auto now = std::find_if(characters.begin(), characters.end(),
                                   [&ui](const Look &look) { return look.sprite == ui.export_sprite; });
 
-    ImGui::TextUnformatted("Which character");
+    ImGui::TextUnformatted("Character");
     ImGui::SetNextItemWidth(420);
-    if (ImGui::BeginCombo("##who", now == characters.end() ? "choose..." : now->name.c_str())) {
+    if (ImGui::BeginCombo("##who", now == characters.end() ? "Choose..." : now->name.c_str())) {
         for (const Look &look : characters) {
             ImGui::PushID(look.sprite);
             if (ImGui::Selectable(look.name.c_str(), look.sprite == ui.export_sprite)) {
@@ -58,7 +59,7 @@ void export_window(ArtUi &ui, const ArtEnv &env)
         }
         ImGui::EndCombo();
     }
-    ImGui::TextUnformatted("Into which folder");
+    ImGui::TextUnformatted("Folder");
     ImGui::SetNextItemWidth(320);
     ImGui::InputText("##folder", ui.export_folder, sizeof(ui.export_folder));
     same_line_if_fits("Browse...");
@@ -70,7 +71,7 @@ void export_window(ArtUi &ui, const ArtEnv &env)
         std::string err;
         const int n = export_character(*env.wizard.files, ui.export_sprite, ui.export_folder, err);
 
-        ui.export_note = n < 0 ? err : "wrote " + std::to_string(n) + " pictures";
+        ui.export_note = n < 0 ? err : "Exported " + counted((size_t)n, "picture");
     }
     ImGui::EndDisabled();
     same_line_if_fits("Close");
@@ -85,21 +86,21 @@ void export_window(ArtUi &ui, const ArtEnv &env)
 std::string what_it_is(const Art &a)
 {
     if (a.kind == ArtKind::Character) {
-        return "character";
+        return "Character";
     }
     if (a.kind == ArtKind::Floor) {
-        return a.count == 1 ? "ground tile" : std::to_string(a.count) + " ground tiles";
+        return a.count == 1 ? "Ground tile" : std::to_string(a.count) + " ground tiles";
     }
     if (a.kind == ArtKind::Wall) {
-        return a.count <= 2 ? "scenery" : std::to_string(a.count / 2) + " pieces of scenery";
+        return a.count <= 2 ? "Scenery" : std::to_string(a.count / 2) + " pieces of scenery";
     }
     if (a.status == ART_PAIR) {
-        return "object with two states";
+        return "Object with two states";
     }
     if (const ObjectAnim *anim = a.status > 0 ? object_anim(a.status) : nullptr) {
-        return std::string("animated object, ") + anim->name;
+        return std::string("Animated object, ") + anim->name;
     }
-    return a.count == 1 ? "still object" : "still object, " + std::to_string(a.count) + " pictures";
+    return a.count == 1 ? "Still object" : "Still object, " + std::to_string(a.count) + " pictures";
 }
 
 } // namespace
@@ -113,7 +114,7 @@ void art_list(ArtUi &ui, const ArtEnv &env)
 {
     std::vector<Art> &all = env.wizard.library->entries;
 
-    if (ImGui::Button("Add new art...", ImVec2(-1, 0))) {
+    if (ImGui::Button("Add art...", ImVec2(-1, 0))) {
         ui.wizard.frame.start();
     }
     if (const int first = art_wizard(ui.wizard, env.wizard); first > 0) {
@@ -125,9 +126,9 @@ void art_list(ArtUi &ui, const ArtEnv &env)
             }
         }
     }
-    if (ImGui::Button("Export a character...", ImVec2(-1, 0))) {
+    if (ImGui::Button("Export character...", ImVec2(-1, 0))) {
         ui.export_note.clear();
-        ImGui::OpenPopup("Export a character's pictures");
+        ImGui::OpenPopup("Export character pictures");
     }
     export_window(ui, env);
     ImGui::Separator();
@@ -166,7 +167,7 @@ void art_preview(ArtUi &ui, const ArtEnv &env)
     StageScene scene = env.wizard.scene;
 
     if (!a) {
-        ImGui::TextDisabled("Choose a piece of art on the left to see it in the game's view.");
+        ImGui::TextDisabled("Choose a picture on the left to see it as the game shows it.");
         return;
     }
     if (a->kind == ArtKind::Character) {
@@ -190,7 +191,7 @@ void art_preview(ArtUi &ui, const ArtEnv &env)
         ImGui::SameLine();
         if (a->count > 2) {
             ImGui::SetNextItemWidth(160);
-            ImGui::SliderInt("which wall", &ui.wall, 0, a->count / 2 - 1);
+            ImGui::SliderInt("Wall", &ui.wall, 0, a->count / 2 - 1);
             ImGui::SameLine();
         }
         ui.wall = std::clamp(ui.wall, 0, std::max(a->count / 2 - 1, 0));
@@ -209,13 +210,13 @@ void art_preview(ArtUi &ui, const ArtEnv &env)
         }
     } else if (still_pictures(*a) > 1) {
         ImGui::SetNextItemWidth(160);
-        ImGui::SliderInt("which picture", &ui.wall, 0, a->count - 1);
+        ImGui::SliderInt("Picture", &ui.wall, 0, a->count - 1);
         ImGui::SameLine();
         ui.wall = std::clamp(ui.wall, 0, a->count - 1);
         nr += ui.wall;
     }
     ImGui::SetNextItemWidth(200);
-    ImGui::SliderFloat("zoom", &ui.zoom, 1, 6, "%.0fx");
+    ImGui::SliderFloat("Zoom", &ui.zoom, 1, 6, "%.0fx");
     scene.thing = nr ? env.store->get(nr) : nullptr;
     art_stage(scene, ImGui::GetContentRegionAvail(), ui.zoom);
 }
@@ -259,9 +260,9 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
         ImGui::Text("Sprite numbers %d to %d", a->first, a->first + a->count - 1);
     }
     ImGui::Spacing();
-    if (ImGui::Button(a->kind == ArtKind::Character ? "Use it for a new NPC..."
-                      : a->kind == ArtKind::Object  ? "Use it in a new item..."
-                                                    : "Paint with it in the Terrain Builder",
+    if (ImGui::Button(a->kind == ArtKind::Character ? "Create NPC..."
+                      : a->kind == ArtKind::Object  ? "Create item..."
+                                                    : "Paint in Terrain Builder",
                       ImVec2(-1, 0))) {
         use = a;
     }
@@ -269,8 +270,8 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
         if (blocks_boxes(env.wizard.library->entries[(size_t)ui.selected].blocks)) {
             env.wizard.library->save(env.wizard.gfx, ui.note);
         }
-        ImGui::TextWrapped("It is painted with this. What stands on the map already stays as it is: change that in the "
-                           "Flags workspace. \"Hide walls\" lowers only what blocks.");
+        ImGui::TextWrapped("New tiles get these flags when you paint with it. Tiles already on the map keep theirs: "
+                           "change those in the Flags workspace. \"Hide walls\" lowers only what blocks.");
     }
     if (a->kind == ArtKind::Wall || a->kind == ArtKind::Object) {
         Art &mine = env.wizard.library->entries[(size_t)ui.selected];
@@ -312,8 +313,8 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
         ImGui::TextColored(BAD, "%s", ui.note.c_str());
     }
     if (ImGui::BeginPopupModal("Remove this art?", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::Text("Its pictures are moved to the graphics folder's .removed folder.");
-        if (ImGui::Button("Remove it")) {
+        ImGui::Text("Its pictures are moved to the .removed folder in the graphics folder.");
+        if (ImGui::Button("Remove")) {
             const Art gone = *a;
 
             if (remove_art(*env.wizard.files, *env.wizard.library, env.wizard.gfx, (size_t)ui.selected, ui.note)) {
@@ -326,8 +327,8 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
             }
             ImGui::CloseCurrentPopup();
         }
-        same_line_if_fits("Keep it");
-        if (ImGui::Button("Keep it")) {
+        same_line_if_fits("Cancel");
+        if (ImGui::Button("Cancel")) {
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();

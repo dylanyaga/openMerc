@@ -96,5 +96,5 @@ std::string server_warning(const std::vector<int> &pids)
         return "";
     }
     return "a game server is running (pid " + std::to_string(pids[0]) + (pids.size() > 1 ? " and others" : "") +
-           "): it does not see the changes until you push them (File menu)";
+           "); push the changes to it from the File menu";
 }

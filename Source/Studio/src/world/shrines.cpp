@@ -46,11 +46,11 @@ const char *shrine_problem_text(ShrineProblem p)
     case ShrineProblem::None:
         return "";
     case ShrineProblem::NoBit:
-        return "it holds no bit: visiting it never counts as a new shrine";
+        return "It has no bit: visiting it never counts as a new shrine.";
     case ShrineProblem::ManyBits:
-        return "it holds several bits: one visit counts as several shrines";
+        return "It has several bits: one visit counts as several shrines.";
     case ShrineProblem::SharedBit:
-        return "another shrine has the same bit: visiting one counts as visiting the other";
+        return "Another shrine has the same bit: visiting one counts as visiting the other.";
     }
     return "";
 }
@@ -171,18 +171,18 @@ std::string shrine_blocked(const MapData &map, const ShrineStamp &stamp, int x, 
         const int tx = x + t.dx, ty = y + t.dy;
 
         if (!MapData::inside(tx, ty) || (tx == 0 && ty == 0)) {
-            return "the room would leave the map";
+            return "The room would leave the map.";
         }
         const int it = map.item_at(tx, ty);
 
         if (it >= 0) {
-            return "an item stands at " + std::to_string(tx) + "," + std::to_string(ty) + ": " +
+            return "There is an item at " + std::to_string(tx) + "," + std::to_string(ty) + ": " +
                    map.items[(size_t)it].name;
         }
         const int npc = map.npc_at[(size_t)tx + (size_t)ty * MAP_SIZE];
 
         if (npc >= 0) {
-            return "a character stands at " + std::to_string(tx) + "," + std::to_string(ty) + ": " +
+            return "There is a character at " + std::to_string(tx) + "," + std::to_string(ty) + ": " +
                    map.npcs[(size_t)npc].name;
         }
     }

@@ -53,9 +53,9 @@ void summary_step(const KindFamily &family, const MapData &map, const KindUi &w,
     }
     ImGui::Spacing();
     kind_note(map, w.draft.fields);
-    ImGui::TextUnformatted("\"Create and place\": then click the map to put one there (Esc stops).");
+    ImGui::TextUnformatted("Choose \"Create and place\", then click the map to place one (Esc to stop).");
     if (mine_walls_slot(kind.driver) >= 0) {
-        ImGui::TextUnformatted("Mine walls it needs are set on each placed one, in the panel on the right.");
+        ImGui::TextUnformatted("The mine walls it needs are set on each placed one, in the panel on the right.");
     }
     if (const char *note = family.note(kind.driver)) {
         ImGui::TextUnformatted(note);
@@ -93,9 +93,9 @@ void kind_wizard(const KindFamily &family, Editor &ed, const MapData &map, ItemU
     std::string why;
 
     if (w.kind < 0) {
-        why = "choose a type";
+        why = "Choose a type.";
     } else if (step == 1 && !w.draft.name[0]) {
-        why = "it needs a name";
+        why = "Enter a name.";
     } else if (step >= family.checked_from) {
         const std::vector<std::string> problems = kind_draft_problems(map, w.draft.fields);
 

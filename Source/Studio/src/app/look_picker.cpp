@@ -27,8 +27,7 @@ bool look_list(const SpriteChoice &choice, TomlValue &sprite, float height)
     char *filter = choice.chooser->look_filter;
 
     ImGui::SetNextItemWidth(-1);
-    ImGui::InputTextWithHint("##lookfilter", "filter by name, or by who wears it", filter,
-                             sizeof(choice.chooser->look_filter));
+    ImGui::InputTextWithHint("##lookfilter", "Filter by name or wearer", filter, sizeof(choice.chooser->look_filter));
     ImGui::BeginChild("##looks", ImVec2(0, height), ImGuiChildFlags_Borders);
     const bool opened = ImGui::IsWindowAppearing();
 
@@ -66,13 +65,13 @@ bool look_field(const SpriteChoice &choice, TomlValue &sprite)
     ImGui::BeginChild("##look", ImVec2(0, BUTTON + 2 * ImGui::GetStyle().FramePadding.y), ImGuiChildFlags_FrameStyle,
                       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     if (picture_row(sprite.integer > 0 ? choice.store->get((int)sprite.integer) : nullptr,
-                    now == all.end() ? "choose a look..." : now->name, false, BUTTON)) {
+                    now == all.end() ? "Choose a look..." : now->name, false, BUTTON)) {
         choice.chooser->look_filter[0] = 0;
         ImGui::OpenPopup("##choose");
     }
     if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("Click to choose another look.%s",
-                          now == all.end() ? "" : ("\nThis one is " + look_wearers(*now) + ".").c_str());
+        ImGui::SetTooltip("Click to choose another look%s",
+                          now == all.end() ? "" : ("\n" + look_wearers(*now)).c_str());
     }
     ImGui::SetNextWindowSize(ImVec2(320, 0));
     if (ImGui::BeginPopup("##choose")) {

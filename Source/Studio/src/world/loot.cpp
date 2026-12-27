@@ -18,24 +18,22 @@
 
 namespace {
 
-/* the helmets and armour a treasure chest makes with a random prefix or suffix (create_special_item) */
+/* the helmets and armor a treasure chest makes with a random prefix or suffix (create_special_item) */
 const int SPECIAL[] = {57, 59, 63, 65, 69, 71, 75, 76, 94, 95, 981, 982};
 
 const LootKind KINDS[] = {
         {IDR_CREATEITEM, "Gives one item",
-         "flowers, mushrooms and some chests: hands out its item each time it is used (driver 1)", LootMode::Single, -1,
-         -1, 1},
+         "Flowers, mushrooms and some chests: gives its item each time it is used (driver 1)", LootMode::Single, -1, -1,
+         1},
         {IDR_TREASURECHEST, "Gives one at random",
-         "treasure chests: hands out one item picked at random from its list (driver 42)", LootMode::Pool, -1, -1, -1},
-        {IDR_GOLDCHEST, "Gold chests", "hands out gold", LootMode::Gold, -1, -1, -1},
-        {IDR_PERSONALCHEST, "Personal chests", "hands out an item that is bound to whoever takes it", LootMode::Single,
-         -1, 1, -1},
-        {IDR_ATTACKTRIGGER, "Silver candles", "hands out its item and calls the guards nearby", LootMode::Single, -1,
-         -1, -1},
-        {IDR_WATERPOT, "Water pots", "hands out an item when the right item is used on it", LootMode::Single, 1, -1,
+         "Treasure chests: gives one item picked at random from its list (driver 42)", LootMode::Pool, -1, -1, -1},
+        {IDR_GOLDCHEST, "Gold chests", "Gives gold", LootMode::Gold, -1, -1, -1},
+        {IDR_PERSONALCHEST, "Personal chests", "Gives an item that is bound to whoever takes it", LootMode::Single, -1,
+         1, -1},
+        {IDR_ATTACKTRIGGER, "Silver candles", "Gives its item and calls the guards nearby", LootMode::Single, -1, -1,
          -1},
-        {IDR_STONESWORD, "Sword stones", "hands out its item to someone with strength 100", LootMode::Single, -1, -1,
-         -1},
+        {IDR_WATERPOT, "Water pots", "Gives an item when the right item is used on it", LootMode::Single, 1, -1, -1},
+        {IDR_STONESWORD, "Sword stones", "Gives its item to someone with strength 100", LootMode::Single, -1, -1, -1},
 };
 
 } // namespace
@@ -161,35 +159,35 @@ std::vector<std::string> loot_problems(const MapData &map, const TomlTable &item
     }
     auto check = [&](int n, const char *what) {
         if (n > 0 && !item_template_of(map, n)) {
-            out.push_back(std::string(what) + " " + std::to_string(n) + " is not a kind of item");
+            out.push_back(std::string(what) + " " + std::to_string(n) + ", which does not exist.");
         }
     };
     switch (k->mode) {
     case LootMode::Single:
         if (item_slot(item, 0) <= 0) {
-            out.push_back("it hands out nothing: no item is set");
+            out.push_back("It gives nothing: no item is set.");
         }
-        check((int)item_slot(item, 0), "the item it hands out,");
+        check((int)item_slot(item, 0), "It gives item");
         break;
     case LootMode::Pool:
         if (pool_templates(item).empty()) {
-            out.push_back("its list is empty, so it is always empty");
+            out.push_back("Its list is empty, so it gives nothing.");
         }
         for (int n : pool_templates(item)) {
-            check(n, "a listed item,");
+            check(n, "Its list has item");
         }
         break;
     case LootMode::Gold:
         if (item_slot(item, 0) <= 0) {
-            out.push_back("it hands out no gold");
+            out.push_back("It gives no gold.");
         }
         break;
     }
     if (k->needs_slot >= 0) {
         if (item_slot(item, (size_t)k->needs_slot) <= 0) {
-            out.push_back("no item is set that it needs in the hand");
+            out.push_back("No item is set that it needs in the hand.");
         }
-        check((int)item_slot(item, (size_t)k->needs_slot), "the item it needs,");
+        check((int)item_slot(item, (size_t)k->needs_slot), "It needs item");
     }
     return out;
 }

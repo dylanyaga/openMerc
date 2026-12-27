@@ -18,6 +18,7 @@
 #include "edit/save_plan.h"
 #include "world/chunk_writer.h"
 #include "world/content_check.h"
+#include "world/words.h"
 #include "world/sprite_names.h"
 
 namespace {
@@ -121,7 +122,7 @@ void Desk::sprite_added(int nr)
         project.art.entries.push_back({"Imported", ArtKind::Object, nr, 1, 0});
         project.files.hold(nr, 1);
         if (!project.art.save(project.gfx, why)) {
-            say("the art library was not saved: " + why);
+            say("Cannot save the art library: " + why);
         }
     }
     overview.forget_sprite(nr);
@@ -154,7 +155,7 @@ void Desk::follow_art()
 
     if (!project.load_art(err)) {
         project.art.known(project.gfx);
-        say("another program changed the art, but it was not read again: " + err, 14);
+        say("Another program changed the art, but it could not be reloaded: " + err, 14);
         return;
     }
     const auto same = [](const ArtLibrary &in, const Art &a) {
@@ -188,7 +189,7 @@ void Desk::follow_art()
         art.selected = now == project.art.entries.end() ? -1 : (int)(now - project.art.entries.begin());
         art.name_for = -1;
     }
-    say(added.empty() ? "the art was changed by another program" : "new art: " + added);
+    say(added.empty() ? "Another program changed the art" : "New art: " + added);
 }
 
 ArtEnv Desk::art_env()
@@ -306,14 +307,14 @@ bool Desk::save()
     std::string err;
 
     if (!editor.history.save(project.content, err, written)) {
-        say("save failed: " + err);
+        say("Cannot save: " + err);
         return false;
     }
     const std::string server_running = server_warning(running_servers());
 
     const std::string &held = editor.history.held_back();
 
-    say("saved " + std::to_string(written) + " files" + (held.empty() ? "" : "; NOT saved: " + held) +
+    say("Saved " + counted((size_t)written, "file") + (held.empty() ? "" : "; not saved: " + held) +
                 (server_running.empty() ? "" : "; " + server_running),
         held.empty() && server_running.empty() ? 0 : 12);
     return true;
@@ -327,12 +328,12 @@ void Desk::push()
         return;
     }
     if (program.empty()) {
-        say("no server is known: name it in the Players workspace, under Which server", 6);
+        say("No server is set. Set one in the Players workspace, under Server.", 6);
         return;
     }
     if (std::filesystem::path(program[0]).filename() == "ssh") {
-        say("the server is on another machine, which does not have these files: copy the content folder there and run "
-            "merc-server load-content",
+        say("The server is on another machine, which does not have these files. Copy the content folder there and run "
+            "merc-server load-content.",
             12);
         return;
     }
@@ -341,24 +342,27 @@ void Desk::push()
             return;
         }
         if (!editor.history.held_back().empty()) {
-            say("not pushed: the server would refuse " + editor.history.held_back(), 12);
+            say("Not pushed: the server would refuse " + editor.history.held_back(), 12);
             return;
         }
     }
     push_under_way = true;
     server.ask({"load-content", std::filesystem::absolute(project.content).lexically_normal().string(), "--yes"});
-    say("pushing the content to the server...", 60);
+    say("Pushing content to the server...", 60);
 }
 
 void Desk::pushed(const ServerAnswer &a)
 {
     push_under_way = false;
     if (a.status != 0) {
-        say("not pushed: " + a.text, 14);
+        say("Not pushed: " + a.text, 14);
     } else if (a.text.rfind("Loaded ", 0) != 0) { /* a server from before it could says it knows no such command */
-        say("not pushed: the server that runs does not know how (an older one? restart it): " + a.text, 14);
+        say("Not pushed: the running server does not know this command. If it is an older version, restart it. Its "
+            "answer: " +
+                    a.text,
+            14);
     } else {
-        say("pushed to the server: " + what_was_loaded(a.text), 8);
+        say("Pushed to the server: " + what_was_loaded(a.text), 8);
     }
 }
 
@@ -395,7 +399,7 @@ bool Desk::reload()
     view.area_override = nullptr;
     read_map();
     enter(workspace); /* the new picks need its family and mask */
-    say("reloaded");
+    say("Reloaded");
     return true;
 }
 
@@ -404,7 +408,7 @@ void Desk::restore()
     std::string what, err;
 
     if (!restore_last_backup(project.content, what, err)) {
-        say("restore failed: " + err);
+        say("Cannot restore: " + err);
     } else if (reload()) {
         say(what);
     }

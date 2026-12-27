@@ -124,7 +124,7 @@ TEST_CASE("a zone's form: another zone's values come with the zone, and no zone 
         zone = none;
         screen.frame();
         CHECK_FALSE(screen.has("Apply"));
-        CHECK(screen.shows("Zone " + std::to_string(none) + ": none."));
+        CHECK(screen.shows("Zone " + std::to_string(none) + " does not exist."));
     }
 }
 
@@ -161,9 +161,9 @@ TEST_CASE("a zone's seasons: a kind of weather is added with its chance and hour
     ZoneUi ui;
     UiScreen screen([&] { g.heard(zone_form(g.ed, g.map, ui, 1)); });
 
-    screen.click("summer (0)");
-    screen.click("Add a kind of weather");
-    CHECK(screen.shows("clear weather"));
+    screen.click("Summer (0)");
+    screen.click("Add weather");
+    CHECK(screen.shows("Clear weather"));
     screen.type("##chance", "3");
     screen.type("##from", "5");
     screen.type("##to", "2"); /* never less than from */
@@ -173,7 +173,7 @@ TEST_CASE("a zone's seasons: a kind of weather is added with its chance and hour
     for (int n = 0; n < 3; n++) {
         screen.click("Add an effect to it");
     }
-    CHECK_FALSE(screen.shows("clear weather"));
+    CHECK_FALSE(screen.shows("Clear weather"));
     CHECK(ui.form.climate[1] == Spells{{1, 5, 8, {{ZE_FOG, 30, 60}, {ZE_CLOUDS, 30, 60}, {ZE_RAIN, 30, 60}}}});
     screen.click("x", 1);
     open_kind_beside_x(screen, 0);
@@ -195,10 +195,10 @@ TEST_CASE("a zone's seasons: of several kinds of weather the one goes whose butt
     g.map.zones[1].climate[3] = {{1, 2, 3, {}}, {2, 2, 3, {}}, {4, 2, 3, {{ZE_SNOW, 10, 20}}}};
     UiScreen screen([&] { g.heard(zone_form(g.ed, g.map, ui, 1)); });
 
-    screen.click("winter (3)");
+    screen.click("Winter (3)");
     screen.click("Remove this weather", 1);
     CHECK(ui.form.climate[3] == Spells{{1, 2, 3, {}}, {4, 2, 3, {{ZE_SNOW, 10, 20}}}});
-    CHECK(screen.has("winter (2)"));
+    CHECK(screen.has("Winter (2)"));
     screen.click("Remove this weather", 0);
     CHECK(ui.form.climate[3] == Spells{{4, 2, 3, {{ZE_SNOW, 10, 20}}}});
 }
@@ -263,7 +263,7 @@ TEST_CASE("a recipe book: a row goes with its x or from its menu")
     CHECK(rows == before);
     right_click(screen, "##row", 0);
     CHECK(screen.shows("Row 1"));
-    screen.click("Delete the row");
+    screen.click("Delete row");
     CHECK(rows == Rows{before[1]});
     screen.click("x", 0);
     CHECK(rows.empty());
@@ -280,24 +280,24 @@ TEST_CASE("a recipe book: a new row is put together below the table and added")
     Rows &rows = g.map.recipes.polish.rows;
 
     CHECK(screen.shows("Polishing"));
-    screen.click("Add the row"); /* no base */
+    screen.click("Add row"); /* no base */
     CHECK(rows.empty());
     CHECK_FALSE(g.said.empty());
     g.said.clear();
     screen.type("##refusal", "It is shiny enough.");
-    screen.click("Add the row"); /* still no base: refused, and nothing typed is lost */
+    screen.click("Add row"); /* still no base: refused, and nothing typed is lost */
     CHECK(rows.empty());
     CHECK(ui.draft.refusal == "It is shiny enough.");
     g.said.clear();
-    pick(screen, "(choose the base)", "apple", "57  Apple");
-    screen.click("Add the row");
+    pick(screen, "(Choose the base)", "apple", "57  Apple");
+    screen.click("Add row");
     CHECK(rows == Rows{{57, 0, 0, "It is shiny enough."}});
     CHECK(g.said.empty());
     CHECK(ui.draft == RecipeBook::Row());
-    pick(screen, "(nothing in the hand)", "90", "90  Iron Key", 1); /* the first is the row's above */
-    pick(screen, "(choose the base)", "SWORD", "800  Short Sword");
-    pick(screen, "(refuses with a text)", "16", "16  Chair", 1);
-    screen.click("Add the row");
+    pick(screen, "(Nothing in the hand)", "90", "90  Iron Key", 1); /* the first is the row's above */
+    pick(screen, "(Choose the base)", "SWORD", "800  Short Sword");
+    pick(screen, "(Refuses with a text)", "16", "16  Chair", 1);
+    screen.click("Add row");
     CHECK(rows == Rows{{57, 0, 0, "It is shiny enough."}, {800, 90, 16, ""}});
     ui.draft.base = 57;
     ui.book = 1; /* a draft belongs to its book */
@@ -313,7 +313,7 @@ TEST_CASE("a recipe book: what is told when no row fits, its font within the log
 
     screen.type("##miss", "Nothing happens.");
     CHECK(g.map.recipes.potion.miss == "Nothing happens.");
-    screen.type("log font", "9");
+    screen.type("Log font", "9");
     CHECK(g.map.recipes.potion.font == 3);
     screen.type("##refusal", "Eat it.");
     CHECK(g.map.recipes.potion.rows[1].refusal == "Eat it.");
@@ -355,8 +355,8 @@ TEST_CASE("several NPCs at once: a value they share is shown and set for all, on
     };
 
     CHECK(screen.shows("3 NPCs selected"));
-    CHECK(screen.shows("different"));
-    CHECK(screen.shows("only 1 have it"));
+    CHECK(screen.shows("Different"));
+    CHECK(screen.shows("Only 1 have it"));
     CHECK(ui.bulk_touched.empty());
     screen.click("Apply to all"); /* nothing changed: nothing to apply */
     CHECK(g.said.empty());
@@ -364,7 +364,7 @@ TEST_CASE("several NPCs at once: a value they share is shown and set for all, on
     CHECK(ui.bulk_touched == std::set<std::string>{"gold"});
     screen.click("Apply to all");
     all_have("gold", 1200);
-    CHECK(g.said == "changed 1 fields on 3 NPCs");
+    CHECK(g.said == "Changed 1 field on 3 NPCs");
     for (const int index : three) {
         CHECK(table_int(g.map.npcs[(size_t)index].table, "group") == index);
     }
@@ -385,13 +385,13 @@ TEST_CASE("several NPCs at once: the first one's value set for all, a field adde
         return table_int(g.map.npcs[(size_t)two[(size_t)which]].table, "gold");
     };
 
-    REQUIRE(screen.shows("different"));
-    screen.click("set for all", 1); /* the names differ too */
+    REQUIRE(screen.shows("Different"));
+    screen.click("Set for all", 1); /* the names differ too */
     CHECK(ui.bulk_touched == std::set<std::string>{"gold"});
     screen.click("Revert");
     CHECK(ui.bulk_touched.empty());
-    CHECK(screen.shows("different"));
-    screen.click("set for all", 1);
+    CHECK(screen.shows("Different"));
+    screen.click("Set for all", 1);
     /* the list of fields to add, below the buttons */
     const ImVec2 above = screen.place_of("Apply to all");
 
@@ -404,7 +404,7 @@ TEST_CASE("several NPCs at once: the first one's value set for all, a field adde
     screen.click("group");
     screen.type("##v", "31", 1);
     screen.click("Apply to all");
-    CHECK(g.said == "changed 2 fields on 2 NPCs");
+    CHECK(g.said == "Changed 2 fields on 2 NPCs");
     for (const int which : {0, 1}) {
         CHECK(gold(which) == 100);
         CHECK(table_int(g.map.npcs[(size_t)two[(size_t)which]].table, "group") == 31);
@@ -467,23 +467,23 @@ TEST_CASE("the sprite chooser: a click on a picture takes it, the number typed n
     const SpriteChoice choice = pics.choice(&all);
     UiScreen screen([&] { changes += sprite_field(sprites, choice); }, 600);
 
-    screen.click("sprite 1...");
+    screen.click("Sprite 1...");
     screen.click("##cell", 2);
     CHECK(sprites.array[1].integer == 500);
     CHECK(sprites.array[0].integer == 402);
     CHECK(changes == 1);
     CHECK_FALSE(screen.has("##cell")); /* the chooser is closed */
-    screen.click("sprite 0...");
+    screen.click("Sprite 0...");
     screen.type("##sf", "77");
     screen.click("##cell", 0);
     CHECK(sprites.array[0].integer == 777);
-    screen.click("sprite 0...");
+    screen.click("Sprite 0...");
     screen.type("##sf", "90");
     CHECK_FALSE(screen.has("##cell"));
-    screen.click("also the sprites nothing uses yet (interface pictures too)");
+    screen.click("Show unused sprites too (including interface pictures)");
     screen.click("##cell", 0);
     CHECK(sprites.array[0].integer == 900);
-    screen.click("sprite 0...");
+    screen.click("Sprite 0...");
     screen.click("Cancel");
     CHECK(sprites.array[0].integer == 900);
     CHECK(changes == 3);
@@ -503,7 +503,7 @@ TEST_CASE("the brush's grid: a click makes the sprite the brush on that layer, t
     CHECK(g.ed.brush.layer == Layer::Fsprite);
     right_click(screen, "##cell", 2);
     CHECK(screen.shows("Sprite 300"));
-    screen.click("Use as the brush");
+    screen.click("Use as brush");
     CHECK(g.ed.brush.sprite == 300);
 
     /* in a long list the sprite the eyedropper took is brought into view */
@@ -527,7 +527,7 @@ TEST_CASE("the brush's grid: a click makes the sprite the brush on that layer, t
     CHECK(g.ed.brush.sprite <= 590);
 }
 
-TEST_CASE("a graphics pack: its pictures are ticked by hand or all that are shown, and imported under new numbers")
+TEST_CASE("a graphics pack: its pictures are selected by hand or all that are shown, and imported under new numbers")
 {
     Pictures pics({402});
     Scratch pack("studio-forms-pack");
@@ -560,29 +560,29 @@ TEST_CASE("a graphics pack: its pictures are ticked by hand or all that are show
     screen.click("##cell", 2); /* 102 is too big */
     screen.click("##pick", 2);
     CHECK(ui.picked == std::set<int>{100});
-    screen.click("Clear ticks");
+    screen.click("Clear selection");
     CHECK(ui.picked.empty());
     screen.type("##packfilter", "100-140");
-    screen.click("Tick shown");
+    screen.click("Select shown");
     CHECK(ui.picked == std::set<int>{100, 101});
     screen.type("##packfilter", "402");
-    screen.click("Tick shown");
+    screen.click("Select shown");
     CHECK(ui.picked == std::set<int>{100, 101, 402});
-    screen.click("keep the pack's numbers where they are free (else the next free numbers from the new range)");
-    screen.click("Import 3 ticked");
+    screen.click("Keep the pack's numbers where they are free (otherwise use the next free ones)");
+    screen.click("Import 3 selected");
     CHECK(pics.told == std::vector<int>{100, 101, FIRST_NEW_SPRITE}); /* 402 is taken */
     CHECK(first == 100);
     CHECK(ui.picked.empty());
     CHECK(fs::exists(pics.folder.dir / "00101.png"));
     CHECK_FALSE(fs::exists(pics.folder.dir / "00150.png"));
-    CHECK(screen.shows("imported 3 sprites: 100 to " + std::to_string(FIRST_NEW_SPRITE)));
+    CHECK(screen.shows("Imported 3 sprites: 100 to " + std::to_string(FIRST_NEW_SPRITE)));
 
-    screen.click("keep the pack's numbers where they are free (else the next free numbers from the new range)");
+    screen.click("Keep the pack's numbers where they are free (otherwise use the next free ones)");
     screen.type("##packfilter", "150"); /* as wide as a sprite may be */
-    screen.click("Tick shown");
-    screen.click("Import 1 ticked");
+    screen.click("Select shown");
+    screen.click("Import 1 selected");
     CHECK(pics.told.back() == FIRST_NEW_SPRITE + 1);
-    CHECK(screen.shows("imported 1 sprites: " + std::to_string(FIRST_NEW_SPRITE + 1)));
+    CHECK(screen.shows("Imported 1 sprite: " + std::to_string(FIRST_NEW_SPRITE + 1)));
 }
 
 TEST_CASE("a graphics pack: a folder without pictures says so")
@@ -600,7 +600,7 @@ TEST_CASE("a graphics pack: a folder without pictures says so")
     CHECK(ui.note_bad);
     CHECK_FALSE(ui.note.empty());
     CHECK(screen.shows(ui.note));
-    CHECK_FALSE(screen.has("Tick shown"));
+    CHECK_FALSE(screen.has("Select shown"));
 }
 
 TEST_CASE("several NPCs at once: a field the first of them lacks is set for all as another one has it")
@@ -613,8 +613,8 @@ TEST_CASE("several NPCs at once: a field the first of them lacks is set for all 
     REQUIRE_FALSE(table_find(g.map.npcs[(size_t)two[0]].table, "gold"));
     UiScreen screen([&] { g.heard(npc_bulk_panel(g.ed, g.map, ui, two, {}).message); });
 
-    REQUIRE(screen.shows("only 1 have it"));
-    screen.click("set for all", 1); /* the names differ too */
+    REQUIRE(screen.shows("Only 1 have it"));
+    screen.click("Set for all", 1); /* the names differ too */
     CHECK(ui.bulk_touched == std::set<std::string>{"gold"});
     screen.click("Apply to all");
     for (const int index : two) {
@@ -629,7 +629,7 @@ TEST_CASE("a recipe book: a row that made something is made one that refuses, wi
     UiScreen screen([&] { g.heard(recipe_editor(g.ed, g.map, ui)); }, 1100);
     const RecipeBook::Row &row = g.map.recipes.potion.rows[0];
 
-    pick(screen, "296  Black Candle", "296", "(refuses with a text)");
+    pick(screen, "296  Black Candle", "296", "(Refuses with a text)");
     CHECK(g.said.empty());
     CHECK(row.result == 0);
     CHECK(row.refusal == "That does not work.");
@@ -646,11 +646,11 @@ TEST_CASE("a recipe book: a row like another begins as its copy in the new row")
     const Rows before = g.map.recipes.potion.rows;
 
     right_click(screen, "##row", 0);
-    screen.click("Copy it into the new row below");
+    screen.click("Copy to the new row below");
     CHECK(g.map.recipes.potion.rows == before);
     CHECK(ui.draft == before[0]);
     pick(screen, "90  Iron Key", "short", "800  Short Sword", 1);
-    screen.click("Add the row");
+    screen.click("Add row");
     CHECK(g.said.empty());
     CHECK(g.map.recipes.potion.rows == Rows{before[0], before[1], {57, 800, 296, ""}});
 }

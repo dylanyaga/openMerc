@@ -12,6 +12,7 @@
  **************************************************************************/
 
 #include "edit/save_plan.h"
+#include "world/words.h"
 
 #include <algorithm>
 #include <chrono>
@@ -255,6 +256,6 @@ bool restore_last_backup(const fs::path &content, std::string &what, std::string
         n++;
     }
     fs::remove_all(dir, ec);
-    what = "put back " + std::to_string(n) + " files from the backup " + dir.filename().string();
+    what = "Restored " + counted((size_t)n, "file") + " from backup " + dir.filename().string();
     return true;
 }

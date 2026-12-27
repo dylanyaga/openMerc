@@ -17,43 +17,43 @@
 
 namespace {
 
-const SpawnSlot SPAWN_SLOTS[] = {{1, "item it needs in the hand (none = 0)", SlotKind::ItemTemplate},
-                                 {2, "character it calls up", SlotKind::CharTemplate}};
-const SpawnSlot SKULL_SLOTS[] = {{0, "group", SlotKind::Group},
-                                 {1, "character it spawns", SlotKind::CharTemplate},
-                                 {2, "most of the group alive at once", SlotKind::Count}};
-const SpawnSlot GRAVE_SLOTS[] = {{0, "the last one it spawned (the server's)", SlotKind::Runtime}};
-const SpawnSlot CRYSTAL_SLOTS[] = {{0, "group", SlotKind::Group}, {1, "how many it keeps alive", SlotKind::Count}};
-const SpawnSlot PRISONER_SLOTS[] = {{0, "character it creates", SlotKind::CharTemplate}};
-const SpawnSlot WEB_SLOTS[] = {{1, "guard 1 (the server's)", SlotKind::Runtime},
-                               {2, "guard 2 (the server's)", SlotKind::Runtime},
-                               {3, "guard 3 (the server's)", SlotKind::Runtime},
-                               {7, "guards it keeps", SlotKind::Guards},
-                               {8, "seconds until a missing one is replaced", SlotKind::Seconds}};
-const SpawnSlot BALL_SLOTS[] = {{0, "greenling 0-6, if the spawn list is empty", SlotKind::Kind},
-                                {1, "guard 1 (the server's)", SlotKind::Runtime},
-                                {2, "guard 2 (the server's)", SlotKind::Runtime},
-                                {3, "guard 3 (the server's)", SlotKind::Runtime},
-                                {7, "guards it keeps", SlotKind::Guards},
-                                {8, "seconds until a missing one is replaced", SlotKind::Seconds}};
+const SpawnSlot SPAWN_SLOTS[] = {{1, "Item it needs in the hand (0 = none)", SlotKind::ItemTemplate},
+                                 {2, "Character it calls up", SlotKind::CharTemplate}};
+const SpawnSlot SKULL_SLOTS[] = {{0, "Group", SlotKind::Group},
+                                 {1, "Character it spawns", SlotKind::CharTemplate},
+                                 {2, "Most of the group alive at once", SlotKind::Count}};
+const SpawnSlot GRAVE_SLOTS[] = {{0, "The last one it spawned (set by the server)", SlotKind::Runtime}};
+const SpawnSlot CRYSTAL_SLOTS[] = {{0, "Group", SlotKind::Group}, {1, "How many it keeps alive", SlotKind::Count}};
+const SpawnSlot PRISONER_SLOTS[] = {{0, "Character it creates", SlotKind::CharTemplate}};
+const SpawnSlot WEB_SLOTS[] = {{1, "Guard 1 (set by the server)", SlotKind::Runtime},
+                               {2, "Guard 2 (set by the server)", SlotKind::Runtime},
+                               {3, "Guard 3 (set by the server)", SlotKind::Runtime},
+                               {7, "Guards it keeps", SlotKind::Guards},
+                               {8, "Seconds until a missing one is replaced", SlotKind::Seconds}};
+const SpawnSlot BALL_SLOTS[] = {{0, "Greenling 0-6, if the spawn list is empty", SlotKind::Kind},
+                                {1, "Guard 1 (set by the server)", SlotKind::Runtime},
+                                {2, "Guard 2 (set by the server)", SlotKind::Runtime},
+                                {3, "Guard 3 (set by the server)", SlotKind::Runtime},
+                                {7, "Guards it keeps", SlotKind::Guards},
+                                {8, "Seconds until a missing one is replaced", SlotKind::Seconds}};
 
 #define SLOTS(a) a, (int)(sizeof(a) / sizeof(a[0]))
 
 const SpawnerKind KINDS[] = {
-        {IDR_SPAWN, "Skulls and candles", "calls up a character when it is used (it may ask for an item)",
+        {IDR_SPAWN, "Skulls and candles", "Calls up a character when it is used (it may ask for an item)",
          Appears::AtTemplate, SLOTS(SPAWN_SLOTS), -1, 0},
         {IDR_SKULL, "Mine skulls",
-         "keeps a group of characters alive next to it while its mine walls stand, up to a number", Appears::NextToItem,
+         "Keeps a group of characters alive next to it while its mine walls stand, up to a number", Appears::NextToItem,
          SLOTS(SKULL_SLOTS), 3, 0},
-        {IDR_GRAVE, "Graves", "spawns an undead next to it, and another once that one is dead", Appears::NextToItem,
+        {IDR_GRAVE, "Graves", "Spawns an undead next to it, and another once that one is dead", Appears::NextToItem,
          SLOTS(GRAVE_SLOTS), -1, 5},
-        {IDR_CRYSTAL, "Green crystals", "keeps a number of random dungeon monsters of its group alive",
+        {IDR_CRYSTAL, "Green crystals", "Keeps a number of random dungeon monsters of its group alive",
          Appears::NextToItem, SLOTS(CRYSTAL_SLOTS), -1, 5},
-        {IDR_PRISONER, "Prisoners", "creates a character when it is used", Appears::NextToItem, SLOTS(PRISONER_SLOTS),
+        {IDR_PRISONER, "Prisoners", "Creates a character when it is used", Appears::NextToItem, SLOTS(PRISONER_SLOTS),
          -1, 0},
-        {IDR_SPIDERWEB, "Spider webs", "keeps up to three spiders around it", Appears::NextToItem, SLOTS(WEB_SLOTS), -1,
+        {IDR_SPIDERWEB, "Spider webs", "Keeps up to three spiders around it", Appears::NextToItem, SLOTS(WEB_SLOTS), -1,
          3},
-        {IDR_GREENBALL, "Green balls", "keeps up to three greenlings of its kind around it", Appears::NextToItem,
+        {IDR_GREENBALL, "Green balls", "Keeps up to three greenlings of its kind around it", Appears::NextToItem,
          SLOTS(BALL_SLOTS), -1, 3},
 };
 
@@ -171,7 +171,7 @@ std::vector<std::string> spawner_problems(const MapData &map, const TomlTable &i
         const SpawnSlot &s = k->slots[i];
 
         if (s.kind == SlotKind::CharTemplate && !char_template(map, (int)item_slot(item, (size_t)s.slot))) {
-            out.push_back("no character " + std::to_string(item_slot(item, (size_t)s.slot)));
+            out.push_back("There is no character " + std::to_string(item_slot(item, (size_t)s.slot)));
         }
         if (s.kind == SlotKind::ItemTemplate && item_slot(item, (size_t)s.slot)) {
             bool found = false;
@@ -180,25 +180,25 @@ std::vector<std::string> spawner_problems(const MapData &map, const TomlTable &i
                 found |= !t.deleted && t.number == item_slot(item, (size_t)s.slot);
             }
             if (!found) {
-                out.push_back("no item " + std::to_string(item_slot(item, (size_t)s.slot)));
+                out.push_back("There is no item " + std::to_string(item_slot(item, (size_t)s.slot)));
             }
         }
     }
     for (int nr : chosen_templates(item)) {
         if (!char_template(map, nr)) {
-            out.push_back("no character " + std::to_string(nr));
+            out.push_back("There is no character " + std::to_string(nr));
         }
     }
     if (k->driver == IDR_SKULL) {
         const Npc *n = char_template(map, (int)item_slot(item, 1));
 
         if (n && template_group(*n) != item_slot(item, 0)) {
-            out.push_back("the character is in group " + std::to_string(template_group(*n)) + ", not " +
-                          std::to_string(item_slot(item, 0)) + ": the skull cannot count what it spawned");
+            out.push_back("The character is in group " + std::to_string(template_group(*n)) + ", not " +
+                          std::to_string(item_slot(item, 0)) + ". The skull cannot count what it spawned.");
         }
     }
     if (k->driver == IDR_SPAWN && !char_template(map, (int)item_slot(item, 2))) {
-        out.push_back("it calls up nothing");
+        out.push_back("It calls up nothing.");
     }
     return out;
 }

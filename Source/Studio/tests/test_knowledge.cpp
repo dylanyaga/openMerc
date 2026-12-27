@@ -93,7 +93,7 @@ TEST_CASE("knowledge: only the file that changed is written, and an edit can be 
     k.topics[1].answers[0].text = "On the hill.";
     f.ed.put_knowledge(k);
     CHECK(f.ed.history.dirty());
-    CHECK(f.ed.history.unsaved_files() == std::vector<std::string>{"knowledge 0004-village"});
+    CHECK(f.ed.history.unsaved_files() == std::vector<std::string>{"Knowledge 0004-village"});
     CHECK(f.save() == 1);
     CHECK_FALSE(f.ed.history.dirty());
     CHECK(f.on_disk() == k);
@@ -115,7 +115,7 @@ TEST_CASE("knowledge: a topic with another name has another file, a deleted one 
     CHECK_FALSE(f.has_file("0004-village.toml"));
     k.topics.pop_back();
     f.ed.put_knowledge(k);
-    CHECK(has_line(f.ed.history.unsaved_files(), "knowledge removed 0004-hills"));
+    CHECK(has_line(f.ed.history.unsaved_files(), "Knowledge removed 0004-hills"));
     CHECK(f.save() == 1);
     CHECK_FALSE(f.has_file("0004-hills.toml"));
 }
@@ -177,7 +177,7 @@ TEST_CASE("knowledge: an answer only a gone NPC has is still read, and the check
     for (const MapIssue &i : check_map(f.map, nullptr)) {
         found.push_back(i.text);
     }
-    CHECK(has_line(found, "knowledge 0004-village: answers, row 1: there is no character template 1024"));
+    CHECK(has_line(found, "Knowledge 0004-village: answers, row 1: there is no character template 1024"));
 }
 
 TEST_CASE("knowledge: a file that is none is an error that names it")
@@ -228,7 +228,7 @@ TEST_CASE("the Talk workspace: an answer is edited and undone")
     CHECK(k.topics[1].answers[0].words == std::vector<std::string>{"!where", "!shop", "?big", "?"});
     s.screen->type("##level", "7");
     CHECK(k.topics[1].answers[0].level == 7);
-    s.screen->click("down");
+    s.screen->click("Down");
     s.screen->frame();
     CHECK(k.topics[1].answers[1].level == 7);
     s.desk->editor.history.undo();
@@ -252,11 +252,11 @@ TEST_CASE("the Talk workspace: a new topic says what it needs, and is deleted ag
     s.screen->frame();
     s.screen->frame();
     CHECK(k.topics[1].answers.size() == 1);
-    CHECK_FALSE(s.screen->shows("Nothing is wrong with it."));
+    CHECK_FALSE(s.screen->shows("No problems found."));
     s.screen->click("Delete");
     s.screen->frame();
     CHECK(k.topics.size() == 2);
-    CHECK(s.said("deleted topic 1"));
+    CHECK(s.said("Deleted topic 1"));
 }
 
 TEST_CASE("the Talk workspace: who knows a topic, what they would say, and where they are")

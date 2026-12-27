@@ -14,6 +14,7 @@
 #include "app/colours.h"
 #include "app/panels.h"
 #include "app/scenery_panel.h"
+#include "world/words.h"
 #include "world/ground.h"
 
 #include <algorithm>
@@ -63,38 +64,38 @@ void tile_panel(const MapData &map, SpriteStore &store, int x, int y)
     const Tile &t = map.at(x, y);
 
     ImGui::Text("Tile %d, %d", x, y);
-    ImGui::TextDisabled("chunk %02d-%02d", x / CHUNK, y / CHUNK);
+    ImGui::TextDisabled("Chunk %02d-%02d", x / CHUNK, y / CHUNK);
     ImGui::Separator();
-    ImGui::Text("background      %d", t.sprite);
-    ImGui::Text("foreground      %d", t.fsprite);
+    ImGui::Text("Background      %d", t.sprite);
+    ImGui::Text("Foreground      %d", t.fsprite);
     if (t.decor) {
-        ImGui::Text("decoration      %d", t.decor);
+        ImGui::Text("Decoration      %d", t.decor);
         ImGui::TextDisabled("%d right, %d down", t.decor_x, t.decor_y);
     }
-    ImGui::Text("flags          0x%08x", t.flags);
-    ImGui::TextWrapped("%s", t.flags ? flag_names(t.flags).c_str() : "(none)");
+    ImGui::Text("Flags          0x%08x", t.flags);
+    ImGui::TextWrapped("%s", t.flags ? flag_names(t.flags).c_str() : "(None)");
     auto zone = map.zones.find(t.zone);
 
     if (t.zone) {
-        ImGui::Text("zone           %d %s", t.zone, zone != map.zones.end() ? zone->second.name.c_str() : "");
+        ImGui::Text("Zone           %d %s", t.zone, zone != map.zones.end() ? zone->second.name.c_str() : "");
     }
     for (int it = map.item_at(x, y); it >= 0; it = map.items[(size_t)it].next) {
         const PlacedItem &p = map.items[(size_t)it];
 
         ImGui::Separator();
-        ImGui::Text("item %d: %s", p.number, p.name.c_str());
-        ImGui::Text("sprite %d", p.sprite);
+        ImGui::Text("Item %d: %s", p.number, p.name.c_str());
+        ImGui::Text("Sprite %d", p.sprite);
     }
     ImGui::Separator();
-    ImGui::TextDisabled("background");
-    sprite_chip(store, t.sprite, "background", 56);
+    ImGui::TextDisabled("Background");
+    sprite_chip(store, t.sprite, "Background", 56);
     if (t.fsprite) {
-        ImGui::TextDisabled("foreground");
-        sprite_chip(store, t.fsprite, "foreground", 56);
+        ImGui::TextDisabled("Foreground");
+        sprite_chip(store, t.fsprite, "Foreground", 56);
     }
     if (t.decor) {
-        ImGui::TextDisabled("decoration");
-        sprite_chip(store, t.decor, "decoration", 56);
+        ImGui::TextDisabled("Decoration");
+        sprite_chip(store, t.decor, "Decoration", 56);
     }
 }
 
@@ -130,13 +131,13 @@ void brush_cell_menu(Editor &ed, int nr, Layer layer, Selection *selection)
         return;
     }
     ImGui::TextDisabled("Sprite %d", nr);
-    if (ImGui::MenuItem("Use as the brush")) {
+    if (ImGui::MenuItem("Use as brush")) {
         take_as_brush(b, nr, layer);
     }
-    if (ImGui::MenuItem("Copy the number")) {
+    if (ImGui::MenuItem("Copy number")) {
         ImGui::SetClipboardText(std::to_string(nr).c_str());
     }
-    if (ImGui::MenuItem("Select every tile that uses it") && selection) {
+    if (ImGui::MenuItem("Select all tiles that use it") && selection) {
         SelectMask tiles_only;
 
         tiles_only.items = tiles_only.npcs = false;
@@ -145,7 +146,7 @@ void brush_cell_menu(Editor &ed, int nr, Layer layer, Selection *selection)
     const bool can_replace = b.sprite != nr && b.sprite > 0 && layer != Layer::Flags && layer != Layer::Zone;
     char label[96];
 
-    snprintf(label, sizeof(label), "Replace every use with the brush sprite (%d)", b.sprite);
+    snprintf(label, sizeof(label), "Replace all uses with brush sprite %d", b.sprite);
     if (ImGui::MenuItem(label, nullptr, false, can_replace)) {
         ed.replace_sprite(layer, nr, b.sprite);
     }
@@ -202,19 +203,50 @@ void tile_tooltip(const MapData &map, int x, int y)
 
     ImGui::BeginTooltip();
     ImGui::Text("%d, %d%s%s", x, y, where.empty() ? "" : "  ", where.c_str());
-    ImGui::Text("background %d   foreground %d", t.sprite, t.fsprite);
+    ImGui::Text("Background %d   Foreground %d", t.sprite, t.fsprite);
     if (t.decor) {
-        ImGui::Text("decoration %d", t.decor);
+        ImGui::Text("Decoration %d", t.decor);
     }
-    ImGui::Text("flags: %s", t.flags ? flag_names(t.flags).c_str() : "none");
+    ImGui::Text("Flags: %s", t.flags ? flag_names(t.flags).c_str() : "none");
     if (t.zone) {
-        ImGui::Text("zone %d %s", t.zone, zone != map.zones.end() ? zone->second.name.c_str() : "");
+        ImGui::Text("Zone %d %s", t.zone, zone != map.zones.end() ? zone->second.name.c_str() : "");
     }
     for (int it = map.item_at(x, y); it >= 0; it = map.items[(size_t)it].next) {
-        ImGui::Text("item %d: %s", map.items[(size_t)it].number, map.items[(size_t)it].name.c_str());
+        ImGui::Text("Item %d: %s", map.items[(size_t)it].number, map.items[(size_t)it].name.c_str());
     }
     ImGui::EndTooltip();
 }
+
+namespace {
+
+/* what a save would write, for the toolbar's line: "2 map chunks, 1 item, quests" */
+std::string unsaved_parts(const History &h)
+{
+    const std::pair<int, const char *> counts[] = {{h.dirty_chunks(), "map chunk"},
+                                                   {h.dirty_item_files(), "item"},
+                                                   {h.dirty_npc_files(), "NPC"},
+                                                   {h.dirty_template_files(), "item kind"}};
+    const std::pair<bool, const char *> parts[] = {{h.areas_changed(), "areas"},
+                                                   {h.zones_changed(), "zones"},
+                                                   {h.quests_changed(), "quests"},
+                                                   {h.knowledge_changed(), "Talk"},
+                                                   {h.recipes_changed(), "recipes"}};
+    std::string out;
+
+    for (const auto &[n, what] : counts) {
+        if (n) {
+            out += (out.empty() ? "" : ", ") + counted((size_t)n, what);
+        }
+    }
+    for (const auto &[changed, what] : parts) {
+        if (changed) {
+            out += (out.empty() ? "" : ", ") + std::string(what);
+        }
+    }
+    return out;
+}
+
+} // namespace
 
 bool toolbar(Editor &ed)
 {
@@ -238,11 +270,9 @@ bool toolbar(Editor &ed)
     }
     ImGui::EndDisabled();
     if (ed.history.dirty()) {
-        ImGui::TextColored(NOTE, "unsaved: %d chunk, %d item, %d NPC files%s%s", ed.history.dirty_chunks(),
-                           ed.history.dirty_item_files(), ed.history.dirty_npc_files(),
-                           ed.history.areas_changed() ? ", areas" : "", ed.history.zones_changed() ? ", zones" : "");
+        coloured_text(NOTE, "Unsaved: " + unsaved_parts(ed.history));
     } else {
-        ImGui::TextDisabled("no unsaved changes");
+        ImGui::TextDisabled("No unsaved changes");
     }
     return save;
 }
@@ -251,10 +281,10 @@ bool world_layers(WorldLayer &layer, int &tab_shown)
 {
     static const char *const NAMES[WORLD_LAYERS] = {"Background", "Foreground", "Decoration"};
     static const char *const WHAT[] = {
-            "paint and select the background: the ground tiles, a tile's sprite (Tab switches tabs)",
-            "paint and select the foreground: walls, trees, tables, objects, a tile's fsprite (Tab switches tabs)",
-            "paint and select the decorations: what hangs on a wall or lies on a table and does nothing, each picture "
-            "moved to where it should be (Tab switches tabs). What can be read, used or taken is a placed item: Items"};
+            "Paint and select the background: the ground tiles, a tile's sprite (Tab switches tabs)",
+            "Paint and select the foreground: walls, trees, tables, objects, a tile's fsprite (Tab switches tabs)",
+            "Paint and select decorations: things that hang on a wall or lie on a table and do nothing, each moved to "
+            "where it should be (Tab switches tabs). Things that can be read, used or taken are placed in Items."};
     const WorldLayer before = layer;
 
     const bool follow = tab_shown != (int)layer; /* chosen elsewhere: the bar is told */
@@ -313,7 +343,7 @@ static void size_buttons(int &size)
             d->AddLine(at(0, k), at(n, k), line);
         }
         if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip("brush %d x %d", n, n);
+            ImGui::SetTooltip("Brush %d x %d", n, n);
         }
         if (hit) {
             size = n;
@@ -337,7 +367,7 @@ int ready_objects(Editor &ed, SpriteStore &store, PanelState &state)
 
     if (ImGui::CollapsingHeader("Ready-made objects")) {
         ImGui::SetNextItemWidth(-1);
-        ImGui::InputTextWithHint("##objectfilter", "filter by name or number", state.object_filter,
+        ImGui::InputTextWithHint("##objectfilter", "Filter by name or number", state.object_filter,
                                  sizeof(state.object_filter));
         ImGui::BeginChild("##objects", ImVec2(0, 220), ImGuiChildFlags_Borders);
         for (const Scenery &one : scenery(*state.art, state.object_filter)) {
@@ -360,7 +390,7 @@ int ready_objects(Editor &ed, SpriteStore &store, PanelState &state)
         return -1;
     }
     ImGui::TextWrapped("%s: %s", chosen->name.c_str(), blocks_text(b.object_flags));
-    return ImGui::SmallButton("Show it in Art") ? chosen->entry : -1;
+    return ImGui::SmallButton("Show in Art") ? chosen->entry : -1;
 }
 
 void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
@@ -402,14 +432,13 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
         ImGui::Checkbox("Variants", &b.variants);
         ImGui::EndDisabled();
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-            ImGui::SetTooltip("Grass, street, parquet, stone, jungle... put down one of their look-alikes.\n"
-                              "Only the first sprite of such a family does this (marked V in "
-                              "the palette).");
+            ImGui::SetTooltip("Paints grass, street, parquet, stone, jungle... with a mix of their variants.\nOnly the "
+                              "first sprite of such a family does this (marked V in the palette).");
         }
         if (!family) {
-            ImGui::TextDisabled("this sprite has no variants");
+            ImGui::TextDisabled("This sprite has no variants");
         } else if (!base) {
-            ImGui::TextDisabled("a variant of %s %d: paint with %d to get the family", family->name, family->base,
+            ImGui::TextDisabled("A variant of %s %d. Paint with %d to use them all.", family->name, family->base,
                                 family->base);
         } else {
             ImGui::TextDisabled("%s: %d variants%s", family->name, (int)family->sprites.size(),
@@ -425,7 +454,7 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
         shift_boxes(s, b.right, b.down);
     }
     ImGui::Separator();
-    ImGui::Checkbox("Every sprite, not only those the game uses", &state.every_sprite);
+    ImGui::Checkbox("Show all sprites, not only those in use", &state.every_sprite);
     std::vector<int> numbers;
 
     if (!state.every_sprite) {
@@ -463,9 +492,9 @@ void flags_panel(Editor &ed, SelectUi &sel, uint32_t &tint_mask)
     if (painting) {
         int on = b.flag_on ? 1 : 0;
 
-        ImGui::RadioButton("Set the flag", &on, 1);
+        ImGui::RadioButton("Set flag", &on, 1);
         ImGui::SameLine();
-        ImGui::RadioButton("Clear it", &on, 0);
+        ImGui::RadioButton("Clear flag", &on, 0);
         b.flag_on = on == 1;
         if (b.tool == Tool::Pencil) {
             size_buttons(b.size);
@@ -474,8 +503,8 @@ void flags_panel(Editor &ed, SelectUi &sel, uint32_t &tint_mask)
         select_options(sel, false);
     }
     ImGui::Separator();
-    ImGui::TextDisabled("%s", painting ? "click a flag's name to paint it; its box (only) shows it on the map"
-                                       : "a flag's box shows it on the map");
+    ImGui::TextDisabled("%s", painting ? "Click a flag's name to paint it. Its checkbox only shows it on the map."
+                                       : "A flag's checkbox shows it on the map.");
     ImGui::BeginChild("##flaglist");
     for (const FlagInfo &f : map_flag_table()) {
         bool on = tint_mask >> f.bit & 1;
@@ -506,9 +535,9 @@ void zones_panel(Editor &ed, const MapData &map)
 
     if (b.tool == Tool::Pencil) {
         ImGui::SetNextItemWidth(-1);
-        ImGui::SliderInt("##size", &b.size, 1, 9, "brush %d");
+        ImGui::SliderInt("##size", &b.size, 1, 9, "Brush %d");
     }
-    ImGui::TextDisabled("click a zone to paint it; paint the eraser to take tiles out of their zone");
+    ImGui::TextDisabled("Click a zone to paint it. Paint with the eraser to remove tiles from their zone.");
     if (ImGui::Button("New zone")) {
         Zone z;
         std::string ignored;
@@ -610,7 +639,7 @@ template <class Effect> void add_missing_kind(std::vector<Effect> &effects, Effe
 /* what the zone has in every season */
 void always_there(Zone &z)
 {
-    ImGui::TextDisabled("always there");
+    ImGui::TextDisabled("Always");
     help_marker("Effects this zone has in every season: fog, rain, snow, ash... Strength is how dense, in percent. "
                 "The seasons below add their own weather on top.");
     effects_table("##effects", z.effects,
@@ -624,11 +653,11 @@ void always_there(Zone &z)
 void chance_and_hours(WeatherSpell &w)
 {
     if (begin_list("##when",
-                   {{"chance", 0,
+                   {{"Chance", 0,
                      "How likely this weather is compared with the season's other weather. 2 is twice as "
                      "likely as 1."},
-                    {"from (h)", 0, "The shortest it lasts, in game hours."},
-                    {"to (h)", 0, "The longest it lasts, in game hours."}},
+                    {"From (h)", 0, "The shortest it lasts, in game hours"},
+                    {"To (h)", 0, "The longest it lasts, in game hours"}},
                    false)) {
         ImGui::TableNextRow();
         box_cell();
@@ -649,7 +678,7 @@ bool weather_form(WeatherSpell &w)
 {
     chance_and_hours(w);
     if (w.effects.empty()) {
-        ImGui::TextDisabled("clear weather");
+        ImGui::TextDisabled("Clear weather");
     }
     effects_table("##fx", w.effects,
                   [](SpellEffect &e) { ImGui::DragIntRange2("##r", &e.lo, &e.hi, 1, 0, 100, "%d%%", "%d%%"); });
@@ -663,9 +692,10 @@ bool weather_form(WeatherSpell &w)
 /* the weather the zone picks from in this season, folded under the season's name */
 void season_form(std::vector<WeatherSpell> &spells, int season)
 {
+    static const char *const TITLES[] = {"Spring", "Summer", "Autumn", "Winter"}; /* by Season */
     char head[64];
 
-    snprintf(head, sizeof(head), "%s (%zu)###season%d", season_name((Season)season), spells.size(), season);
+    snprintf(head, sizeof(head), "%s (%zu)###season%d", TITLES[season], spells.size(), season);
     if (!ImGui::CollapsingHeader(head)) {
         return;
     }
@@ -683,7 +713,7 @@ void season_form(std::vector<WeatherSpell> &spells, int season)
     if (gone >= 0) {
         spells.erase(spells.begin() + gone);
     }
-    if (ImGui::SmallButton("Add a kind of weather")) {
+    if (ImGui::SmallButton("Add weather")) {
         spells.push_back(WeatherSpell());
     }
     ImGui::PopID();
@@ -712,7 +742,7 @@ std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone)
     auto found = map.zones.find(zone);
 
     if (zone == 0 || found == map.zones.end()) {
-        ImGui::TextDisabled("Zone %d: none. Pick a zone in the list to edit its weather.", zone);
+        ImGui::TextDisabled("Zone %d does not exist. Choose a zone in the list to edit its weather.", zone);
         return said;
     }
     if (ui.form_for != zone || !(ui.base == found->second)) { /* another zone, or it changed under the form */
@@ -722,7 +752,7 @@ std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone)
     Zone &z = ui.form;
 
     ImGui::Text("Zone %d", zone);
-    ImGui::TextDisabled("name");
+    ImGui::TextDisabled("Name");
     text_edit("##zname", z.name, -1);
     ImGui::Checkbox("Weather also falls indoors", &z.indoors);
     help_marker("Weather normally stays off roofed tiles. Tick this when the whole zone is indoors (a cave, a "
@@ -737,7 +767,7 @@ std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone)
     if (ImGui::Button("Apply")) {
         sort_effects(z);
         if (!ed.edit_zone(zone, z, said) && said.empty()) {
-            said = "that zone cannot be saved";
+            said = "This zone cannot be saved.";
         }
     }
     same_line_if_fits("Revert");
@@ -753,7 +783,7 @@ std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone)
 
 void items_panel(Editor &ed, const MapData &map, ItemUi &items, ItemWizard &wizard)
 {
-    if (ImGui::Button("Add a new item...", ImVec2(-1, 0))) {
+    if (ImGui::Button("New item...", ImVec2(-1, 0))) {
         wizard.frame.start();
     }
     item_wizard(ed, map, items, wizard);
@@ -864,15 +894,15 @@ void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws)
     };
     static const Entry tools[] = {
             {Tool::Select, 0, "Select: click a tile, an item or an NPC (Shift adds, Ctrl removes)", "V"},
-            {Tool::Region, 1, "Region Select: drag a rectangle (Shift adds, Ctrl removes)", "X"},
-            {Tool::Pencil, 2, "Draw", "B"},
-            {Tool::Rect, 3, "Rect Fill: drag a rectangle", "R"},
-            {Tool::Fill, 4, "Flood: the connected tiles that look the same", "F"},
-            {Tool::Pick, 5, "Eyedropper: take the tile's sprite into the brush", "I"},
-            {Tool::Item, 6, "Place one of a kind", "M"},
-            {Tool::Wand, 7, "Select the connected tiles that hold what the clicked one holds (see the layers below)",
+            {Tool::Region, 1, "Rectangle select: drag a rectangle (Shift adds, Ctrl removes)", "X"},
+            {Tool::Pencil, 2, "Pencil: paint tiles", "B"},
+            {Tool::Rect, 3, "Rectangle fill: drag a rectangle", "R"},
+            {Tool::Fill, 4, "Fill: paint the connected tiles that look the same", "F"},
+            {Tool::Pick, 5, "Eyedropper: use the tile's sprite as the brush", "I"},
+            {Tool::Item, 6, "Place: put one of a kind on the map", "M"},
+            {Tool::Wand, 7, "Wand: select the connected tiles that match the clicked one (on the layers chosen below)",
              "W"},
-            {Tool::Area, 8, "Drag a rectangle to make a new named area", "A"}};
+            {Tool::Area, 8, "New area: drag a rectangle", "A"}};
     const WorkspaceInfo &info = workspace_info(ws);
     const float size = 36;
     int drawn = 0;
@@ -932,7 +962,7 @@ std::string area_list(Editor &ed, MapData &map, AreaUi &ui, int centre_x, int ce
         }
     }
     ImGui::SetNextItemWidth(-1);
-    ImGui::InputTextWithHint("##areafind", "search the areas", ui.find, sizeof(ui.find));
+    ImGui::InputTextWithHint("##areafind", "Filter by name", ui.find, sizeof(ui.find));
     ImGui::BeginChild("##arealist");
     for (int i = 0; i < (int)map.areas.size(); i++) {
         const std::string &name = map.areas[(size_t)i].name;
@@ -980,7 +1010,7 @@ std::string area_panel(Editor &ed, MapData &map, AreaUi &ui)
     if (ImGui::InputText("##areaname", name, sizeof(name))) {
         ui.form.name = name;
     }
-    ImGui::TextDisabled("Told as");
+    ImGui::TextDisabled("Preposition");
     static const char *const HOWS[AREA_HOWS] = {"in", "in the", "on", "at"};
 
     ImGui::SetNextItemWidth(-1);
@@ -993,14 +1023,14 @@ std::string area_panel(Editor &ed, MapData &map, AreaUi &ui)
         ImGui::EndCombo();
     }
     if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("how a character is told where it is: \"in Aston\", \"in the Temple\", \"on Temple Street\"");
+        ImGui::SetTooltip("How players are told where they are: \"in Aston\", \"in the Temple\", \"on Temple Street\"");
     }
     ImGui::TextDisabled("Corners");
     if (begin_list("##corners", {{"", 40}, {"x", 0}, {"y", 0}}, false)) {
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("from");
+        ImGui::TextUnformatted("From");
         box_cell();
         ImGui::InputInt("##ax1", &ui.form.x1, 0);
         box_cell();
@@ -1008,7 +1038,7 @@ std::string area_panel(Editor &ed, MapData &map, AreaUi &ui)
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("to");
+        ImGui::TextUnformatted("To");
         box_cell();
         ImGui::InputInt("##ax2", &ui.form.x2, 0);
         box_cell();
@@ -1039,7 +1069,7 @@ std::string area_panel(Editor &ed, MapData &map, AreaUi &ui)
     }
     if (edited) {
         ImGui::SameLine();
-        ImGui::TextColored(NOTE, "not applied");
+        ImGui::TextColored(NOTE, "Not applied");
     }
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
     ImGui::TextWrapped("Drag the eight handles on the map to change the corners.");
@@ -1055,7 +1085,7 @@ void select_options(SelectUi &ui, bool layers)
              object = ui.mask.tiles && (ui.mask.parts & PART_FSPRITE),
              decor = ui.mask.tiles && (ui.mask.parts & PART_DECOR);
 
-        ImGui::TextDisabled("selects");
+        ImGui::TextDisabled("Selects");
         ImGui::SameLine();
         const bool a = ImGui::Checkbox("Background##sel", &floor);
 
@@ -1080,12 +1110,12 @@ void select_options(SelectUi &ui, bool layers)
         ImGui::Checkbox("NPCs##sel", &ui.mask.npcs);
     }
     ImGui::SetNextItemWidth(-1);
-    std::string title = "any tile";
+    std::string title = "Any tile";
 
-    ImGui::TextDisabled("%s", layers ? "keep only tiles with" : "select only tiles with");
+    ImGui::TextDisabled("%s", layers ? "Keep only tiles with" : "Select only tiles with");
 
     if (ui.mask.flags) {
-        title = "only tiles with:";
+        title = "Only tiles with:";
         for (const FlagInfo &f : map_flag_table()) {
             if (ui.mask.flags >> f.bit & 1) {
                 title += std::string(" ") + f.name;
@@ -1093,7 +1123,7 @@ void select_options(SelectUi &ui, bool layers)
         }
     }
     if (ImGui::BeginCombo("##selflags", title.c_str())) {
-        if (ImGui::Selectable("any tile", ui.mask.flags == 0)) {
+        if (ImGui::Selectable("Any tile", ui.mask.flags == 0)) {
             ui.mask.flags = 0;
         }
         for (const FlagInfo &f : map_flag_table()) {
@@ -1119,7 +1149,8 @@ std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui, Workspace ws
     if (sel.empty()) {
         return said;
     }
-    ImGui::Text("Selected: %zu tiles, %zu items, %zu NPCs", sel.tiles.size(), sel.items.size(), sel.npcs.size());
+    ImGui::Text("Selected: %s, %s, %s", counted(sel.tiles.size(), "tile").c_str(),
+                counted(sel.items.size(), "item").c_str(), counted(sel.npcs.size(), "NPC").c_str());
     if (ImGui::SmallButton("Deselect")) {
         ui.sel.clear();
         return said;
@@ -1127,7 +1158,7 @@ std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui, Workspace ws
     /* each workspace edits only its own kind of work: flags in Flags, ground and walls in World, zones in Zones */
     if (!sel.tiles.empty() && ws == Workspace::Flags) {
         ImGui::Separator();
-        ImGui::TextUnformatted("Flags of the selected tiles (click: set for all, or clear when all have it)");
+        ImGui::TextUnformatted("Flags of the selected tiles (click to set for all, or to clear when all have it)");
         for (const FlagInfo &f : map_flag_table()) {
             size_t have = 0;
 
@@ -1151,13 +1182,13 @@ std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui, Workspace ws
         const bool floor = ed.brush.layer == Layer::Floor, decor = ed.brush.layer == Layer::Decor;
 
         ImGui::Separator();
-        if (!decor && ImGui::Button(floor ? "Fill with the brush background" : "Fill with the brush foreground")) {
+        if (!decor && ImGui::Button(floor ? "Fill with brush background" : "Fill with brush foreground")) {
             ed.set_layer(sel, ed.brush.layer, std::clamp(ed.brush.sprite, 0, 65535));
         }
         if (!decor) {
             ImGui::SameLine();
         }
-        if (ImGui::Button(floor ? "Clear the background" : decor ? "Clear the decoration" : "Clear the foreground")) {
+        if (ImGui::Button(floor ? "Clear background" : decor ? "Clear decoration" : "Clear foreground")) {
             ed.set_layer(sel, ed.brush.layer, 0);
         }
     }
@@ -1169,8 +1200,8 @@ std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui, Workspace ws
         if (ImGui::Button("Set zone")) {
             ed.set_layer(sel, Layer::Zone, std::clamp(ui.zone, 0, 65535));
         }
-        same_line_if_fits("Remove the zone");
-        if (ImGui::Button("Remove the zone")) {
+        same_line_if_fits("Remove zone");
+        if (ImGui::Button("Remove zone")) {
             ed.set_layer(sel, Layer::Zone, 0);
         }
     }
@@ -1179,14 +1210,14 @@ std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui, Workspace ws
     if (objects && (!sel.items.empty() || !sel.npcs.empty())) {
         ImGui::Separator();
     }
-    if (objects && !sel.items.empty() && ImGui::Button("Delete the items")) {
-        said = "deleted " + std::to_string(ed.delete_selected_items(sel)) + " items";
+    if (objects && !sel.items.empty() && ImGui::Button("Delete items")) {
+        said = "Deleted " + counted((size_t)ed.delete_selected_items(sel), "item");
         ui.sel.items.clear();
     }
-    if (objects && !sel.npcs.empty() && ImGui::Button("Take the NPCs off the map")) {
+    if (objects && !sel.npcs.empty() && ImGui::Button("Remove NPCs from map")) {
         const std::string missed = missed_note(ed.content(), sel.npcs);
 
-        said = "took " + std::to_string(ed.take_off_selected_npcs(sel)) + " NPCs off the map" +
+        said = "Removed " + counted((size_t)ed.take_off_selected_npcs(sel), "NPC") + " from the map" +
                (missed.empty() ? "" : ": " + missed);
     }
     return said;

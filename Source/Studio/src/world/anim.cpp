@@ -35,22 +35,22 @@ const std::vector<ObjectAnim> ANIMS = {
 std::vector<FrameRun> make_runs()
 {
     /* as they look on screen, by DX_* (the map's "up" goes down and to the left) */
-    static const char *const FACING[] = {"",     "down-right", "up-left", "down-left", "up-right",
-                                         "left", "up",         "down",    "right"};
+    static const char *const FACING[] = {"",     "Down-right", "Up-left", "Down-left", "Up-right",
+                                         "Left", "Up",         "Down",    "Right"};
     /* by the client's action_group: the kinds of action */
     static const char *const ACTIONS[8] = {
-            "attack", "pick up or drop", "surround attack", "other attack", "bow", "wave", "give or use", "skill"};
+            "Attack", "Pick up or drop", "Surround attack", "Other attack", "Bow", "Wave", "Give or use", "Skill"};
     std::vector<FrameRun> out;
 
     for (const CharMotion &m : CHAR_MOTIONS) {
         const std::string to = FACING[m.to];
 
         if (m.kind == CharMotion::Kind::Stand) {
-            out.push_back({"stand", to, m.picture, m.pictures});
+            out.push_back({"Stand", to, m.picture, m.pictures});
         } else if (m.kind == CharMotion::Kind::Walk) {
-            out.push_back({"walk", to, m.picture, m.pictures});
+            out.push_back({"Walk", to, m.picture, m.pictures});
         } else if (m.kind == CharMotion::Kind::Turn) {
-            out.push_back({"turn", FACING[m.from] + (" to " + to), m.picture, m.pictures});
+            out.push_back({"Turn", FACING[m.from] + (" to " + to), m.picture, m.pictures});
         }
     }
     for (int a = 0; a < 8; a++) {

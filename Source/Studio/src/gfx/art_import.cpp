@@ -30,7 +30,7 @@ SDL_Surface *read_picture(const std::string &file, std::string &err)
 
     SDL_DestroySurface(s);
     if (!c) {
-        err = file + ": not a PNG picture I can read";
+        err = file + ": cannot be read as a PNG picture";
     }
     return c;
 }
@@ -75,7 +75,7 @@ std::vector<SDL_Surface *> read_sheet(const std::string &file, int cols, int row
     std::vector<SDL_Surface *> out;
 
     if (cols < 1 || rows < 1 || cols * rows > 400) {
-        err = "a sheet is 1 to 400 cells";
+        err = "A sheet must have 1 to 400 cells.";
         return out;
     }
     SDL_Surface *sheet = read_picture(file, err);
@@ -84,8 +84,8 @@ std::vector<SDL_Surface *> read_sheet(const std::string &file, int cols, int row
         return out;
     }
     if (sheet->w % cols || sheet->h % rows) {
-        err = "the picture is " + std::to_string(sheet->w) + " x " + std::to_string(sheet->h) +
-              ": it does not divide into " + std::to_string(cols) + " x " + std::to_string(rows) + " equal cells";
+        err = "The picture is " + std::to_string(sheet->w) + " x " + std::to_string(sheet->h) +
+              " and does not divide into " + std::to_string(cols) + " x " + std::to_string(rows) + " equal cells.";
         SDL_DestroySurface(sheet);
         return out;
     }
@@ -135,7 +135,7 @@ std::vector<SDL_Surface *> read_pack(const std::string &folder, int first, int c
         SDL_Surface *s = nullptr;
 
         if (e == pack.entries().end()) {
-            err = "the pack has no picture " + std::to_string(nr);
+            err = "The pack has no picture " + std::to_string(nr);
         } else {
             s = pack.load(*e, err);
         }
@@ -176,13 +176,13 @@ int add_art(SpriteFiles &files, ArtLibrary &library, const std::string &gfx, Art
             const std::vector<SDL_Surface *> &pics, std::string &err)
 {
     if (pics.empty() || art.name.empty()) {
-        err = pics.empty() ? "there are no pictures" : "it needs a name";
+        err = pics.empty() ? "There are no pictures." : "Enter a name.";
         return -1;
     }
     art.count = (int)pics.size();
     art.first = files.next_run(art.count);
     if (art.first < 0) {
-        err = "there is no run of " + std::to_string(art.count) + " free sprite numbers left";
+        err = "There is no run of " + std::to_string(art.count) + " free sprite numbers left.";
         return -1;
     }
     std::vector<int> wanted;
@@ -235,12 +235,12 @@ std::map<int, std::string> offset_files(const std::vector<std::string> &files, s
             continue;
         }
         if (!out.insert({offset, n.second}).second) {
-            err = "two files are picture " + std::to_string(offset) + ": " + out[offset] + " and " + n.second;
+            err = "Two files are picture " + std::to_string(offset) + ": " + out[offset] + " and " + n.second;
             return {};
         }
     }
     if (out.empty()) {
-        err = "no file is named by a picture's number";
+        err = "No file name has a picture number.";
     }
     return out;
 }
@@ -266,7 +266,7 @@ std::map<int, SDL_Surface *> read_pack_character(const std::string &folder, int 
         }
     }
     if (out.empty() && err.empty()) {
-        err = "the pack has no character at " + std::to_string(first);
+        err = "The pack has no character at " + std::to_string(first);
     }
     return out;
 }
@@ -284,7 +284,7 @@ int add_character(SpriteFiles &files, ArtLibrary &library, const std::string &gf
         }
     }
     if (list.empty()) {
-        err = "there are no pictures";
+        err = "There are no pictures.";
         return -1;
     }
     art.name = name;
@@ -292,7 +292,7 @@ int add_character(SpriteFiles &files, ArtLibrary &library, const std::string &gf
     art.count = CHARACTER_BLOCK;
     art.first = files.next_character();
     if (name.empty() || art.first < 0) {
-        err = name.empty() ? "it needs a name" : "there is no free block of numbers for another character";
+        err = name.empty() ? "Enter a name." : "There is no free block of numbers for another character.";
         return -1;
     }
     for (int offset : character_offsets()) {
@@ -321,7 +321,7 @@ int export_character(const SpriteFiles &files, int first, const std::string &fol
         }
     }
     if (copies.empty()) {
-        err = "there are no pictures of that character";
+        err = "There are no pictures of this character.";
         return -1;
     }
     fs::create_directories(folder, ec);

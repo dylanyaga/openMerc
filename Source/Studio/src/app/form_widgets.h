@@ -34,17 +34,17 @@ bool choice(const char *id, int &value, int count, const std::function<std::stri
 /* a list's row can be moved up and down and taken out; true when it was, and `rows` is another then */
 template <class Row> bool row_buttons(std::vector<Row> &rows, size_t i)
 {
-    if (ImGui::SmallButton("up") && i > 0) {
+    if (ImGui::SmallButton("Up") && i > 0) {
         std::swap(rows[i], rows[i - 1]);
         return true;
     }
     ImGui::SameLine();
-    if (ImGui::SmallButton("down") && i + 1 < rows.size()) {
+    if (ImGui::SmallButton("Down") && i + 1 < rows.size()) {
         std::swap(rows[i], rows[i + 1]);
         return true;
     }
     ImGui::SameLine();
-    if (ImGui::SmallButton("remove")) {
+    if (ImGui::SmallButton("Remove")) {
         rows.erase(rows.begin() + (long)i);
         return true;
     }

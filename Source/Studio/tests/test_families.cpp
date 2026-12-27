@@ -115,7 +115,7 @@ TEST_CASE("pentagrams on the real map: every number is used once; their level ca
     CHECK(all.size() > 200);
     CHECK(numbers.size() == all.size());
     for (const MapIssue &i : check_map(map, nullptr, 100000)) {
-        CHECK(i.text.find("pentagram number") == std::string::npos);
+        CHECK(i.text.find("Pentagram number") == std::string::npos);
     }
     std::set<int> three(all.begin(), std::next(all.begin(), 3));
 
@@ -138,7 +138,7 @@ TEST_CASE("pentagrams on the real map: every number is used once; their level ca
     bool told = false;
 
     for (const MapIssue &i : check_map(map, nullptr, 100000)) {
-        told |= i.text.find("pentagram number") != std::string::npos;
+        told |= i.text.find("Pentagram number") != std::string::npos;
     }
     CHECK(told);
 }
@@ -498,7 +498,7 @@ TEST_CASE("guided portals: a bad request changes nothing and says why")
     CHECK_FALSE(err.empty());
     CHECK(add_portal(ed, lab_portal, 700, 700, -1, 650, 640, err) == -1); /* the server decides where it leads */
     CHECK(add_portal(ed, magic, 700, 700, magic, 700, 700, err) == -1);
-    CHECK(err == "the two ends need two tiles");
+    CHECK(err == "The two ends must be on different tiles.");
     CHECK(add_portal(ed, magic, 700, 700, -1, 0, 0, err) == -1); /* tile 0,0 is not on the map */
     CHECK(add_portal(ed, magic, 0, 0, -1, 650, 640, err) == -1);
     CHECK(add_portal(ed, -1, 700, 700, -1, 650, 640, err) == -1);

@@ -23,13 +23,13 @@
 namespace {
 
 const char *const BOOK_TITLES[] = {"Potions", "Rings", "Polishing", "Amulets"};
-const char *const BOOK_HELP[] = {"A flask or potion in the hand of a mixing station and a herb: what they make.",
-                                 "A plain ring and a gem: the ring they make.",
-                                 "A piece of gold or silver with nothing in the hand: what polishing makes.",
-                                 "Two parts of an amulet put together."};
+const char *const BOOK_HELP[] = {"A flower used on a flask or potion: the potion they make",
+                                 "A plain ring and a gem: the ring they make",
+                                 "A piece of gold or silver used with nothing in the hand: what polishing makes",
+                                 "Two parts of an amulet: what they make together"};
 static_assert(std::size(BOOK_TITLES) == std::size(BOOK_HELP), "each book has its title and its help");
 
-const char *const EMPTY_HAND = "(nothing in the hand)", *const REFUSES = "(refuses with a text)";
+const char *const EMPTY_HAND = "(Nothing in the hand)", *const REFUSES = "(Refuses with a text)";
 
 /* the book's title, or for one without a title here the name of its file */
 const char *book_title(const std::vector<Recipes::Named> &books, int book)
@@ -78,7 +78,7 @@ std::string label_of(const RecipeUi &ui, int number, const char *zero)
     auto f = ui.at.find(number);
 
     return std::to_string(number) + "  " +
-           (f == ui.at.end() ? std::string("(no such item)") : ui.templates[f->second].name);
+           (f == ui.at.end() ? std::string("(No such item)") : ui.templates[f->second].name);
 }
 
 /* a button naming an item template; a click opens a list with a filter. True when another was chosen. */
@@ -96,7 +96,7 @@ bool pick_template(const char *id, int &number, RecipeUi &ui, bool allow_zero, c
             ImGui::SetKeyboardFocusHere();
         }
         ImGui::SetNextItemWidth(320);
-        ImGui::InputTextWithHint("##filter", "filter by name or number", ui.filter, sizeof(ui.filter));
+        ImGui::InputTextWithHint("##filter", "Filter by name or number", ui.filter, sizeof(ui.filter));
         const std::string want = lower_text(ui.filter);
 
         if (allow_zero && ImGui::Selectable(zero)) {
@@ -176,7 +176,7 @@ void recipe_list(const Editor &ed, const MapData &map, RecipeUi &ui)
         }
     }
     ImGui::Separator();
-    ImGui::TextDisabled("%s", ed.history.recipes_changed() ? "unsaved recipe changes" : "no unsaved recipe changes");
+    ImGui::TextDisabled("%s", ed.history.recipes_changed() ? "Unsaved recipe changes" : "No unsaved recipe changes");
 }
 
 void recipe_help(const RecipeUi &ui)
@@ -184,14 +184,11 @@ void recipe_help(const RecipeUi &ui)
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
     if (ui.book < (int)std::size(BOOK_HELP)) {
         ImGui::TextWrapped("%s", BOOK_HELP[ui.book]);
-        ImGui::TextWrapped(
-                "Read a row as: the ingredient in the hand, used on the base, makes the result (no ingredient: "
-                "nothing in the hand). A row either makes a result or refuses with a text; when no row fits, the Miss "
-                "text "
-                "is told. Edits are saved with Ctrl+S into content/recipes; Ctrl+P brings them to the server.");
+        ImGui::TextWrapped("Using the ingredient in the hand on the base makes the result. A row either makes a result "
+                           "or refuses with a text. When no row fits, the player sees the miss text. Ctrl+S saves to "
+                           "content/recipes. Ctrl+P pushes to the server.");
     } else {
-        ImGui::TextWrapped("The items a soulstone can put its power into (weapons and armour). Add an item, "
-                           "or remove one.");
+        ImGui::TextWrapped("The items a soulstone can put its power into (weapons and armor)");
     }
     ImGui::PopStyleColor();
 }
@@ -226,7 +223,7 @@ bool soulstone_editor(RecipeUi &ui)
         commit = true;
     }
     ImGui::SameLine();
-    ImGui::TextDisabled("add an item");
+    ImGui::TextDisabled("Add an item");
     return commit;
 }
 
@@ -235,10 +232,10 @@ bool miss_editor(RecipeBook &b)
 {
     bool commit = false;
 
-    ImGui::TextDisabled("Miss text (told when no row fits)");
+    ImGui::TextDisabled("Miss text (shown when no row fits)");
     text_field("##miss", b.miss, -1, commit);
     ImGui::SetNextItemWidth(90);
-    ImGui::InputInt("log font", &b.font, 0);
+    ImGui::InputInt("Log font", &b.font, 0);
     if (ImGui::IsItemDeactivatedAfterEdit()) {
         b.font = std::clamp(b.font, 0, 3);
         commit = true;
@@ -255,10 +252,10 @@ void row_menu(const std::vector<RecipeBook::Row> &rows, size_t r, RecipeUi &ui, 
         return;
     }
     ImGui::TextDisabled("Row %d", (int)r + 1);
-    if (ImGui::MenuItem("Copy it into the new row below")) { /* the same two items twice are refused: change it first */
+    if (ImGui::MenuItem("Copy to the new row below")) { /* the same two items twice are refused: change it first */
         ui.draft = rows[r];
     }
-    if (ImGui::MenuItem("Delete the row")) {
+    if (ImGui::MenuItem("Delete row")) {
         remove = r;
     }
     ImGui::EndPopup();
@@ -275,7 +272,7 @@ bool row_cells(std::vector<RecipeBook::Row> &rows, size_t r, RecipeUi &ui, std::
     ImGui::SameLine();
     commit |= pick_template("ingredient", row.ingredient, ui, true, EMPTY_HAND, -1);
     ImGui::TableNextColumn();
-    ImGui::TextDisabled("use on");
+    ImGui::TextDisabled("used on");
     ImGui::TableNextColumn();
     commit |= pick_template("base", row.base, ui, false, "", -1);
     ImGui::TableNextColumn();
@@ -333,13 +330,13 @@ bool new_row(RecipeBook &b, RecipeUi &ui)
 {
     RecipeBook::Row &draft = ui.draft;
 
-    ImGui::TextDisabled("A new row");
+    ImGui::TextDisabled("New row");
     ImGui::PushID("draft");
     pick_template("ingredient", draft.ingredient, ui, true, EMPTY_HAND, 220);
     ImGui::SameLine();
-    ImGui::TextDisabled("use on");
+    ImGui::TextDisabled("used on");
     ImGui::SameLine();
-    pick_template("base", draft.base, ui, false, "(choose the base)", 220);
+    pick_template("base", draft.base, ui, false, "(Choose the base)", 220);
     ImGui::SameLine();
     ImGui::TextDisabled("=");
     ImGui::SameLine();
@@ -350,7 +347,7 @@ bool new_row(RecipeBook &b, RecipeUi &ui)
         text_field("##refusal", draft.refusal, 500, ignored);
         ImGui::SameLine();
     }
-    const bool added = ImGui::Button("Add the row");
+    const bool added = ImGui::Button("Add row");
 
     ImGui::PopID();
     if (added) {

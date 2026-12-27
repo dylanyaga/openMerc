@@ -137,7 +137,7 @@ void AreaTool::step(Desk &d, const Mouse &m)
                 ui.selected = made;
                 d.editor.brush.tool = Tool::Select;
             }
-            d.say(made >= 0 ? "new area: give it a name in the form on the right" : why);
+            d.say(made >= 0 ? "New area created. Enter its name in the form on the right." : why);
         }
         fresh = {};
     }
@@ -368,7 +368,7 @@ void MapTools::press(Desk &d, const Mouse &m)
         if (portal_jump(d.map, d.picks.portals, m.cx, m.cy, x, y)) {
             d.view.centre_on(x, y);
         } else {
-            d.say("no portal here, and nothing leads to this tile");
+            d.say("No portal here, and nothing leads to this tile");
         }
         return;
     }

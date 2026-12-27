@@ -206,8 +206,8 @@ std::vector<std::string> History::unsaved_files() const
             out.push_back("map/" + chunk_file_name(c % CHUNKS, c / CHUNKS));
         }
     }
-    name_records(out, "item", map.items, unsaved.items);
-    name_records(out, "item template", map.item_templates, unsaved.templates);
+    name_records(out, "Item", map.items, unsaved.items);
+    name_records(out, "Item kind", map.item_templates, unsaved.templates);
     name_records(out, "NPC", map.npcs, unsaved.npcs);
     if (unsaved.areas) {
         out.push_back("areas.toml");
@@ -215,8 +215,8 @@ std::vector<std::string> History::unsaved_files() const
     if (recipes_changed()) {
         out.push_back("recipes");
     }
-    name_numbered(out, "zone", map.zones, zones_saved, &Zone::name);
-    name_numbered(out, "quest", map.quests, quests_saved, &Quest::title);
+    name_numbered(out, "Zone", map.zones, zones_saved, &Zone::name);
+    name_numbered(out, "Quest", map.quests, quests_saved, &Quest::title);
     if (knowledge_changed()) {
         const auto now = knowledge_files(map.knowledge, {}), was = knowledge_files(knowledge_saved, {});
 
@@ -224,12 +224,12 @@ std::vector<std::string> History::unsaved_files() const
             const auto old = was.find(file);
 
             if (old == was.end() || old->second != text) {
-                out.push_back("knowledge " + file);
+                out.push_back("Knowledge " + file);
             }
         }
         for (const auto &[file, text] : was) {
             if (!now.count(file)) {
-                out.push_back("knowledge removed " + file);
+                out.push_back("Knowledge removed " + file);
             }
         }
     }

@@ -64,14 +64,14 @@ TEST_CASE("the numbers and texts of a record are named")
     CHECK(data[0].find("penta_number") != std::string::npos);
     CHECK(data[9].find("level") != std::string::npos);
     CHECK(field_labels(RecordKind::Item, "name", item, 1)[0].empty());
-    CHECK(field_columns(RecordKind::Item, "skill", 3) == std::vector<std::string>{"worn", "active", "needed"});
+    CHECK(field_columns(RecordKind::Item, "skill", 3) == std::vector<std::string>{"Worn", "Active", "Needed"});
     CHECK(field_columns(RecordKind::Character, "hp", 5).size() == 5);
     CHECK(field_columns(RecordKind::Item, "sprite", 3).empty());
     CHECK(field_columns(RecordKind::Item, "hp", 2).empty());
     CHECK(field_columns(RecordKind::Item, "endurance", 3).size() == 3);
-    CHECK(field_columns(RecordKind::Item, "light", 2) == std::vector<std::string>{"inactive", "active"});
-    CHECK(slot_noun("npc_patrol_stops") == "patrol stop");
-    CHECK(slot_noun("anything else") == "value");
+    CHECK(field_columns(RecordKind::Item, "light", 2) == std::vector<std::string>{"Inactive", "Active"});
+    CHECK(slot_noun("npc_patrol_stops") == "Patrol stop");
+    CHECK(slot_noun("anything else") == "Value");
     CHECK(driver_title(33).find("pentagram") != std::string::npos);
     CHECK(driver_title(250).empty());
 }

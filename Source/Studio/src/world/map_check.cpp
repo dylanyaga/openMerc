@@ -12,6 +12,7 @@
  **************************************************************************/
 
 #include "world/map_check.h"
+#include "world/words.h"
 #include "world/knowledge.h"
 #include "world/quests.h"
 #include <map>
@@ -64,29 +65,29 @@ std::vector<MapIssue> check_map(const MapData &map, const SpriteFiles *files, si
         }
     }
     for (const auto &kv : no_floor) {
-        add("background sprite " + std::to_string(kv.first) + " has no picture (" + std::to_string(kv.second.tiles) +
-                    " tiles)",
+        add("Background sprite " + std::to_string(kv.first) + " has no picture (" +
+                    counted((size_t)kv.second.tiles, "tile") + ")",
             kv.second.x, kv.second.y);
     }
     for (const auto &kv : no_object) {
-        add("foreground sprite " + std::to_string(kv.first) + " has no picture (" + std::to_string(kv.second.tiles) +
-                    " tiles)",
+        add("Foreground sprite " + std::to_string(kv.first) + " has no picture (" +
+                    counted((size_t)kv.second.tiles, "tile") + ")",
             kv.second.x, kv.second.y);
     }
     for (const auto &kv : no_decor) {
-        add("decoration sprite " + std::to_string(kv.first) + " has no picture (" + std::to_string(kv.second.tiles) +
-                    " tiles)",
+        add("Decoration sprite " + std::to_string(kv.first) + " has no picture (" +
+                    counted((size_t)kv.second.tiles, "tile") + ")",
             kv.second.x, kv.second.y);
     }
     for (const auto &kv : no_hidden) {
-        add("wall sprite " + std::to_string(kv.first) + " has no hidden sprite (" +
-                    std::to_string(hidden_wall_sprite(kv.first)) + " is missing; " + std::to_string(kv.second.tiles) +
-                    " tiles)",
+        add("Wall sprite " + std::to_string(kv.first) + " has no hidden sprite (" +
+                    std::to_string(hidden_wall_sprite(kv.first)) + " is missing; " +
+                    counted((size_t)kv.second.tiles, "tile") + ")",
             kv.second.x, kv.second.y);
     }
     for (const auto &kv : no_zone) {
-        add("zone " + std::to_string(kv.first) + " is painted on " + std::to_string(kv.second.tiles) +
-                    " tiles but does not exist",
+        add("Zone " + std::to_string(kv.first) + " is painted on " + counted((size_t)kv.second.tiles, "tile") +
+                    " but does not exist",
             kv.second.x, kv.second.y);
     }
     /* a pentagram's number says how much solving the quest is worth: two with one number are a mistake */
@@ -104,7 +105,7 @@ std::vector<MapIssue> check_map(const MapData &map, const SpriteFiles *files, si
     }
     for (const auto &kv : numbers) {
         if (kv.second.tiles > 1) {
-            add("pentagram number " + std::to_string(kv.first) + " is used by " + std::to_string(kv.second.tiles) +
+            add("Pentagram number " + std::to_string(kv.first) + " is used by " + std::to_string(kv.second.tiles) +
                         " pentagrams",
                 kv.second.x, kv.second.y);
         }
@@ -114,7 +115,7 @@ std::vector<MapIssue> check_map(const MapData &map, const SpriteFiles *files, si
     for (const PlacedItem &it : map.items) {
         if (!it.deleted && files && it.sprite && !files->has_file(it.sprite) &&
             missing_item_sprite.insert(it.sprite).second) {
-            add("item " + std::to_string(it.number) + " (" + it.name + ") uses sprite " + std::to_string(it.sprite) +
+            add("Item " + std::to_string(it.number) + " (" + it.name + ") uses sprite " + std::to_string(it.sprite) +
                         ", which has no picture",
                 it.x, it.y);
         }
@@ -142,13 +143,13 @@ std::vector<MapIssue> check_map(const MapData &map, const SpriteFiles *files, si
     const QuestProblems quests = quest_problems(map.quests, quest_world(map));
 
     for (const auto &[number, why] : quests.of) {
-        add("quest " + std::to_string(number) + " (" + map.quests.at(number).title + "): " + why, -1, -1);
+        add("Quest " + std::to_string(number) + " (" + map.quests.at(number).title + "): " + why, -1, -1);
     }
     if (!quests.together.empty()) {
-        add("quests: " + quests.together, -1, -1);
+        add("Quests: " + quests.together, -1, -1);
     }
     for (const auto &[file, why] : knowledge_problems(map.knowledge, knowledge_names(map))) {
-        add("knowledge " + file + ": " + why, -1, -1);
+        add("Knowledge " + file + ": " + why, -1, -1);
     }
     std::map<std::string, int> names;
 
@@ -157,7 +158,7 @@ std::vector<MapIssue> check_map(const MapData &map, const SpriteFiles *files, si
         const auto first = names.emplace(a.name, (int)i);
 
         if (!first.second) {
-            add("two areas are called \"" + a.name + "\"", a.x1, a.y1);
+            add("Two areas are called \"" + a.name + "\"", a.x1, a.y1);
         }
     }
     return out;

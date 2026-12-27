@@ -43,7 +43,7 @@ People's clothes do not go on a spider, nor its markings on people. The file of 
 The last button below the character, **In chains**, shows it as a prisoner: arms and legs spread, with irons around the
 head, wrists and ankles. This works for every character except spiders, whatever they wear; the hat and the weapon are
 hidden. **File > Export to game in chains...** adds the prisoner to the game as an object, with one picture for a wall to
-the north and one for a wall to the east. In Studio you find it on the Art page: *Use it in a new item...* creates the
+the north and one for a wall to the east. In Studio you find it on the Art page: *Create item...* creates the
 item to put on the map.
 
 ## Getting it

@@ -13,6 +13,7 @@
 
 #include "app/colours.h"
 #include "app/pentagram_panel.h"
+#include "world/words.h"
 #include "world/text_search.h"
 
 #include <algorithm>
@@ -73,16 +74,16 @@ void placed_pentagrams(const MapData &map, ItemUi &ui, PentagramUi &state)
     std::sort(levels.begin(), levels.end());
     levels.erase(std::unique(levels.begin(), levels.end()), levels.end());
     ImGui::SetNextItemWidth(-1);
-    ImGui::InputTextWithHint("##pentafilter", "filter by number, place or name", ui.filter, sizeof(ui.filter));
+    ImGui::InputTextWithHint("##pentafilter", "Filter by number, place or name", ui.filter, sizeof(ui.filter));
     ImGui::SetNextItemWidth(-1);
     if (ImGui::BeginCombo("##pentalevel", state.shown_level < 0
-                                                  ? "any level"
-                                                  : ("level " + std::to_string(state.shown_level)).c_str())) {
-        if (ImGui::Selectable("any level", state.shown_level < 0)) {
+                                                  ? "Any level"
+                                                  : ("Level " + std::to_string(state.shown_level)).c_str())) {
+        if (ImGui::Selectable("Any level", state.shown_level < 0)) {
             state.shown_level = -1;
         }
         for (int l : levels) {
-            if (ImGui::Selectable(("level " + std::to_string(l)).c_str(), state.shown_level == l)) {
+            if (ImGui::Selectable(("Level " + std::to_string(l)).c_str(), state.shown_level == l)) {
                 state.shown_level = l;
             }
         }
@@ -119,33 +120,33 @@ void placed_pentagrams(const MapData &map, ItemUi &ui, PentagramUi &state)
     for (const auto &c : counts) {
         dup += c.second > 1;
     }
-    ImGui::TextDisabled("%zu pentagrams", shown.size());
+    ImGui::TextDisabled("%s", counted(shown.size(), "pentagram").c_str());
     if (dup) {
         ImGui::SameLine();
-        ImGui::TextColored(WARN, "%d numbers used twice", dup);
+        ImGui::TextColored(WARN, "%s used twice", counted((size_t)dup, "number").c_str());
     }
-    item_rows("##pentagrams",
-              {{"No.", 44,
-                "The pentagram's number in the quest. Each should be used once: a number used twice is shown in "
-                "orange."},
-               {"Level", 44, "How tough the monsters it calls up are."},
-               {"At", 78},
-               {"Area", 0}},
-              true, map, ui, shown.size(), [&](size_t n) {
-                  const PlacedItem &it = map.items[(size_t)shown[n]];
-                  const PentaInfo pi = info_of(it.table);
-                  ItemRow row = {shown[n],
-                                 {"#" + std::to_string(pi.number), std::to_string(pi.level), place_text(it),
-                                  area_names_at(map.areas, it.x, it.y)},
-                                 "",
-                                 {}};
+    item_rows(
+            "##pentagrams",
+            {{"No.", 44,
+              "The pentagram's number in the quest. Each should be used once; a number used twice is shown in orange."},
+             {"Level", 44, "How tough the monsters it calls up are"},
+             {"At", 78},
+             {"Area", 0}},
+            true, map, ui, shown.size(), [&](size_t n) {
+                const PlacedItem &it = map.items[(size_t)shown[n]];
+                const PentaInfo pi = info_of(it.table);
+                ItemRow row = {shown[n],
+                               {"#" + std::to_string(pi.number), std::to_string(pi.level), place_text(it),
+                                area_names_at(map.areas, it.x, it.y)},
+                               "",
+                               {}};
 
-                  if (counts.at(pi.number) > 1) {
-                      row.tip = "another pentagram has the number " + std::to_string(pi.number);
-                      row.colour = WARN;
-                  }
-                  return row;
-              });
+                if (counts.at(pi.number) > 1) {
+                    row.tip = "Another pentagram has number " + std::to_string(pi.number);
+                    row.colour = WARN;
+                }
+                return row;
+            });
 }
 
 } // namespace
@@ -167,7 +168,7 @@ void pentagram_overlay(const MapData &map, MapView &view)
 
 void pentagram_list(Editor &ed, const MapData &map, ItemUi &ui, PentagramUi &state)
 {
-    ImGui::InputInt(label_above("level of a new pentagram", 110,
+    ImGui::InputInt(label_above("Level of new pentagrams", 110,
                                 "How tough the monsters it calls up are. A higher level calls up stronger ones."),
                     &ed.pentagram_level, 1, 10);
     ed.pentagram_level = std::clamp(ed.pentagram_level, 0, 255);
@@ -194,9 +195,9 @@ ItemPanelResult pentagram_form(Editor &ed, MapData &map, SpriteStore &store, Ite
         ImGui::SetNextItemWidth(110);
         ImGui::InputInt("##bulklevel", &state.bulk_level, 1, 10);
         state.bulk_level = std::clamp(state.bulk_level, 0, 255);
-        same_line_if_fits("Set the level of all");
-        if (ImGui::Button("Set the level of all")) {
-            form.out.message = "set the level of " +
+        same_line_if_fits("Set level for all");
+        if (ImGui::Button("Set level for all")) {
+            form.out.message = "Set the level of " +
                                std::to_string(ed.set_item_slots(many, IDD_PENTA_LEVEL, state.bulk_level)) +
                                " pentagrams to " + std::to_string(state.bulk_level);
         }
@@ -212,7 +213,7 @@ ItemPanelResult pentagram_form(Editor &ed, MapData &map, SpriteStore &store, Ite
     if (!form.heading("", "Pentagram " + std::to_string(pi.number))) {
         return form.out;
     }
-    if (begin_list("##penta", {{"number", 0}, {"level", 0}}, false)) {
+    if (begin_list("##penta", {{"Number", 0}, {"Level", 0}}, false)) {
         bool set_number = false, set_level = false;
 
         ImGui::TableNextRow();
@@ -233,7 +234,7 @@ ItemPanelResult pentagram_form(Editor &ed, MapData &map, SpriteStore &store, Ite
         }
     }
     if (number_counts(map)[(int)item_slot(it.table, IDD_PENTA_NUMBER)] > 1) {
-        ImGui::TextColored(WARN, "another pentagram has this number");
+        ImGui::TextColored(WARN, "Another pentagram has this number");
     }
     dim_text("Solving the quest from this one gives " +
              std::to_string(penta_bonus((int)item_slot(it.table, IDD_PENTA_NUMBER))) + " experience.");

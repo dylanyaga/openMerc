@@ -68,7 +68,7 @@ void choose_item_look(const MapData &map, const ItemUi &ui, LookDraft &d, const 
         ImGui::EndCombo();
     }
     ImGui::Spacing();
-    ImGui::TextUnformatted("Picture: keep it, pick another, or import a new one");
+    ImGui::TextUnformatted("Picture (keep it, choose another or import one)");
     if (const TomlValue *sprite = toml_find(d.fields, "sprite");
         sprite && sprite->type == TomlValue::Type::array && !sprite->array.empty()) {
         TomlValue all = *sprite, first = *sprite;
@@ -86,7 +86,7 @@ void choose_item_look(const MapData &map, const ItemUi &ui, LookDraft &d, const 
     ImGui::TextUnformatted("Name");
     ImGui::SetNextItemWidth(-1);
     ImGui::InputText("##name", d.name, sizeof(d.name));
-    ImGui::TextUnformatted("Description, as a player reads it");
+    ImGui::TextUnformatted("Description (as players see it)");
     ImGui::SetNextItemWidth(-1);
     ImGui::InputText("##description", d.description, sizeof(d.description));
     set_draft_text(d.fields, d.name, d.description);
@@ -134,8 +134,8 @@ void kind_note(const MapData &map, const TomlTable &fields)
     if (kind >= 0) {
         const ItemTemplate &t = map.item_templates[(size_t)kind];
 
-        ImGui::TextWrapped("It is a %s (%d) with a name and settings of its own.", t.name.c_str(), t.number);
+        ImGui::TextWrapped("It will be of the kind %s (%d), with its own name and settings.", t.name.c_str(), t.number);
     } else {
-        ImGui::TextUnformatted("It looks or works like nothing there is: a new kind is made for it.");
+        ImGui::TextUnformatted("A new kind will be created for it.");
     }
 }

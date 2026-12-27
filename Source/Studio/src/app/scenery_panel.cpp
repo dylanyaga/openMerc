@@ -66,16 +66,16 @@ bool shift_boxes(const Sprite *s, int &right, int &down)
     static const struct {
         const char *label, *tip;
         HangOn where;
-    } places[] = {{"Left face", "on the wall's face that looks down and left", HangOn::LeftFace},
-                  {"Right face", "on the wall's face that looks down and right", HangOn::RightFace},
-                  {"Table", "on the top of a table", HangOn::Table}};
+    } places[] = {{"Left face", "On the wall's face that looks down and left", HangOn::LeftFace},
+                  {"Right face", "On the wall's face that looks down and right", HangOn::RightFace},
+                  {"Table", "On top of a table", HangOn::Table}};
     bool changed = false;
 
-    changed = ImGui::InputInt(label_above("Pixels right", 120,
-                                          "how far the picture is moved from the tile's own place; "
-                                          "less than nothing: to the left"),
-                              &right, 1, 8);
-    changed = ImGui::InputInt(label_above("Pixels down", 120, "less than nothing: up"), &down, 1, 8) || changed;
+    changed = ImGui::InputInt(
+            label_above("Pixels right", 120,
+                        "How far the picture is moved from its normal position; negative values move it left"),
+            &right, 1, 8);
+    changed = ImGui::InputInt(label_above("Pixels down", 120, "Negative values move it up"), &down, 1, 8) || changed;
     for (const auto &p : places) {
         if (&p != places) {
             same_line_if_fits(p.label);
@@ -88,8 +88,8 @@ bool shift_boxes(const Sprite *s, int &right, int &down)
             ImGui::SetTooltip("%s", p.tip);
         }
     }
-    same_line_if_fits("Its own place");
-    if (ImGui::SmallButton("Its own place")) {
+    same_line_if_fits("Reset position");
+    if (ImGui::SmallButton("Reset position")) {
         right = down = 0;
         changed = true;
     }
@@ -139,16 +139,16 @@ void table_form(Editor &ed, const MapData &map, const std::set<int> &tiles)
     }
     bool changed = ImGui::Checkbox("Things can be put on it", &table);
 
-    help_marker("a table: players can put things on it and take them again, though they cannot walk there");
+    help_marker("A table: players can put things on it and take them, but cannot walk there");
     if (changed && table && !right && !up) {
         up = TABLE_TOP - GROUND;
     }
     changed = ImGui::InputInt(label_above("Height in pixels", 120,
-                                          "how much higher than on the floor an item on this "
-                                          "tile is drawn: the height of the table's top"),
+                                          "How much higher than on the floor an item on this tile is drawn: the height "
+                                          "of the table top"),
                               &up, 1, 8) ||
               changed;
-    changed = ImGui::InputInt(label_above("To the right", 120, "how far to the right an item on this tile is drawn"),
+    changed = ImGui::InputInt(label_above("To the right", 120, "How far to the right an item on this tile is drawn"),
                               &right, 1, 8) ||
               changed;
     if (changed) {

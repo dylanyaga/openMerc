@@ -56,7 +56,7 @@ TEST_CASE("a look has its name from the art library, or from the first who wears
     CHECK(look_of(all, someone.sprite)->name == "Templar (M)");
     REQUIRE(look_of(all, 60000)); /* worn by nobody, offered all the same */
     CHECK(look_of(all, 60000)->worn == 0);
-    CHECK(look_wearers(*look_of(all, 60000)) == "worn by nobody yet");
+    CHECK(look_wearers(*look_of(all, 60000)) == "Worn by nobody yet");
     CHECK_FALSE(look_of(all, 40000));
     CHECK(std::is_sorted(all.begin(), all.end(), [](const Look &a, const Look &b) { return a.name < b.name; }));
     /* found by its name, by who wears it, by its number */

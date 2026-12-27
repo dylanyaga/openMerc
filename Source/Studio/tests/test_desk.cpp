@@ -154,7 +154,7 @@ TEST_CASE("Move: a selection is dragged with what stands on it, a rectangle is c
     CHECK(s.picks().selection.sel.tiles.size() == 9);
     CHECK(s.picks().selection.sel.items.size() == 1);
     s.screen->press(ImGuiMod_Ctrl, ImGuiKey_C);
-    CHECK(s.said("copied 3 x 3"));
+    CHECK(s.said("Copied 3 x 3"));
     s.screen->press(ImGuiMod_Ctrl, ImGuiKey_V);
     CHECK(region.pasting);
     s.click(800, 780);
@@ -354,7 +354,7 @@ TEST_CASE("the keys leave the map alone while a question is open, and Escape ans
     s.drag(808, 791, 806, 789);
     s.screen->press(ImGuiMod_Ctrl, ImGuiKey_Q);
     REQUIRE(s.screen->has("Discard"));
-    CHECK(s.screen->shows("1 files have changes"));
+    CHECK(s.screen->shows("1 file has unsaved changes"));
     const bool walls = s.desk->view.options.hide_walls;
 
     s.screen->press(ImGuiKey_Delete);
@@ -384,9 +384,11 @@ TEST_CASE("Save as the answer: Studio goes on only when all of it was saved")
     fresh.number = 5;
     fresh.title = "New quest";
     s.desk->editor.put_quest(fresh); /* nobody gives it yet */
+    s.screen->frame();
+    CHECK(s.screen->shows("Unsaved: quests")); /* and none of what did not change */
     s.screen->press(ImGuiMod_Ctrl, ImGuiKey_Q);
     s.screen->click("Save", 1); /* the question's: the panel behind it has one too */
-    CHECK(s.said("NOT saved: quest 5"));
+    CHECK(s.said("not saved: quest 5"));
     CHECK(s.studio->running);
     CHECK(s.map().quests.contains(5));
 
@@ -460,7 +462,7 @@ TEST_CASE("the right-click menu takes an item to the workspace that edits it")
     s.screen->hold(true, 1);
     s.screen->hold(false, 1);
     s.screen->frame();
-    s.screen->click("Edit the spawner in Spawners");
+    s.screen->click("Edit spawner in Spawners");
     CHECK(s.desk->workspace == Workspace::Spawners);
     CHECK(s.picks().items.selected == s.item(70));
 }
@@ -526,7 +528,7 @@ TEST_CASE("a reload starts over everything that pointed into the map")
     s.screen->frame();
     s.screen->click("Cancel");
     s.desk->reload();
-    CHECK(s.said("reloaded"));
+    CHECK(s.said("Reloaded"));
     CHECK(p.npcs.selected == -1);
     CHECK(p.items.selected == -1);
     CHECK(p.selection.sel.empty());
@@ -554,7 +556,7 @@ TEST_CASE("Restore: when the files it put back can't be read, that is what is sa
     s.desk->restore();
     CHECK(slurp(dir.dir / "areas.toml") == "areas = 5 [");
     CHECK(s.said("areas.toml"));
-    CHECK_FALSE(s.said("put back"));
+    CHECK_FALSE(s.said("Restored"));
     CHECK_FALSE(s.map().quests.empty()); /* the map is the one from before */
 }
 
@@ -576,9 +578,9 @@ TEST_CASE("a ready-made object is picked in Terrain and clicked onto the map, an
     s.click(600, 700);
     CHECK(s.map().at(600, 700).fsprite == 1238);
     CHECK((s.map().at(600, 700).flags & 3) == 3);
-    s.screen->click("Show it in Art");
+    s.screen->click("Show in Art");
     CHECK(s.desk->workspace == Workspace::Art);
-    s.screen->click("It blocks the sight");
+    s.screen->click("Blocks sight");
     CHECK(s.project.art.entries[0].blocks == MF_MOVEBLOCK);
     ArtLibrary again;
     std::string err;
@@ -587,20 +589,20 @@ TEST_CASE("a ready-made object is picked in Terrain and clicked onto the map, an
     REQUIRE(again.entries.size() == 1);
     CHECK(again.entries[0].blocks == MF_MOVEBLOCK);
     /* and what it is to the light, in the list above "It can shine" (ImGui tells the tests no name of a list) */
-    const ImVec2 box = s.screen->place_of("It can shine", 0);
+    const ImVec2 box = s.screen->place_of("Can give light", 0);
 
     s.screen->move_to(box.x, box.y - ImGui::GetFrameHeightWithSpacing());
     s.screen->hold(true);
     s.screen->hold(false);
     s.screen->frame();
-    CHECK(s.screen->has("A fence, north to south"));
-    CHECK_FALSE(s.screen->has("A shut door, west to east")); /* scenery does not open */
-    s.screen->click("A wall that fills its tile");
-    s.screen->click("It can shine");
+    CHECK(s.screen->has("Fence, north to south"));
+    CHECK_FALSE(s.screen->has("Closed door, west to east")); /* scenery does not open */
+    s.screen->click("Wall that fills its tile");
+    s.screen->click("Can give light");
     REQUIRE(again.load(s.project.gfx, err));
     CHECK(again.entries[0].light.form == ArtForm::Wall);
     CHECK(again.entries[0].light.flame >= 0);
-    s.screen->click("Paint with it in the Terrain Builder");
+    s.screen->click("Paint in Terrain Builder");
     s.look_at(604, 700);
     s.click(604, 700);
     CHECK(s.map().at(604, 700).fsprite == 1238);
@@ -616,12 +618,12 @@ TEST_CASE("an object with several pictures: the one the Art page shows is used f
                              {"Door", ArtKind::Object, 720, 2, ART_PAIR}};
     s.desk->art.show(0);
     s.screen->frame();
-    CHECK(s.screen->has("which picture"));
-    CHECK(s.screen->shows("still object, 2 pictures"));
+    CHECK(s.screen->has("Picture"));
+    CHECK(s.screen->shows("Still object, 2 pictures"));
     CHECK(s.screen->shows("Resources/Figures/dwarf.toml"));
     s.desk->art.wall = 1;
     s.screen->frame();
-    s.screen->click("Use it in a new item...");
+    s.screen->click("Create item...");
     CHECK(s.desk->workspace == Workspace::Items);
     CHECK(s.desk->picks.item_wizard.art.first == 701);
     CHECK(s.project.art.entries[0].first == 700);
@@ -676,7 +678,7 @@ TEST_CASE("a character that Sprite Studio puts into the game is there at once, a
                          {"Old dwarf", ArtKind::Character, 64464, CHARACTER_BLOCK, 0, 0, {}, "old_dwarf"});
     written();
     s.screen->frame();
-    CHECK(s.said("new art: Old dwarf"));
+    CHECK(s.said("New art: Old dwarf"));
     CHECK(s.project.files.has_file(64464));
     CHECK(s.project.files.next_character() == 62416);
     CHECK(sprite_names().of(64464) == "Old dwarf");
@@ -692,7 +694,7 @@ TEST_CASE("a character that Sprite Studio puts into the game is there at once, a
     std::ofstream(list) << "art = 5 [\n";
     fs::last_write_time(list, fs::file_time_type::clock::now() + std::chrono::minutes(++minutes));
     s.screen->frame();
-    CHECK(s.said("not read again"));
+    CHECK(s.said("could not be reloaded"));
     CHECK(s.project.art.entries.size() == 4); /* it keeps what it had */
     s.desk->message.clear();
     s.screen->frame();

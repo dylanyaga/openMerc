@@ -43,7 +43,7 @@ const PlayerRow *chosen(const PlayerUi &ui)
 std::string day(long long seconds)
 {
     const time_t t = (time_t)seconds;
-    char buf[32] = "never";
+    char buf[32] = "Never";
 
     if (seconds > 0) {
         strftime(buf, sizeof(buf), "%Y-%m-%d", gmtime(&t));
@@ -64,7 +64,7 @@ void take_record(const MapData &map, PlayerUi &ui, const std::string &text)
 
     ui.record.clear();
     if (!toml_parse(text, ui.record, err)) {
-        ui.note = "the server's answer cannot be read: " + err;
+        ui.note = "Cannot read the server's answer: " + err;
         ui.note_bad = true;
         return;
     }
@@ -100,7 +100,7 @@ void write_login_file(PlayerUi &ui, const std::string &path)
     out.write(file.data(), (std::streamsize)file.size());
     out.close();
     ui.note_bad = !out;
-    ui.note = (ui.note_bad ? "cannot write " : "saved the login file as ") + path;
+    ui.note = (ui.note_bad ? "Cannot write " : "Saved the login file as ") + path;
 }
 
 } // namespace
@@ -163,7 +163,9 @@ void player_answer(const MapData &map, PlayerUi &ui, ServerTool &server, const S
     } else if (command == "players") {
         ui.rows = player_rows(a.text);
         if (ui.rows.empty() && !a.text.empty()) { /* a server from before these commands says so and calls it done */
-            ui.note = "the server that runs on this world does not know this (an older one? restart it): " + a.text;
+            ui.note = "The server running on this world does not know this command. If it is an older version, restart "
+                      "it. Its answer: " +
+                      a.text;
             ui.note_bad = true;
         }
     } else if (command == "player") {
@@ -183,26 +185,26 @@ void player_list(PlayerUi &ui, ServerTool &server)
     if (!ui.listed && !server.program.empty()) {
         ask_list(ui, server);
     }
-    if (ImGui::CollapsingHeader("Which server")) {
+    if (ImGui::CollapsingHeader("Server")) {
         bool changed = setting("merc-server", server.program,
                                "The server's program on this machine, or a command that leads to one on another: "
                                "ssh me@example.org /srv/merc/merc-server");
 
-        changed |= setting("its world", server.world,
-                           "The folder with world.db, as the machine names it that merc-server runs on.");
+        changed |=
+                setting("World folder", server.world, "The folder with world.db, on the machine that runs merc-server");
         if (changed) {
             ui = PlayerUi(); /* another server's players */
         }
-        dim_text("A running server is asked; else its database is opened for each question.");
+        dim_text("Uses the running server, or opens its database when no server is running.");
     }
     ImGui::BeginDisabled(server.busy());
-    if (ImGui::Button("Read the list again")) {
+    if (ImGui::Button("Refresh list")) {
         ui.note.clear();
         ask_list(ui, server);
     }
     ImGui::EndDisabled();
     ImGui::SetNextItemWidth(-1);
-    ImGui::InputTextWithHint("##playerfilter", "filter by name or number", ui.filter, sizeof(ui.filter));
+    ImGui::InputTextWithHint("##playerfilter", "Filter by name or number", ui.filter, sizeof(ui.filter));
 
     const std::string want = lower_text(ui.filter);
     std::vector<const PlayerRow *> shown;
@@ -215,7 +217,7 @@ void player_list(PlayerUi &ui, ServerTool &server)
     std::stable_sort(shown.begin(), shown.end(), [](const PlayerRow *a, const PlayerRow *b) {
         return a->online != b->online ? a->online : lower_text(a->name) < lower_text(b->name);
     });
-    ImGui::TextDisabled("%zu of %zu players%s", shown.size(), ui.rows.size(), server.busy() ? ", asking..." : "");
+    ImGui::TextDisabled("%zu of %zu players%s", shown.size(), ui.rows.size(), server.busy() ? ", updating..." : "");
     if (!begin_list("##players", {{"Name", 0}, {"No.", 52}, {"Last seen", 78}}, true)) {
         return;
     }
@@ -234,7 +236,7 @@ void player_list(PlayerUi &ui, ServerTool &server)
             list_cell(std::to_string(r.number).c_str());
             ImGui::TableNextColumn();
             if (r.online) {
-                ImGui::TextColored(GOOD, "online");
+                ImGui::TextColored(GOOD, "Online");
             } else {
                 ImGui::TextUnformatted(day(r.last_logout).c_str());
             }
@@ -255,7 +257,7 @@ void player_form(const MapData &map, PlayerUi &ui, ServerTool &server, const Spr
         return;
     }
     if (ui.form.empty()) {
-        ImGui::TextDisabled(server.busy() ? "asking the server..." : "no answer");
+        ImGui::TextDisabled(server.busy() ? "Asking the server..." : "No answer");
         return;
     }
     ImGui::BeginChild("##playerform", ImVec2(std::min(ImGui::GetContentRegionAvail().x, 720.f), 0));
@@ -277,29 +279,29 @@ void player_details(PlayerUi &ui, ServerTool &server, SDL_Window *window)
     const PlayerRow *who = chosen(ui);
 
     if (!who || ui.record.empty()) {
-        dim_text("Players live in the server's world, not in the content files: a change goes straight to the server, "
-                 "and undo and Save have nothing to do with it. The server writes down what was changed.");
+        dim_text("Players are stored in the server's world, not in the content files. Changes go straight to the "
+                 "server, so Undo and Save do not affect them. The server logs every change.");
         return;
     }
     const std::string name = table_string(ui.record, "name");
 
     ImGui::Text("%s", name.c_str());
-    ImGui::TextDisabled("player %d, %s", who->number, who->online ? "online" : "offline");
+    ImGui::TextDisabled("Player %d, %s", who->number, who->online ? "online" : "offline");
     ImGui::Text("Rank: %s", rank_name[Ranks::rank_of((int)table_int(ui.record, "points_tot"))]);
     ImGui::Text("Experience: %lld", (long long)table_int(ui.record, "points_tot"));
     ImGui::Text("Last seen: %s", day(table_int(ui.record, "logout_date")).c_str());
     ImGui::Separator();
-    if (ImGui::Button("Save the login file...")) {
+    if (ImGui::Button("Save login file...")) {
         ui.save_dialog.save(window, name + ".moa");
     }
-    dim_text("The file a client needs to play this character. Whoever has it can.");
+    dim_text("A client needs this file to play the character. Anyone who has it can do so.");
     ImGui::Spacing();
     if (ImGui::Button("New login keys...")) {
         ImGui::OpenPopup("New login keys");
     }
     if (ImGui::BeginPopupModal("New login keys", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::Text("%s can no longer log in with the file they have.\nThey need the new one from you.", name.c_str());
-        if (ImGui::Button("Make new keys")) {
+        ImGui::Text("%s can no longer log in with the old login file.\nSend them the new one.", name.c_str());
+        if (ImGui::Button("Create new keys")) {
             server.ask({"reset-password", name});
             ImGui::CloseCurrentPopup();
         }

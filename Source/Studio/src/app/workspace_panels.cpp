@@ -238,18 +238,18 @@ std::string mode_line(Workspace ws, const Editor &ed, const MapData &map, const 
         return s + "  -  click the map for the first end, then again for where it leads";
     }
     if (b.tool == Tool::Item && ws == Workspace::Poles) {
-        return s + "  -  click the map to put a new pole there";
+        return s + "  -  click the map to place a new pole";
     }
     if (b.tool == Tool::Item && ws == Workspace::Shrines) {
-        return s + "  -  click the map where the shrine goes: the whole room is built round it";
+        return s + "  -  click the map where the shrine goes; its room is built around it";
     }
     if (b.tool == Tool::Item) {
         if (ws == Workspace::Npcs) {
-            return s + (npcs.armed >= 0 ? "  -  click the map to put " + armed_npc_name(map, npcs) + " there"
-                                        : "  -  pick a kind in the list");
+            return s + (npcs.armed >= 0 ? "  -  click the map to place " + armed_npc_name(map, npcs)
+                                        : "  -  choose a kind in the list");
         }
         return s + (items.armed >= 0 ? "  -  click the map to place " + map.item_templates[(size_t)items.armed].name
-                                     : "  -  pick a kind in the list");
+                                     : "  -  choose a kind in the list");
     }
     if (painting) {
         char buf[128];
@@ -292,7 +292,7 @@ std::string mode_line(Workspace ws, const Editor &ed, const MapData &map, const 
             s += " with a chosen flag";
         }
     } else if (b.tool == Tool::Pick) {
-        s += "  -  click a tile to take its value into the brush";
+        s += "  -  click a tile to use its value as the brush";
     }
     return s;
 }
@@ -306,32 +306,31 @@ void map_bar(Workspace ws, ViewOptions &o, bool &zone_tint, bool &area_label, co
                              ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing |
                              ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoBringToFrontOnFocus)) {
         ImGui::TextColored(NOTE, "%s", mode.c_str());
-        toggle("Background", o.show_floors, "draw the background: the ground tiles (a tile's sprite)");
+        toggle("Background", o.show_floors, "Show the background: the ground tiles (a tile's sprite)");
         ImGui::SameLine();
-        toggle("Foreground", o.show_fsprites,
-               "draw the foreground: walls, trees and other objects (a tile's fsprite; off: none of them)");
+        toggle("Foreground", o.show_fsprites, "Show the foreground: walls, trees and other objects (a tile's fsprite)");
         ImGui::SameLine();
-        toggle("Decoration", o.show_decor, "draw what hangs on the walls and lies on the tables (a tile's decor)");
+        toggle("Decoration", o.show_decor, "Show what hangs on the walls and lies on the tables (a tile's decor)");
         ImGui::SameLine();
-        toggle("Items", o.show_items, "draw the placed items");
+        toggle("Items", o.show_items, "Show the placed items");
         ImGui::SameLine();
-        toggle("NPCs", o.show_npcs, "draw the NPCs (C)");
+        toggle("NPCs", o.show_npcs, "Show the NPCs (C)");
         ImGui::SameLine(0, 16);
         toggle("Hide walls", o.hide_walls,
-               "draw each wall and tree as its shorter hidden sprite, as the game does (H)");
+               "Show each wall and tree as its shorter hidden sprite, as the game does (H)");
         ImGui::SameLine();
-        toggle("See-through", o.transparent_walls, "draw walls see-through (T)");
+        toggle("See-through", o.transparent_walls, "Show walls see-through (T)");
         ImGui::SameLine();
-        toggle("Light", o.light_radius, "the light the items give (O)");
+        toggle("Light", o.light_radius, "Show the light that items give (O)");
         ImGui::SameLine(0, 16);
-        toggle("Grid", o.grid, "tile grid, at zoom 1 and up (G)");
+        toggle("Grid", o.grid, "Show the tile grid, at zoom 1 and up (G)");
         if (ws == Workspace::Areas) {
             ImGui::SameLine(0, 16);
-            toggle("Area names", area_label, "the area names (N)");
+            toggle("Area names", area_label, "Show the area names (N)");
         }
         if (ws == Workspace::Zones) {
             ImGui::SameLine(0, 16);
-            toggle("Zone tint", zone_tint, "tint the weather zones");
+            toggle("Zone tint", zone_tint, "Tint the weather zones");
         }
     }
     ImGui::End();

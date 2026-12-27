@@ -20,6 +20,7 @@
 #include "app/char_grid.h"
 #include "gfx/art_import.h"
 #include "world/anim.h"
+#include "world/words.h"
 
 namespace {
 
@@ -51,7 +52,7 @@ std::string needed_text(int kind)
     const int n = frames_needed(kind);
 
     if (kind == 1) {
-        return "2 pictures: first at rest, then in use";
+        return "2 pictures: at rest, then in use";
     }
     if (a && a->step == 2) {
         return std::to_string(n) + " pictures, one per frame (or " + std::to_string(2 * n) +
@@ -149,7 +150,7 @@ void read_source(ArtWizard &w)
     case ArtSource::Folder:
         w.read = read_pictures(folder_pictures(w.path), err);
         if (w.read.empty() && err.empty()) {
-            err = "no PNG files in that folder";
+            err = "There are no PNG files in this folder.";
         }
         break;
     case ArtSource::Sheet:
@@ -224,19 +225,19 @@ void kind_step(ArtWizard &w)
         ImGui::Unindent();
     };
 
-    choice(0, "A still object", "One picture: furniture, a plant, a weapon, anything that does not move.");
-    choice(1, "An object with two states", "Off and on, shut and open: an item shows the second while in use.");
+    choice(0, "Still object", "One picture: furniture, a plant, a weapon, anything that does not move");
+    choice(1, "Object with two states",
+           "Off and on, or closed and open: an item shows the second picture while in use");
     for (size_t i = 1; i < object_anims().size(); i++) {
-        const std::string name = std::string("An animation: ") + object_anims()[i].name;
+        const std::string name = std::string("Animation: ") + object_anims()[i].name;
 
         choice((int)i + 1, name.c_str(), needed_text((int)i + 1).c_str());
     }
     choice(WIZARD_GROUND, "Ground tiles",
            "The map's background: grass, floors, paths. One tile or many, cut to the game's diamond.");
     choice(WIZARD_WALL, "Walls and trees",
-           "The map's foreground: each with a lowered picture, shown when walls are hidden.");
-    choice(WIZARD_CHARACTER, "A character",
-           "A person or monster with all its animations: 392 pictures, named by their number after the first.");
+           "The map's foreground: each with a lowered picture, shown when walls are hidden");
+    choice(WIZARD_CHARACTER, "Character", "A person or monster with all its animations: 392 numbered pictures");
     if (w.kind == WIZARD_CHARACTER || w.kind == WIZARD_WALL) {
         w.fit.trim = false; /* each picture keeps its own place, or a swung sword would move the body */
     } else if (w.kind >= 0) {
@@ -272,10 +273,9 @@ void source_step(ArtWizard &w, SDL_Window *window)
         read_source(w);
     }
     if (character(w)) {
-        ImGui::TextUnformatted(
-                "A whole character has 392 pictures; fewer are accepted. In file names the last number says which one "
-                "it is, counted from the first: 0 to 447 (000.png, walk_066.png, or sprite numbers "
-                "like 14288.png onwards).");
+        ImGui::TextUnformatted("A complete character has 392 pictures, but fewer are accepted. The last number in a "
+                               "file name says which picture it is, counted from the first: 0 to 447 (000.png, "
+                               "walk_066.png), or sprite numbers such as 14288.png.");
     } else {
         ImGui::Text("This needs %s.", needed_text(w.kind).c_str());
     }
@@ -292,18 +292,18 @@ void source_step(ArtWizard &w, SDL_Window *window)
     };
 
     source(ArtSource::Files, "PNG files");
-    source(ArtSource::Folder, "A folder");
+    source(ArtSource::Folder, "Folder");
     if (!character(w)) {
-        source(ArtSource::Sheet, "A sheet");
+        source(ArtSource::Sheet, "Sheet");
     }
-    source(ArtSource::Pack, "A graphics pack");
+    source(ArtSource::Pack, "Graphics pack");
     ImGui::NewLine();
     switch (w.source) {
     case ArtSource::Files:
-        if (ImGui::Button("Choose the PNG files...")) {
+        if (ImGui::Button("Choose PNG files...")) {
             w.source_dialog.png_files(window, true);
         }
-        ImGui::TextDisabled("Several at once: they are taken in the order of their names.");
+        ImGui::TextDisabled("You can choose several. They are used in the order of their names.");
         for (size_t i = 0; i < w.files.size() && i < 10; i++) {
             ImGui::BulletText("%s", w.files[i].c_str());
         }
@@ -312,50 +312,50 @@ void source_step(ArtWizard &w, SDL_Window *window)
         }
         break;
     case ArtSource::Folder:
-        path_row(w, "the folder that holds the PNG files", true, window);
-        ImGui::TextDisabled("Every PNG in it, in the order of the names.");
+        path_row(w, "Folder with the PNG files", true, window);
+        ImGui::TextDisabled("Uses every PNG file in the folder, in the order of their names.");
         break;
     case ArtSource::Sheet:
-        path_row(w, "one PNG with all the pictures in a grid", false, window);
+        path_row(w, "PNG file with all pictures in a grid", false, window);
         ImGui::SetNextItemWidth(70);
-        ImGui::InputInt("columns", &w.cols, 0);
+        ImGui::InputInt("Columns", &w.cols, 0);
         ImGui::SameLine();
         ImGui::SetNextItemWidth(70);
-        ImGui::InputInt("rows", &w.rows, 0);
-        ImGui::TextDisabled("Cells are taken row by row; empty ones are left out.");
+        ImGui::InputInt("Rows", &w.rows, 0);
+        ImGui::TextDisabled("Cells are read row by row. Empty cells are skipped.");
         break;
     case ArtSource::Pack:
-        path_row(w, "the folder of another client's graphics (gx00, pnglib, gfx)", true, window);
+        path_row(w, "Folder with another client's graphics (gx00, pnglib, gfx)", true, window);
         ImGui::SetNextItemWidth(110);
-        ImGui::InputInt(character(w) ? "the character's first picture number" : "first picture number in the pack",
+        ImGui::InputInt(character(w) ? "First picture number of the character" : "First picture number in the pack",
                         &w.pack_first, 0);
         if (w.kind == WIZARD_GROUND || w.kind == WIZARD_WALL) {
             ImGui::SetNextItemWidth(110);
-            ImGui::InputInt("how many pictures", &w.pack_count, 0);
+            ImGui::InputInt("Number of pictures", &w.pack_count, 0);
         }
         break;
     }
     if (w.source == ArtSource::Sheet || w.source == ArtSource::Pack) {
         ImGui::BeginDisabled(!w.path[0]);
-        if (ImGui::Button("Read")) {
+        if (ImGui::Button("Load")) {
             read_source(w);
         }
         ImGui::EndDisabled();
     }
     if (w.kind == WIZARD_WALL &&
-        ImGui::Checkbox("Every second picture is the lowered one of the picture before", &w.paired)) {
+        ImGui::Checkbox("Every second picture is the lowered version of the one before", &w.paired)) {
         w.stale = true;
     }
     if (character(w) && !w.read.empty()) {
         ImGui::Spacing();
-        ImGui::Text("Read %d of 392 pictures.", (int)w.read.size());
+        ImGui::Text("Loaded %d of 392 pictures.", (int)w.read.size());
         if (w.read.size() < character_offsets().size()) {
-            ImGui::TextColored(WARN, "The check step shows which are missing.");
+            ImGui::TextColored(WARN, "The Check step shows which ones are missing.");
         }
     } else if (!w.read.empty()) {
         ImGui::Spacing();
-        ImGui::Text("Read %d picture%s, the first %d x %d.", (int)w.read.size(), w.read.size() == 1 ? "" : "s",
-                    w.read[0]->w, w.read[0]->h);
+        ImGui::Text("Loaded %s, the first %d x %d pixels.", counted(w.read.size(), "picture").c_str(), w.read[0]->w,
+                    w.read[0]->h);
     }
 }
 
@@ -369,7 +369,7 @@ const Sprite *playing(const ArtWizard &w)
     }
     if (character(w)) { /* walking towards you, or what there is */
         for (const FrameRun &r : character_runs()) {
-            if (std::string(r.action) == "walk" && r.direction == "down") {
+            if (std::string(r.action) == "Walk" && r.direction == "Down") {
                 const int offset = r.offset + (int)(SDL_GetTicks() / 100) % r.count;
                 const auto at = std::lower_bound(w.offsets.begin(), w.offsets.end(), offset);
 
@@ -390,11 +390,11 @@ const Sprite *playing(const ArtWizard &w)
 /* ground tiles only need their background taken out: the diamond is the game's */
 void ground_step(ArtWizard &w, const ArtWizardEnv &env)
 {
-    bool changed = ImGui::Checkbox("Remove a flat background colour", &w.fit.key);
+    bool changed = ImGui::Checkbox("Remove background colour", &w.fit.key);
 
     if (w.fit.key) {
         ImGui::SetNextItemWidth(200);
-        changed |= ImGui::SliderInt("how close a colour counts", &w.fit.tolerance, 0, 128);
+        changed |= ImGui::SliderInt("Colour tolerance", &w.fit.tolerance, 0, 128);
         ImGui::TextDisabled("The background is magenta.");
     }
     if (changed || w.stale) {
@@ -408,10 +408,10 @@ void ground_step(ArtWizard &w, const ArtWizardEnv &env)
         scene.mix.push_back(&s);
     }
     ImGui::SetNextItemWidth(200);
-    ImGui::SliderFloat("zoom", &w.zoom, 1, 4, "%.0fx");
+    ImGui::SliderFloat("Zoom", &w.zoom, 1, 4, "%.0fx");
     art_stage(scene, ImVec2(ImGui::GetContentRegionAvail().x, 360), w.zoom);
     if (!w.shown.empty()) {
-        ImGui::TextDisabled("%d tile%s", (int)w.shown.size(), w.shown.size() == 1 ? "" : "s");
+        ImGui::TextDisabled("%s", counted(w.shown.size(), "tile").c_str());
     }
 }
 
@@ -423,7 +423,7 @@ void fit_step(ArtWizard &w, const ArtWizardEnv &env)
     }
     bool changed = false;
 
-    changed |= ImGui::Checkbox("Remove a flat background colour", &w.fit.key);
+    changed |= ImGui::Checkbox("Remove background colour", &w.fit.key);
     if (w.fit.key) {
         float rgb[3] = {w.fit.key_r / 255.f, w.fit.key_g / 255.f, w.fit.key_b / 255.f};
 
@@ -434,26 +434,26 @@ void fit_step(ArtWizard &w, const ArtWizardEnv &env)
             w.fit.key_b = (unsigned char)(rgb[2] * 255 + 0.5f);
             changed = true;
         }
-        same_line_if_fits("Take the corner's");
-        if (ImGui::SmallButton("Take the corner's") && !w.read.empty()) {
+        same_line_if_fits("Use corner colour");
+        if (ImGui::SmallButton("Use corner colour") && !w.read.empty()) {
             Uint8 alpha = 0;
 
             SDL_ReadSurfacePixel(w.read[0], 0, 0, &w.fit.key_r, &w.fit.key_g, &w.fit.key_b, &alpha);
             changed = true;
         }
         ImGui::SetNextItemWidth(200);
-        changed |= ImGui::SliderInt("how close a colour counts", &w.fit.tolerance, 0, 128);
+        changed |= ImGui::SliderInt("Colour tolerance", &w.fit.tolerance, 0, 128);
     }
-    changed |= ImGui::Checkbox("Cut off the empty edges and stand it on the tile", &w.fit.trim);
+    changed |= ImGui::Checkbox("Trim empty edges and place it on the tile", &w.fit.trim);
     ImGui::SetNextItemWidth(200);
-    changed |= ImGui::SliderInt("height in pixels (0 = as it is)", &w.fit.height, 0, NEW_SPRITE_SIZE_MAX / 2);
+    changed |= ImGui::SliderInt("Height in pixels (0 = unchanged)", &w.fit.height, 0, NEW_SPRITE_SIZE_MAX / 2);
     ImGui::SetNextItemWidth(200);
-    changed |= ImGui::SliderInt("move right", &w.fit.move_x, -64, 64);
+    changed |= ImGui::SliderInt("Move right", &w.fit.move_x, -64, 64);
     ImGui::SetNextItemWidth(200);
-    changed |= ImGui::SliderInt("lift up", &w.fit.lift, -64, 64);
+    changed |= ImGui::SliderInt("Move up", &w.fit.lift, -64, 64);
     if (cuts_lowered(w)) {
         ImGui::SetNextItemWidth(200);
-        changed |= ImGui::SliderInt("height when walls are hidden", &w.keep, 4, 64);
+        changed |= ImGui::SliderInt("Height when walls are hidden", &w.keep, 4, 64);
     }
     /* 392 pictures are too many to fit again at every step of a slider */
     if (changed && character(w)) {
@@ -473,14 +473,14 @@ void fit_step(ArtWizard &w, const ArtWizardEnv &env)
         if (walls > 1) {
             ImGui::SameLine();
             ImGui::SetNextItemWidth(200);
-            ImGui::SliderInt("which wall", &w.shown_one, 0, walls - 1);
+            ImGui::SliderInt("Wall", &w.shown_one, 0, walls - 1);
         }
         w.shown_one = std::clamp(w.shown_one, 0, walls - 1);
         scene.thing = &w.shown[(size_t)(w.shown_one * 2 + w.hidden)];
         scene.row = true;
     }
     ImGui::SetNextItemWidth(200);
-    ImGui::SliderFloat("zoom", &w.zoom, 1, 4, "%.0fx");
+    ImGui::SliderFloat("Zoom", &w.zoom, 1, 4, "%.0fx");
     art_stage(scene, ImVec2(ImGui::GetContentRegionAvail().x, 300), w.zoom);
     if (!w.shown.empty()) {
         ImGui::TextDisabled("%d x %d pixels, %d picture%s", w.shown[0].w, w.shown[0].h, (int)w.shown.size(),
@@ -492,13 +492,13 @@ void fit_step(ArtWizard &w, const ArtWizardEnv &env)
 void run_detail(ArtWizard &w, const ArtWizardEnv &env, const CharFrames &frame)
 {
     if (w.run < 0) {
-        ImGui::TextDisabled("Click an animation to see its pictures and put it right.");
+        ImGui::TextDisabled("Click an animation to see its pictures and adjust it.");
         return;
     }
     const FrameRun &r = character_runs()[(size_t)w.run];
 
     w.picture = std::min(w.picture, r.count - 1);
-    ImGui::Text("%s, facing %s", r.action, r.direction.c_str());
+    ImGui::Text("%s: %s", r.action, r.direction.c_str());
     for (int i = 0; i < r.count; i++) {
         const Sprite *s = frame(r.offset + i);
 
@@ -515,7 +515,7 @@ void run_detail(ArtWizard &w, const ArtWizardEnv &env, const CharFrames &frame)
         if (s) {
             draw_figure(*s, p0, p1);
         } else {
-            d->AddText(ImVec2(p0.x + 12, p0.y + 46), IM_COL32(255, 110, 90, 255), "missing");
+            d->AddText(ImVec2(p0.x + 12, p0.y + 46), IM_COL32(255, 110, 90, 255), "Missing");
         }
         d->AddRect(p0, p1, w.picture == i ? IM_COL32(255, 200, 60, 255) : IM_COL32(40, 40, 50, 255), 0, 0,
                    w.picture == i ? 3.f : 1.f);
@@ -528,21 +528,21 @@ void run_detail(ArtWizard &w, const ArtWizardEnv &env, const CharFrames &frame)
     }
     const int offset = r.offset + w.picture;
 
-    if (ImGui::Button("Replace the chosen picture...")) {
+    if (ImGui::Button("Replace selected picture...")) {
         w.replacing = offset;
         w.replace_dialog.png_files(env.window);
     }
-    same_line_if_fits("Read the pictures again");
-    if (ImGui::Button("Read the pictures again")) {
+    same_line_if_fits("Reload pictures");
+    if (ImGui::Button("Reload pictures")) {
         read_source(w);
     }
     ImGui::SameLine();
-    ImGui::TextDisabled("after changing them in your paint program");
+    ImGui::TextDisabled("After you edit them in a paint program");
     ImGui::TextUnformatted("Move");
     const struct {
         const char *name;
         int x, y;
-    } moves[] = {{"left", -1, 0}, {"right", 1, 0}, {"up", 0, -1}, {"down", 0, 1}};
+    } moves[] = {{"Left", -1, 0}, {"Right", 1, 0}, {"Up", 0, -1}, {"Down", 0, 1}};
 
     for (const auto &m : moves) {
         ImGui::SameLine();
@@ -559,7 +559,7 @@ void run_detail(ArtWizard &w, const ArtWizardEnv &env, const CharFrames &frame)
         }
     }
     ImGui::SameLine();
-    ImGui::Checkbox("only the chosen picture", &w.one_picture);
+    ImGui::Checkbox("Only the selected picture", &w.one_picture);
 }
 
 void check_step(ArtWizard &w, const ArtWizardEnv &env)
@@ -580,9 +580,8 @@ void check_step(ArtWizard &w, const ArtWizardEnv &env)
     const size_t missing = character_offsets().size() - w.offsets.size();
 
     if (missing) {
-        ImGui::TextColored(
-                BAD, "%d pictures are missing (red). You can still add it: the game draws nothing in their place.",
-                (int)missing);
+        ImGui::TextColored(BAD, "%s missing (red). You can still add it: the game draws nothing in their place.",
+                           counted(missing, "picture").c_str());
     } else {
         ImGui::TextUnformatted("All 392 pictures are there. Look through every animation.");
     }
@@ -603,26 +602,26 @@ ArtWizard::~ArtWizard()
 
 bool blocks_boxes(uint32_t &blocks)
 {
-    bool changed = ImGui::CheckboxFlags("It blocks the way", &blocks, MF_MOVEBLOCK);
+    bool changed = ImGui::CheckboxFlags("Blocks the way", &blocks, MF_MOVEBLOCK);
 
-    changed |= ImGui::CheckboxFlags("It blocks the sight", &blocks, MF_SIGHTBLOCK);
+    changed |= ImGui::CheckboxFlags("Blocks sight", &blocks, MF_SIGHTBLOCK);
     return changed;
 }
 
 bool light_boxes(ArtKind kind, ArtLight &light, const Sprite *picture)
 {
     static constexpr const char *WORDS[ART_FORMS] = {
-            "A thing: it throws its shadow",  "A wall that fills its tile",     "A wall with a window",
-            "A window with painted shades",   "A shut door, north to south",    "A shut door, west to east",
-            "Flat or clear: no shadow",       "A fence, north to south",        "A fence, west to east",
-            "A fence corner, north and west", "A fence corner, north and east", "A fence corner, south and west",
-            "A fence corner, south and east"};
+            "Object: casts a shadow",       "Wall that fills its tile",     "Wall with a window",
+            "Window with painted shades",   "Closed door, north to south",  "Closed door, west to east",
+            "Flat or clear: no shadow",     "Fence, north to south",        "Fence, west to east",
+            "Fence corner, north and west", "Fence corner, north and east", "Fence corner, south and west",
+            "Fence corner, south and east"};
     bool changed = false;
 
-    label_above("In the light it is", -1,
-                "How the game lights it. A wall stops the light and has a bright and a dark side, a window lets it "
-                "through its hole, a shut door stops it (the first picture; the second one is the open door). It goes "
-                "by the picture: a wall one can walk through looks like the others.");
+    label_above("Light and shadow", -1,
+                "How the game lights it. A wall stops light and has a bright and a dark side. A window lets light "
+                "through its opening. A closed door stops light (first picture; the second is the open door). This "
+                "depends only on the picture: a wall you can walk through is lit like any other.");
     if (ImGui::BeginCombo("##form", WORDS[(int)light.form])) {
         for (int i = 0; i < ART_FORMS; i++) {
             const bool door = i == (int)ArtForm::DoorX || i == (int)ArtForm::DoorY;
@@ -637,17 +636,18 @@ bool light_boxes(ArtKind kind, ArtLight &light, const Sprite *picture)
         }
         ImGui::EndCombo();
     }
-    if (bool shines = light.flame >= 0; ImGui::Checkbox("It can shine", &shines)) {
+    if (bool shines = light.flame >= 0; ImGui::Checkbox("Can give light", &shines)) {
         light.flame = shines ? (picture ? picture->h / 3 : 0) : -1;
         changed = true;
     }
     if (!picture || picture->w <= 0) {
         return changed;
     }
-    ImGui::TextWrapped("Right-click where it touches the ground, in the middle of its foot: its shadow starts there.%s",
-                       light.flame < 0 ? ""
-                                       : " Click on the flame: its height decides how far the light reaches and how "
-                                         "long the shadows are.");
+    ImGui::TextWrapped(
+            "Right-click the middle of its foot, where it touches the ground: its shadow starts there.%s",
+            light.flame < 0
+                    ? ""
+                    : " Click the flame: its height sets how far the light reaches and how long the shadows are.");
     constexpr float ZOOM = 3;
     const ImVec2 at = ImGui::GetCursorScreenPos(), size((float)picture->w * ZOOM, (float)picture->h * ZOOM);
     const int middle_x = picture->w / 2, middle_y = picture->h - 8; /* of the tile, on the picture */
@@ -712,7 +712,7 @@ int art_wizard(ArtWizard &w, const ArtWizardEnv &env)
     const int count = is_character ? 5 : 4;
 
     /* big: a character's check shows ten animations across */
-    if (!wizard_begin(w.frame, "Add new art", is_character ? CHARACTER_STEPS : STEPS, count,
+    if (!wizard_begin(w.frame, "Add art", is_character ? CHARACTER_STEPS : STEPS, count,
                       std::min(1200.f, screen.x * 0.92f), std::min(880.f, screen.y * 0.94f))) {
         return 0;
     }
@@ -728,7 +728,7 @@ int art_wizard(ArtWizard &w, const ArtWizardEnv &env)
     } else if (step < last) {
         check_step(w, env);
     } else {
-        ImGui::TextUnformatted("What should it be called in Studio?");
+        ImGui::TextUnformatted("Name in Studio");
         ImGui::SetNextItemWidth(-1);
         ImGui::InputText("##name", w.name, sizeof(w.name));
         if (w.kind == WIZARD_WALL) {
@@ -741,12 +741,11 @@ int art_wizard(ArtWizard &w, const ArtWizardEnv &env)
                         w.shown.empty() ? nullptr : &w.shown[0]);
         }
         ImGui::Spacing();
-        ImGui::TextWrapped("\"Add\" writes %d picture%s to the game's graphics folder. After that, \"Use it\" makes %s "
-                           "out of it.",
+        ImGui::TextWrapped("\"Add\" saves %d picture%s in the game's graphics folder. You can then %s.",
                            (int)w.fitted.size(), w.fitted.size() == 1 ? "" : "s",
-                           is_character                                       ? "an NPC"
-                           : w.kind == WIZARD_GROUND || w.kind == WIZARD_WALL ? "a brush"
-                                                                              : "an item");
+                           is_character                                       ? "create an NPC with it"
+                           : w.kind == WIZARD_GROUND || w.kind == WIZARD_WALL ? "paint with it"
+                                                                              : "create an item with it");
         if (is_character && w.offsets.size() < character_offsets().size()) {
             ImGui::TextColored(WARN, "%d of the 392 pictures are missing.",
                                (int)(character_offsets().size() - w.offsets.size()));
@@ -758,15 +757,16 @@ int art_wizard(ArtWizard &w, const ArtWizardEnv &env)
     std::string why;
 
     if (w.kind < 0) {
-        why = "choose what it is";
+        why = "Choose what to add.";
     } else if (step >= 1 && !have_pictures(w)) {
-        why = !w.note.empty()  ? w.note
-              : w.read.empty() ? "choose the pictures"
-                               : "that is " + std::to_string(w.read.size()) + " pictures: " + needed_text(w.kind);
+        why = !w.note.empty() ? w.note
+              : w.read.empty()
+                      ? "Choose the pictures."
+                      : "Loaded " + counted(w.read.size(), "picture") + ", but this needs " + needed_text(w.kind) + ".";
     } else if (step >= 2 && w.fitted.empty() && !w.stale) {
         why = w.note;
     } else if (step == last && !w.name[0]) {
-        why = "it needs a name";
+        why = "Enter a name.";
     }
     if (wizard_end(w.frame, count, "Add", why.empty() ? nullptr : why.c_str()) == WizardEnd::Finished) {
         const ObjectAnim *a = wizard_anim(w.kind);
@@ -789,7 +789,7 @@ int art_wizard(ArtWizard &w, const ArtWizardEnv &env)
         if (first > 0) {
             made = first;
         } else {
-            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Add new art", err.c_str(), env.window);
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Add art", err.c_str(), env.window);
         }
     }
     return made;

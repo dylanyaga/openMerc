@@ -83,29 +83,28 @@ const struct {
     ItemFamily family;
     Workspace go;
     const char *one, *many;
-} homes[] = {
-        {ItemFamily::Plain, Workspace::Items, "Edit the item in Items", "items in Items"},
-        {ItemFamily::Pentagram, Workspace::Pentagrams, "Edit the pentagram in Pentagrams", "pentagrams in Pentagrams"},
-        {ItemFamily::Portal, Workspace::Portals, "Edit the portal in Portals", "portals in Portals"},
-        {ItemFamily::Spawner, Workspace::Spawners, "Edit the spawner in Spawners", "spawners in Spawners"},
-        {ItemFamily::Loot, Workspace::Loot, "Edit the item giver in Loot", "item givers in Loot"},
-        {ItemFamily::Pole, Workspace::Poles, "Edit the pole in Poles", "poles in Poles"},
-        {ItemFamily::Shrine, Workspace::Shrines, "Edit the shrine in Shrines", "shrines in Shrines"}};
+} homes[] = {{ItemFamily::Plain, Workspace::Items, "Edit item in Items", "items in Items"},
+             {ItemFamily::Pentagram, Workspace::Pentagrams, "Edit pentagram in Pentagrams", "pentagrams in Pentagrams"},
+             {ItemFamily::Portal, Workspace::Portals, "Edit portal in Portals", "portals in Portals"},
+             {ItemFamily::Spawner, Workspace::Spawners, "Edit spawner in Spawners", "spawners in Spawners"},
+             {ItemFamily::Loot, Workspace::Loot, "Edit item giver in Loot", "item givers in Loot"},
+             {ItemFamily::Pole, Workspace::Poles, "Edit pole in Poles", "poles in Poles"},
+             {ItemFamily::Shrine, Workspace::Shrines, "Edit shrine in Shrines", "shrines in Shrines"}};
 
 /* the parts of the tile that are painted */
 void OpenMenu::paint_entries(const Tile &t)
 {
-    if (t.sprite && ImGui::MenuItem("Edit the background in the Terrain Builder")) {
+    if (t.sprite && ImGui::MenuItem("Edit background in Terrain Builder")) {
         jump.go = Workspace::Terrain;
         jump.terrain_tab = 0;
         jump.terrain_sprite = t.sprite;
     }
-    if (t.fsprite && ImGui::MenuItem("Edit the foreground in the Terrain Builder")) {
+    if (t.fsprite && ImGui::MenuItem("Edit foreground in Terrain Builder")) {
         jump.go = Workspace::Terrain;
         jump.terrain_tab = 1;
         jump.terrain_sprite = t.fsprite;
     }
-    if (t.decor && ImGui::MenuItem("Edit the decoration in the Terrain Builder")) {
+    if (t.decor && ImGui::MenuItem("Edit decoration in Terrain Builder")) {
         jump.go = Workspace::Terrain;
         jump.terrain_tab = 2;
         jump.terrain_sprite = t.decor;
@@ -152,7 +151,7 @@ bool OpenMenu::go_entries()
     paint_entries(t);
     family_entries(its);
     if (!npc_set.empty() &&
-        ImGui::MenuItem(npc_set.size() == 1 ? "Edit the NPC in NPCs"
+        ImGui::MenuItem(npc_set.size() == 1 ? "Edit NPC in NPCs"
                                             : ("Edit " + std::to_string(npc_set.size()) + " NPCs in NPCs").c_str())) {
         jump.go = Workspace::Npcs;
         jump.route.npcs = npc_set;
@@ -172,9 +171,9 @@ void OpenMenu::decor_entries(const PlacedItem &it)
     static const struct {
         const char *label;
         int dx, dy;
-    } places[] = {{"Make it a decoration of this tile", 0, 0},
-                  {"Hang it on the wall to the upper left", -1, 0},
-                  {"Hang it on the wall to the upper right", 0, 1}};
+    } places[] = {{"Turn into decoration on this tile", 0, 0},
+                  {"Hang on wall to the upper left", -1, 0},
+                  {"Hang on wall to the upper right", 0, 1}};
 
     for (const auto &p : places) {
         const int wx = it.x + p.dx, wy = it.y + p.dy;
@@ -187,7 +186,7 @@ void OpenMenu::decor_entries(const PlacedItem &it)
         if (ImGui::MenuItem(p.label)) {
             ed.make_decor(m.item, p.dx, p.dy, why);
             items.selected = -1;
-            said = "it is scenery now, drawn where it was: the Terrain Builder's Decoration tab moves it";
+            said = "Turned into a decoration. Move it on the Decoration tab of the Terrain Builder.";
             break; /* (the item is gone) */
         }
     }
@@ -238,7 +237,7 @@ void OpenMenu::npc_entries()
             said = err;
         }
     }
-    if (ImGui::MenuItem("Take off the map")) {
+    if (ImGui::MenuItem("Remove from map")) {
         Selection one;
 
         one.npcs.insert(m.npc);
@@ -270,11 +269,11 @@ void OpenMenu::tile_entries()
         sel.sel = ed.select_at(m.x, m.y, sel.mask);
         ed.brush.tool = Tool::Select;
     }
-    if (workspace_has_tool(ws, Tool::Pick) && ImGui::MenuItem("Use its sprite and flags as the brush")) {
+    if (workspace_has_tool(ws, Tool::Pick) && ImGui::MenuItem("Use its sprite and flags as brush")) {
         ed.pick(m.x, m.y);
         ed.brush.tool = Tool::Pencil;
     }
-    if (ws == Workspace::Terrain && ImGui::MenuItem("Clear this tile's sprite")) {
+    if (ws == Workspace::Terrain && ImGui::MenuItem("Clear tile sprite")) {
         SelectMask part; /* only the tab's part of the tile */
 
         part.items = part.npcs = false;

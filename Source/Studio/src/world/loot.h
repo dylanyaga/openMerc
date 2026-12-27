@@ -52,7 +52,7 @@ struct Prize {
     Type type = Type::Nothing;
     int item = 0;              /* the item template */
     int gold = 0;              /* gold pieces */
-    bool random_stats = false; /* helmets and armour from a treasure chest get a random prefix or suffix */
+    bool random_stats = false; /* helmets and armor from a treasure chest get a random prefix or suffix */
     double chance = 0;         /* 0..1; the prizes of one item add up to 1 */
 };
 

@@ -71,10 +71,10 @@ void plan(Facing facing)
 void shrine_list(Editor &ed, const MapData &map, ItemUi &ui, ShrineUi &state)
 {
     if (ed.brush.tool == Tool::Item) { /* building a new shrine */
-        ImGui::TextWrapped("Pick the side the door is on, name it, then click the map where the shrine itself goes. "
-                           "The whole room is built at once: the floor, the walls, the door, two candles and the "
+        ImGui::TextWrapped("Choose the side of the door, enter a name, then click the map where the shrine itself "
+                           "goes. The whole room is built at once: the floor, the walls, the door, two candles and the "
                            "shrine, which gets the next free bit.");
-        ImGui::TextDisabled("door on the side of");
+        ImGui::TextDisabled("Side of the door");
         for (int f = 0; f < FACINGS; f++) {
             if (f) {
                 ImGui::SameLine();
@@ -83,8 +83,8 @@ void shrine_list(Editor &ed, const MapData &map, ItemUi &ui, ShrineUi &state)
                 state.facing = (Facing)f;
             }
         }
-        dim_text("North is toward smaller y, East toward larger x. In the plan: gold = the shrine, blue = "
-                 "the door, orange = candles, grey = walls.");
+        dim_text("North is toward smaller y, East toward larger x. In the plan, gold is the shrine, blue the door, "
+                 "orange the candles and grey the walls.");
         plan(state.facing);
         if (!state.custom_name) {
             snprintf(state.name, sizeof(state.name), "%s",
@@ -94,19 +94,19 @@ void shrine_list(Editor &ed, const MapData &map, ItemUi &ui, ShrineUi &state)
         if (ImGui::InputText("##shrinename", state.name, sizeof(state.name))) {
             state.custom_name = true;
         }
-        if (state.custom_name && ImGui::SmallButton("Name it after the area")) {
+        if (state.custom_name && ImGui::SmallButton("Name after the area")) {
             state.custom_name = false;
         }
         const int bit = next_free_shrine_bit(map);
 
         if (bit < 0) {
-            ImGui::TextColored(WARN, "all 32 bits are in use");
+            ImGui::TextColored(WARN, "All 32 bits are in use");
         } else {
-            ImGui::TextWrapped("It will be %s, and a Seyan'Du's tally will read \"of the %zu shrines\".",
+            ImGui::TextWrapped("Next free: %s. A Seyan'Du's tally will read \"of the %zu shrines\".",
                                bit_text(bit).c_str(), shrines(map).size() + 1);
         }
         if (!state.blocked.empty()) {
-            ImGui::TextColored(WARN, "not here: %s", state.blocked.c_str());
+            ImGui::TextColored(WARN, "Cannot build here. %s", state.blocked.c_str());
         }
         if (ImGui::Button("Stop")) {
             ed.brush.tool = Tool::Select;
@@ -118,8 +118,8 @@ void shrine_list(Editor &ed, const MapData &map, ItemUi &ui, ShrineUi &state)
         ui.selected = -1;
     }
     ImGui::SetNextItemWidth(-1);
-    ImGui::InputTextWithHint("##shrinefilter", "filter by name or place", state.filter, sizeof(state.filter));
-    ImGui::Checkbox("only shrines with a problem", &state.problems_only);
+    ImGui::InputTextWithHint("##shrinefilter", "Filter by name or place", state.filter, sizeof(state.filter));
+    ImGui::Checkbox("Only shrines with a problem", &state.problems_only);
     const std::string want = lower_text(state.filter);
     const std::vector<ShrineInfo> all = shrines(map);
     std::vector<const ShrineInfo *> shown;
@@ -183,7 +183,7 @@ ItemPanelResult shrine_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi
     ImGui::Text("%s", bit_text(shrine_bit(form.item().table)).c_str());
     if (problem != ShrineProblem::None) {
         ImGui::TextColored(WARN, "%s", shrine_problem_text(problem));
-        form.free_bit(next_free_shrine_bit(map), "all 32 bits are in use",
+        form.free_bit(next_free_shrine_bit(map), "All 32 bits are in use",
                       "a Seyan'Du who visited it before will find it new again");
     }
     dim_text("Visiting it for the first time gives a Seyan'Du 10 luck and makes their sword 4 stronger.");
@@ -197,7 +197,7 @@ void shrine_overlay(const MapData &map, MapView &view)
         const PlacedItem &it = map.items[(size_t)s.item];
         const bool bad = s.problem != ShrineProblem::None;
 
-        view.tags.push_back({it.x, it.y, s.bit >= 0 ? "bit " + std::to_string(s.bit) : "no bit", (Uint8)255,
+        view.tags.push_back({it.x, it.y, s.bit >= 0 ? "Bit " + std::to_string(s.bit) : "No bit", (Uint8)255,
                              (Uint8)(bad ? 130 : 230), (Uint8)(bad ? 80 : 120)});
     }
 }

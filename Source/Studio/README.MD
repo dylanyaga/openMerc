@@ -10,7 +10,7 @@ you changed.
 
 ## What you can edit
 
-- **Terrain Builder**: the background (a tile's ground sprite) and the foreground (its second sprite: walls, trees, objects) and the decorations over it, with draw, rect fill, flood, eyedropper and selections.
+- **Terrain Builder**: the background (a tile's ground sprite) and the foreground (its second sprite: walls, trees, objects) and the decorations over it, with pencil, rectangle fill, fill, eyedropper and selections.
 - **Decorations and tables**: scenery that does nothing (a shield on a wall, a book on a table) is a picture on the tile, moved by pixels to where it belongs; a foreground tile can be marked as a table that things can be put on, at the height of its top.
 - **Move**: select background, foreground, items and NPCs by checkbox and move, copy, cut, paste or delete them, whole map sections at once.
 - **Flags**: the movement, sight, indoors and other flags of tiles, one flag across many tiles at once.
@@ -59,11 +59,11 @@ ten minutes; without a display the screens are skipped).
    the wheel. Press **Ctrl+F** to jump to a place, an area, an item or an NPC by name or number.
 2. Pick a workspace on the left rail (Terrain Builder, Move, Flags, Zones, Areas, Items, Pentagrams, Portals, Spawners, Loot, Poles, Shrines, NPCs, Quests, Talk, Recipes, Art, Players). Each offers only the tools
    it needs, and the line over the map says in words what the next click does.
-3. In the Terrain Builder, choose Draw, pick a sprite in the grid and click or drag on the map. **Ctrl+Z** undoes,
+3. In the Terrain Builder, choose the Pencil, pick a sprite in the grid and click or drag on the map. **Ctrl+Z** undoes,
    **Ctrl+Y** redoes. A drag is one step.
 4. Click an item or an NPC to edit its fields in the right panel; **Apply** makes the change (one undo step).
 5. **Ctrl+S** saves. *File > Unsaved changes* lists what a save would write.
-6. **Ctrl+P** (*File > Push to the server*) saves and has the server load the files, also while people play. The game
+6. **Ctrl+P** (*File > Push to server*) saves and has the server load the files, also while people play. The game
    stops for about two seconds. New and changed NPCs come after ten seconds, doors and switches are as the files have
    them, and what players dropped stays. When no server runs, the changes go into its world for the next start. Which
    server that is, you set in the Players workspace; it has to be on this machine. (`merc-server load-content` in a
@@ -71,14 +71,14 @@ ten minutes; without a display the screens are skipped).
 
 ## Adding something new
 
-Five workspaces have an "Add new" button at the top of their list. Each walks you through it: what kind, what it
+Five workspaces have a "New" button at the top of their list (*New item...*, *New NPC...*). Each walks you through it: what kind, what it
 starts from (an existing one of that kind), its look and name, the settings that matter for it, and a summary.
 Then you click the map to place one (Esc stops). Finishing makes a new kind, unless one that is there will do: an NPC, a
-spawner, a loot giver or a portal that only has its own name or settings is placed from the kind it is like.
+spawner, an item giver or a portal that only has its own name or settings is placed from the kind it is like.
 
 | Workspace | Kinds |
 |---|---|
-| Items | weapon, armour or jewellery, potion or food, skill, attribute and point scrolls, key, door, light, decoration |
+| Items | weapon, armor or jewellery, potion or food, skill, attribute and point scrolls, key, door, light, decoration |
 | Loot | gives one item, gives one at random, gold chest, personal chest, silver candle, water pot, sword stone |
 | Spawners | skull, grave, crystal, spider web, green ball, and the others |
 | Portals | the recipes (hole and ladder, portal pair, one way, ...); each end an existing portal or one with its own look. Click once for the first end, again for the second |
@@ -88,7 +88,7 @@ spawner, a loot giver or a portal that only has its own name or settings is plac
 
 - **Backups**: before a save overwrites or deletes anything, Studio copies those files to
   `content/.studio-backup/<date-time>/` (the newest 20 saves are kept; the folder ignores itself in git).
-  *File > Undo the last save* puts the files of the last save back, and removes the files it created.
+  *File > Undo last save* puts the files of the last save back, and removes the files it created.
 - **Saves are all or nothing**: every file is written to a temporary name first and renamed into place only when all
   of them were written. If anything fails, nothing is changed and everything stays unsaved.
 - **Checks before it changes anything**: an edit the server would refuse is refused in the form with the reason. Studio
@@ -99,12 +99,12 @@ spawner, a loot giver or a portal that only has its own name or settings is plac
 
 ## Adding new art
 
-The **Art** workspace takes new pictures into the game. *Add new art...* asks four things:
+The **Art** workspace takes new pictures into the game. *Add art...* asks four things:
 
 1. **What it is**: a still object, an object with two states (off and on), or an animation of 2, 4, 5, 8 or 64 frames; ground tiles; walls and trees; or a character.
 2. **The pictures**: PNG files (several at once, taken in the order of their names), a folder, one sheet cut into
    equal cells, or another client's graphics pack and the number of the first picture.
-3. **How they fit**: remove a flat background colour, cut off the empty edges and stand it on the tile, scale it to a
+3. **How they fit**: remove the background colour, trim the empty edges and place it on the tile, scale it to a
    height, nudge it. The preview shows it on the ground beside a character. All frames of an animation are fitted
    together, so it does not jitter. Sizes are rounded up to whole 32 pixel blocks, which the game needs.
 4. **A name**, used in Studio.
@@ -113,14 +113,14 @@ The **Art** workspace takes new pictures into the game. *Add new art...* asks fo
 Everything outside the game's diamond is cut away. Add one or many at once (a sheet is handy); the preview covers the
 ground with them so you can see where the edges meet.
 
-**Decorations** are the Terrain Builder's third tab: any picture, put on a tile with Draw or Rect Fill. Choose one with Select, then drag it or use the arrow keys (Shift: 8 pixels); the form has boxes for the pixels and buttons that hang it on a wall's left or right face or put it on a table. An item that does nothing can be turned into one from its right-click menu, staying where it is drawn. **Tables**: with foreground tiles selected, *Things on it* says whether players can put things there, and how high.
+**Decorations** are the Terrain Builder's third tab: any picture, put on a tile with the Pencil or Rectangle fill. Choose one with Select, then drag it or use the arrow keys (Shift: 8 pixels); the form has boxes for the pixels and buttons that hang it on a wall's left or right face or put it on a table. An item that does nothing can be turned into one from its right-click menu, staying where it is drawn. **Tables**: with foreground tiles selected, *Things on it* says whether players can put things there, and how high.
 
 **Walls and trees** (the Foreground) each come with a lowered picture, drawn when walls are hidden: cut from the
-picture at the height you choose, or your own (tick *every second picture is the lowered one*). New walls keep their
-placing unless you ask for the edges to be cut off. A wall only blocks, and is only lowered, on tiles with the sight
+picture at the height you choose, or your own (tick *Every second picture is the lowered version of the one before*). New walls keep their
+placing unless you ask for the edges to be trimmed. A wall only blocks, and is only lowered, on tiles with the sight
 and move flags: paint those in the Flags workspace.
 
-*Paint with it in the Terrain Builder* takes a new tile or wall into the brush; they also lead that tab's sprite grid.
+*Paint in Terrain Builder* takes a new tile or wall into the brush; they also lead that tab's sprite grid.
 
 **Light and shadow**: an object or a wall also says what it is to the light: a thing that throws its outline as a shadow,
 a wall, a window, an arch (a window with its shades painted in), a shut door, a fence (which way it runs), or something
@@ -143,9 +143,9 @@ After fitting, the **Check** step plays every animation at once. Missing picture
 see it picture by picture: replace one, read the files again after repainting them, or nudge the animation (or a single
 picture) left, right, up or down. A set may be incomplete (the spiders have only 168 pictures: they never
 bow or wave); the game draws nothing where a picture is missing. To start from an existing character, use
-*Export a character's pictures...*: it writes them with the names the wizard reads.
+*Export character...*: it writes them with the names the wizard reads.
 
-*Use it for a new NPC...* opens the NPC wizard with the new character. *Use it in a new item...* opens the item wizard with the picture (and the animation) already set. An object of several pictures, such as
+*Create NPC...* opens the NPC wizard with the new character. *Create item...* opens the item wizard with the picture (and the animation) already set. An object of several pictures, such as
 somebody in chains from Sprite Studio (one for each wall), has a slider beside it: the picture you see is the one that is used. The pictures are
 written to `Resources/Graphics` at once, with `art.toml` there naming them. Art that nothing uses can be removed: its
 pictures move to `Resources/Graphics/.removed/`. Build the client again to see new pictures in the game.
@@ -155,7 +155,7 @@ pictures move to `Resources/Graphics/.removed/`. Build the client again to see n
 Open the sprite chooser in an item form ("sprite 0...") and use the import section at the top:
 
 - **One PNG**: give the file or press Browse, check the number (new sprites are numbered from 34768) and press
-  *Import and use it*. Pictures can be up to 512 pixels on a side. A sprite stands on its bottom middle; a floor sprite
+  *Import and use*. Pictures can be up to 512 pixels on a side. A sprite stands on its bottom middle; a floor sprite
   is 32 x 32 with the 32 x 16 diamond in its lower half.
 - **A sheet**: the same file can be cut into a grid of equal cells, one sprite each; empty cells are skipped.
 - **A graphics pack**: *Import from a graphics pack* reads a folder holding `gx00.idx/.dat`, `pnglib.idx/.dat` or loose
@@ -169,7 +169,7 @@ sprite behind and never replaces an existing one.
 ## Changing the icons
 
 Every icon, the tools and the workspace rail, can be replaced by a PNG of your own: put `pencil.png`, `terrain.png` and so
-on in the `icons/` folder (the names are in `icons/README.MD`) and choose *View > Reload the icons*. White or light grey
+on in the `icons/` folder (the names are in `icons/README.MD`) and choose *View > Reload icons*. White or light grey
 line art on a transparent background works best, since Studio tints it. An icon without a file keeps its drawn picture.
 
 ## Everyday keys
@@ -203,18 +203,18 @@ are the row at the top of the left panel, the same everywhere.
 
 | Workspace | For | Tools | Left panel | Right panel |
 |---|---|---|---|---|
-| Terrain Builder | the ground and what stands on it | Draw, Rect Fill, Flood, Eyedropper, Select, Region Select | the Background / Foreground / Decoration tabs, the sprite grid, brush size, Variants | the clicked tile, a selection |
-| Move | parts of the map | Select, Region Select | checkboxes: Background, Foreground, Decoration, Items, NPCs | the selection; right-click sends things to the Terrain Builder, Items or NPCs |
-| Flags | one flag on many tiles | Select, Wand, Rectangle select, Pencil, Rectangle, Fill | the flags: click one to paint it, a box tints it on the map; a flag filter for selecting | the selection: flags set or clear for all of it, zone |
-| Zones | the weather zone of each tile | Select, Wand, Pencil, Rectangle, Fill, Pick | the zones | the zone's name, effects and each season's weather (editable) |
+| Terrain Builder | the ground and what stands on it | Pencil, Rectangle fill, Fill, Eyedropper, Select, Rectangle select | the Background / Foreground / Decoration tabs, the sprite grid, brush size, Variants | the clicked tile, a selection |
+| Move | parts of the map | Select, Rectangle select | checkboxes: Background, Foreground, Decoration, Items, NPCs | the selection; right-click sends things to the Terrain Builder, Items or NPCs |
+| Flags | one flag on many tiles | Select, Wand, Rectangle select, Pencil, Rectangle fill, Fill | the flags: click one to paint it, a box tints it on the map; a flag filter for selecting | the selection: flags set or clear for all of it, zone |
+| Zones | the weather zone of each tile | Select, Wand, Pencil, Rectangle fill, Fill, Eyedropper | the zones | the zone's name, effects and each season's weather (editable) |
 | Areas | the named areas | Select, New area | the areas, with a search box | the area's name, wording and corners |
 | Items | placed items (not pentagrams) | Select, Place, Rectangle select | the kinds of item or the items on the map, filtered | the item's fields |
 | Pentagrams | the pentagram items | Select, Place, Rectangle select | the level of a new pentagram, the kinds or the pentagrams on the map (number, level, place) | a pentagram's number and level, what the level calls up and what solving is worth; several at once get one level |
-| Portals | holes, ladders, portals, floor traps | Select, Place, Rectangle select | every portal by kind of link (problems marked), filter; Alt+click jumps to where one leads (or back to it). The map draws the selected portal's line ("Also draw the way back" adds the return). A portal counts as leading back when the way goes round through further rooms; the form lists the steps. "Add a new portal..." picks the recipe (hole and ladder, magic portal pair, disguised floor tile and ladder, object pair, floor trap and wall portal, one way) and each end; Place then puts them down | where it leads (type it or "Pick on the map"), the portals near there and whether they lead back. Place: click for the first end, click again for where it leads; both ends are made leading to each other in one undo step |
-| Spawners | skulls, graves, crystals, spider webs, green balls, the prisoner | Select, Place, Rectangle select | the spawners by kind, what each calls up (by name), filter, only the ones with a problem; kinds | the kind's own fields: what it calls up, picked by name, group, most alive, mine walls that must stand (type or "Pick" on the map; red where none stands), the item a huge skull needs. "Add a new spawner..." walks through type, look (existing or new sprite) and name, what it spawns and settings, then you place it. A new mine skull starts with no walls and a new crystal with a group of its own. Graves, webs, green balls and crystals can name what they spawn; webs and green balls also their guard count and pace. On the map: where a huge skull's creature appears, the mine walls of a skull |
+| Portals | holes, ladders, portals, floor traps | Select, Place, Rectangle select | every portal by kind of link (problems marked), filter; Alt+click jumps to where one leads (or back to it). The map draws the selected portal's line ("Also draw the way back" adds the return). A portal counts as leading back when the way goes round through further rooms; the form lists the steps. "New portal..." picks the recipe (hole and ladder, magic portal pair, disguised floor tile and ladder, object pair, floor trap and wall portal, one way) and each end; Place then puts them down | where it leads (type it or "Pick on the map"), the portals near there and whether they lead back. Place: click for the first end, click again for where it leads; both ends are made leading to each other in one undo step |
+| Spawners | skulls, graves, crystals, spider webs, green balls, the prisoner | Select, Place, Rectangle select | the spawners by kind, what each calls up (by name), filter, only the ones with a problem; kinds | the kind's own fields: what it calls up, picked by name, group, most alive, mine walls that must stand (type or "Pick" on the map; red where none stands), the item a huge skull needs. "New spawner..." walks through type, look (existing or new sprite) and name, what it spawns and settings, then you place it. A new mine skull starts with no walls and a new crystal with a group of its own. Graves, webs, green balls and crystals can name what they spawn; webs and green balls also their guard count and pace. On the map: where a huge skull's creature appears, the mine walls of a skull |
 | Loot | flowers, mushrooms and chests that give one item, chests that pick one at random, gold and personal chests, silver candles, water pots, the sword stone | Select, Place, Rectangle select | the item givers by kind, what each gives (by name), filter, only the ones with a problem; kinds | the kind's own fields: the item it gives, a treasure chest's list to pick from, gold, the item a water pot needs, mine walls that must stand for a flower or chest to come back (type or "Pick"); below it every prize with its chance |
-| Poles | the experience poles | Select, Place | the poles by bit with their experience and place, filter, only the ones with a problem; New pole | name, average experience, the bit it is remembered by (and "Give it a free bit" when another pole shares it), what a player gets. New pole: click the map, it gets the next free bit and a name made from it |
-| Shrines | the shrines of Kwai that strengthen a Seyan'Du's sword | Select, Place | the shrines by bit with name and place, filter, only the ones with a problem; New shrine | name, the bit (and "Give it a free bit"). New shrine: pick the side the door is on (North, East, South, West), name it, click the map: the whole room is built (floor, walls, door, two candles, the shrine, flags) and the shrine gets the next free bit, so it counts for every Seyan'Du's tally |
+| Poles | the experience poles | Select, Place | the poles by bit with their experience and place, filter, only the ones with a problem; New pole | name, average experience, the bit it is remembered by (and "Use free bit" when another pole shares it), what a player gets. New pole: click the map, it gets the next free bit and a name made from it |
+| Shrines | the shrines of Kwai that strengthen a Seyan'Du's sword | Select, Place | the shrines by bit with name and place, filter, only the ones with a problem; New shrine | name, the bit (and "Use free bit"). New shrine: pick the side the door is on (North, East, South, West), name it, click the map: the whole room is built (floor, walls, door, two candles, the shrine, flags) and the shrine gets the next free bit, so it counts for every Seyan'Du's tally |
 | NPCs | characters on the map | Select, Place | the NPCs or their kinds, filtered | the NPC's place and own values, or the kind's fields |
 | Quests | what NPCs ask for and give | none: the quest's form fills the middle | the quests, New, Duplicate, Delete | what is wrong with it, its NPCs on the map |
 | Talk | what NPCs answer, the riddles, the notes on the labyrinth's switches | none: the answers fill the middle | Words, Riddles, Switch notes; the topics, New, Delete, a search box | what is wrong with it, who knows it, a sentence to try |
@@ -264,7 +264,7 @@ tool: pick Pencil, Rectangle or Fill to paint.
 | Floor "Variants" | grass, street, parquet, stone, jungle and a few more grounds put down one of their look-alikes (`src/world/ground.h`); untick it for the exact sprite |
 | Ctrl+Z, Ctrl+Y (Ctrl+Shift+Z) | undo, redo (a drag is one step) |
 | Ctrl+S | writes every changed file into the content folder (chunks, items, NPCs, areas, quests, talk, recipes; a chunk that became empty loses its file) |
-| Ctrl+P | saves, and has the server load the content folder (*File > Push to the server*) |
+| Ctrl+P | saves, and has the server load the content folder (*File > Push to server*) |
 
 #### Select by layer, the wand
 
@@ -282,16 +282,16 @@ Ctrl+S writes `content/areas.toml` (then Ctrl+P brings it to the server).
 
 #### Players
 The Players workspace lists the players of a server's world. Players are not content: they live in the server's
-database, so every change goes straight to the server when you press *Apply*, and undo and Save have nothing to do
-with it. The server writes every changed value to its log.
+database, so every change goes straight to the server when you press *Apply*. Undo and Save do not
+affect it. The server writes every changed value to its log.
 
 Studio runs `merc-server` for this. It passes the question on to the server that runs on that world, or opens the
-database itself when none does. *Which server* names both; they start as this checkout's `Source/Server/merc-server`
+database itself when none does. *Server* names both; they start as this checkout's `Source/Server/merc-server`
 and its world in `Source/Server/run`. For a server on another machine, put the way there in front:
 `ssh me@example.org /srv/merc/merc-server`, with a key that needs no password typed.
 
 You can set a player's name, looks, stats, experience, gold, temple, flags and counters. Where they stand, what they
-carry and whom they fight belongs to the running game. *Save the login file...* writes the `.moa` file a client needs
+carry and whom they fight belongs to the running game. *Save login file...* writes the `.moa` file a client needs
 to play the character; *New login keys...* makes the old file useless, for when it was lost or given away.
 
 #### Quests
@@ -304,8 +304,8 @@ in the list, and the right panel says why. Ctrl+S leaves such a quest out (it
 stays unsaved) and writes the others; when quests contradict each other (two
 that wait for each other), none is written until that is put right.
 
-Quests that collect or deliver need a quest item: "Make a new quest item" makes
-one that looks like an item there is. "Check the map" lists the quests whose
+Quests that collect or deliver need a quest item: "Create quest item" makes
+one that looks like an item there is. "Check map" lists the quests whose
 NPC, item or area is gone.
 
 #### Talk
@@ -317,7 +317,7 @@ be said with it (`?` and `!` are the marks, `$` the NPC's name), what the NPC sa
 (`%s` is the name of who asks) and, for some, what it does. "Try it" on the right
 shows what the chosen NPC would say to a sentence.
 
-"Words" holds the words an NPC does not read and those it reads as another,
+"Words" holds the words an NPC ignores and the synonyms,
 "Riddles" what the labyrinth's riddlers ask, "Switch notes" what is written on its
 switches. As with quests, Ctrl+S leaves out what the server would refuse.
 
@@ -343,15 +343,15 @@ guard or a torch is. Each one **placed** in the world (`npcs/`, `items/`) names 
 that are its own; everything else follows the kind, so a change of the kind changes all that are placed.
 
 - **Own values of an NPC**: its name and texts, belongings, friends and enemies, and where it wanders. Of an item: its
-  name and texts, picture, whether it is switched on, and single data slots. The form marks each with "its own" and has
-  *Use the kind's* beside it. The rest is there to read, under "From the kind".
-- **Edit the kind** goes to the kind's form, which says how many are placed and where. **Make it a kind of its own**
+  name and texts, picture, whether it is switched on, and single data slots. The form marks each with "Own value" and has
+  *Reset to kind* beside it. The rest is there to read, under "From the kind (read-only)".
+- **Edit kind** goes to the kind's form, which says how many are placed and where. **Create kind from it**
   splits one off, when it should be stronger or look different from the others.
 - An NPC that is the only one of its kind is edited together with it, in one form.
 - The NPCs list shows either "On the map" or "Kinds" (with level and how many are placed). Click a kind, then an empty
   tile, to place one. Duplicate, or copying and pasting a rectangle, makes a new NPC of the same kind; cutting and
   pasting moves the same one.
-- *Take off the map* or Delete removes the NPC; its kind stays. Studio says so when the game, a spawner or another NPC
+- *Remove from map* or Delete removes the NPC; its kind stays. Studio says so when the game, a spawner or another NPC
   needs that very NPC.
 
 Drag an NPC to move it: it keeps its number, which the game may know it by.
@@ -360,12 +360,12 @@ Drag an NPC to move it: it keeps its number, which the game may know it by.
 
 Click an item (Select or Items tool) to select it, drag it to another free tile to move it (the outline
 is green where it may go, red where not). The Item panel shows its fields: edit them and press
-Apply (one undo step); "add a field" lists every field the item files use. Delete removes the
+Apply (one undo step); "Add a field..." lists every field the item files use. Delete removes the
 item, Duplicate puts a copy on a free tile nearby with the next free number, and the Items workspace lists the kinds: pick one, then click a free tile to place it (Esc stops). Walls, trees and tables are not items: they are painted in Terrain ("Ready-made objects") and belong to the Art library, which says what each blocks. A new pentagram gets the next pentagram number and the level set in the Pentagrams workspace. The list of kinds can be cut by item driver, that of NPC kinds by group (placed on the map, monsters, named people...). In the forms the attributes, skills, worn places, an NPC's phrases and data slots, and an item driver's data slots show their meaning.
-A new picture becomes a sprite in the item form: "sprite 0..." (or the sprite button) opens the chooser, which starts with
+A new picture becomes a sprite in the item form: "Sprite 0..." (or the sprite button) opens the chooser, which starts with
 "Import a new sprite from a PNG file": give the file's path or press Browse, check the number (the next free one from 34768;
-34768 to 65535 are kept for sprites made later) and press "Import and use
-it". The PNG is written as `Resources/Graphics/NNNNN.png` (8-bit RGBA, at most 512 on a side; a sprite stands on its bottom
+34768 to 65535 are kept for sprites made later) and press "Import and
+use". The PNG is written as `Resources/Graphics/NNNNN.png` (8-bit RGBA, at most 512 on a side; a sprite stands on its bottom
 middle, a floor sprite is 32 x 32 with the 32 x 16 diamond in its lower half), appears at once in the item chooser and the
 Terrain sprite grid, and is chosen. The client's package step copies it with the others.
 Ctrl+S writes the item files as `merc-server dump-content` does (`items/NNNNNN-name.toml`,
@@ -377,9 +377,9 @@ Quitting or reloading with unsaved changes asks first.
 ### More tools
 
 - **Zones workspace**: the chosen zone's name, always-on effects and each season's weather (chance, hours, effects) are edited in the right panel; Apply makes it the zone (one undo step, refused unless the server reads the file back), New zone adds one, Delete zone removes one nothing is painted with. A save writes the changed zone files and removes the old file of a renamed or removed zone.
-- **Right-click menus** also on sprite cells (use as brush, copy the number, select every tile that uses it, replace every use with the brush sprite), rows of item and NPC kinds (place, copy the number) and recipe rows (copy into the new row, delete).
+- **Right-click menus** also on sprite cells (use as brush, copy the number, select all tiles that use it, replace all uses with the brush sprite), rows of item and NPC kinds (place, copy the number) and recipe rows (copy into the new row, delete).
 - The minimap shows the map as the main view turned a quarter, not skewed: y across, x down (a Grid | Isometric switch in its corner chooses the drawing: the diamond is what the main view uses); the yellow box is what the main view shows.
-- **File > Unsaved changes** lists the files a save would write; **Edit > Check the map** lists missing pictures, unknown zones, NPCs in walls or sharing a tile and doubled area names (click one to go there); **View > Minimap** shows the whole map in a corner (click or drag to go there).
+- **File > Unsaved changes** lists the files a save would write; **Edit > Check map** lists missing pictures, unknown zones, NPCs in walls or sharing a tile and doubled area names (click one to go there); **View > Minimap** shows the whole map in a corner (click or drag to go there).
 - Hovering a sprite in a picker shows it at true size with its dimensions. The sprite chooser's import can also cut a sheet PNG into a grid of equal cells, one sprite each (empty cells skipped).
 
 ## Credit and licence

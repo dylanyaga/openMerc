@@ -60,10 +60,10 @@ void set_draft_blocks(TomlTable &fields, bool blocks)
 void add_look_problems(const TomlTable &fields, std::vector<std::string> &out)
 {
     if (table_string(fields, "name").empty()) {
-        out.push_back("it needs a name");
+        out.push_back("Enter a name.");
     }
     if (table_first(fields, "sprite") <= 0) {
-        out.push_back("it needs a picture");
+        out.push_back("Choose a picture.");
     }
 }
 

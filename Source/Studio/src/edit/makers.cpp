@@ -52,15 +52,15 @@ int add_pole(Editor &ed, int x, int y, int64_t exp, std::string &err)
     const int bit = next_free_pole_bit(map);
 
     if (base < 0) {
-        err = "the content has no pole to copy";
+        err = "The content has no pole to copy.";
         return -1;
     }
     if (bit < 0) {
-        err = "all 128 pole bits are in use";
+        err = "All 128 pole bits are in use.";
         return -1;
     }
     if (exp <= 0) {
-        err = "a pole must give some experience";
+        err = "A pole must give some experience.";
         return -1;
     }
     if (!ed.can_place(-1, x, y, err)) {
@@ -103,20 +103,20 @@ int add_shrine(Editor &ed, Facing facing, int x, int y, const std::string &name,
         return -1;
     }
     if (name.empty()) {
-        err = "the shrine needs a name";
+        err = "Enter a name for the shrine.";
         return -1;
     }
     const int bit = next_free_shrine_bit(map);
 
     if (bit < 0) {
-        err = "all 32 shrine bits are in use";
+        err = "All 32 shrine bits are in use.";
         return -1;
     }
     const int base = template_with_driver(map, IDR_SEYANSHRINE);
     const int door = template_index(map, SHRINE_DOOR_TEMPLATE), candle = template_index(map, SHRINE_CANDLE_TEMPLATE);
 
     if (base < 0 || door < 0 || candle < 0) {
-        err = "the content has no shrine, door or candle to copy";
+        err = "The content has no shrine, door or candle to copy.";
         return -1;
     }
     const auto name_it = [&](TomlTable &shrine) {
@@ -156,20 +156,20 @@ bool give_free_bit(Editor &ed, int item, std::string &err)
     const MapData &map = ed.content();
 
     if (item < 0 || item >= (int)map.items.size() || map.items[(size_t)item].deleted) {
-        err = "no such item";
+        err = "There is no such item.";
         return false;
     }
     TomlTable fields = map.items[(size_t)item].table;
     const ItemFamily family = family_of(fields);
 
     if (family != ItemFamily::Pole && family != ItemFamily::Shrine) {
-        err = "that is neither a pole nor a shrine";
+        err = "This is neither a pole nor a shrine.";
         return false;
     }
     const int bit = family == ItemFamily::Pole ? next_free_pole_bit(map) : next_free_shrine_bit(map);
 
     if (bit < 0) {
-        err = "every bit is in use";
+        err = "All bits are in use.";
         return false;
     }
     if (family == ItemFamily::Pole) {
@@ -187,7 +187,7 @@ bool rebuild_shrine_room(Editor &ed, int item, Facing facing, std::string &err)
 
     if (item < 0 || item >= (int)map.items.size() || map.items[(size_t)item].deleted ||
         map.items[(size_t)item].family != ItemFamily::Shrine) {
-        err = "that is not a shrine";
+        err = "This is not a shrine.";
         return false;
     }
     const int x = map.items[(size_t)item].x, y = map.items[(size_t)item].y;
@@ -196,18 +196,18 @@ bool rebuild_shrine_room(Editor &ed, int item, Facing facing, std::string &err)
     std::vector<int> old; /* the doors and candles of the old room: replaced */
 
     if (door < 0 || candle < 0) {
-        err = "the content has no door or candle to copy";
+        err = "The content has no door or candle to copy.";
         return false;
     }
     for (const ShrineTile &t : stamp.tiles) {
         const int tx = x + t.dx, ty = y + t.dy;
 
         if (!MapData::inside(tx, ty) || (tx == 0 && ty == 0)) {
-            err = "the room would leave the map";
+            err = "The room would leave the map.";
             return false;
         }
         if (map.npc_at[(size_t)tx + (size_t)ty * MAP_SIZE] >= 0) {
-            err = "a character stands at " + std::to_string(tx) + "," + std::to_string(ty);
+            err = "There is a character at " + std::to_string(tx) + "," + std::to_string(ty);
             return false;
         }
         for (int i = map.item_at(tx, ty); i >= 0; i = map.items[(size_t)i].next) {
@@ -219,7 +219,7 @@ bool rebuild_shrine_room(Editor &ed, int item, Facing facing, std::string &err)
             if (table_int(t2, "driver") == IDR_SEYANDOOR || table_int(t2, "temp") == SHRINE_CANDLE_TEMPLATE) {
                 old.push_back(i);
             } else {
-                err = "an item stands at " + std::to_string(tx) + "," + std::to_string(ty) + ": " +
+                err = "There is an item at " + std::to_string(tx) + "," + std::to_string(ty) + ": " +
                       map.items[(size_t)i].name;
                 return false;
             }
@@ -255,13 +255,13 @@ int add_portal(Editor &ed, int ta, int ax, int ay, int tb, int bx, int by, std::
 
     auto portal_template = [&](int t) {
         if (t < 0 || t >= (int)map.item_templates.size() || map.item_templates[(size_t)t].deleted) {
-            err = "no such kind";
+            err = "There is no such kind.";
             return false;
         }
         const TomlTable &tab = map.item_templates[(size_t)t].table;
 
         if (family_of(tab) != ItemFamily::Portal || !destination_of(tab, 0, 0).editable()) {
-            err = "that kind is not a portal whose destination can be set";
+            err = "This kind is not a portal with a destination to set.";
             return false;
         }
         return true;
@@ -274,17 +274,17 @@ int add_portal(Editor &ed, int ta, int ax, int ay, int tb, int bx, int by, std::
     }
     if (two_way) {
         if ((ax == bx && ay == by) || !ed.can_place(-1, bx, by, err)) {
-            err = ax == bx && ay == by ? "the two ends need two tiles" : err;
+            err = ax == bx && ay == by ? "The two ends must be on different tiles." : err;
             return -1;
         }
         const std::vector<std::pair<int, int>> taken = {{ax, ay}, {bx, by}};
 
         if (!landing_next_to(map, bx, by, lx, ly, taken) || !landing_next_to(map, ax, ay, mx, my, taken)) {
-            err = "no free tile next to one of the ends for the other to lead to";
+            err = "There is no free tile next to one of the ends for the other to lead to.";
             return -1;
         }
     } else if (!MapData::inside(bx, by) || (bx == 0 && by == 0)) {
-        err = "that tile is not on the map";
+        err = "This tile is not on the map.";
         return -1;
     }
     ed.history.begin();

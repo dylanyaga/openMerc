@@ -109,20 +109,20 @@ bool Editor::can_decorate(int item, int dx, int dy, std::string &err) const
     const TomlValue *light = table_find(it.table, "light");
 
     if (it.deleted || !it.sprite) {
-        err = "there is no picture to hang up";
+        err = "There is no picture to hang up.";
         return false;
     }
     if (table_int(it.table, "driver") || (flags & (IF_TAKE | IF_USE | IF_USESPECIAL | IF_STEPACTION | IF_HIDDEN)) ||
         (light && !toml_zero(*light))) {
-        err = "it does something (it can be taken or used, or gives light): it has to stay an item";
+        err = "This must stay an item, because it can be taken or used, or gives light.";
         return false;
     }
     if (!MapData::inside(it.x + dx, it.y + dy)) {
-        err = "that would be off the map";
+        err = "This would be off the map.";
         return false;
     }
     if (map.at(it.x + dx, it.y + dy).decor) {
-        err = "that tile has a decoration already";
+        err = "This tile already has a decoration.";
         return false;
     }
     return true;

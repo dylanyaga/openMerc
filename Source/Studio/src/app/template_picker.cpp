@@ -32,7 +32,7 @@ bool pick_template(const char *id, const std::vector<PickEntry> &all, int &numbe
         }
     }
     if (number && shown == none) {
-        shown = "no template " + std::to_string(number);
+        shown = "Unknown number " + std::to_string(number);
     }
     ImGui::SetNextItemWidth(-1);
     if (ImGui::BeginCombo(id, shown.c_str(), ImGuiComboFlags_HeightLarge)) {
@@ -42,7 +42,7 @@ bool pick_template(const char *id, const std::vector<PickEntry> &all, int &numbe
             filter[0] = 0;
             ImGui::SetKeyboardFocusHere();
         }
-        ImGui::InputTextWithHint("##pickfilter", "filter by name or number", filter, sizeof(filter));
+        ImGui::InputTextWithHint("##pickfilter", "Filter by name or number", filter, sizeof(filter));
         const std::string want = lower_text(filter);
         std::vector<const PickEntry *> rows;
 
@@ -115,7 +115,7 @@ bool pick_monster_class(const char *id, int &nr)
     const auto words = [](int n) {
         const char *name = monster_class_name(n);
 
-        return n == 0 ? "(no class)" : std::to_string(n) + "  " + (name ? name : "is not there");
+        return n == 0 ? "(No class)" : std::to_string(n) + "  " + (name ? name : "does not exist");
     };
     const int was = nr;
 

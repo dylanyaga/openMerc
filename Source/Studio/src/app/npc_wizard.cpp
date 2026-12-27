@@ -75,12 +75,12 @@ void choose_look(const MapData &map, const SpriteChoice &choice, NpcWizard &w)
     ImGui::TextUnformatted("Name");
     ImGui::SetNextItemWidth(-1);
     ImGui::InputText("##name", w.draft.name, sizeof(w.draft.name));
-    ImGui::TextUnformatted("Description, as a player reads it");
+    ImGui::TextUnformatted("Description (as players see it)");
     ImGui::SetNextItemWidth(-1);
     ImGui::InputText("##description", w.draft.description, sizeof(w.draft.description));
     set_npc_text(w.draft.fields, w.draft.name, w.draft.description);
     ImGui::Spacing();
-    ImGui::TextUnformatted("Picture: keep it or pick another");
+    ImGui::TextUnformatted("Picture (keep it or choose another)");
     TomlValue sprite = int_value(table_int(w.draft.fields, "sprite"));
 
     if (look_list(choice, sprite, 300)) {
@@ -115,12 +115,12 @@ void strength_step(NpcWizard &w)
 {
     const int own = npc_level(w.draft.fields);
 
-    ImGui::TextUnformatted("How strong? The level is the mean of its five attributes.");
+    ImGui::TextUnformatted("The level is the average of its five attributes.");
     ImGui::SetNextItemWidth(-1);
-    ImGui::SliderInt("##level", &w.level, 1, MAX_NPC_LEVEL, "level %d");
-    ImGui::TextDisabled("the one it starts from is level %d", own);
-    same_line_if_fits("Set it back");
-    if (ImGui::SmallButton("Set it back")) {
+    ImGui::SliderInt("##level", &w.level, 1, MAX_NPC_LEVEL, "Level %d");
+    ImGui::TextDisabled("It starts from level %d", own);
+    same_line_if_fits("Reset");
+    if (ImGui::SmallButton("Reset")) {
         w.level = own;
     }
     const TomlTable now = scale_npc(w.draft.fields, w.level);
@@ -128,14 +128,14 @@ void strength_step(NpcWizard &w)
     ImGui::Spacing();
     if (ImGui::BeginTable("##stats", 3, ImGuiTableFlags_Borders)) {
         ImGui::TableSetupColumn("");
-        ImGui::TableSetupColumn("before");
-        ImGui::TableSetupColumn("after");
+        ImGui::TableSetupColumn("Before");
+        ImGui::TableSetupColumn("After");
         ImGui::TableHeadersRow();
         const std::pair<const char *, const char *> rows[] = {
-                {"attrib", "braveness"},          {"hp", "hitpoints"},
-                {"endurance", "endurance"},       {"mana", "mana"},
-                {"weapon_bonus", "weapon bonus"}, {"armor_bonus", "armour bonus"},
-                {"points_tot", "experience"},
+                {"attrib", "Braveness"},          {"hp", "Hitpoints"},
+                {"endurance", "Endurance"},       {"mana", "Mana"},
+                {"weapon_bonus", "Weapon bonus"}, {"armor_bonus", "Armor bonus"},
+                {"points_tot", "Experience"},
         };
 
         for (const auto &[key, label] : rows) {
@@ -143,7 +143,7 @@ void strength_step(NpcWizard &w)
         }
         ImGui::EndTable();
     }
-    ImGui::TextDisabled("The skills it has are scaled too.");
+    ImGui::TextDisabled("Its skills are scaled too.");
 }
 
 void behaviour_step(const MapData &map, const SpriteChoice &choice, NpcWizard &w, const NpcRole &role)
@@ -157,7 +157,7 @@ void behaviour_step(const MapData &map, const SpriteChoice &choice, NpcWizard &w
         }
         end_list();
     }
-    ImGui::TextDisabled("Where it walks and which doors it looks after are set on each one placed.");
+    ImGui::TextDisabled("Where it walks and which doors it looks after are set on each placed NPC.");
 }
 
 void summary_step(const MapData &map, const NpcWizard &w, const NpcRole &role)
@@ -170,15 +170,15 @@ void summary_step(const MapData &map, const NpcWizard &w, const NpcRole &role)
     if (same >= 0) {
         const Npc &k = map.npcs[(size_t)same];
 
-        ImGui::Text("It will be one of the kind %s (%d): only its name, texts, belongings or friends are its own.",
-                    k.name.c_str(), k.number);
+        ImGui::Text("It will be of the kind %s (%d), with its own name, texts, belongings or friends.", k.name.c_str(),
+                    k.number);
     } else {
-        ImGui::TextUnformatted("It will be a new kind: no other is like it.");
+        ImGui::TextUnformatted("A new kind will be created for it.");
     }
     ImGui::Spacing();
-    ImGui::TextUnformatted("After \"Create and place\" click the map to put one there: it respawns on that tile (Esc "
-                           "stops). Everything else is taken over from the one it started from, and can be changed in "
-                           "the form.");
+    ImGui::TextUnformatted(
+            "Choose \"Create and place\", then click the map to place it (Esc to stop). It respawns on that tile. "
+            "Everything else is copied from the NPC it started from, and can be changed in the form.");
 }
 
 } // namespace
@@ -191,7 +191,7 @@ void npc_wizard(Editor &ed, const MapData &map, NpcUi &ui, const SpriteChoice &c
         w.picture = w.next;
         w.next = 0;
     }
-    if (!wizard_begin(w.frame, "Add a new NPC", STEPS, STEP_COUNT)) {
+    if (!wizard_begin(w.frame, "New NPC", STEPS, STEP_COUNT)) {
         return;
     }
     const NpcRole *role = w.role >= 0 ? &npc_roles()[(size_t)w.role] : nullptr;
@@ -211,9 +211,9 @@ void npc_wizard(Editor &ed, const MapData &map, NpcUi &ui, const SpriteChoice &c
     std::string why;
 
     if (w.role < 0) {
-        why = "choose a role";
+        why = "Choose a role.";
     } else if (step == 1 && !w.draft.name[0]) {
-        why = "it needs a name";
+        why = "Enter a name.";
     } else if (step >= 3) {
         const std::vector<std::string> problems = npc_problems(*role, w.draft.fields);
 

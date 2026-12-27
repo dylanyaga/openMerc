@@ -118,7 +118,7 @@ std::string missed_note(const MapData &map, const std::set<int> &off)
             out += (out.empty() ? "" : "; ") + n.name + " is missed by " + user;
         }
     }
-    return out.empty() ? out : out + " (Ctrl+Z brings it back)";
+    return out.empty() ? out : out + " (Ctrl+Z to undo)";
 }
 
 bool npc_own_or_place(const std::string &key)

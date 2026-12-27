@@ -107,11 +107,11 @@ TEST_CASE("a player is chosen, changed and told to the server")
     AtPlayers s;
 
     CHECK(s.screen->shows("2 of 2 players"));
-    CHECK(s.screen->shows("online"));
+    CHECK(s.screen->shows("Online"));
     CHECK(s.screen->shows("1970-01-02"));
     s.screen->click("Ann");
     s.wait();
-    CHECK(s.screen->shows("player 5, online"));
+    CHECK(s.screen->shows("Player 5, online"));
     CHECK(table_int(s.desk->players.form, "gold") == 30);
     CHECK(table_find(s.desk->players.form, "luck"));    /* a zero field is there to be set */
     CHECK_FALSE(table_find(s.desk->players.form, "x")); /* where they stand is the world's */
@@ -135,7 +135,7 @@ TEST_CASE("what the server refuses is shown")
     CHECK(s.screen->shows("merc-server: no such player"));
     CHECK_FALSE(s.screen->shows("loading"));
     s.desk->server.program = "/nowhere/merc-server";
-    s.screen->click("Read the list again");
+    s.screen->click("Refresh list");
     s.wait();
     CHECK(s.desk->players.note_bad);
     CHECK(s.desk->players.rows.size() == 2); /* the old list stays */
@@ -146,11 +146,11 @@ TEST_CASE("a server too old for the question is told from a world without player
     AtPlayers s;
 
     s.fake.dir.write("merc-server", "echo 'Unknown command \"players\" (type help).'\n");
-    s.screen->click("Read the list again");
+    s.screen->click("Refresh list");
     s.wait();
     CHECK(s.screen->shows("restart it"));
     s.fake.dir.write("merc-server", "echo\n");
-    s.screen->click("Read the list again");
+    s.screen->click("Refresh list");
     s.wait();
     CHECK(s.screen->shows("0 of 0 players"));
     CHECK(s.desk->players.note.empty());
@@ -170,7 +170,7 @@ TEST_CASE("the login file and new keys")
     CHECK(s.fake.text("Ann.moa") == login_file(5, 11, 22, "Ann", 24));
     s.screen->click("New login keys...");
     CHECK(s.fake.text("asked").find("reset-password") == std::string::npos); /* it asks first */
-    s.screen->click("Make new keys");
+    s.screen->click("Create new keys");
     s.wait();
     CHECK(s.fake.text("asked").find("reset-password Ann") != std::string::npos);
 }

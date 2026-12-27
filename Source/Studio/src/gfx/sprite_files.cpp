@@ -148,17 +148,17 @@ bool SpriteFiles::import_png(const std::string &source, int nr, bool for_item, s
     const int top = for_item ? ITEM_SPRITE_MAX : CLIENT_SPRITE_MAX;
 
     if (nr < 1 || nr > top) {
-        err = "the number must be 1 to " + std::to_string(top) + (for_item ? " (an item's sprite holds no more)" : "");
+        err = "The number must be 1 to " + std::to_string(top) + (for_item ? " (the limit for an item's sprite)" : "");
         return false;
     }
     if (has[(size_t)nr]) {
-        err = "sprite " + std::to_string(nr) + " already has a picture";
+        err = "Sprite " + std::to_string(nr) + " already has a picture.";
         return false;
     }
     SDL_Surface *s = SDL_LoadPNG(source.c_str());
 
     if (!s) {
-        err = source + ": not a PNG picture I can read";
+        err = source + ": cannot be read as a PNG picture";
         return false;
     }
     SDL_Surface *c = SDL_ConvertSurface(s, SDL_PIXELFORMAT_RGBA32);
@@ -171,8 +171,8 @@ bool SpriteFiles::import_png(const std::string &source, int nr, bool for_item, s
     }
     if (w > NEW_SPRITE_SIZE_MAX || h > NEW_SPRITE_SIZE_MAX) {
         SDL_DestroySurface(c);
-        err = "the picture is " + std::to_string(w) + " x " + std::to_string(h) + ": at most " +
-              std::to_string(NEW_SPRITE_SIZE_MAX) + " on a side";
+        err = "The picture is " + std::to_string(w) + " x " + std::to_string(h) + ", but the limit is " +
+              std::to_string(NEW_SPRITE_SIZE_MAX) + " on a side.";
         return false;
     }
     const bool saved = save_pngs(root, {c}, {nr}, err);
@@ -198,8 +198,8 @@ bool SpriteFiles::import_surfaces(const std::vector<SDL_Surface *> &pics, const 
         int nr = i < wanted.size() ? wanted[i] : 0;
 
         if (pics[i]->w > NEW_SPRITE_SIZE_MAX || pics[i]->h > NEW_SPRITE_SIZE_MAX) {
-            err = "a picture is " + std::to_string(pics[i]->w) + " x " + std::to_string(pics[i]->h) + ": at most " +
-                  std::to_string(NEW_SPRITE_SIZE_MAX) + " on a side";
+            err = "A picture is " + std::to_string(pics[i]->w) + " x " + std::to_string(pics[i]->h) +
+                  ", but the limit is " + std::to_string(NEW_SPRITE_SIZE_MAX) + " on a side.";
             return false;
         }
         if (nr < 1 || nr > ITEM_SPRITE_MAX || taken[(size_t)nr] || is_held(nr)) {
@@ -207,7 +207,7 @@ bool SpriteFiles::import_surfaces(const std::vector<SDL_Surface *> &pics, const 
                 at++;
             }
             if (at > ITEM_SPRITE_MAX) {
-                err = "there are no free sprite numbers left";
+                err = "There are no free sprite numbers left.";
                 return false;
             }
             nr = at;
@@ -231,13 +231,13 @@ bool SpriteFiles::import_sheet(const std::string &source, int cols, int rows, in
 {
     made.clear();
     if (cols < 1 || rows < 1 || cols * rows > 400) {
-        err = "a sheet is 1 to 400 cells";
+        err = "A sheet must have 1 to 400 cells.";
         return false;
     }
     SDL_Surface *s = SDL_LoadPNG(source.c_str());
 
     if (!s) {
-        err = source + ": not a PNG picture I can read";
+        err = source + ": cannot be read as a PNG picture";
         return false;
     }
     SDL_Surface *c = SDL_ConvertSurface(s, SDL_PIXELFORMAT_RGBA32);
@@ -248,16 +248,16 @@ bool SpriteFiles::import_sheet(const std::string &source, int cols, int rows, in
         return false;
     }
     if (c->w % cols || c->h % rows) {
-        err = "the picture is " + std::to_string(c->w) + " x " + std::to_string(c->h) + ": it does not divide into " +
-              std::to_string(cols) + " x " + std::to_string(rows) + " equal cells";
+        err = "The picture is " + std::to_string(c->w) + " x " + std::to_string(c->h) + " and does not divide into " +
+              std::to_string(cols) + " x " + std::to_string(rows) + " equal cells.";
         SDL_DestroySurface(c);
         return false;
     }
     const int cw = c->w / cols, ch = c->h / rows;
 
     if (cw > NEW_SPRITE_SIZE_MAX || ch > NEW_SPRITE_SIZE_MAX) {
-        err = "a cell is " + std::to_string(cw) + " x " + std::to_string(ch) + ": at most " +
-              std::to_string(NEW_SPRITE_SIZE_MAX) + " on a side";
+        err = "A cell is " + std::to_string(cw) + " x " + std::to_string(ch) + ", but the limit is " +
+              std::to_string(NEW_SPRITE_SIZE_MAX) + " on a side.";
         SDL_DestroySurface(c);
         return false;
     }
@@ -300,14 +300,14 @@ bool SpriteFiles::import_sheet(const std::string &source, int cols, int rows, in
     for (size_t i = 0; ok && i < cells.size(); i++) {
         at = next_free(at, CLIENT_SPRITE_MAX);
         if (at < 1 || at > CLIENT_SPRITE_MAX) {
-            err = "there are not enough free sprite numbers from " + std::to_string(first);
+            err = "There are not enough free sprite numbers from " + std::to_string(first);
             ok = false;
             break;
         }
         numbers.push_back(at++);
     }
     if (ok && cells.empty()) {
-        err = "every cell is empty";
+        err = "Every cell is empty.";
         ok = false;
     }
     if (ok && !save_pngs(root, cells, numbers, err)) {

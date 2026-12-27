@@ -80,11 +80,11 @@ TEST_CASE("push: what is not saved is saved first, then the server is asked to l
     CHECK_FALSE(s.desk->editor.history.dirty());
     CHECK(s.text("asked") == "--data-dir|/some/world|load-content|" + s.project.content + "|--yes|");
     CHECK(s.text("seen").find(".toml") != std::string::npos); /* the file was there when it was asked */
-    CHECK(s.desk->message == "pushed to the server: 2 templates changed or added, 0 deleted; 3 placed items changed or "
+    CHECK(s.desk->message == "Pushed to the server: 2 templates changed or added, 0 deleted; 3 placed items changed or "
                              "added, 1 removed");
     CHECK_FALSE(s.desk->pushing());
     s.push(); /* once more, with nothing to save */
-    CHECK(s.said("pushed to the server"));
+    CHECK(s.said("Pushed to the server"));
     CHECK(s.desk->players.note.empty()); /* it is no answer about a player */
 }
 
@@ -96,7 +96,7 @@ TEST_CASE("push: when the save fails the server is not asked")
     s.dir.write("content", "a file, not a folder");
     s.move_the_fire();
     s.push();
-    CHECK(s.said("save failed"));
+    CHECK(s.said("Cannot save"));
     CHECK(s.text("asked").empty());
     CHECK(s.desk->editor.history.dirty());
 }
@@ -110,7 +110,7 @@ TEST_CASE("push: nothing is pushed while something is left out of the save, beca
     fresh.title = "New quest";
     s.desk->editor.put_quest(fresh);
     s.push();
-    CHECK(s.said("not pushed: the server would refuse quest 5"));
+    CHECK(s.said("Not pushed: the server would refuse quest 5"));
     CHECK(s.text("asked").empty());
 }
 
@@ -120,14 +120,14 @@ TEST_CASE("push: the server's reason is told, and a server too old to know how i
         AtFile s("echo loading >&2; echo 'content/quests/0001-x.toml: the giver is nobody' >&2; exit 1");
 
         s.push();
-        CHECK(s.desk->message == "not pushed: content/quests/0001-x.toml: the giver is nobody");
+        CHECK(s.desk->message == "Not pushed: content/quests/0001-x.toml: the giver is nobody");
         CHECK_FALSE(s.desk->pushing());
     }
     {
         AtFile s("echo 'Unknown command \"load-content\" (type help).'");
 
         s.push();
-        CHECK(s.said("not pushed: "));
+        CHECK(s.said("Not pushed: "));
         CHECK(s.said("restart it"));
     }
 }
@@ -141,7 +141,7 @@ TEST_CASE("push: a server on another machine is not asked, it does not have the 
     CHECK(s.said("on another machine"));
     s.desk->server.program = "";
     s.push();
-    CHECK(s.said("Which server"));
+    CHECK(s.said("Server"));
     CHECK(s.text("asked").empty());
 }
 

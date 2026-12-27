@@ -94,11 +94,11 @@ bool flag_checkboxes(TomlValue &v, const std::vector<NamedFlag> *table)
             changed = true;
         }
         if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip("bit %d: %s", f.bit, f.meaning);
+            ImGui::SetTooltip("Bit %d: %s", f.bit, f.meaning);
         }
     }
     if (unnamed_flags(*table, bits)) {
-        ImGui::TextDisabled("other bits: 0x%llx", (unsigned long long)unnamed_flags(*table, bits));
+        ImGui::TextDisabled("Other bits: 0x%llx", (unsigned long long)unnamed_flags(*table, bits));
     }
     v.integer = (int64_t)bits;
     return changed;
@@ -142,7 +142,7 @@ bool ref_array(RefLists &refs, RefKind k, TomlValue &arr, const std::vector<std:
             ImGui::SameLine();
             ImGui::SetCursorPosX(x0 + 40);
         }
-        if (ref_pick(refs, k, "##ref", n, "(none)")) {
+        if (ref_pick(refs, k, "##ref", n, "(None)")) {
             arr.array[i].integer = n;
             changed = true;
         }
@@ -152,7 +152,7 @@ bool ref_array(RefLists &refs, RefKind k, TomlValue &arr, const std::vector<std:
         long long add = 0;
 
         ImGui::PushID("add");
-        if (ref_pick(refs, k, "##ref", add, "add one...") && add > 0) {
+        if (ref_pick(refs, k, "##ref", add, "Add...") && add > 0) {
             for (TomlValue &e : arr.array) {
                 if (e.integer == 0) {
                     e.integer = add;
@@ -232,7 +232,7 @@ bool opacity_box(TomlValue &v)
         changed = true;
     }
     if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("1 (nearly clear) to 255 (solid); 0 = not set, drawn solid");
+        ImGui::SetTooltip("1 (nearly transparent) to 255 (opaque); 0 = not set, drawn opaque");
     }
     return changed;
 }
@@ -252,15 +252,15 @@ bool colour_box(const std::string &key, TomlValue &v)
         v.integer = out ? out : 1; /* black is not a tint (0 = none): the nearest is 000001 */
         changed = true;
     }
-    same_line_if_fits("none");
-    if (ImGui::Button("none")) {
+    same_line_if_fits("None");
+    if (ImGui::Button("None")) {
         v.integer = 0;
         changed = true;
     }
     if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip(
-                "%s", key == "tint" ? "the sprite's colours are multiplied by this colour: white or none = unchanged"
-                                    : "without a colour its light is warm, as a flame's");
+        ImGui::SetTooltip("%s", key == "tint"
+                                        ? "Multiplies the sprite's colours by this colour (white or none = unchanged)"
+                                        : "Without a colour the light is warm, like a flame");
     }
     return changed;
 }
@@ -290,7 +290,7 @@ bool number_box(const std::string &key, TomlValue &v, const std::vector<NamedFla
         return colour_box(key, v);
     }
     if (ref != RefKind::None) {
-        changed = ref_pick(*refs, ref, "##ref", n, ref == RefKind::Topic ? "(only what everyone knows)" : "(none)");
+        changed = ref_pick(*refs, ref, "##ref", n, ref == RefKind::Topic ? "(Only what everyone knows)" : "(None)");
     } else if (key == "monster_class") {
         changed = pick_monster_class("##v", nr);
         n = nr;
@@ -323,7 +323,7 @@ bool slot_table(TomlValue &v, const std::vector<std::string> &names)
 
     ImGui::BeginGroup();
     for (int pass = 0; pass < 2; pass++) {
-        if (pass == 1 && !ImGui::TreeNode("##other", "other slots")) {
+        if (pass == 1 && !ImGui::TreeNode("##other", "Other slots")) {
             break;
         }
         if (ImGui::BeginTable("##slots", 2, ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_NoSavedSettings)) {
@@ -430,7 +430,7 @@ bool array_box(const std::string &key, TomlValue &v, const SpriteChoice *choice,
             })) {
             return int_table(kind, key, v.array.data(), v.array.size(), n, all_empty(names) ? nullptr : &names);
         }
-        ImGui::TextDisabled("(not editable here)");
+        ImGui::TextDisabled("(Not editable here)");
         return false;
     }
     if (all_are(v, TomlValue::Type::string)) {

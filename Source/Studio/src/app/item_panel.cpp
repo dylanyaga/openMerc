@@ -13,6 +13,7 @@
 
 #include "app/colours.h"
 #include "app/item_panel.h"
+#include "world/words.h"
 #include "world/text_search.h"
 
 #include <algorithm>
@@ -63,7 +64,7 @@ bool apply_or_revert(TomlTable &form, const TomlTable &base)
     ImGui::EndDisabled();
     if (edited) {
         ImGui::SameLine();
-        ImGui::TextColored(NOTE, "not applied");
+        ImGui::TextColored(NOTE, "Not applied");
     }
     return apply;
 }
@@ -137,7 +138,7 @@ bool record_form(TomlTable &form, const TomlTable &base, const Schema &schema, c
     /* a field the record does not have yet */
     ImGui::SetNextItemWidth(-1);
     if (std::any_of(schema.order.begin(), schema.order.end(), missing) &&
-        ImGui::BeginCombo("##add", "add a field...")) {
+        ImGui::BeginCombo("##add", "Add a field...")) {
         for (const std::string &key : schema.order) {
             if (missing(key) && ImGui::Selectable(key.c_str())) {
                 table_set(form, key, schema.zero_for(key));
@@ -159,9 +160,9 @@ void record_caption(const char *key)
 bool own_mark(const std::string &what, bool edited)
 {
     ImGui::TextColored(NOTE, "%s", what.c_str());
-    same_line_if_fits("Use the kind's");
+    same_line_if_fits("Reset to kind");
     ImGui::BeginDisabled(edited); /* it would lose what is not applied */
-    const bool back = ImGui::SmallButton("Use the kind's");
+    const bool back = ImGui::SmallButton("Reset to kind");
 
     ImGui::EndDisabled();
     return back;
@@ -178,17 +179,17 @@ bool placed_form(Editor &ed, const MapData &map, ItemUi &ui, const ItemTemplate 
 
     ImGui::TextWrapped("Kind: %s (%d)", kind.name.c_str(), kind.number);
     ImGui::TextDisabled(others == 1 ? "%d other is placed" : "%d others are placed", others);
-    if (ImGui::Button("Edit the kind")) {
+    if (ImGui::Button("Edit kind")) {
         ui.edit_template = (int)(&kind - map.item_templates.data());
         ui.edit_selected_seen = ui.selected;
     }
-    same_line_if_fits("Make it a kind of its own");
+    same_line_if_fits("Create kind from it");
     ImGui::BeginDisabled(others == 0 || edited);
-    if (ImGui::Button("Make it a kind of its own")) {
+    if (ImGui::Button("Create kind from it")) {
         if (const int made = ed.make_own_kind(ui.selected, message); made >= 0) {
             ui.edit_template = made;
             ui.edit_selected_seen = ui.selected;
-            message = "made kind " + std::to_string(map.item_templates[(size_t)made].number) + " of it";
+            message = "Created kind " + std::to_string(map.item_templates[(size_t)made].number) + " from it";
         }
         ImGui::EndDisabled();
         return false; /* the kind is another one now */
@@ -203,7 +204,7 @@ bool placed_form(Editor &ed, const MapData &map, ItemUi &ui, const ItemTemplate 
         ImGui::PushID(f.column);
         record_caption(f.column);
         record_field(map, RecordKind::Item, f.column, ui.form, &ui.choice);
-        if ((it.own & f.bit) && own_mark("its own", edited)) {
+        if ((it.own & f.bit) && own_mark("Own value", edited)) {
             back = f.bit;
         }
         ImGui::PopID();
@@ -220,15 +221,15 @@ bool placed_form(Editor &ed, const MapData &map, ItemUi &ui, const ItemTemplate 
         if (!(it.own & own_slot(s))) {
             continue;
         }
-        const std::string name = s < names.size() && !names[s].empty() ? names[s] : "slot " + std::to_string(s);
+        const std::string name = s < names.size() && !names[s].empty() ? names[s] : "Slot " + std::to_string(s);
 
         ImGui::PushID((int)s);
-        if (own_mark("its own: " + name, edited)) {
+        if (own_mark("Own value: " + name, edited)) {
             back = own_slot(s);
         }
         ImGui::PopID();
     }
-    if (ImGui::CollapsingHeader("From the kind (to read)")) {
+    if (ImGui::CollapsingHeader("From the kind (read-only)")) {
         TomlTable rest = it.table;
         RefLists refs;
 
@@ -324,7 +325,7 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
         const ItemTemplate &t = map.item_templates[(size_t)ui.armed];
 
         form_preview(store, t.table, form_sprite(t.table));
-        if (ImGui::Button("Edit the kind")) {
+        if (ImGui::Button("Edit kind")) {
             ui.edit_template = ui.armed;
             ui.edit_selected_seen = ui.selected;
         }
@@ -339,7 +340,7 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
     const PlacedItem &it = form.item();
 
     ImGui::Text("Item %d at %d, %d", it.number, it.x, it.y);
-    ImGui::TextDisabled("%s", it.file.empty() ? "(not saved yet)" : it.file.c_str());
+    ImGui::TextDisabled("%s", it.file.empty() ? "(Not saved yet)" : it.file.c_str());
     if (ImGui::Button("Delete")) {
         ed.delete_item(ui.selected);
     }
@@ -357,7 +358,7 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
     }
     form_preview(store, ui.form, form_sprite(ui.form));
     if (const std::string driver = driver_title((int)table_int(ui.form, "driver")); !driver.empty()) {
-        ImGui::TextWrapped("driver %s", driver.c_str());
+        ImGui::TextWrapped("Driver %s", driver.c_str());
     }
     ImGui::Separator();
     if (item_fields(ed, map, ui, form.out.message)) {
@@ -384,7 +385,7 @@ bool kind_buttons(Editor &ed, const MapData &map, NpcUi &ui, const std::vector<i
     } else {
         ImGui::TextColored(NOTE, "%zu placed", placed.size());
         ImGui::TextWrapped("%s", kind_areas(map, map.npcs[(size_t)ui.selected].number).c_str());
-        ImGui::TextWrapped("What you change here changes on all of them, except for the values that are an NPC's own.");
+        ImGui::TextWrapped("Changes here apply to all of them, except for values an NPC has of its own.");
         if (ImGui::Button("Go to one")) {
             const auto after = std::upper_bound(placed.begin(), placed.end(), ui.came_from);
 
@@ -397,13 +398,13 @@ bool kind_buttons(Editor &ed, const MapData &map, NpcUi &ui, const std::vector<i
     if (ImGui::Button("Place one")) {
         ui.arm(ui.selected);
     }
-    same_line_if_fits("Duplicate as a new kind");
-    if (ImGui::Button("Duplicate as a new kind")) {
+    same_line_if_fits("Duplicate as new kind");
+    if (ImGui::Button("Duplicate as new kind")) {
         const int copy = ed.add_char_template(map.npcs[(size_t)ui.selected].table, out.message);
 
         if (copy >= 0) {
             ui.selected = copy;
-            out.message = "kind " + std::to_string(map.npcs[(size_t)copy].number) + " made";
+            out.message = "Created kind " + std::to_string(map.npcs[(size_t)copy].number);
         }
         return true;
     }
@@ -419,20 +420,20 @@ bool kind_of_npc(Editor &ed, const MapData &map, NpcUi &ui, const Npc &kind, con
 
     ImGui::TextWrapped("Kind: %s (%d), level %d", kind.name.c_str(), kind.number, npc_level(kind.table));
     if (others == 0) {
-        ImGui::TextWrapped("It is the only one: what you change here changes in the kind too.");
+        ImGui::TextWrapped("It is the only one, so changes here also change the kind.");
         return false;
     }
     ImGui::TextDisabled(others == 1 ? "%zu other is placed" : "%zu others are placed", others);
-    if (ImGui::Button("Edit the kind")) {
+    if (ImGui::Button("Edit kind")) {
         ui.came_from = ui.selected;
         ui.selected = (int)(&kind - map.npcs.data());
         return true;
     }
-    same_line_if_fits("Make it a kind of its own");
+    same_line_if_fits("Create kind from it");
     ImGui::BeginDisabled(!same_record(ui.form, ui.base)); /* it would lose what is not applied */
-    if (ImGui::Button("Make it a kind of its own")) {
+    if (ImGui::Button("Create kind from it")) {
         if (const int made = ed.make_own_npc_kind(ui.selected, message); made >= 0) {
-            message = "made kind " + std::to_string(map.npcs[(size_t)made].number) + " of it";
+            message = "Created kind " + std::to_string(map.npcs[(size_t)made].number) + " from it";
             changed = true;
         }
     }
@@ -446,7 +447,7 @@ FormFields own_marks(const Npc &n, bool edited, uint32_t &back)
     FormFields f;
 
     f.after = [&n, edited, &back](const std::string &key) {
-        if (const uint32_t bit = npc_own_bit(key); (n.own & bit) && own_mark("its own", edited)) {
+        if (const uint32_t bit = npc_own_bit(key); (n.own & bit) && own_mark("Own value", edited)) {
             back = bit;
         }
     };
@@ -468,7 +469,7 @@ bool placed_npc_form(Editor &ed, const MapData &map, NpcUi &ui, const SpriteChoi
                                    RecordKind::Character, mine);
 
     ImGui::Spacing();
-    if (ImGui::CollapsingHeader("From the kind (to read)")) {
+    if (ImGui::CollapsingHeader("From the kind (read-only)")) {
         refs.map = &map;
         rest.shows = [](const std::string &key) {
             return !npc_own_or_place(key) && !npc_field_hidden(key);
@@ -549,9 +550,9 @@ ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &u
         ImGui::TextColored(GOOD, "Click the map to add: %s", armed_npc_name(map, ui).c_str());
     }
     if (n.on_map()) {
-        ImGui::TextDisabled("at %d, %d - %s", n.x, n.y, n.file.c_str());
+        ImGui::TextDisabled("At %d, %d - %s", n.x, n.y, n.file.c_str());
     } else {
-        ImGui::TextDisabled("level %d - %s", npc_level(n.table), n.file.c_str());
+        ImGui::TextDisabled("Level %d - %s", npc_level(n.table), n.file.c_str());
     }
     if (n.on_map()) {
         if (ImGui::Button("Go to")) {
@@ -565,8 +566,8 @@ ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &u
                 ui.selected = copy;
             }
         }
-        same_line_if_fits("Take off the map");
-        if (ImGui::Button("Take off the map")) {
+        same_line_if_fits("Remove from map");
+        if (ImGui::Button("Remove from map")) {
             out.message = missed_note(map, {ui.selected});
             ed.move_npc(ui.selected, 0, 0, out.message);
             return out;
@@ -664,7 +665,7 @@ std::string bulk_buttons(Editor &ed, NpcUi &ui, const std::vector<int> &npcs)
             }
         }
         if (ed.set_npc_fields(npcs, set, said)) {
-            said = "changed " + std::to_string(set.size()) + " fields on " + std::to_string(npcs.size()) + " NPCs";
+            said = "Changed " + counted(set.size(), "field") + " on " + counted(npcs.size(), "NPC");
             forget_bulk_changes(ui);
         }
     }
@@ -680,7 +681,7 @@ std::string bulk_buttons(Editor &ed, NpcUi &ui, const std::vector<int> &npcs)
 void bulk_add_field(const MapData &map, NpcUi &ui, const std::vector<SharedField> &fields, size_t npcs)
 {
     ImGui::SetNextItemWidth(-1);
-    if (!ImGui::BeginCombo("##bulkadd", "add a field to all...")) {
+    if (!ImGui::BeginCombo("##bulkadd", "Add a field to all...")) {
         return;
     }
     for (const std::string &key : map.npc_schema.order) {
@@ -735,9 +736,9 @@ void bulk_field(NpcUi &ui, const SharedField &f, size_t npcs, const SpriteChoice
         return;
     }
     ImGui::PushID(f.key.c_str());
-    ImGui::TextColored(NOTE, all_have ? "different" : "only %d have it", f.count);
-    same_line_if_fits("set for all");
-    if (ImGui::SmallButton("set for all")) {
+    ImGui::TextColored(NOTE, all_have ? "Different" : "Only %d have it", f.count);
+    same_line_if_fits("Set for all");
+    if (ImGui::SmallButton("Set for all")) {
         table_set(ui.bulk_form, f.key, f.first);
         ui.bulk_touched.insert(f.key);
     }
@@ -756,9 +757,9 @@ ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::v
         forget_bulk_changes(ui);
     }
     ImGui::Text("%zu NPCs selected", npcs.size());
-    ImGui::TextWrapped("A field they all share shows its value; \"different\" ones keep each NPC's own value unless "
-                       "you change them. Whatever you change here is set on all of them. What comes from their kinds "
-                       "is changed there.");
+    ImGui::TextWrapped("A field shows its value when all of them share it. \"Different\" fields keep each NPC's own "
+                       "value unless you change them. Changes here apply to all selected NPCs. Values that come from a "
+                       "kind are changed there.");
     const std::vector<SharedField> fields = shared_fields(map, npcs);
 
     out.message = bulk_buttons(ed, ui, npcs);
@@ -805,26 +806,25 @@ ItemPanelResult template_panel(Editor &ed, MapData &map, SpriteStore &store, Ite
     const std::vector<int> placed = map.placed_of(t.number);
 
     ImGui::Text("Kind %d", t.number);
-    ImGui::TextDisabled("%s", t.file.empty() ? "(not saved yet)" : t.file.c_str());
+    ImGui::TextDisabled("%s", t.file.empty() ? "(Not saved yet)" : t.file.c_str());
     if (placed.empty()) {
         ImGui::TextWrapped("None is placed on the map.");
     } else {
         ImGui::TextColored(NOTE, "%zu placed", placed.size());
-        ImGui::TextWrapped(
-                "What you change here changes on all of them, except for the values that are an item's own.");
-        if (ImGui::Button("Go to the next one")) {
+        ImGui::TextWrapped("Changes here apply to all of them, except for values an item has of its own.");
+        if (ImGui::Button("Go to next")) {
             const auto after = std::upper_bound(placed.begin(), placed.end(), ui.selected);
 
             ui.selected = ui.edit_selected_seen = after == placed.end() ? placed.front() : *after;
             out.centre = true;
         }
     }
-    if (ImGui::Button("Duplicate as a new kind")) {
+    if (ImGui::Button("Duplicate as new kind")) {
         const int copy = ed.add_item_template(t.table, out.message);
 
         if (copy >= 0) {
             ui.edit_template = copy;
-            out.message = "kind " + std::to_string(map.item_templates[(size_t)copy].number) + " made";
+            out.message = "Created kind " + std::to_string(map.item_templates[(size_t)copy].number);
         }
         return out;
     }
@@ -847,7 +847,7 @@ ItemPanelResult template_panel(Editor &ed, MapData &map, SpriteStore &store, Ite
 void placed_item_list(const MapData &map, ItemUi &ui)
 {
     ImGui::SetNextItemWidth(-1);
-    ImGui::InputTextWithHint("##placedfilter", "filter by name, number, x,y or text", ui.filter, sizeof(ui.filter));
+    ImGui::InputTextWithHint("##placedfilter", "Filter by name, number, x,y or text", ui.filter, sizeof(ui.filter));
     const std::string want = lower_text(ui.filter);
     std::vector<int> shown;
 
@@ -864,7 +864,7 @@ void placed_item_list(const MapData &map, ItemUi &ui)
         shown.push_back((int)i);
     }
     sort_rows_by_number(map.items, shown);
-    ImGui::TextDisabled("%zu items", shown.size());
+    ImGui::TextDisabled("%s", counted(shown.size(), "item").c_str());
     item_rows("##placed", {{"No.", 52}, {"Name", 0}, {"At", 78}}, true, map, ui, shown.size(), [&](size_t n) {
         const PlacedItem &it = map.items[(size_t)shown[n]];
 
@@ -878,13 +878,13 @@ void placed_item_list(const MapData &map, ItemUi &ui)
 void template_list(const MapData &map, ItemUi &ui)
 {
     ImGui::SetNextItemWidth(-1);
-    ImGui::InputTextWithHint("##filter", "filter by name or number", ui.filter, sizeof(ui.filter));
+    ImGui::InputTextWithHint("##filter", "Filter by name or number", ui.filter, sizeof(ui.filter));
     const std::string want = lower_text(ui.filter);
     std::vector<int> shown;
 
     ImGui::SetNextItemWidth(-1);
-    if (ImGui::BeginCombo("##driver", ui.driver < 0 ? "any driver" : driver_title(ui.driver).c_str())) {
-        if (ImGui::Selectable("any driver", ui.driver < 0)) {
+    if (ImGui::BeginCombo("##driver", ui.driver < 0 ? "Any driver" : driver_title(ui.driver).c_str())) {
+        if (ImGui::Selectable("Any driver", ui.driver < 0)) {
             ui.driver = -1;
         }
         for (int d : drivers_in_use(map.item_templates)) {
@@ -912,7 +912,7 @@ void template_list(const MapData &map, ItemUi &ui)
     }
     sort_rows_by_number(map.item_templates, shown);
     ImGui::BeginDisabled(ui.armed < 0 || ui.armed >= (int)map.item_templates.size());
-    if (ImGui::Button("Edit the selected kind")) {
+    if (ImGui::Button("Edit selected kind")) {
         ui.edit_template = ui.armed;
         ui.edit_selected_seen = ui.selected;
     }
@@ -944,14 +944,14 @@ void template_list(const MapData &map, ItemUi &ui)
             }
             if (ImGui::BeginPopupContextItem("##templatemenu")) {
                 ImGui::TextDisabled("Kind %d: %s", t.number, t.name.c_str());
-                if (ImGui::MenuItem("Place it (then click a free tile)")) {
+                if (ImGui::MenuItem("Place (then click a free tile)")) {
                     ui.arm(shown[(size_t)row]);
                 }
-                if (ImGui::MenuItem("Edit the kind")) {
+                if (ImGui::MenuItem("Edit kind")) {
                     ui.edit_template = shown[(size_t)row];
                     ui.edit_selected_seen = ui.selected;
                 }
-                if (ImGui::MenuItem("Copy the number")) {
+                if (ImGui::MenuItem("Copy number")) {
                     ImGui::SetClipboardText(std::to_string(t.number).c_str());
                 }
                 ImGui::EndPopup();
@@ -968,7 +968,7 @@ int npc_list(const MapData &map, NpcUi &ui)
     int picked = -1;
 
     ImGui::SetNextItemWidth(-1);
-    ImGui::InputTextWithHint("##npcfilter", "filter by name or number", ui.filter, sizeof(ui.filter));
+    ImGui::InputTextWithHint("##npcfilter", "Filter by name or number", ui.filter, sizeof(ui.filter));
     const std::string want = lower_text(ui.filter);
     std::vector<int> shown;
 
@@ -980,7 +980,7 @@ int npc_list(const MapData &map, NpcUi &ui)
         ui.templates = true;
     }
     if (ui.templates) {
-        ImGui::TextDisabled("pick one, then click the map to place it");
+        ImGui::TextDisabled("Pick one, then click the map to place it.");
         ImGui::SetNextItemWidth(-1);
         if (ImGui::BeginCombo("##cgroup", char_group_name(ui.group))) {
             for (int g = 0; g < CHAR_GROUPS; g++) {
@@ -1032,13 +1032,13 @@ int npc_list(const MapData &map, NpcUi &ui)
             }
             if (ImGui::BeginPopupContextItem("##npcmenu")) {
                 ImGui::TextDisabled("%s %d: %s", ui.templates ? "Kind" : "NPC", n.number, n.name.c_str());
-                if (ImGui::MenuItem(ui.templates ? "Place it (then click a tile)" : "Select it and go to it")) {
+                if (ImGui::MenuItem(ui.templates ? "Place (then click a tile)" : "Select and go to it")) {
                     if (ui.templates) {
                         ui.arm(shown[(size_t)row]);
                     }
                     picked = shown[(size_t)row];
                 }
-                if (ImGui::MenuItem("Copy the number")) {
+                if (ImGui::MenuItem("Copy number")) {
                     ImGui::SetClipboardText(std::to_string(n.number).c_str());
                 }
                 ImGui::EndPopup();

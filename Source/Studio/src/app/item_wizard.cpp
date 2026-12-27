@@ -84,7 +84,7 @@ void door_key_widget(const MapData &map, TomlTable &fields, int slot)
     }
     if (!never) {
         ImGui::SetNextItemWidth(-1);
-        if (pick_template("##key", item_entries(map), v, "no lock")) {
+        if (pick_template("##key", item_entries(map), v, "No lock")) {
             set_item_slot(fields, (size_t)slot, v);
         }
     }
@@ -118,7 +118,7 @@ void slot_widget(const MapData &map, TomlTable &fields, const TypeSlot &s)
     case TypeSlotKind::Flag: {
         bool v = item_slot(fields, (size_t)s.slot) != 0;
 
-        if (ImGui::Checkbox("yes", &v)) {
+        if (ImGui::Checkbox("Yes", &v)) {
             set_item_slot(fields, (size_t)s.slot, v);
         }
         break;
@@ -196,9 +196,9 @@ void summary_step(const ItemWizard &w, const ItemType &type)
     ImGui::Text("%s  (%s)", w.draft.name, type.name);
     ImGui::TextDisabled("%s", w.draft.description);
     ImGui::Spacing();
-    ImGui::TextUnformatted("\"Create and place\" adds it to the kinds. Then click the map to put one there "
-                           "(Esc stops). Everything else it has is taken over from the one it started from, and can "
-                           "be changed in the kind's form.");
+    ImGui::TextUnformatted(
+            "\"Create and place\" creates the kind. Then click the map to place one (Esc to stop). Everything else is "
+            "copied from the kind it started from, and can be changed in the kind's form.");
 }
 
 } // namespace
@@ -211,7 +211,7 @@ void item_wizard(Editor &ed, const MapData &map, ItemUi &ui, ItemWizard &w)
         w.art = w.next;
         w.next = Art();
     }
-    if (!wizard_begin(w.frame, "Add a new item", STEPS, STEP_COUNT)) {
+    if (!wizard_begin(w.frame, "New item", STEPS, STEP_COUNT)) {
         return;
     }
     const ItemType *type = w.type >= 0 ? &item_types()[(size_t)w.type] : nullptr;
@@ -232,9 +232,9 @@ void item_wizard(Editor &ed, const MapData &map, ItemUi &ui, ItemWizard &w)
     std::string why;
 
     if (w.type < 0) {
-        why = "choose a type";
+        why = "Choose a type.";
     } else if (step == 1 && !w.draft.name[0]) {
-        why = "it needs a name";
+        why = "Enter a name.";
     } else if (step >= 2) {
         const std::vector<std::string> problems = plain_problems(map, *type, w.draft.fields);
 

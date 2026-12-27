@@ -54,7 +54,7 @@ in an attached console `exit`/`quit`/`detach` leave, `shutdown` stops the server
 | `kick <player>` | log a player out |
 | `reset-password <player>` | new login keys |
 | `respawn <number\|name>` | reset an NPC / list NPCs and kinds by name |
-| `load-content [dir]` | bring the content files into the running world (Studio's *File > Push to the server* does it) |
+| `load-content [dir]` | bring the content files into the running world (Studio's *File > Push to server* does it) |
 | `info <player\|number>` | a character's details (rank, exp, position, hp, gold, online time, kills) |
 | `find <name>` | characters, NPCs and kinds whose name contains it, and where each NPC stands |
 | `ban <player\|a.b.c.d>` | ban a player's known networks (and kick them) or an address's class C network |

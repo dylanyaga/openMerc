@@ -29,7 +29,7 @@ const FieldHelp *field_help(RecordKind kind, const std::string &key);
 /* what the form calls the field: its label, else the key with spaces (without the engine's npc_/state_ prefix) */
 std::string field_title(RecordKind kind, const std::string &key);
 
-/* what a column heading of a row of numbers means ("worn", "needed", "bare", ...), or null */
+/* what a column heading of a row of numbers means ("Worn", "Needed", "Bare", ...), or null */
 const char *column_help(RecordKind kind, const std::string &heading);
 
 /* the tooltip text: the help (or what is known of the key) and the field's name in the content files */

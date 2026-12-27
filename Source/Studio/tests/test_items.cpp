@@ -62,7 +62,7 @@ TEST_CASE("items: a move to an occupied tile, tile 0,0 or off the map is refused
     }();
 
     CHECK_FALSE(ed.move_item(fire, map.items[(size_t)neighbour].x, map.items[(size_t)neighbour].y, err));
-    CHECK(err.find("another item") != std::string::npos);
+    CHECK(err.find("Another item") != std::string::npos);
     CHECK_FALSE(ed.move_item(fire, 0, 0, err));
     CHECK_FALSE(ed.move_item(fire, 1024, 5, err));
     CHECK_FALSE(ed.move_item(fire, -1, 5, err));

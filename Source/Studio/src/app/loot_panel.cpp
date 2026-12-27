@@ -28,7 +28,7 @@ std::string name_of(const MapData &map, int number)
 {
     const ItemTemplate *t = item_template_of(map, number);
 
-    return t ? t->name : "no item " + std::to_string(number);
+    return t ? t->name : "No item " + std::to_string(number);
 }
 
 /* what an item giver gives, in a few words */
@@ -69,7 +69,7 @@ bool loot_give_fields(const MapData &map, const LootKind &kind, TomlTable &field
     case LootMode::Single: {
         int v = (int)item_slot(fields, 0);
 
-        ImGui::TextUnformatted("gives");
+        ImGui::TextUnformatted("Gives");
         if (pick_template("##gives", items, v, "")) {
             set_item_slot(fields, 0, v);
             changed = true;
@@ -107,7 +107,7 @@ bool loot_give_fields(const MapData &map, const LootKind &kind, TomlTable &field
         if (rows) {
             end_list();
         } else if (pool.empty()) {
-            ImGui::TextDisabled("one of these, at random: nothing yet");
+            ImGui::TextDisabled("One of these, at random: nothing yet");
         }
         if (remove >= 0) {
             pool.erase(pool.begin() + remove);
@@ -122,7 +122,7 @@ bool loot_give_fields(const MapData &map, const LootKind &kind, TomlTable &field
     case LootMode::Gold: {
         int v = (int)item_slot(fields, 0);
 
-        ImGui::TextUnformatted("gold it hands out");
+        ImGui::TextUnformatted("Gold it gives");
         ImGui::SetNextItemWidth(110);
         if (ImGui::InputInt("##gold", &v, 10, 100)) {
             set_item_slot(fields, 0, std::max(v, 0));
@@ -143,8 +143,8 @@ bool loot_option_fields(const MapData &map, const LootKind &kind, TomlTable &fie
         int v = (int)item_slot(fields, (size_t)kind.needs_slot);
 
         ImGui::Spacing();
-        ImGui::TextUnformatted("it needs this item in the hand");
-        if (pick_template("##needs", items, v, "none")) {
+        ImGui::TextUnformatted("Item needed in the hand");
+        if (pick_template("##needs", items, v, "(None)")) {
             set_item_slot(fields, (size_t)kind.needs_slot, v);
             changed = true;
         }
@@ -202,12 +202,12 @@ const KindFamily LOOT_FAMILY = {
         .kinds = kind_names(loot_kinds),
         .summary = summary,
         .problems = loot_problems,
-        .add = "Add new loot...",
-        .filter_hint = "filter by name, number, place or what it gives",
-        .problems_only = "Only the ones with a problem",
+        .add = "New item giver...",
+        .filter_hint = "Filter by name, number, place or what it gives",
+        .problems_only = "Only item givers with a problem",
         .plural = "item givers",
         .summary_title = "Gives",
-        .wizard_title = "Add new loot",
+        .wizard_title = "New item giver",
         .content_step = "What it gives",
         .content = content_step,
         .settings = settings_step,
@@ -255,7 +255,7 @@ ItemPanelResult loot_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &
         char chance[24];
 
         if (p.chance >= 0.9995) {
-            snprintf(chance, sizeof(chance), "always");
+            snprintf(chance, sizeof(chance), "Always");
         } else if (p.chance < 0.01) {
             snprintf(chance, sizeof(chance), "%.2f%%", p.chance * 100);
         } else {

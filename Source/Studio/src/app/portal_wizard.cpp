@@ -70,7 +70,7 @@ void end_step(const MapData &map, const ItemUi &ui, PortalEnd &end, int driver_n
         take(end.tmpl);
     }
     ImGui::Spacing();
-    if (ImGui::Checkbox("Give it a look or name of its own", &end.new_look) && end.new_look) {
+    if (ImGui::Checkbox("Give it its own look or name", &end.new_look) && end.new_look) {
         take(end.tmpl);
     }
     if (end.new_look) {
@@ -100,15 +100,15 @@ void summary_step(const MapData &map, const PortalWizard &w)
     ImGui::TextUnformatted(r.name);
     ImGui::TextDisabled("%s", r.what);
     ImGui::Spacing();
-    ImGui::BulletText("%s: %s", r.driver_b ? "first end" : "portal", end_name(map, w.a).c_str());
+    ImGui::BulletText("%s: %s", r.driver_b ? "First end" : "Portal", end_name(map, w.a).c_str());
     if (r.driver_b) {
-        ImGui::BulletText("second end: %s", end_name(map, w.b).c_str());
+        ImGui::BulletText("Second end: %s", end_name(map, w.b).c_str());
     }
     ImGui::Spacing();
-    ImGui::TextUnformatted(r.driver_b ? "\"Create and place\": then click the map for the first end, and again for "
-                                        "the second. They lead to each other (Esc starts again)."
-                                      : "\"Create and place\": then click the map for the portal, and again for "
-                                        "where it leads (Esc starts again).");
+    ImGui::TextUnformatted(r.driver_b ? "Choose \"Create and place\", then click the map for the first end and again "
+                                        "for the second. They lead to each other (Esc to start over)."
+                                      : "Choose \"Create and place\", then click the map for the portal and again for "
+                                        "where it leads (Esc to start over).");
 }
 
 /* The end's kind to place, and what is the end's own: a new kind is made first when there is none of its look. */
@@ -136,7 +136,7 @@ void portal_wizard(Editor &ed, const MapData &map, ItemUi &ui, PortalUi &portals
     const char *const *steps = two_way ? TWO_WAY : ONE_WAY;
     const int count = two_way ? 4 : 3;
 
-    if (!wizard_begin(w.frame, "Add a new portal", steps, count)) {
+    if (!wizard_begin(w.frame, "New portal", steps, count)) {
         return;
     }
     const PortalRecipe &r = PORTAL_RECIPES[w.recipe];
@@ -155,9 +155,9 @@ void portal_wizard(Editor &ed, const MapData &map, ItemUi &ui, PortalUi &portals
     }
     /* choosing a recipe on the first step may have changed the ends */
     if (w.a.tmpl < 0 || (PORTAL_RECIPES[w.recipe].driver_b && w.b.tmpl < 0)) {
-        why = "there is no kind of portal to start from";
+        why = "There is no kind of portal to start from.";
     } else if (end && end->new_look && !end->draft.name[0]) {
-        why = "it needs a name";
+        why = "Enter a name.";
     }
     if (wizard_end(w.frame, count, "Create and place", why.empty() ? nullptr : why.c_str()) == WizardEnd::Finished) {
         std::string err;

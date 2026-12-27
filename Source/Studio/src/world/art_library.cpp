@@ -18,6 +18,7 @@
 #include "Common/flags.h"
 #include "Common/toml.h"
 #include "gfx/sprite_files.h"
+#include "world/words.h"
 #include "world/map_data.h"
 #include "world/text_search.h"
 
@@ -97,22 +98,22 @@ std::vector<std::string> art_uses(const MapData &map, const Art &art)
         }
     }
     if (tiles) {
-        out.push_back(std::to_string(tiles) + " map tiles");
+        out.push_back(counted((size_t)tiles, "map tile"));
     }
     for (const PlacedItem &it : map.items) {
         items += draws(it.table);
     }
     if (items) {
-        out.push_back(std::to_string(items) + " placed items");
+        out.push_back(counted((size_t)items, "placed item"));
     }
     for (const ItemTemplate &t : map.item_templates) {
         if (draws(t.table)) {
-            out.push_back("item template " + std::to_string(t.number) + "  " + t.name);
+            out.push_back("Item kind " + std::to_string(t.number) + "  " + t.name);
         }
     }
     for (const Npc &n : map.npcs) {
         if (draws(n.table)) {
-            out.push_back("character " + std::to_string(n.number) + "  " + n.name);
+            out.push_back("NPC " + std::to_string(n.number) + "  " + n.name);
         }
     }
     return out;

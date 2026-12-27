@@ -368,9 +368,9 @@ TEST_CASE("the form of one of many NPCs changes its own values; its kind is one 
     GuardsShown s;
 
     CHECK(s.screen->shows("2 others are placed"));
-    CHECK(s.screen->shows("From the kind (to read)"));
+    CHECK(s.screen->shows("From the kind (read-only)"));
     CHECK_FALSE(s.screen->shows("Look (1)")); /* the look is the kind's */
-    s.screen->click("Edit the kind");
+    s.screen->click("Edit kind");
     s.screen->frame();
     CHECK(s.picks().npcs.selected == s.map().npc_index(206));
     CHECK(s.screen->shows("3 placed"));
@@ -395,11 +395,11 @@ TEST_CASE("one of many NPCs becomes a kind of its own by a button, and an own va
     s.click(554, 503);
     REQUIRE(s.picks().npcs.selected == s.second);
     s.screen->click("Inventory (1)");
-    CHECK(s.screen->shows("its own"));
-    s.screen->click("Use the kind's");
+    CHECK(s.screen->shows("Own value"));
+    s.screen->click("Reset to kind");
     CHECK(table_int(s.npc(s.second).table, "gold") != 70);
     CHECK(s.npc(s.second).own == 0);
-    s.screen->click("Make it a kind of its own");
+    s.screen->click("Create kind from it");
     CHECK(s.npc(s.second).kind() != 206);
     s.screen->frame();
     CHECK(s.screen->shows("It is the only one"));
@@ -413,7 +413,7 @@ TEST_CASE("the list of kinds shows how many are placed, and a click arms the kin
     s.screen->click("206");
     CHECK(s.picks().npcs.armed == s.map().npc_index(206));
     CHECK(s.picks().npcs.selected == s.map().npc_index(206));
-    CHECK(s.screen->shows("Duplicate as a new kind"));
+    CHECK(s.screen->shows("Duplicate as new kind"));
     s.look_at(556, 501);
     s.click(556, 501);
     CHECK(s.map().placed_npcs_of(206).size() == 4);

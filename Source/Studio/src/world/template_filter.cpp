@@ -42,8 +42,8 @@ bool generic_name(const std::string &name)
 
 const char *char_group_name(CharGroup g)
 {
-    static const char *const names[CHAR_GROUPS] = {"all",  "monsters",          "not monsters", "named people",
-                                                   "good", "placed on the map", "none placed"};
+    static const char *const names[CHAR_GROUPS] = {"all",  "monsters",          "Not monsters", "Named people",
+                                                   "good", "Placed on the map", "None placed"};
 
     return names[(int)g];
 }

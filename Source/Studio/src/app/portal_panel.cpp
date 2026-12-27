@@ -13,6 +13,7 @@
 
 #include "app/colours.h"
 #include "app/portal_panel.h"
+#include "world/words.h"
 #include "world/text_search.h"
 
 #include <algorithm>
@@ -53,11 +54,11 @@ const char *problem_text(LinkProblem p)
 {
     switch (p) {
     case LinkProblem::OffMap:
-        return "leads off the map (or to 0,0)";
+        return "It leads off the map (or to 0,0).";
     case LinkProblem::Blocked:
-        return "the tile it leads to blocks the way";
+        return "The tile it leads to blocks the way.";
     case LinkProblem::NoReturn:
-        return "a portal stands there, but it does not lead back";
+        return "There is a portal there, but it does not lead back.";
     case LinkProblem::None:
         break;
     }
@@ -67,10 +68,10 @@ const char *problem_text(LinkProblem p)
 std::string where_text(const Link &l)
 {
     if (l.dest.kind == DestKind::LabExam) {
-        return "lab exam room";
+        return "Lab exam room";
     }
     if (!l.dest.editable()) {
-        return "decided by the server";
+        return "Decided by the server";
     }
     return std::to_string(l.dest.x) + "," + std::to_string(l.dest.y);
 }
@@ -105,7 +106,7 @@ void refresh_links(const MapData &map, PortalUi &portals, int selected_item)
 void portal_list(const MapData &map, ItemUi &ui, PortalUi &portals)
 {
     ImGui::SetNextItemWidth(-1);
-    ImGui::InputTextWithHint("##portalfilter", "filter by name, number, place or destination", ui.filter,
+    ImGui::InputTextWithHint("##portalfilter", "Filter by name, number, place or destination", ui.filter,
                              sizeof(ui.filter));
     ImGui::Checkbox("Only links with a problem", &portals.problems_only);
     ImGui::Checkbox("Also draw the way back", &portals.show_back);
@@ -116,7 +117,7 @@ void portal_list(const MapData &map, ItemUi &ui, PortalUi &portals)
     for (const Link &l : portals.links) {
         problems += l.problem != LinkProblem::None;
     }
-    ImGui::TextDisabled("%zu portals, %d with a problem", portals.links.size(), problems);
+    ImGui::TextDisabled("%s, %d with a problem", counted(portals.links.size(), "portal").c_str(), problems);
     ImGui::BeginChild("##portals");
     const Link *chosen = ui.selected >= 0 ? link_of(portals, ui.selected) : nullptr;
 
@@ -201,7 +202,7 @@ bool template_combo(const char *label, const MapData &map, int driver_nr, int &c
     const std::string shown = chosen >= 0 && chosen < (int)map.item_templates.size()
                                       ? std::to_string(map.item_templates[(size_t)chosen].number) + "  " +
                                                 map.item_templates[(size_t)chosen].name
-                                      : "none";
+                                      : "(None)";
 
     ImGui::SetNextItemWidth(-1);
     if (ImGui::BeginCombo(label, shown.c_str())) {
@@ -239,18 +240,18 @@ void portal_place_panel(const MapData &map, PortalUi &portals)
 
     ImGui::TextUnformatted(now.name);
     dim_text(now.what);
-    ImGui::BulletText("%s: %s", now.driver_b ? "first end" : "portal", name(portals.tmpl_a));
+    ImGui::BulletText("%s: %s", now.driver_b ? "First end" : "Portal", name(portals.tmpl_a));
     if (now.driver_b) {
-        ImGui::BulletText("second end: %s", name(portals.tmpl_b));
+        ImGui::BulletText("Second end: %s", name(portals.tmpl_b));
     }
     ImGui::Separator();
     if (!portals.second) {
         ImGui::TextWrapped("Click the map where the %s goes.", now.driver_b ? "first end" : "portal");
     } else {
         ImGui::TextColored(GOOD, "The first end is at %d, %d.", portals.first_x, portals.first_y);
-        ImGui::TextWrapped(now.driver_b ? "Now click where the second end goes: they will lead to each other."
+        ImGui::TextWrapped(now.driver_b ? "Now click where the second end goes. They will lead to each other."
                                         : "Now click where it leads.");
-        if (ImGui::SmallButton("Start again (Esc)")) {
+        if (ImGui::SmallButton("Start over (Esc)")) {
             portals.second = false;
         }
     }
@@ -290,15 +291,15 @@ ItemPanelResult portal_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi
         }
         ImGui::TextDisabled("%s", area_names_at(map.areas, link->dest.x, link->dest.y).c_str());
         if (link->dest.kind == DestKind::Relative) {
-            ImGui::TextDisabled("(a ladder keeps it as a step from itself)");
+            ImGui::TextDisabled("(Stored as an offset from the ladder)");
         }
         const bool picking = ui.pick.what == MapPick::What::Destination;
 
-        if (ImGui::Button(picking ? "Click the map... (Esc cancels)" : "Pick on the map")) {
+        if (ImGui::Button(picking ? "Click the map... (Esc to cancel)" : "Pick on the map")) {
             ui.pick = picking ? MapPick{} : MapPick{MapPick::What::Destination};
         }
-        same_line_if_fits("Go to where it leads");
-        if (ImGui::Button("Go to where it leads")) {
+        same_line_if_fits("Go to destination");
+        if (ImGui::Button("Go to destination")) {
             portals.go_destination = true;
         }
         if (link->problem != LinkProblem::None) {
@@ -329,7 +330,7 @@ ItemPanelResult portal_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi
     }
     if (link && !link->round.empty()) {
         ImGui::Spacing();
-        ImGui::TextUnformatted("The way back, taken in turn");
+        ImGui::TextUnformatted("Ways back, used in turn");
         for (int step : link->round) {
             const PlacedItem &o = map.items[(size_t)step];
             char label[200];

@@ -86,7 +86,7 @@ TEST_CASE("a mine wall is added in the form and placed by a click on the map")
     screen.click("Add a mine wall");
     CHECK(mine_walls(b.item().table) == std::vector<std::pair<int, int>>{{640, 665}}); /* its own place, until */
     CHECK(b.ui.pick.of_wall(0));
-    CHECK(screen.has("click the map..."));
+    CHECK(screen.has("Click the map..."));
 
     std::string why;
 
@@ -133,7 +133,7 @@ TEST_CASE("where a portal leads is picked on the map")
 
     screen.click("Pick on the map");
     CHECK(b.ui.pick.what == MapPick::What::Destination);
-    screen.click("Click the map... (Esc cancels)");
+    screen.click("Click the map... (Esc to cancel)");
     CHECK_FALSE(b.ui.pick.active());
     screen.click("Pick on the map");
     std::string why;
@@ -191,22 +191,22 @@ TEST_CASE("a placed item's form: its kind, its own values, and the way back to t
     CHECK(screen.shows("Kind: " + kind.name));
     REQUIRE(b.ed.use_kinds_values(b.ui.selected, ~0u, why));
     screen.frame();
-    CHECK_FALSE(screen.has("Use the kind's"));
+    CHECK_FALSE(screen.has("Reset to kind"));
 
     TomlTable named = b.item().table;
 
     table_set(named, "name", string_value("Lucky Point"));
     REQUIRE(b.ed.replace_item(b.ui.selected, named, why));
     screen.frame();
-    screen.click("Use the kind's");
+    screen.click("Reset to kind");
     CHECK(b.item().name == kind.name);
     CHECK(b.item().own == 0);
     CHECK(b.ed.history.undo());
     CHECK(b.item().name == "Lucky Point");
     /* the kind's own fields are not to be changed here */
-    screen.click("From the kind (to read)");
-    CHECK_FALSE(screen.has("add a field..."));
-    screen.click("Edit the kind");
+    screen.click("From the kind (read-only)");
+    CHECK_FALSE(screen.has("Add a field..."));
+    screen.click("Edit kind");
     CHECK(b.map.item_templates[(size_t)b.ui.edit_template].number == kind.number);
 }
 
@@ -222,7 +222,7 @@ TEST_CASE("an item is made a kind of its own: a copy of what it is, and its old 
     REQUIRE(others > 0);
     UiScreen screen([&] { b.heard(item_panel(b.ed, b.map, b.store, b.ui)); });
 
-    screen.click("Make it a kind of its own");
+    screen.click("Create kind from it");
     REQUIRE(b.map.item_templates.size() == kinds + 1);
     const ItemTemplate &made = b.map.item_templates.back();
 
@@ -252,11 +252,11 @@ TEST_CASE("the kind's form says how many are placed and goes from one to the nex
     UiScreen screen([&] { b.heard(template_panel(b.ed, b.map, b.store, b.ui)); });
 
     CHECK(screen.shows(std::to_string(placed.size()) + " placed"));
-    screen.click("Go to the next one"); /* round to the first */
+    screen.click("Go to next"); /* round to the first */
     CHECK(b.ui.selected == placed.front());
     CHECK(b.last.centre);
     CHECK(b.ui.edit_template >= 0); /* the form stays open */
-    screen.click("Go to the next one");
+    screen.click("Go to next");
     CHECK(b.ui.selected == placed[1]);
 }
 
@@ -272,14 +272,14 @@ TEST_CASE("a pole gets a new name, and a bit of its own when it shares one")
     REQUIRE(b.ed.replace_item(b.ui.selected, same, err));
     UiScreen screen([&] { b.heard(pole_form(b.ed, b.map, b.store, b.ui)); });
 
-    screen.type("##name", "Lucky Point");
+    screen.type("##Name", "Lucky Point");
     CHECK(b.item().name == "Lucky Point");
-    CHECK(screen.shows("bit 0"));
-    screen.click("Give it a free bit (1)");
+    CHECK(screen.shows("Bit 0"));
+    screen.click("Use free bit (1)");
     CHECK(pole_bit(b.item().table) == 1);
-    CHECK(b.last.message.find("gave it bit 1") == 0);
+    CHECK(b.last.message.find("Now has bit 1") == 0);
     screen.frame();
-    CHECK_FALSE(screen.has("Give it a free bit (1)")); /* nothing is wrong any more */
+    CHECK_FALSE(screen.has("Use free bit (1)")); /* nothing is wrong any more */
 }
 
 TEST_CASE("the lists show what the filter lets through, and a click on a row selects the item")
@@ -291,9 +291,9 @@ TEST_CASE("the lists show what the filter lets through, and a click on a row sel
     UiScreen screen([&] { pole_list(b.ed, b.map, b.ui, poles_ui); });
 
     CHECK(screen.shows("1 of 2 poles"));
-    CHECK_FALSE(screen.has("bit 0"));
+    CHECK_FALSE(screen.has("Bit 0"));
     b.ui.armed = 3;
-    screen.click("bit 1");
+    screen.click("Bit 1");
     CHECK(b.item().number == 51);
     CHECK(b.ui.go_to);
     CHECK(b.ui.armed == -1);
@@ -325,7 +325,7 @@ TEST_CASE("the wizard arms the spawner it is told of: no new kind for a name")
     const size_t before = b.map.item_templates.size();
     UiScreen screen([&] { kind_list(SPAWNER_FAMILY, b.ed, b.map, b.ui, state); }, 700);
 
-    screen.click("Add a new spawner...");
+    screen.click("New spawner...");
     screen.click("Next"); /* no type yet: the button is dead */
     CHECK(state.frame.step == 0);
     screen.click("Mine skulls");
@@ -337,8 +337,8 @@ TEST_CASE("the wizard arms the spawner it is told of: no new kind for a name")
     screen.click("Next");
     CHECK(screen.shows("Grinning Skull  (Mine skulls)"));
     CHECK(screen.shows("Guard (6)"));
-    CHECK(screen.shows("Mine walls it needs are set on each placed one"));
-    CHECK(screen.shows("with a name and settings of its own"));
+    CHECK(screen.shows("The mine walls it needs are set on each placed one"));
+    CHECK(screen.shows("with its own name and settings"));
     screen.click("Create and place");
     CHECK(b.map.item_templates.size() == before);
     CHECK(b.ed.brush.tool == Tool::Item);
@@ -362,7 +362,7 @@ TEST_CASE("the wizard does not go on while the spawner calls up nothing")
     village_template(b.map, 444, "name = \"Dull Skull\"\nsprite = [402, 0]\ndriver = " + std::to_string(IDR_SPAWN));
     UiScreen screen([&] { kind_list(SPAWNER_FAMILY, b.ed, b.map, b.ui, state); }, 700);
 
-    screen.click("Add a new spawner...");
+    screen.click("New spawner...");
     screen.click("Skulls and candles");
     screen.click("Next");
     screen.click("Next");
@@ -394,20 +394,20 @@ TEST_CASE("a sprite is chosen from a file: the dialog's answer, a new number, th
     bool changed = false;
     UiScreen screen([&] { changed |= sprite_field(sprites, choice); }, 600);
 
-    screen.click("sprite 1...");
+    screen.click("Sprite 1...");
     const std::string path = (from.dir / "vase.png").string();
     const char *const list[] = {path.c_str(), nullptr};
 
     FileDialog::done(chooser.import.dialog.new_ticket(), list, 0);
     screen.frame();
     CHECK(std::string(chooser.import.path) == path);
-    screen.click("Import and use it");
+    screen.click("Import and use");
     CHECK(told == FIRST_NEW_SPRITE);
     CHECK(changed);
     CHECK(sprites.array[1].integer == FIRST_NEW_SPRITE);
     CHECK(sprites.array[0].integer == 7);
     CHECK_FALSE(screen.has("None (0)")); /* the chooser is closed */
-    screen.click("sprite 0...");
+    screen.click("Sprite 0...");
     screen.click("None (0)");
     CHECK(sprites.array[0].integer == 0);
 }

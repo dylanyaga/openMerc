@@ -40,7 +40,7 @@ int import_sprite(const SpriteChoice &choice, SpriteImport &ui)
     }
     ImGui::TextUnformatted("Import a new sprite from a PNG file");
     ImGui::SetNextItemWidth(-110);
-    ImGui::InputTextWithHint("##importpath", "path of the PNG file", ui.path, sizeof(ui.path));
+    ImGui::InputTextWithHint("##importpath", "Path of the PNG file", ui.path, sizeof(ui.path));
     same_line_if_fits("Browse...");
     if (ImGui::Button("Browse...")) {
         ui.dialog.png_files(choice.window);
@@ -48,11 +48,11 @@ int import_sprite(const SpriteChoice &choice, SpriteImport &ui)
     ImGui::SetNextItemWidth(110);
     ImGui::InputInt("##importnr", &ui.number, 0);
     ImGui::SameLine();
-    ImGui::TextDisabled("the number (next free: %d)", choice.files->next_free());
-    ImGui::TextDisabled("%d to %d are kept for new sprites; an item holds no more than %d", FIRST_NEW_SPRITE,
-                        ITEM_SPRITE_MAX, ITEM_SPRITE_MAX);
+    ImGui::TextDisabled("Number (next free: %d)", choice.files->next_free());
+    dim_text(std::to_string(FIRST_NEW_SPRITE) + " to " + std::to_string(ITEM_SPRITE_MAX) +
+             " are reserved for new sprites. Items cannot use higher numbers.");
     ImGui::BeginDisabled(!ui.path[0]);
-    if (ImGui::Button("Import and use it")) {
+    if (ImGui::Button("Import and use")) {
         ui.failed = !choice.files->import_png(ui.path, ui.number, true, ui.note);
         if (!ui.failed) {
             made = ui.number;
@@ -66,8 +66,8 @@ int import_sprite(const SpriteChoice &choice, SpriteImport &ui)
     }
     ImGui::EndDisabled();
 
-    ImGui::TextDisabled("or cut that picture into a sheet of equal cells (empty cells are skipped):");
-    if (begin_list("##sheet", {{"columns", 0}, {"rows", 0}}, false)) {
+    ImGui::TextDisabled("Or cut the picture into equal cells (empty cells are skipped):");
+    if (begin_list("##sheet", {{"Columns", 0}, {"Rows", 0}}, false)) {
         ImGui::TableNextRow();
         box_cell();
         ImGui::InputInt("##cols", &ui.sheet_cols, 0);
@@ -81,7 +81,7 @@ int import_sprite(const SpriteChoice &choice, SpriteImport &ui)
 
         ui.failed = !choice.files->import_sheet(ui.path, ui.sheet_cols, ui.sheet_rows, ui.number, cut, ui.note);
         if (!ui.failed) {
-            ui.note = "made sprites " + std::to_string(cut.front()) + " to " + std::to_string(cut.back());
+            ui.note = "Created sprites " + std::to_string(cut.front()) + " to " + std::to_string(cut.back());
             made = cut.front();
             ui.path[0] = 0;
             ui.number = 0;
@@ -113,7 +113,7 @@ int choose_sprite(const SpriteChoice &choice, int current)
         taken = made;
     }
     ImGui::SetNextItemWidth(120);
-    ImGui::InputTextWithHint("##sf", "number", ui.filter, sizeof(ui.filter));
+    ImGui::InputTextWithHint("##sf", "Number", ui.filter, sizeof(ui.filter));
     same_line_if_fits("None (0)");
     if (ImGui::Button("None (0)")) {
         taken = 0;
@@ -123,7 +123,7 @@ int choose_sprite(const SpriteChoice &choice, int current)
         ImGui::CloseCurrentPopup();
     }
     if (choice.everything) {
-        ImGui::Checkbox("also the sprites nothing uses yet (interface pictures too)", &ui.unused_too);
+        ImGui::Checkbox("Show unused sprites too (including interface pictures)", &ui.unused_too);
     }
     const std::string want = ui.filter;
     std::vector<int> shown;
@@ -150,7 +150,7 @@ int choose_sprite(const SpriteChoice &choice, int current)
         }
         if (ImGui::BeginPopupContextItem("##cellmenu")) {
             ImGui::TextDisabled("Sprite %d", nr);
-            if (ImGui::MenuItem("Copy the number")) {
+            if (ImGui::MenuItem("Copy number")) {
                 ImGui::SetClipboardText(std::to_string(nr).c_str());
             }
             ImGui::EndPopup();
@@ -171,8 +171,8 @@ bool sprite_buttons(TomlValue &arr, const SpriteChoice &choice)
     bool changed = false;
 
     for (size_t i = 0; i < arr.array.size(); i++) {
-        sprite_chip(*choice.store, (int)arr.array[i].integer, "unnamed sprite", 48);
-        if (ImGui::Button(("sprite " + std::to_string(i) + "...").c_str())) {
+        sprite_chip(*choice.store, (int)arr.array[i].integer, "Unnamed sprite", 48);
+        if (ImGui::Button(("Sprite " + std::to_string(i) + "...").c_str())) {
             ui.open_for = (int)i;
             ImGui::OpenPopup("Choose a sprite");
         }
@@ -216,7 +216,7 @@ int import_window(const SpriteChoice &choice, bool &open)
         if (last > 0) {
             ImGui::TextColored(GOOD, "Imported as sprite %d", last);
         }
-        ImGui::TextWrapped("A new sprite gets the next free number from %d up. Pick it in an item's sprite chooser.",
+        ImGui::TextWrapped("A new sprite gets the next free number from %d up. Choose it in an item's sprite chooser.",
                            FIRST_NEW_SPRITE);
     }
     ImGui::End();

@@ -25,6 +25,7 @@
 #include "app/list_table.h"
 #include "app/template_picker.h"
 #include "world/text_search.h"
+#include "world/words.h"
 
 namespace {
 
@@ -38,17 +39,16 @@ struct GoalWords {
     bool counted; /* it can be wanted more than once */
 };
 constexpr GoalWords GOALS[] = {
-        {QuestGoal::kill, "Kill", "Characters of a kind, one NPC, a monster class or a group.", true},
-        {QuestGoal::bring, "Bring", "Ordinary items: taken out of the backpack when the quest is completed.", true},
+        {QuestGoal::kill, "Kill", "Characters of a kind, one NPC, a monster class or a group", true},
+        {QuestGoal::bring, "Bring", "Ordinary items, taken from the backpack when the quest is completed", true},
         {QuestGoal::collect, "Collect",
-         "Quest items: only players on the quest find them, in the graves of these characters or in chests.", true},
+         "Quest items that only players on the quest find, in the graves of these characters or in chests", true},
         {QuestGoal::deliver, "Deliver",
-         "A quest item: the player gets it when the quest is accepted and takes it to the NPC the quest ends with.",
-         true},
-        {QuestGoal::talk, "Talk", "Looking at an NPC.", false},
-        {QuestGoal::explore, "Explore", "Being in an area.", false},
-        {QuestGoal::use, "Use", "Using things on the map, each of them once.", true},
-        {QuestGoal::points, "Points", "Points earned with the Cityguard: spent when the quest is completed.", true},
+         "A quest item the player gets on accepting the quest and takes to the NPC the quest ends with", true},
+        {QuestGoal::talk, "Talk", "Looking at an NPC", false},
+        {QuestGoal::explore, "Explore", "Being in an area", false},
+        {QuestGoal::use, "Use", "Using things on the map, each of them once", true},
+        {QuestGoal::points, "Points", "Points earned with the Cityguard, spent when the quest is completed", true},
 };
 
 struct GiftWords {
@@ -56,17 +56,17 @@ struct GiftWords {
     const char *name, *amount, *what;
 };
 constexpr GiftWords GIFTS[] = {
-        {QuestGift::exp, "Experience", "how much", "Experience points."},
-        {QuestGift::gold, "Money", "in silver", "In silver pieces: 100 are one gold piece."},
-        {QuestGift::item, "Item", "how many", "An ordinary item: scrolls and potions are items too."},
-        {QuestGift::skill, "Skill", "", "A skill the player learns; who knows it already gets nothing for it."},
-        {QuestGift::points, "Points", "how many", "Points with the Cityguard."},
+        {QuestGift::exp, "Experience", "points", "Experience points"},
+        {QuestGift::gold, "Money", "silver", "In silver pieces; 100 make one gold piece"},
+        {QuestGift::item, "Item", "pieces", "An ordinary item; scrolls and potions are items too"},
+        {QuestGift::skill, "Skill", "", "A skill the player learns; players who already know it get nothing"},
+        {QuestGift::points, "Points", "pieces", "Points with the Cityguard"},
         {QuestGift::lesson, "Lesson", "points",
-         "Experience for so many points: a point is worth more to a higher rank."},
+         "Experience worth this many points; a point is worth more to a higher rank"},
 };
 
-const char *const REPEATS[] = {"Once", "Again and again", "Again after a while", "Until the skill is learned",
-                               "A trade, settled on the spot"}; /* by QuestRepeat */
+const char *const REPEATS[] = {"Once", "Any number of times", "Again after a time", "Until the skill is learned",
+                               "A trade, completed on the spot"}; /* by QuestRepeat */
 
 template <class Row, size_t n, class Key> const Row &words_of(const Row (&rows)[n], Key Row::*key, Key value)
 {
@@ -94,7 +94,7 @@ bool number_list(const char *id, std::vector<int> &list, const std::vector<PickE
         }
         ImGui::SameLine();
         if (e == all.end()) {
-            ImGui::TextColored(BAD, "%d is not there", list[i]);
+            ImGui::TextColored(BAD, "%d does not exist", list[i]);
         } else {
             ImGui::Text("%s (%d)", e->name->c_str(), list[i]);
         }
@@ -154,21 +154,21 @@ bool head_form(Quest &q, const Offers &offers)
     int repeat = (int)q.repeat;
 
     setting_row("Title");
-    keep |= text_box("##title", q.title, QUEST_TITLE_MAX, "as the quest log calls it");
+    keep |= text_box("##title", q.title, QUEST_TITLE_MAX, "As shown in the quest log");
     setting_row("Given by");
     const bool same = !q.ender || q.ender == q.giver;
 
-    if (pick_template("##giver", offers.placed, q.giver, "(choose an NPC)")) {
+    if (pick_template("##giver", offers.placed, q.giver, "(Choose an NPC)")) {
         q.ender = same ? q.giver : q.ender; /* it mostly ends where it began */
         keep = true;
     }
     setting_row("Ends with");
-    keep |= pick_template("##ender", offers.placed, q.ender, "(choose an NPC)");
+    keep |= pick_template("##ender", offers.placed, q.ender, "(Choose an NPC)");
     setting_row("Suggested rank");
     keep |= choice("##rank", q.rank, RANKS, rank);
-    setting_row("Least rank");
+    setting_row("Minimum rank");
     keep |= choice("##least", q.least_rank, RANKS, rank);
-    cell_hint("Below it the quest is not offered.");
+    cell_hint("The quest is not offered below this rank");
     setting_row("Can be done");
     if (choice("##repeat", repeat, (int)std::size(REPEATS), [](int r) { return std::string(REPEATS[r]); })) {
         q.repeat = (QuestRepeat)repeat;
@@ -180,9 +180,9 @@ bool head_form(Quest &q, const Offers &offers)
         keep |= number_box("hours after it was done##hours", q.repeat_hours, 1, 24 * 365);
     }
     setting_row("Only after");
-    keep |= number_list("after", q.after, offers.quests, "(add a quest that must be done)");
+    keep |= number_list("after", q.after, offers.quests, "(Add a quest that must be done)");
     setting_row("Not together with");
-    keep |= number_list("not", q.not_with, offers.quests, "(add a quest that rules it out)");
+    keep |= number_list("not", q.not_with, offers.quests, "(Add a quest that rules it out)");
     end_list();
     return keep;
 }
@@ -191,9 +191,9 @@ bool area_box(std::string &area, const MapData &map, bool can_be_none)
 {
     bool changed = false;
 
-    if (ImGui::BeginCombo("##area", area.empty() ? (can_be_none ? "(anywhere)" : "(choose an area)") : area.c_str(),
+    if (ImGui::BeginCombo("##area", area.empty() ? (can_be_none ? "(Anywhere)" : "(Choose an area)") : area.c_str(),
                           ImGuiComboFlags_HeightLarge)) {
-        if (can_be_none && ImGui::Selectable("(anywhere)", area.empty())) {
+        if (can_be_none && ImGui::Selectable("(Anywhere)", area.empty())) {
             area.clear();
             changed = true;
         }
@@ -224,7 +224,7 @@ bool things_box(std::vector<int> &things, const MapData &map)
         }
         ImGui::SameLine();
         if (it == map.items.end()) {
-            ImGui::TextColored(BAD, "item %d is not there", things[i]);
+            ImGui::TextColored(BAD, "Item %d does not exist", things[i]);
         } else {
             ImGui::Text("%s (%d) at %d, %d", it->name.c_str(), it->number, it->x, it->y);
         }
@@ -237,7 +237,7 @@ bool things_box(std::vector<int> &things, const MapData &map)
     int more = 0;
 
     ImGui::SetNextItemWidth(110);
-    ImGui::InputInt("add the item with this number##thing", &more, 0);
+    ImGui::InputInt("Add the item with this number##thing", &more, 0);
     if (ImGui::IsItemDeactivatedAfterEdit() && more > 0 &&
         std::find(things.begin(), things.end(), more) == things.end()) {
         things.push_back(more);
@@ -275,15 +275,15 @@ bool objective_form(QuestObjective &o, const MapData &map, const Offers &offers)
     if (takes("item")) {
         setting_row("Item");
         keep |= pick_template("##item", is_quest_items(o.goal) ? offers.quest_items : offers.items, o.item,
-                              is_quest_items(o.goal) ? "(choose a quest item)" : "(choose an item)");
+                              is_quest_items(o.goal) ? "(Choose a quest item)" : "(Choose an item)");
     }
     if (takes("kind")) {
         setting_row("Any of these kinds");
-        keep |= number_list("kinds", o.kinds, offers.kinds, "(add a kind)");
+        keep |= number_list("kinds", o.kinds, offers.kinds, "(Add a kind)");
     }
     if (takes("npc")) {
         setting_row("Or these NPCs");
-        keep |= number_list("npcs", o.npcs, offers.placed, "(add an NPC)");
+        keep |= number_list("npcs", o.npcs, offers.placed, "(Add an NPC)");
     }
     if (takes("class")) {
         setting_row("Or a monster class");
@@ -302,7 +302,7 @@ bool objective_form(QuestObjective &o, const MapData &map, const Offers &offers)
     }
     if (takes("with")) {
         setting_row("With this in the hand");
-        keep |= pick_template("##with", offers.items, o.item, "(nothing)");
+        keep |= pick_template("##with", offers.items, o.item, "(Nothing)");
     }
     if (takes("chance")) {
         setting_row("Chance (percent)");
@@ -356,7 +356,7 @@ bool rewards_form(const char *id, std::vector<QuestReward> &rewards, const Offer
             }
             box_cell();
             if (r.gift == QuestGift::item) {
-                changed |= pick_template("##item", offers.items, r.what, "(choose an item)");
+                changed |= pick_template("##item", offers.items, r.what, "(Choose an item)");
             } else if (r.gift == QuestGift::skill) {
                 changed |= choice("##skill", r.what, MAXSKILL, skill);
             } else {
@@ -365,7 +365,7 @@ bool rewards_form(const char *id, std::vector<QuestReward> &rewards, const Offer
             box_cell();
             if (r.gift == QuestGift::skill) {
                 changed |= choice("##other", r.amount, MAXSKILL,
-                                  [&](int n) { return n ? "Templars learn " + skill(n) : "the same for templars"; });
+                                  [&](int n) { return n ? "Templars learn " + skill(n) : "Same for templars"; });
             } else {
                 ImGui::SetNextItemWidth(90);
                 changed |= number_box((std::string(words.amount) + "##amount").c_str(), r.amount, 1,
@@ -431,15 +431,14 @@ std::string quest_list(Editor &ed, const MapData &map, QuestUi &ui)
     } else {
         same_line_if_fits("Delete");
         if (ImGui::Button("Delete") && !none) {
-            said = "deleted quest " + std::to_string(ui.chosen) + ", " + chosen->second.title +
-                   " (Ctrl+Z brings it back)";
+            said = "Deleted quest " + std::to_string(ui.chosen) + ", " + chosen->second.title + " (Ctrl+Z to undo)";
             ui.chosen = std::next(chosen) == map.quests.end() ? 0 : std::next(chosen)->first;
             ed.delete_quest(chosen->first);
         }
     }
     ImGui::EndDisabled();
     ImGui::SetNextItemWidth(-FLT_MIN);
-    ImGui::InputTextWithHint("##find", "title, NPC or number", ui.find, sizeof(ui.find));
+    ImGui::InputTextWithHint("##find", "Filter by title, NPC or number", ui.find, sizeof(ui.find));
     const std::string want = lower_text(ui.find);
 
     if (begin_list("##quests", {{"No.", 34}, {"Title", -3}, {"From", -2}}, true)) {
@@ -473,7 +472,7 @@ std::string quest_editor(Editor &ed, const MapData &map, QuestUi &ui)
     std::string said;
 
     if (it == map.quests.end()) {
-        dim_text("No quests yet: \"New quest\" on the left makes one.");
+        dim_text("No quests yet. Click \"New quest\" on the left to create one.");
         return said;
     }
     if (ui.form.number != ui.chosen || !ImGui::IsAnyItemActive()) { /* follow undo, redo and loading, not the typing */
@@ -488,29 +487,29 @@ std::string quest_editor(Editor &ed, const MapData &map, QuestUi &ui)
     ImGui::SeparatorText(("Quest " + std::to_string(q.number)).c_str());
     keep |= head_form(q, offers);
     ImGui::SeparatorText("What the NPC says");
-    keep |= long_text_box("Offering it", "What the player reads before accepting.", q.offer, QUEST_TEXT_MAX, 6);
-    keep |= long_text_box("While it is under way", "Said when the player comes back too early.", q.underway,
+    keep |= long_text_box("Offering it", "What the player reads before accepting", q.offer, QUEST_TEXT_MAX, 6);
+    keep |= long_text_box("While it is under way", "Said when the player comes back too early", q.underway,
                           QUEST_TEXT_MAX, 3);
-    keep |= long_text_box("When all is done", "The thanks, beside the rewards.", q.done, QUEST_TEXT_MAX, 4);
+    keep |= long_text_box("When all is done", "The thanks, beside the rewards", q.done, QUEST_TEXT_MAX, 4);
     ImGui::SeparatorText("What the player has to do");
     ImGui::PushID("objectives");
     keep |= objectives_form(q, map, offers);
     ImGui::PopID();
     if (std::any_of(q.objectives.begin(), q.objectives.end(),
                     [](const QuestObjective &o) { return is_quest_items(o.goal); }) &&
-        ImGui::TreeNode("Make a new quest item")) {
+        ImGui::TreeNode("Create quest item")) {
         dim_text("Each quest item belongs to one quest. The new one takes its name, texts and picture from this item; "
                  "change them under Items.");
         ImGui::SetNextItemWidth(360);
-        pick_template("##like", offers.items, ui.like, "(choose the item it looks like)");
+        pick_template("##like", offers.items, ui.like, "(Choose the item it looks like)");
         ImGui::BeginDisabled(!ui.like);
-        if (ImGui::Button("Make it") && ui.like) {
+        if (ImGui::Button("Create") && ui.like) {
             const int made = ed.make_quest_item(ui.like, said);
 
             if (made >= 0) {
                 const ItemTemplate &t = map.item_templates[(size_t)made];
 
-                said = "made quest item " + std::to_string(t.number) + ", " + t.name;
+                said = "Created quest item " + std::to_string(t.number) + ", " + t.name;
                 ui.like = 0;
             }
         }
@@ -541,10 +540,10 @@ int quest_details(const MapData &map, QuestUi &ui)
 
         ImGui::TextWrapped("%d: %s", q.number, q.title.c_str());
         if (wrong == ui.problems.of.end()) {
-            coloured_text(GOOD, "Nothing is wrong with it.");
+            coloured_text(GOOD, "No problems found.");
         } else {
-            coloured_text(BAD, wrong->second);
-            dim_text("It is not saved until that is put right.");
+            coloured_text(BAD, capitalised(wrong->second));
+            dim_text("It cannot be saved until this is fixed.");
         }
         const auto button = [&](const char *what, int npc) {
             const int i = npc ? map.npc_index(npc) : -1;
@@ -562,14 +561,13 @@ int quest_details(const MapData &map, QuestUi &ui)
         ImGui::Separator();
     }
     if (!ui.problems.together.empty()) {
-        coloured_text(BAD, ui.problems.together);
-        dim_text("No quest is saved until that is put right.");
+        coloured_text(BAD, capitalised(ui.problems.together));
+        dim_text("Quests cannot be saved until this is fixed.");
         ImGui::Separator();
     }
     if (!ui.problems.none()) {
-        dim_text("Quests in red: the server would refuse them.");
+        dim_text("The server would refuse the quests shown in red.");
     }
-    dim_text("Edits are saved with Ctrl+S into content/quests; Ctrl+P brings them to the server. Quests already taken "
-             "carry on.");
+    dim_text("Ctrl+S saves to content/quests. Ctrl+P pushes to the server. Quests already taken continue.");
     return show;
 }

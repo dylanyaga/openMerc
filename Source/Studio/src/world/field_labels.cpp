@@ -109,11 +109,11 @@ std::vector<std::string> field_columns(RecordKind kind, const std::string &key, 
     std::vector<std::string> columns;
 
     if (stat && kind == RecordKind::Item) {
-        columns = {"worn", "active", "needed"}; /* IB_* */
+        columns = {"Worn", "Active", "Needed"}; /* IB_* */
     } else if (stat) {
-        columns = {"bare", "preset", "max", "diff.", "total"}; /* Common/sizes.h ST_* */
+        columns = {"Bare", "Preset", "Max", "Diff.", "Total"}; /* Common/sizes.h ST_* */
     } else if (pair && kind == RecordKind::Item) {
-        columns = {"inactive", "active"};
+        columns = {"Inactive", "Active"};
     }
     return count == columns.size() ? columns : std::vector<std::string>{};
 }
@@ -121,13 +121,13 @@ std::vector<std::string> field_columns(RecordKind kind, const std::string &key, 
 std::string slot_noun(const std::string &key)
 {
     static const std::pair<const char *, const char *> NOUNS[] = {
-            {"npc_attack_groups", "attack group"},
-            {"npc_lights_to_keep", "light to keep lit"},
-            {"npc_doors_to_close", "door to close"},
-            {"npc_patrol_stops", "patrol stop"},
-            {"state_talked_to", "talked to"},
-            {"stunrun_hurt", "hurt by"},
-            {"data", "slot"},
+            {"npc_attack_groups", "Attack group"},
+            {"npc_lights_to_keep", "Light to keep lit"},
+            {"npc_doors_to_close", "Door to close"},
+            {"npc_patrol_stops", "Patrol stop"},
+            {"state_talked_to", "Talked to"},
+            {"stunrun_hurt", "Hurt by"},
+            {"data", "Slot"},
     };
 
     for (const auto &[k, noun] : NOUNS) {
@@ -135,5 +135,5 @@ std::string slot_noun(const std::string &key)
             return noun;
         }
     }
-    return "value";
+    return "Value";
 }

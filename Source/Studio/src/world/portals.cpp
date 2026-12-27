@@ -323,18 +323,17 @@ std::vector<int> links_leading_to(const std::vector<Link> &links, int x, int y, 
 }
 
 const PortalRecipe PORTAL_RECIPES[] = {
-        {"Hole and ladder", "a hole you fall into and the ladder that climbs back out", IDR_LADDER, IDR_LADDER, 248,
+        {"Hole and ladder", "A hole you fall into and the ladder that climbs back out", IDR_LADDER, IDR_LADDER, 248,
          246},
-        {"Magic portal and the way back", "two blocking portals that lead to each other", IDR_TELEPORT, IDR_TELEPORT,
+        {"Magic portal and the way back", "Two blocking portals that lead to each other", IDR_TELEPORT, IDR_TELEPORT,
          179, 179},
-        {"Disguised floor tile and ladder", "a floor tile that is really a portal, and the ladder back", IDR_TELEPORT,
+        {"Disguised floor tile and ladder", "A floor tile that is really a portal, and the ladder back", IDR_TELEPORT,
          IDR_TELEPORT, 906, 313},
-        {"Object and object", "two objects that lead to each other (a fire in a bowl, a barrel)", IDR_TELEPORT,
+        {"Object and object", "Two objects that lead to each other (a fire in a bowl, a barrel)", IDR_TELEPORT,
          IDR_TELEPORT, 797, 797},
-        {"Floor trap and wall portal", "a trap you step on, and the wall portal that leads back", IDR_FLOORPORTAL,
+        {"Floor trap and wall portal", "A trap you step on, and the wall portal that leads back", IDR_FLOORPORTAL,
          IDR_TELEPORT, 1014, 1023},
-        {"One way", "a portal that leads to the tile you click second, with nothing there to lead back", IDR_TELEPORT,
-         0, 179, 0},
+        {"One way", "A portal that leads to the second tile you click, with no way back", IDR_TELEPORT, 0, 179, 0},
 };
 const int PORTAL_RECIPE_COUNT = (int)(sizeof(PORTAL_RECIPES) / sizeof(PORTAL_RECIPES[0]));
 

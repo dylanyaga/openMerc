@@ -74,13 +74,13 @@ const char *pole_problem_text(PoleProblem p)
     case PoleProblem::None:
         return "";
     case PoleProblem::NoBit:
-        return "it holds no bit: nothing is remembered, so it pays out every time";
+        return "It has no bit: nothing is remembered, so it gives experience every time.";
     case PoleProblem::ManyBits:
-        return "it holds several bits: it counts as several poles at once";
+        return "It has several bits: it counts as several poles at once.";
     case PoleProblem::SharedBit:
-        return "another pole has the same bit: using one counts as using the other";
+        return "Another pole has the same bit: using one counts as using the other.";
     case PoleProblem::NoExp:
-        return "it gives no experience";
+        return "It gives no experience.";
     }
     return "";
 }

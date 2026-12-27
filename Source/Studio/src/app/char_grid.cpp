@@ -70,7 +70,7 @@ bool cell(const CharFrames &frame, int index, ImVec2 size, bool current)
                          : IM_COL32(40, 40, 50, 255),
                0, 0, current ? 3.f : 1.f);
     if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("%s, facing %s", r.action, r.direction.c_str());
+        ImGui::SetTooltip("%s: %s", r.action, r.direction.c_str());
     }
     return hit;
 }
@@ -80,10 +80,10 @@ bool cell(const CharFrames &frame, int index, ImVec2 size, bool current)
 bool char_grid(const CharFrames &frame, int &selected)
 {
     /* round the compass as it looks on screen */
-    static const char *const FACING[8] = {"down", "down-left", "left",  "up-left",
-                                          "up",   "up-right",  "right", "down-right"};
-    static const char *const DOING[10] = {"stand",        "walk", "attack", "pick up or drop", "surround attack",
-                                          "other attack", "bow",  "wave",   "give or use",     "skill"};
+    static const char *const FACING[8] = {"Down", "Down-left", "Left",  "Up-left",
+                                          "Up",   "Up-right",  "Right", "Down-right"};
+    static const char *const DOING[10] = {"Stand",        "Walk", "Attack", "Pick up or drop", "Surround attack",
+                                          "Other attack", "Bow",  "Wave",   "Give or use",     "Skill"};
     const std::vector<FrameRun> &runs = character_runs();
     const int before = selected;
     const float label = 78;
@@ -92,9 +92,9 @@ bool char_grid(const CharFrames &frame, int &selected)
     const ImVec2 size(cw, 50 * grid_zoom);
 
     ImGui::SetNextItemWidth(160);
-    ImGui::SliderFloat("size", &grid_zoom, 1, 3, "%.1fx");
+    ImGui::SliderFloat("Size", &grid_zoom, 1, 3, "%.1fx");
     if (ImGui::BeginTable("##runs", 11, ImGuiTableFlags_SizingFixedFit)) {
-        ImGui::TableSetupColumn("facing", ImGuiTableColumnFlags_WidthFixed, label);
+        ImGui::TableSetupColumn("Facing", ImGuiTableColumnFlags_WidthFixed, label);
         for (const char *d : DOING) {
             ImGui::TableSetupColumn(d, ImGuiTableColumnFlags_WidthFixed, cw);
         }
@@ -131,7 +131,7 @@ bool char_grid(const CharFrames &frame, int &selected)
     int column = 0;
 
     for (int i = 0; i < (int)runs.size(); i++) {
-        if (std::string(runs[(size_t)i].action) != "turn") {
+        if (std::string(runs[(size_t)i].action) != "Turn") {
             continue;
         }
         if (column) {

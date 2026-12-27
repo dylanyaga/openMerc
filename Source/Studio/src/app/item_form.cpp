@@ -82,7 +82,7 @@ bool ItemForm::heading(const std::string &kind, const std::string &title)
     const PlacedItem &it = item();
 
     ImGui::TextUnformatted(title.empty() ? it.name.c_str() : title.c_str());
-    ImGui::TextDisabled("item %d at %d, %d  %s", it.number, it.x, it.y, area_names_at(map.areas, it.x, it.y).c_str());
+    ImGui::TextDisabled("Item %d at %d, %d  %s", it.number, it.x, it.y, area_names_at(map.areas, it.x, it.y).c_str());
     if (!kind.empty()) {
         ImGui::TextDisabled("%s", kind.c_str());
     }
@@ -111,7 +111,7 @@ void ItemForm::name()
     char text[160];
 
     snprintf(text, sizeof(text), "%s", table_string(ui.form, "name").c_str());
-    if (ImGui::InputText(label_above("name"), text, sizeof(text))) {
+    if (ImGui::InputText(label_above("Name"), text, sizeof(text))) {
         table_set(ui.form, "name", string_value(text));
     }
     if (ImGui::IsItemDeactivatedAfterEdit()) {
@@ -138,7 +138,7 @@ void ItemForm::walls(const char *title)
         ImGui::PushID(1000 + w);
         ImGui::TextColored(stands ? GOOD : BAD, "%d, %d%s", x, y, stands ? "" : "  (gone)");
         ImGui::SameLine();
-        if (ImGui::SmallButton(ui.pick.of_wall(w) ? "click the map..." : "Pick")) {
+        if (ImGui::SmallButton(ui.pick.of_wall(w) ? "Click the map..." : "Pick")) {
             ui.pick = ui.pick.of_wall(w) ? MapPick{} : MapPick{MapPick::What::MineWall, w};
         }
         same_line_if_fits("Remove");
@@ -165,9 +165,9 @@ void ItemForm::free_bit(int bit, const char *all_used, const char *told, const c
 {
     if (bit < 0) {
         ImGui::TextDisabled("%s", all_used);
-    } else if (ImGui::Button(("Give it a free bit (" + std::to_string(bit) + ")").c_str())) {
+    } else if (ImGui::Button(("Use free bit (" + std::to_string(bit) + ")").c_str())) {
         if (give_free_bit(ed, ui.selected, out.message)) {
-            out.message = "gave it bit " + std::to_string(bit) + ": " + told;
+            out.message = "Now has bit " + std::to_string(bit) + ": " + told;
         }
     }
     if (help && ImGui::IsItemHovered()) {

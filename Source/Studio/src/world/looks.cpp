@@ -63,7 +63,7 @@ bool look_matches(const Look &look, const std::string &text)
 std::string look_wearers(const Look &look)
 {
     constexpr size_t SHOWN = 6;
-    std::string out = look.worn ? "worn by " + std::to_string(look.worn) + ": " : "worn by nobody yet";
+    std::string out = look.worn ? "Worn by " + std::to_string(look.worn) + ": " : "Worn by nobody yet";
 
     for (size_t i = 0; i < look.wearers.size() && i < SHOWN; i++) {
         out += (i ? ", " : "") + look.wearers[i];

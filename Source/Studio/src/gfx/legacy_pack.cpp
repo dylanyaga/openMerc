@@ -366,7 +366,7 @@ SDL_Surface *LegacyPack::load(const PackEntry &e, std::string &err)
         std::vector<unsigned short> px((size_t)e.w * (size_t)e.h);
 
         if (!read_bytes(gx, e.offset, px.data(), px.size() * 2)) {
-            err = "sprite " + std::to_string(e.number) + ": gx00.dat is cut short";
+            err = "Sprite " + std::to_string(e.number) + ": gx00.dat is cut short";
             return nullptr;
         }
         SDL_Surface *s = SDL_CreateSurface(e.w, e.h, SDL_PIXELFORMAT_RGBA32);
@@ -386,7 +386,7 @@ SDL_Surface *LegacyPack::load(const PackEntry &e, std::string &err)
     }
     SDL_Surface *s = nullptr;
     const std::string too_big =
-            "sprite " + std::to_string(e.number) + ": no picture up to " + std::to_string(MAX_SIDE) + " pixels a side";
+            "Sprite " + std::to_string(e.number) + ": no picture up to " + std::to_string(MAX_SIDE) + " pixels a side";
 
     if (e.kind == PackKind::PngLib) {
         if (e.w > MAX_SIDE || e.h > MAX_SIDE) { /* open() read the size from the PNG itself */
@@ -397,13 +397,13 @@ SDL_Surface *LegacyPack::load(const PackEntry &e, std::string &err)
         size_t len = 0;
 
         if (!png_length(png, e.offset, (long long)fs::file_size(png_dat, ec), len)) {
-            err = "sprite " + std::to_string(e.number) + ": pnglib.dat holds no whole PNG there";
+            err = "Sprite " + std::to_string(e.number) + ": pnglib.dat holds no whole PNG there";
             return nullptr;
         }
         std::vector<unsigned char> buf(len);
 
         if (!read_bytes(png, e.offset, buf.data(), len)) {
-            err = "sprite " + std::to_string(e.number) + ": pnglib.dat is cut short";
+            err = "Sprite " + std::to_string(e.number) + ": pnglib.dat is cut short";
             return nullptr;
         }
         s = SDL_LoadPNG_IO(SDL_IOFromConstMem(buf.data(), len), true);
@@ -416,13 +416,13 @@ SDL_Surface *LegacyPack::load(const PackEntry &e, std::string &err)
         s = SDL_LoadBMP(e.file.string().c_str());
     }
     if (!s) {
-        err = "sprite " + std::to_string(e.number) + ": " + SDL_GetError();
+        err = "Sprite " + std::to_string(e.number) + ": " + SDL_GetError();
         return nullptr;
     }
     SDL_Surface *out = to_straight_rgba(s);
 
     if (!out) {
-        err = "sprite " + std::to_string(e.number) + ": cannot convert the picture";
+        err = "Sprite " + std::to_string(e.number) + ": cannot convert the picture";
     }
     return out;
 }

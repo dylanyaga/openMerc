@@ -110,7 +110,7 @@ void SelectTool::press_wand(Desk &d, const Mouse &m)
 
     Editor::combine(ui.sel, d.editor.select_connected(m.x, m.y, ui.mask), m.mode());
     if (ui.sel.empty()) {
-        d.say("nothing there matches the layers and the flag filter");
+        d.say("Nothing there matches the layers and the flag filter");
     }
 }
 
@@ -312,7 +312,7 @@ void RegionTool::copy(Desk &d)
 {
     if (has) {
         clip = d.editor.copy(x0, y0, x1, y1, d.picks.selection.mask);
-        d.say("copied " + std::to_string(clip.w) + " x " + std::to_string(clip.h) + " tiles");
+        d.say("Copied " + std::to_string(clip.w) + " x " + std::to_string(clip.h) + " tiles");
     }
 }
 
@@ -320,7 +320,7 @@ void RegionTool::cut(Desk &d)
 {
     if (has) {
         clip = d.editor.cut(x0, y0, x1, y1, d.picks.selection.mask);
-        d.say("cut " + std::to_string(clip.w) + " x " + std::to_string(clip.h) + " tiles");
+        d.say("Cut " + std::to_string(clip.w) + " x " + std::to_string(clip.h) + " tiles");
     }
 }
 

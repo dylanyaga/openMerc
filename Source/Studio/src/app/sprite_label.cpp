@@ -66,18 +66,18 @@ void form_preview(SpriteStore &store, const TomlTable &form, int sprite, int nam
 
     sprite_preview(s, box, alpha, tint);
     if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("how the game draws it: with this form's alpha and tint (not applied yet)");
+        ImGui::SetTooltip("How the game draws it with this form's alpha and tint (not applied yet)");
     }
     ImGui::SameLine();
     ImGui::BeginGroup();
     const std::string name = sprite_names().of(name_sprite >= 0 ? name_sprite : sprite);
 
-    ImGui::Text("sprite %d", sprite);
+    ImGui::Text("Sprite %d", sprite);
     if (!name.empty()) {
         ImGui::TextDisabled("%s", name.c_str());
     }
     if (alpha > 0 || tint) {
-        ImGui::TextDisabled("alpha %s, tint %s", alpha > 0 ? std::to_string(alpha).c_str() : "solid",
+        ImGui::TextDisabled("Alpha %s, tint %s", alpha > 0 ? std::to_string(alpha).c_str() : "opaque",
                             tint ? "set" : "none");
     }
     ImGui::EndGroup();

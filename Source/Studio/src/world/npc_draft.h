@@ -42,7 +42,7 @@ TomlTable npc_draft(const MapData &map, int base);
 void set_npc_text(TomlTable &fields, const std::string &name, const std::string &description);
 /* the mean of the five attributes, at least 1 */
 int npc_level(const TomlTable &fields);
-/* `fields` with attributes, pools, the skills it has, weapon and armour bonus and experience scaled from its own
+/* `fields` with attributes, pools, the skills it has, weapon and armor bonus and experience scaled from its own
    level to `level`; unchanged at its own level */
 TomlTable scale_npc(const TomlTable &fields, int level);
 /* The kind (index into map.npcs) an NPC like the draft can be placed from, with what differs as its own values; the one

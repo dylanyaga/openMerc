@@ -30,7 +30,7 @@ float &sprite_zoom()
 void sprite_zoom_slider()
 {
     ImGui::SetNextItemWidth(120);
-    ImGui::SliderFloat("##spritezoom", &sprite_zoom(), 0.5f, 2.5f, "zoom %.1fx");
+    ImGui::SliderFloat("##spritezoom", &sprite_zoom(), 0.5f, 2.5f, "Zoom %.1fx");
     sprite_zoom() = std::clamp(sprite_zoom(), 0.5f, 2.5f);
 }
 

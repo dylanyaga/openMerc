@@ -626,7 +626,7 @@ TEST_CASE("a character's files are matched by the last number in their names")
     CHECK(at[8] == "14296.png");
     CHECK(at[66] == "14354.png");
     CHECK(offset_files({"8.png", "008.png"}, err).empty());
-    CHECK(err.find("two files") != std::string::npos);
+    CHECK(err.find("Two files") != std::string::npos);
 }
 
 TEST_CASE("fitting moves a picture by its own nudge")
@@ -734,7 +734,7 @@ TEST_CASE("a PNG is imported as the next free sprite, refused when the number or
     CHECK_FALSE(files.import_png((s.dir / "notpng.png").string(), FIRST_NEW_SPRITE + 2, true, err));
     write_test_png(s.dir / "huge.png", 600, 20, 1);
     CHECK_FALSE(files.import_png((s.dir / "huge.png").string(), FIRST_NEW_SPRITE + 2, true, err));
-    CHECK(err.find("at most") != std::string::npos);
+    CHECK(err.find("the limit is") != std::string::npos);
     CHECK_FALSE(files.has_file(FIRST_NEW_SPRITE + 2));
     CHECK(files.next_free() == FIRST_NEW_SPRITE + 2);
 }
@@ -851,7 +851,7 @@ TEST_CASE("the original packaged graphics are read and match the converted sprit
                 }
             }
         }
-        CHECK_MESSAGE(bad * 100 <= a->w * a->h, "sprite ", e.number, " differs in ", bad, " values");
+        CHECK_MESSAGE(bad * 100 <= a->w * a->h, "Sprite ", e.number, " differs in ", bad, " values");
         SDL_DestroySurface(a);
         SDL_DestroySurface(b4);
         compared++;

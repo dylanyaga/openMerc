@@ -367,7 +367,7 @@ TEST_CASE("add new art: walls and some animations get a lowered picture after ea
                                            return !alpha_at(w.fitted[picture], 5, s->h - w.keep - 1) &&
                                                   alpha_at(w.fitted[picture], 5, s->h - 1);
     };
-    const char *const HOW_HIGH = "height when walls are hidden";
+    const char *const HOW_HIGH = "Height when walls are hidden";
 
     REQUIRE(fit(WIZARD_WALL, 2, false) == 4);
     CHECK_FALSE(cut(0));
@@ -416,9 +416,9 @@ TEST_CASE("add new art: another kind of thing starts without the light of the on
 
     w.frame.start();
     screen.frame();
-    screen.click("An object with two states");
+    screen.click("Object with two states");
     w.light = {ArtForm::DoorX, 12, 3, 4};
-    screen.click("An object with two states"); /* the same: nothing is lost */
+    screen.click("Object with two states"); /* the same: nothing is lost */
     CHECK(w.light.form == ArtForm::DoorX);
     screen.click("Walls and trees");
     CHECK(w.light == ArtLight());

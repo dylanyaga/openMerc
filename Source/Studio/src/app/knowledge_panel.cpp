@@ -22,6 +22,7 @@
 #include "app/list_table.h"
 #include "app/template_picker.h"
 #include "world/text_search.h"
+#include "world/words.h"
 
 namespace {
 
@@ -97,9 +98,9 @@ bool answer_row(KnowledgeAnswer &a, const std::vector<PickEntry> &chars)
     bool keep = false;
 
     box_cell();
-    keep |= text_box("##needed", needed, WORDS_TEXT, "words");
+    keep |= text_box("##needed", needed, WORDS_TEXT, "Words");
     box_cell();
-    keep |= text_box("##others", others, WORDS_TEXT, "words ? ! $");
+    keep |= text_box("##others", others, WORDS_TEXT, "Words ? ! $");
     if (needed != needed_before || others != others_before) {
         set_words(a, needed, others);
     }
@@ -108,7 +109,7 @@ bool answer_row(KnowledgeAnswer &a, const std::vector<PickEntry> &chars)
     box_cell();
     keep |= number_box("##level", a.level, 0, LEVEL_MAX);
     box_cell();
-    keep |= pick_template("##npc", chars, a.npc, "(any)");
+    keep |= pick_template("##npc", chars, a.npc, "(Any)");
     box_cell();
     int deed = 0;
 
@@ -119,7 +120,7 @@ bool answer_row(KnowledgeAnswer &a, const std::vector<PickEntry> &chars)
     }
     if (choice("##does", deed, (int)std::size(KNOWLEDGE_DEEDS) + 1, [](int i) {
             return i ? std::string(KNOWLEDGE_DEEDS[i - 1].name) + ": " + KNOWLEDGE_DEEDS[i - 1].what
-                     : std::string("says the text");
+                     : std::string("Says the text");
         })) {
         a.deed = deed ? KNOWLEDGE_DEEDS[deed - 1].name : "";
         keep = true;
@@ -134,18 +135,18 @@ bool topic_form(KnowledgeTopic &topic, const MapData &map)
 
     ImGui::SeparatorText(topic.number == KNOWN_BY_ALL ? "What every NPC can answer"
                                                       : ("Topic " + std::to_string(topic.number)).c_str());
-    keep |= text_box(label_above("Name", 360, "For you: players never see it."), topic.name, 60, "what it is about");
-    if (begin_list(
-                "##answers",
-                {{"Must be said", -2, "All of these words have to be in the sentence, or the answer hardly ever fits."},
-                 {"May be said", -2,
-                  "Words that make the answer fit better. ? and ! are the marks, $ is the NPC's own name."},
-                 {"It says", -5, "%s is the name of who asks."},
-                 {"Level", 44, "Only an NPC with at least this much \"Knows how much\" gives the answer."},
-                 {"Only", -2, "Only this NPC, or this kind of NPC, gives the answer."},
-                 {"Does", -2, "What the answer does besides the text, or in place of it."},
-                 {"", 132}},
-                false)) {
+    keep |= text_box(label_above("Name", 360, "Only shown in Studio; players never see it"), topic.name, 60,
+                     "What it is about");
+    if (begin_list("##answers",
+                   {{"Must be said", -2, "All of these words must be in the sentence, or the answer hardly ever fits"},
+                    {"May be said", -2,
+                     "Words that make the answer fit better. ? and ! are the marks, $ is the NPC's own name."},
+                    {"It says", -5, "%s stands for the name of the player who asks"},
+                    {"Level", 44, "Only an NPC with at least this much \"Knows how much\" gives the answer"},
+                    {"Only", -2, "Only this NPC, or this kind of NPC, gives the answer"},
+                    {"Does", -2, "What the answer does besides the text, or instead of it"},
+                    {"", 132}},
+                   false)) {
         keep |= edited_rows(topic.answers, [&chars](KnowledgeAnswer &a) { return answer_row(a, chars); });
         end_list();
     }
@@ -160,8 +161,8 @@ bool words_form(Knowledge &k)
 {
     bool keep = false;
 
-    ImGui::SeparatorText("Words that are not read");
-    dim_text("An NPC goes over them as if they had not been said, so no answer may ask for one.");
+    ImGui::SeparatorText("Ignored words");
+    dim_text("NPCs skip these words, so no answer may require one.");
     std::string ignored = join_words(k.ignored);
     const std::string before = ignored;
 
@@ -169,18 +170,18 @@ bool words_form(Knowledge &k)
     if (ignored != before) {
         k.ignored = split_words(lower_text(ignored));
     }
-    ImGui::SeparatorText("Words that are read as another");
-    dim_text("The answers use the first word only: the others count as if it had been said.");
-    if (begin_list("##same", {{"Is read", -1}, {"For any of", -4}, {"", 132}}, false)) {
+    ImGui::SeparatorText("Synonyms");
+    dim_text("Answers use the first word only. The others count as if it had been said.");
+    if (begin_list("##same", {{"Word", -1}, {"Also said as", -4}, {"", 132}}, false)) {
         keep |= edited_rows(k.same, [](SameWords &same) {
             box_cell();
-            const bool named = text_box("##meaning", same.meaning, KNOWLEDGE_WORD_LETTERS, "word");
+            const bool named = text_box("##meaning", same.meaning, KNOWLEDGE_WORD_LETTERS, "Word");
 
             if (named) {
                 same.meaning = lower_text(same.meaning);
             }
             box_cell();
-            return words_box("##words", same.words, "words") || named;
+            return words_box("##words", same.words, "Words") || named;
         });
         end_list();
     }
@@ -202,21 +203,21 @@ bool riddles_form(Knowledge &k, KnowledgeUi &ui)
 {
     bool keep = false;
 
-    ImGui::SeparatorText("The riddles of the labyrinth's riddlers");
-    choice(label_above("Riddler", 360, "The NPC whose topic has this number asks them."), ui.riddler, RIDDLER_COUNT,
+    ImGui::SeparatorText("Riddles of the Labyrinth");
+    choice(label_above("Riddler", 360, "The NPC whose topic has this number asks them"), ui.riddler, RIDDLER_COUNT,
            [&k](int n) { return riddler_name(k, n); });
     ImGui::PushID(ui.riddler);
     Riddler &r = k.riddlers[ui.riddler];
 
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Who solves one is brought to");
+    ImGui::TextUnformatted("Solving one takes the player to");
     ImGui::SameLine();
     ImGui::SetNextItemWidth(60);
     keep |= number_box("##x", r.x, 0, MAP_SIZE - 1);
     ImGui::SameLine();
     ImGui::SetNextItemWidth(60);
     keep |= number_box("##y", r.y, 0, MAP_SIZE - 1);
-    if (begin_list("##riddles", {{"The riddle, line by line", -3}, {"Any of these words is right", -2}, {"", 132}},
+    if (begin_list("##riddles", {{"Riddle, line by line", -3}, {"Any of these words solves it", -2}, {"", 132}},
                    false)) {
         keep |= edited_rows(r.riddles, [](Riddle &riddle) {
             std::string text;
@@ -240,7 +241,7 @@ bool riddles_form(Knowledge &k, KnowledgeUi &ui)
                 }
             }
             box_cell();
-            return words_box("##solutions", riddle.solutions, "words") || told;
+            return words_box("##solutions", riddle.solutions, "Words") || told;
         });
         end_list();
     }
@@ -256,21 +257,21 @@ bool switches_form(Knowledge &k, KnowledgeUi &ui)
 {
     bool keep = false;
 
-    ImGui::SeparatorText("The notes on the labyrinth's switches");
-    dim_text("Each switch of a row gets one of the row's notes: it has to be on when the note is true. A row needs at "
+    ImGui::SeparatorText("Notes on the Labyrinth's switches");
+    dim_text("Each switch in a row gets one of the row's notes and must be on when the note is true. A row needs at "
              "least " +
              std::to_string(SWITCHES_IN_ROW) + ".");
     choice(label_above("Row", 200), ui.row, SWITCH_ROWS, [](int n) { return "Row " + std::to_string(n + 1); });
     ImGui::PushID(ui.row);
     std::vector<SwitchNote> &notes = k.notes[ui.row];
 
-    if (begin_list("##notes", {{"True", 40}, {"The note", -1}, {"", 132}}, false)) {
+    if (begin_list("##notes", {{"True", 40}, {"Note", -1}, {"", 132}}, false)) {
         keep |= edited_rows(notes, [](SwitchNote &note) {
             ImGui::TableNextColumn();
             const bool turned = ImGui::Checkbox("##true", &note.is_true);
 
             box_cell();
-            return text_box("##text", note.text, SWITCH_NOTE_TEXT, "what it says") || turned;
+            return text_box("##text", note.text, SWITCH_NOTE_TEXT, "What it says") || turned;
         });
         end_list();
     }
@@ -292,7 +293,7 @@ void try_it(const MapData &map, KnowledgeUi &ui)
                            : Knower{std::max(ui.chosen, KNOWN_BY_ALL), LEVEL_MAX, -1};
 
     ImGui::SeparatorText("Try it");
-    ImGui::InputTextWithHint(label_above(npc ? ("Say to " + npc->name).c_str() : "Say to an NPC who knows all of it"),
+    ImGui::InputTextWithHint(label_above(npc ? ("Say to " + npc->name).c_str() : "Say to an NPC who knows everything"),
                              "Where is the bank?", ui.say, sizeof(ui.say));
     if (!ui.say[0]) {
         return;
@@ -312,7 +313,7 @@ void try_it(const MapData &map, KnowledgeUi &ui)
             coloured_text(GOOD, std::string("(") + d.what + ")");
         }
     }
-    dim_text("for: " + join_words(a->words));
+    dim_text("For: " + join_words(a->words));
 }
 
 } // namespace
@@ -344,7 +345,7 @@ std::string knowledge_list(Editor &ed, const MapData &map, KnowledgeUi &ui)
     if (ImGui::Button("Delete") && chosen) {
         Knowledge after = k;
 
-        said = "deleted topic " + std::to_string(chosen->number) + ", " + chosen->name + " (Ctrl+Z brings it back)";
+        said = "Deleted topic " + std::to_string(chosen->number) + ", " + chosen->name + " (Ctrl+Z to undo)";
         std::erase_if(after.topics, [&](const KnowledgeTopic &t) { return t.number == ui.chosen; });
         ed.put_knowledge(after);
     }
@@ -363,7 +364,7 @@ std::string knowledge_list(Editor &ed, const MapData &map, KnowledgeUi &ui)
         }
     }
     ImGui::SetNextItemWidth(-FLT_MIN);
-    ImGui::InputTextWithHint("##find", "topic, word or number", ui.find, sizeof(ui.find));
+    ImGui::InputTextWithHint("##find", "Filter by topic, word or number", ui.find, sizeof(ui.find));
     const std::string want = lower_text(ui.find);
 
     if (begin_list("##topics", {{"No.", 34}, {"Topic", -3}, {"Answers", 60}}, true)) {
@@ -429,10 +430,10 @@ int knowledge_details(const MapData &map, KnowledgeUi &ui)
 
     check(map, ui);
     if (const auto wrong = ui.problems.find(chosen_file(map.knowledge, ui.chosen)); wrong != ui.problems.end()) {
-        coloured_text(BAD, wrong->second);
-        dim_text("It is not saved until that is put right.");
+        coloured_text(BAD, capitalised(wrong->second));
+        dim_text("It cannot be saved until this is fixed.");
     } else {
-        coloured_text(GOOD, "Nothing is wrong with it.");
+        coloured_text(GOOD, "No problems found.");
     }
     if (std::find(ui.knowers.begin(), ui.knowers.end(), ui.asked) == ui.knowers.end()) {
         ui.asked = ui.knowers.empty() ? 0 : ui.knowers.front();
@@ -468,8 +469,8 @@ int knowledge_details(const MapData &map, KnowledgeUi &ui)
     try_it(map, ui);
     ImGui::Separator();
     if (!ui.problems.empty()) {
-        dim_text("Topics and pages in red: the server would refuse them.");
+        dim_text("The server would refuse the topics and pages shown in red.");
     }
-    dim_text("Edits are saved with Ctrl+S into content/knowledge; Ctrl+P brings them to the server.");
+    dim_text("Ctrl+S saves to content/knowledge. Ctrl+P pushes to the server.");
     return show;
 }

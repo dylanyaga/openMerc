@@ -17,6 +17,7 @@
 #include <cstdlib>
 #include <functional>
 #include "Common/flags.h"
+#include "world/words.h"
 #include "world/ground.h"
 #include "Common/placed_item.h"
 #include "Common/placed_npc.h"
@@ -195,7 +196,7 @@ bool Editor::fill(int x, int y, std::string &err)
         return true;
     }
     if (brush.layer == Layer::Decor) {
-        err = "decorations are not flooded: use the pencil, or the rectangle for a row of them";
+        err = "Fill does not work on decorations. Use the pencil or the rectangle.";
         return false;
     }
     learn_table(brush.layer, brush.sprite);
@@ -226,7 +227,7 @@ bool Editor::fill(int x, int y, std::string &err)
         todo.pop_back();
         region.push_back(i);
         if ((int)region.size() > FILL_LIMIT) {
-            err = "the region is larger than " + std::to_string(FILL_LIMIT) + " tiles: nothing was changed";
+            err = "The region is larger than " + std::to_string(FILL_LIMIT) + " tiles. Nothing was changed.";
             return false;
         }
         const int next[4][2] = {{tx - 1, ty}, {tx + 1, ty}, {tx, ty - 1}, {tx, ty + 1}};
@@ -296,11 +297,11 @@ void Editor::pick(int x, int y)
 bool Editor::area_ok(const Area &a, std::string &err)
 {
     if (a.x1 < 0 || a.y1 < 0 || a.x2 >= MAP_SIZE || a.y2 >= MAP_SIZE || a.x1 > a.x2 || a.y1 > a.y2) {
-        err = "the corners must lie on the map, from the top left to the bottom right";
+        err = "The corners must be on the map, from the top left to the bottom right.";
     } else if (a.name.empty() || a.name.size() > AREA_NAME_MAX) {
-        err = "a name of 1 to " + std::to_string(AREA_NAME_MAX) + " bytes is needed";
+        err = "Enter a name of 1 to " + std::to_string(AREA_NAME_MAX) + " bytes.";
     } else if (a.flag < 0 || a.flag >= AREA_HOWS) {
-        err = "how is 0..3";
+        err = "The preposition must be 0 to 3.";
     } else {
         return true;
     }
@@ -330,7 +331,7 @@ bool Editor::edit_recipes(const Recipes &after, std::string &err)
 
         if (!toml_parse(soulstone_toml(after.soulstone_equipment, temps), t, why) ||
             !soulstone_from_toml(t, again, temps, why)) {
-            err = std::string("soulstone: ") + why;
+            err = std::string("Soulstone: ") + why;
             return false;
         }
     }
@@ -377,7 +378,7 @@ bool Editor::edit_zone(int id, const Zone &after, std::string &err)
     std::string why;
 
     if (id < 1 || id > 65535) {
-        err = "a zone number is 1 to 65535";
+        err = "A zone number must be 1 to 65535.";
         return false;
     }
     if (!toml_parse(zone_toml(z), t, why) || !zone_from_toml(t, id, again, why)) { /* what is written must read back */
@@ -409,7 +410,7 @@ bool Editor::delete_zone(int id, std::string &err)
         used += t.zone == id;
     }
     if (used) {
-        err = "zone " + std::to_string(id) + " is still painted on " + std::to_string(used) + " tiles";
+        err = "Zone " + std::to_string(id) + " is still painted on " + counted((size_t)used, "tile") + ".";
         return false;
     }
     std::map<int, Zone> zones = map.zones;
@@ -441,7 +442,7 @@ void Editor::set_areas(std::vector<Area> after)
 bool Editor::edit_area(int index, const Area &a, std::string &err)
 {
     if (index < 0 || index >= (int)map.areas.size()) {
-        err = "no such area";
+        err = "There is no such area.";
         return false;
     }
     if (!area_ok(a, err)) {
@@ -487,13 +488,13 @@ bool Editor::can_place_npc(int index, int x, int y, std::string &err) const
         return true; /* off the map */
     }
     if (!MapData::inside(x, y) || x == 0 || y == 0) {
-        err = "an NPC must stand on the map";
+        err = "An NPC must stand on the map.";
         return false;
     }
     const int at = map.npc_at[(size_t)x + (size_t)y * MAP_SIZE];
 
     if (at >= 0 && at != index) {
-        err = "another NPC is on that tile";
+        err = "Another NPC is on this tile.";
         return false;
     }
     return true;
@@ -550,11 +551,11 @@ bool Editor::npc_changes(int index, TomlTable fields, std::map<int, Npc> &change
     Npc n = was;
 
     if (was.deleted) {
-        err = "the NPC was removed";
+        err = "The NPC was removed.";
         return false;
     }
     if (kind && k < 0) {
-        err = "there is no kind " + std::to_string(kind);
+        err = "There is no kind " + std::to_string(kind);
         return false;
     }
     map.npc_schema.sort(fields);
@@ -567,7 +568,7 @@ bool Editor::npc_changes(int index, TomlTable fields, std::map<int, Npc> &change
     Npc top = kind ? now(k) : n; /* the character template that changes */
 
     if (kind && n.x == 0) {
-        err = "a placed NPC must stand on the map";
+        err = "A placed NPC must stand on the map.";
         return false;
     }
     if (kind && map.placed_npcs_of(kind).size() == 1) { /* the kind gets all that is not the NPC's own already */
@@ -586,7 +587,7 @@ bool Editor::npc_changes(int index, TomlTable fields, std::map<int, Npc> &change
         top.sync();
     } else if (kind) {
         if (const std::string key = npc_kinds_difference(was.table, n.table); !key.empty()) {
-            err = key + " comes from the kind: change it there, or make this a kind of its own";
+            err = key + " comes from the kind. Change it there, or create a kind from this one.";
             return false;
         }
         n.own |= npc_own_differences(was.table, n.table);
@@ -674,7 +675,7 @@ bool Editor::number_npc(Npc &n, std::string &err) const
         top = std::max(top, o.number);
     }
     if (top + 1 > MAXTCHARS - 1) {
-        err = "no number is free for a character";
+        err = "There is no free number for a character.";
         return false;
     }
     n.number = top + 1;
@@ -693,7 +694,7 @@ int Editor::new_npc(Npc n, int x, int y, std::string &err)
         const int k = map.npc_index(n.kind());
 
         if (k < 0) {
-            err = "there is no kind " + std::to_string(n.kind());
+            err = "There is no kind " + std::to_string(n.kind());
             return -1;
         }
         if (!take_from_kind(n, map.npcs[(size_t)k].table, err)) {
@@ -707,7 +708,7 @@ int Editor::new_npc(Npc n, int x, int y, std::string &err)
 int Editor::add_npc(int source, int x, int y, std::string &err, const TomlTable &own)
 {
     if (source < 0 || source >= (int)map.npcs.size() || map.npcs[(size_t)source].deleted) {
-        err = "no such kind";
+        err = "There is no such kind.";
         return -1;
     }
     Npc n = map.npcs[(size_t)source];
@@ -754,7 +755,7 @@ int Editor::make_own_npc_kind(int index, std::string &err)
     Npc n = map.npcs[(size_t)index];
 
     if (n.deleted || !n.kind()) {
-        err = n.deleted ? "the NPC was removed" : "it has no kind";
+        err = n.deleted ? "The NPC was removed." : "It has no kind.";
         return -1;
     }
     history.begin();
@@ -775,7 +776,7 @@ bool Editor::use_npc_kinds_values(int index, uint32_t values, std::string &err)
     const int k = n.kind() ? map.npc_index(n.kind()) : -1;
 
     if (n.deleted || k < 0) {
-        err = n.deleted ? "the NPC was removed" : "it has no kind";
+        err = n.deleted ? "The NPC was removed." : "It has no kind.";
         return false;
     }
     if (!(n.own & values)) {
@@ -809,7 +810,7 @@ static bool free_tile_near(int x, int y, const std::function<bool(int, int, std:
             }
         }
     }
-    err = "no free tile within 4 tiles";
+    err = "There is no free tile within 4 tiles.";
     return false;
 }
 
@@ -839,12 +840,12 @@ int Editor::next_item_number() const
 bool Editor::can_place(int index, int x, int y, std::string &err) const
 {
     if (!MapData::inside(x, y) || (x == 0 && y == 0)) {
-        err = "an item must stand on the map, not on tile 0,0";
+        err = "An item must stand on the map, not on tile 0,0.";
         return false;
     }
     for (int i = map.item_at(x, y); i >= 0; i = map.items[(size_t)i].next) {
         if (i != index) {
-            err = "another item is on that tile";
+            err = "Another item is on this tile.";
             return false;
         }
     }
@@ -897,7 +898,7 @@ int Editor::duplicate_item(int index, std::string &err)
 
     it.number = next_item_number();
     if (it.number > MAXITEM - 1) {
-        err = "no item number is free";
+        err = "There is no free item number.";
         return -1;
     }
     if (!free_tile_near(
@@ -974,13 +975,13 @@ int Editor::add_item(int tmpl, int x, int y, std::string &err, const TomlTable &
 int Editor::add_item_in_step(int tmpl, int x, int y, std::string &err, const std::function<void(TomlTable &)> &adjust)
 {
     if (tmpl < 0 || tmpl >= (int)map.item_templates.size()) {
-        err = "no such kind";
+        err = "There is no such kind.";
         return -1;
     }
     const int number = next_item_number();
 
     if (number > MAXITEM - 1) {
-        err = "no item number is free";
+        err = "There is no free item number.";
         return -1;
     }
     if (!can_place(-1, x, y, err)) {
@@ -1025,7 +1026,7 @@ int Editor::make_quest_item(int like, std::string &err)
     const ItemTemplate *const from = item_template_of(map, like);
 
     if (!from) {
-        err = "there is no item " + std::to_string(like);
+        err = "There is no item " + std::to_string(like);
         return -1;
     }
     const TomlTable old = from->table;
@@ -1049,7 +1050,7 @@ int Editor::add_item_template_in_step(const TomlTable &fields, std::string &err)
         top = std::max(top, t.number);
     }
     if (top + 1 >= MAXTITEM) {
-        err = "no number is free for a kind";
+        err = "There is no free number for a kind.";
         return -1;
     }
     ItemTemplate t;
@@ -1068,11 +1069,11 @@ bool Editor::replace_item_template(int index, const TomlTable &fields, std::stri
     ItemTemplate t = map.item_templates[(size_t)index];
 
     if (t.deleted) {
-        err = "the kind was removed";
+        err = "The kind was removed.";
         return false;
     }
     if (table_int(fields, "used") == 0) {
-        err = "used must not be 0";
+        err = "\"In use\" must not be 0.";
         return false;
     }
     t.table = fields;
@@ -1103,7 +1104,7 @@ int Editor::make_own_kind(int item, std::string &err)
     PlacedItem it = map.items[(size_t)item];
 
     if (it.deleted) {
-        err = "the item was deleted";
+        err = "The item was deleted.";
         return -1;
     }
     history.begin();
@@ -1126,7 +1127,7 @@ bool Editor::use_kinds_values(int item, uint32_t values, std::string &err)
     const ItemTemplate *kind = item_template_of(map, (int)table_int(it.table, "temp"));
 
     if (it.deleted || !kind) {
-        err = it.deleted ? "the item was deleted" : "it has no kind";
+        err = it.deleted ? "The item was deleted." : "It has no kind.";
         return false;
     }
     if (!(it.own & values)) {
@@ -1147,11 +1148,11 @@ bool Editor::replace_item(int index, const TomlTable &fields, std::string &err)
     PlacedItem it = map.items[(size_t)index];
 
     if (it.deleted) {
-        err = "the item was deleted";
+        err = "The item was deleted.";
         return false;
     }
     if (table_int(fields, "used") == 0) {
-        err = "used must not be 0 (delete the item instead)";
+        err = "\"In use\" must not be 0. Delete the item instead.";
         return false;
     }
     const TomlTable was = it.table;
@@ -1162,11 +1163,11 @@ bool Editor::replace_item(int index, const TomlTable &fields, std::string &err)
         const ItemTemplate *kind = item_template_of(map, (int)number);
 
         if (!kind) {
-            err = "there is no kind " + std::to_string(number);
+            err = "There is no kind " + std::to_string(number);
             return false;
         }
         if (const std::string key = kinds_difference(was, fields); !key.empty()) {
-            err = key + " comes from the kind: change it there, or make this its own kind";
+            err = key + " comes from the kind. Change it there, or create a kind from this one.";
             return false;
         }
         it.own |= own_differences(was, fields);

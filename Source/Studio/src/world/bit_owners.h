@@ -24,7 +24,7 @@
 
 inline std::string bit_text(int bit)
 {
-    return bit >= 0 ? "bit " + std::to_string(bit) : bit == -1 ? "no bit" : "several bits";
+    return bit >= 0 ? "Bit " + std::to_string(bit) : bit == -1 ? "No bit" : "Several bits";
 }
 
 /* every placed item of the family as an Info {item, bit, problem}, its bit read by bit_of (-1 none, -2 several) */

@@ -336,17 +336,17 @@ const char *tool_name(Tool t)
     case Tool::Select:
         return "Select";
     case Tool::Pencil:
-        return "Draw";
+        return "Pencil";
     case Tool::Rect:
-        return "Rect Fill";
+        return "Rectangle fill";
     case Tool::Fill:
-        return "Flood";
+        return "Fill";
     case Tool::Pick:
         return "Eyedropper";
     case Tool::Item:
         return "Place";
     case Tool::Region:
-        return "Region Select";
+        return "Rectangle select";
     case Tool::Wand:
         return "Wand";
     case Tool::Area:

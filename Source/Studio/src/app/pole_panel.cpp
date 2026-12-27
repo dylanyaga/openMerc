@@ -38,16 +38,15 @@ const char *const BIT_HELP = "Every pole owns one of 128 bits in a player's reco
 void pole_list(Editor &ed, const MapData &map, ItemUi &ui, PoleUi &state)
 {
     if (ed.brush.tool == Tool::Item) { /* making a new pole */
-        ImGui::TextWrapped("Click the map to put a new pole there. It gets the next free bit and a name made from "
-                           "it.");
-        ImGui::InputInt(label_above("average experience", 130, EXP_HELP), &state.exp, 500, 5000);
+        ImGui::TextWrapped("Click the map to place a new pole. It gets the next free bit and a name based on it.");
+        ImGui::InputInt(label_above("Average experience", 130, EXP_HELP), &state.exp, 500, 5000);
         state.exp = std::clamp(state.exp, 1, 2000000000);
         const int bit = next_free_pole_bit(map);
 
         if (bit < 0) {
-            ImGui::TextColored(WARN, "all 128 bits are in use");
+            ImGui::TextColored(WARN, "All 128 bits are in use");
         } else {
-            ImGui::TextWrapped("It will be %s: %s.", bit_text(bit).c_str(), pole_name(bit).c_str());
+            ImGui::TextWrapped("Next free: %s, %s.", bit_text(bit).c_str(), pole_name(bit).c_str());
         }
         ImGui::TextWrapped("A player gets %lld to %lld (never more than a tenth of their total experience).",
                            (long long)pole_least(state.exp), (long long)pole_most(state.exp));
@@ -61,8 +60,8 @@ void pole_list(Editor &ed, const MapData &map, ItemUi &ui, PoleUi &state)
         ui.selected = -1;
     }
     ImGui::SetNextItemWidth(-1);
-    ImGui::InputTextWithHint("##polefilter", "filter by name, place or experience", state.filter, sizeof(state.filter));
-    ImGui::Checkbox("only poles with a problem", &state.problems_only);
+    ImGui::InputTextWithHint("##polefilter", "Filter by name, place or experience", state.filter, sizeof(state.filter));
+    ImGui::Checkbox("Only poles with a problem", &state.problems_only);
     const std::string want = lower_text(state.filter);
     const std::vector<PoleInfo> all = poles(map);
     std::vector<const PoleInfo *> shown;
@@ -125,7 +124,7 @@ ItemPanelResult pole_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &
     form.name();
     int exp = (int)pole_exp(ui.form);
 
-    ImGui::InputInt(label_above("average experience", 130, EXP_HELP), &exp, 500, 5000);
+    ImGui::InputInt(label_above("Average experience", 130, EXP_HELP), &exp, 500, 5000);
     if (ImGui::IsItemDeactivatedAfterEdit()) {
         set_item_slot(ui.form, POLE_EXP, std::max(exp, 1));
         form.apply();
@@ -139,10 +138,10 @@ ItemPanelResult pole_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &
     if (problem != PoleProblem::None) {
         ImGui::TextColored(WARN, "%s", pole_problem_text(problem));
         if (problem != PoleProblem::NoExp) {
-            form.free_bit(next_free_pole_bit(map), "all 128 bits are in use",
+            form.free_bit(next_free_pole_bit(map), "All 128 bits are in use",
                           "players who used it before will find it new again",
-                          "Makes a kind of its own with the bit. A character that already used the pole keeps the "
-                          "old bit, so it counts as new for them.");
+                          "Creates a separate kind with this bit. A character that already used the pole keeps the old "
+                          "bit, so it counts as new for them.");
         }
     }
     dim_text("A player gets " + std::to_string(pole_least(pole_exp(it.table))) + " to " +
@@ -160,7 +159,7 @@ void pole_overlay(const MapData &map, MapView &view)
 
         char text[32];
 
-        snprintf(text, sizeof(text), "%lld xp", (long long)p.exp);
+        snprintf(text, sizeof(text), "%lld exp.", (long long)p.exp);
         view.tags.push_back({it.x, it.y, text, (Uint8)255, (Uint8)(bad ? 130 : 230), (Uint8)(bad ? 80 : 120)});
     }
 }

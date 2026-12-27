@@ -19,6 +19,7 @@
 #include "app/workspace_parts.h"
 #include "edit/save_plan.h"
 #include "world/area_names.h"
+#include "world/words.h"
 #include "world/npc_kinds.h"
 
 namespace {
@@ -165,14 +166,16 @@ void Studio::unsaved_question()
     };
 
     if (asked == Ask::Restore) {
-        ImGui::Text("This puts back the files of the last save from the backup\n"
-                    "(%s/.studio-backup) and reloads: edits not saved are lost.",
+        ImGui::Text("This restores the files of the last save from the backup\n(%s/.studio-backup) and reloads them. "
+                    "Unsaved changes will be lost.",
                     d.project.content.c_str());
         if (ImGui::Button("Restore")) {
             close(true);
         }
     } else {
-        ImGui::Text("%d files have changes that are not saved.", (int)d.editor.history.unsaved_files().size());
+        const size_t files = d.editor.history.unsaved_files().size();
+
+        ImGui::Text("%s unsaved changes.", (counted(files, "file") + (files == 1 ? " has" : " have")).c_str());
         if (ImGui::Button("Save")) {
             close(d.save() && !d.editor.history.dirty()); /* a quest that is not ready is held back: it would be lost */
         }
@@ -206,14 +209,13 @@ void Studio::menus()
         if (ImGui::MenuItem("Save", "Ctrl+S", false, d.editor.history.dirty())) {
             d.save();
         }
-        if (ImGui::MenuItem("Push to the server", "Ctrl+P", false, !d.pushing())) {
+        if (ImGui::MenuItem("Push to server", "Ctrl+P", false, !d.pushing())) {
             d.push();
         }
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-            ImGui::SetTooltip(
-                    "Saves, and has the server load the files, also while people play.\nNPCs that changed come "
-                    "back after ten seconds; doors and switches are as the files have them.\nWorld: %s",
-                    d.server.world.c_str());
+            ImGui::SetTooltip("Saves and makes the server load the files, even while people play.\nChanged NPCs come "
+                              "back after ten seconds; doors and switches return to what the files say.\nWorld: %s",
+                              d.server.world.c_str());
         }
         if (ImGui::MenuItem("Import sprites...")) {
             import_open = true;
@@ -224,8 +226,7 @@ void Studio::menus()
         if (ImGui::MenuItem("Reload from content")) {
             ask(Ask::Reload);
         }
-        if (ImGui::MenuItem("Undo the last save (from the backup)", nullptr, false,
-                            backup_count(d.project.content) > 0)) {
+        if (ImGui::MenuItem("Undo last save (from backup)", nullptr, false, backup_count(d.project.content) > 0)) {
             ask(Ask::Restore);
         }
         if (ImGui::MenuItem("Quit", "Ctrl+Q")) {
@@ -244,7 +245,7 @@ void Studio::menus()
         if (ImGui::MenuItem("Go to...", "Ctrl+F", false, on_map())) {
             go_to.want_open = true;
         }
-        if (ImGui::MenuItem("Check the map...")) {
+        if (ImGui::MenuItem("Check map...")) {
             check();
             open_issues = true;
         }
@@ -252,7 +253,7 @@ void Studio::menus()
     }
     if (ImGui::BeginMenu("View")) {
         ImGui::MenuItem("Minimap", nullptr, &minimap.shown);
-        if (ImGui::MenuItem("Reload the icons")) { /* after changing the pictures in icons/ */
+        if (ImGui::MenuItem("Reload icons")) { /* after changing the pictures in icons/ */
             d.icons.load(d.renderer, d.icons.folder);
         }
         ImGui::MenuItem("Grid (zoom 1 and up)", "G", &o.grid);
@@ -270,7 +271,7 @@ void Studio::menus()
         if (ImGui::MenuItem("Flag colours", "L")) {
             d.enter(Workspace::Flags);
         }
-        if (ImGui::MenuItem("Go to the town", "Home")) {
+        if (ImGui::MenuItem("Go to town", "Home")) {
             d.view.centre_on(d.home_x, d.home_y);
         }
         ImGui::EndMenu();
@@ -572,20 +573,20 @@ void Studio::status_line()
         if (view.hover_x >= 0) {
             const std::string where = area_names_at(d.map.areas, view.hover_x, view.hover_y);
 
-            ImGui::Text("tile %d, %d%s%s", view.hover_x, view.hover_y, where.empty() ? "" : " - ", where.c_str());
+            ImGui::Text("Tile %d, %d%s%s", view.hover_x, view.hover_y, where.empty() ? "" : " - ", where.c_str());
         } else {
-            ImGui::TextUnformatted("tile -");
+            ImGui::TextUnformatted("Tile -");
         }
         ImGui::SameLine(0, 24);
-        ImGui::Text("zoom %.3g", view.camera.zoom);
+        ImGui::Text("Zoom %.3g", view.camera.zoom);
         ImGui::SameLine(0, 24);
         ImGui::Text("%d chunks, %zu items, loaded in %.2f s", d.map.chunk_files, d.map.items.size(),
                     d.map.load_seconds);
         ImGui::SameLine(0, 24);
         if (d.overview.done()) {
-            ImGui::TextUnformatted("overview ready");
+            ImGui::TextUnformatted("Overview ready");
         } else {
-            ImGui::Text("overview %d%% (painting waits for it)", (int)(d.overview.progress() * 100));
+            ImGui::Text("Overview %d%% (painting waits for it)", (int)(d.overview.progress() * 100));
         }
         ImGui::SameLine(0, 24);
         ImGui::Text("%.0f fps", fps);
@@ -628,9 +629,9 @@ void Studio::issue_list()
         return;
     }
     if (issues.empty()) {
-        ImGui::Text("Nothing wrong found.");
+        ImGui::Text("No problems found.");
     } else {
-        ImGui::Text("%zu problems (click one to go there)", issues.size());
+        ImGui::Text("%s (click one to go there)", counted(issues.size(), "problem").c_str());
     }
     ImGui::Separator();
     ImGui::BeginChild("##issues", ImVec2(0, -ImGui::GetFrameHeightWithSpacing()));
@@ -664,7 +665,7 @@ void Studio::unsaved_list()
     }
     const std::vector<std::string> unsaved = d.editor.history.unsaved_files();
 
-    ImGui::Text("A save writes %zu files", unsaved.size());
+    ImGui::Text("Saving writes %s", counted(unsaved.size(), "file").c_str());
     ImGui::Separator();
     ImGui::BeginChild("##unsavedfiles", ImVec2(0, -ImGui::GetFrameHeightWithSpacing()));
     for (const std::string &f : unsaved) {
@@ -847,7 +848,7 @@ void Studio::frame(float dt)
     issue_list();
     unsaved_list();
     if (const int made = import_window(d.picks.items.choice, import_open); made > 0) {
-        d.say("sprite " + std::to_string(made) + " imported");
+        d.say("Sprite " + std::to_string(made) + " imported");
     }
     for (int index : d.editor.history.take_changed()) { /* the overview follows the edits */
         d.overview.update_tile(index % MAP_SIZE, index / MAP_SIZE);

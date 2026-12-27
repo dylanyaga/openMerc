@@ -114,9 +114,8 @@ Folders checkout_folders()
 
 AskProject::AskProject(Project &p, const Folders &k, SDL_Window *over)
     : ask(over, "Where is openMerc?",
-          "Studio could not find the game's files. It needs the content (the folder Source/Server/content)\n"
-          "and the pictures (Resources/Graphics). The top folder of openMerc leads to both.\n"
-          "Your answer is remembered.",
+          "Studio cannot find the game's files. It needs the content (Source/Server/content)\nand the pictures "
+          "(Resources/Graphics). Choose the top folder of openMerc to find both.\nYour choice is remembered.",
           [this](const std::string &folder, std::string &err) { return good(folder, err); }),
       project(p), known(k)
 {}

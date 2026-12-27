@@ -151,7 +151,7 @@ TEST_CASE("the question: the top folder is the answer to both, and the project i
 {
     Question q;
 
-    CHECK(q.screen.shows("could not find the game's files"));
+    CHECK(q.screen.shows("cannot find the game's files"));
     CHECK_FALSE(q.named(q.elsewhere));
     CHECK(q.screen.shows("Neither the content nor the pictures are in " + q.elsewhere.string()));
     CHECK_FALSE(q.named(q.elsewhere / "nowhere"));

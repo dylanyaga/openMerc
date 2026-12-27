@@ -169,7 +169,7 @@ std::vector<SDL_Surface *> fit_frames(const std::vector<SDL_Surface *> &pics, co
         work.push_back(c);
     }
     if (box.empty()) {
-        err = "there is nothing to see in the pictures";
+        err = "The pictures are empty.";
         free_frames(work);
         return out;
     }
@@ -195,8 +195,8 @@ std::vector<SDL_Surface *> fit_frames(const std::vector<SDL_Surface *> &pics, co
     const int cw = round_up(half * 2), ch = round_up(-(box.top + dy));
 
     if (cw > most || ch > most) {
-        err = "the result would be " + std::to_string(cw) + " x " + std::to_string(ch) + ": at most " +
-              std::to_string(most) + " on a side";
+        err = "The result would be " + std::to_string(cw) + " x " + std::to_string(ch) + ", but the limit is " +
+              std::to_string(most) + " on a side.";
         free_frames(work);
         return out;
     }
@@ -223,7 +223,7 @@ SDL_Surface *pad_to_blocks(SDL_Surface *pic)
 SDL_Surface *floor_tile(SDL_Surface *pic, std::string &err)
 {
     if (pic->w != ART_BLOCK || (pic->h != ART_BLOCK && pic->h != ART_BLOCK / 2)) {
-        err = "a floor picture is 32 x 32, or 32 x 16 for the diamond alone";
+        err = "A floor picture must be 32 x 32, or 32 x 16 for the diamond alone.";
         return nullptr;
     }
     SDL_Surface *c = SDL_ConvertSurface(pic, SDL_PIXELFORMAT_RGBA32);

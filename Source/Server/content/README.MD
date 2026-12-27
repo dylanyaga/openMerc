@@ -63,7 +63,7 @@ rules: `src/storage/content.h`, `Common/toml.h`.
 - Files are TOML; in the other records only fields that aren't zero are written. A file's number
   counts; the name after it is for people.
 - To change the world: edit the files, then `merc-server load-content` (in
-  Studio: *File > Push to the server*), also while the server runs. NPCs that
+  Studio: *File > Push to server*), also while the server runs. NPCs that
   are new or changed come ten seconds later. `merc-server reload-content`
   (server stopped) makes all NPCs again and clears what lies loose on the
   ground; players keep what they have. Or the other way round: change the

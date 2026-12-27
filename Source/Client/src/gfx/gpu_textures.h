@@ -80,6 +80,7 @@ class GpuTextures {
     std::vector<Waiting> waiting_;
     std::vector<unsigned char> bytes_;
 
+    const Texture &unknown();
     void load(Slot &slot, const std::string &file, bool grey);
     SDL_GPUTexture *make_layers(int w, int h, int layers);
     SDL_GPUTexture *kept(const SDL_GPUTextureCreateInfo &info);

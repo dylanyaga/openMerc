@@ -190,6 +190,7 @@ void write_pictures()
         write_png("interface/font." + std::to_string(font), 96 * 6, 11,
                   [](int x, int y) { return x / 6 == 'A' - 32 && y >= 1 && y < 10 ? SOLID | 0x804000u : 0u; });
     }
+    write_png("interface/unknown", 32, 32, [](int, int) { return SOLID | 0xE03CC8u; });
     write_png("interface/stone_red", 8, 8, [](int x, int) { return SOLID | (x == 0 ? 0xFF0000u : 0x400000u); });
     write_png("interface/mark_offer", 4, 14, [](int, int) { return SOLID | 0x808080u; });
     write_png("interface/mark_answer", 10, 14, [](int, int) { return SOLID | 0xffffffu; });
@@ -441,6 +442,21 @@ TEST_CASE("picture: an item can be see-through and coloured, the next one is as 
     CHECK(colour(0, 0) == GREY);
     CHECK(std::abs((int)(colour(128, 0) & 255) - 64) <= 1);
     CHECK(colour(0, 0xFF0000) == 0x800000);
+}
+
+TEST_CASE("picture: a sprite this client has no picture of is seen as such, no sprite is not")
+{
+    const int none = app().sprites.end();
+    const Frame p = shot([none](Renderer &r) {
+        r.icon(none, 100, 100);
+        r.icon(none + 5000, 200, 100); /* somebody's next picture */
+        r.icon(0, 300, 100);
+    });
+
+    CHECK(p.at(116, 116) == 0xE03CC8);
+    CHECK(p.at(216, 116) == 0xE03CC8);
+    CHECK(p.at(316, 116) != 0xE03CC8);
+    CHECK(screen->shape(none).bottom < screen->shape(none).top); /* it throws no shadow */
 }
 
 TEST_CASE("picture: text, in the font's own colour or in one that is asked for, larger or half there")

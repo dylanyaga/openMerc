@@ -812,6 +812,7 @@
 997 = "things/doors/iron_slit_west_east.open"
 998 = "things/doors/iron_slit_west_east.shut"
 999 = "ground/unseen"
+1000 = "ground/unknown"
 1001 = "ground/orange"
 1002 = "ground/sand"
 1003 = "ground/jungle.1"

@@ -132,7 +132,8 @@ int table_holder(int x, int y)
 struct Gatherer {
     DrawList &list;
     bool snowy = false; /* snow lies somewhere in the view: the sprites carry how much in their effect */
-    const int unseen = picture(Picture::unseen_ground); /* the floor of the tiles the player does not see */
+    const int unseen = picture(Picture::unseen_ground);   /* the floor of the tiles the player does not see */
+    const int unknown = picture(Picture::unknown_ground); /* and of those this client has no picture for */
     std::vector<DrawItem> names = {}; /* the names over the characters: they come after the weather, or it hides them */
     int ch_now = 0; /* (add() leaves items to the tile) the character number of the tile object() is gathering */
 
@@ -226,7 +227,7 @@ void Gatherer::floor(int x, int y)
     }
     tmp |= tile_tint(t);
 
-    tile = t.back ? t.back : unseen;
+    tile = !t.back ? unseen : t.back == app().sprites.end() ? unknown : t.back; /* (the end: ToldSprites) */
     if (const NumberedSprites &sprites = app().sprites; sprites.facts(tile).twinkles) {
         const int pictures = sprites.book().sprites()[(size_t)sprites.picture(tile)->sprite].count;
 

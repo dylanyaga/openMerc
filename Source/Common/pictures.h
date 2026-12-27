@@ -59,6 +59,8 @@
     X(setup_backdrop, "interface/setup_backdrop") /* repeated behind the setup screen */                               \
     /* the floor of a tile the player does not see */                                                                  \
     X(unseen_ground, "ground/unseen")                                                                                  \
+    /* the floor of one whose picture this client does not have */                                                     \
+    X(unknown_ground, "ground/unknown")                                                                                \
     /* what happens on a tile, a picture for each step (see Tile in the protocol) */                                   \
     X(blood, "effects/blood.1") /* by how hard the blow was */                                                         \
     X(tomb_rising, "effects/tomb_rising.1")                                                                            \

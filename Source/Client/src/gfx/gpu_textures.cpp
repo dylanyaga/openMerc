@@ -213,13 +213,28 @@ const Texture &GpuTextures::sprite(int nr)
 {
     static const Texture none;
 
-    if (nr <= 0 || nr >= (int)sprites_.size()) {
+    if (nr <= 0) {
         return none;
+    }
+    if (nr >= (int)sprites_.size()) { /* the server shows what this client has no picture of (ToldSprites) */
+        return unknown();
     }
     Slot &slot = sprites_[(size_t)nr];
 
     if (!slot.tried) {
         load(slot, app().sprites.file(nr), false);
+    }
+    return slot.texture;
+}
+
+/* a frame with a question mark; it is no thing, so it throws no shadow */
+const Texture &GpuTextures::unknown()
+{
+    Slot &slot = others_["unknown"];
+
+    if (!slot.tried) {
+        load(slot, "interface/unknown", false);
+        slot.texture.shape = {};
     }
     return slot.texture;
 }

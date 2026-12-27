@@ -29,8 +29,9 @@ class ToldSprites {
     /* this one of the server's is that one here */
     void means(uint32_t theirs, int ours);
 
-    /* 0 for 0, no sprite. One that this client has no picture of gets a number that has none, and so does somebody
-       (is_somebody: a character is wanted) who is no character here: his other pictures would be anything's. */
+    /* 0 for 0, no sprite. One that this client has no picture of gets a number that has none (GpuTextures draws a frame
+       with a question mark for it), and so does somebody (is_somebody: a character is wanted) who is no character here:
+       his other pictures would be anything's. */
     int ours(uint32_t theirs, bool is_somebody);
 
   private:

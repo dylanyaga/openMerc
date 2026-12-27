@@ -138,25 +138,6 @@ TEST_CASE("draw list: no map yet is the unseen floor everywhere, top row first")
     CHECK(!l.selected_visible);
 }
 
-TEST_CASE("draw list: a tile the player does not see has the floor for that, the others their own")
-{
-    DrawList l;
-    KnownSprites sprites;
-    cmap *t = fresh_map();
-    std::map<int, int> floors;
-
-    sprites.own().read();
-    REQUIRE(picture(Picture::unseen_ground) > 0);
-    t[5 + 7 * MAPX].back = t[5 + 7 * MAPX].ba_sprite = 100;
-    gather_world(l, 1);
-    for (const DrawItem &it : l.items) {
-        if (it.kind == DrawItem::Floor) {
-            floors[it.nr]++;
-        }
-    }
-    CHECK(floors == std::map<int, int>{{100, 1}, {picture(Picture::unseen_ground), TILEX * TILEY - 1}});
-}
-
 TEST_CASE("draw list: an empty map is every tile's floor, and nothing for the things that are not there")
 {
     DrawList l;
@@ -231,6 +212,29 @@ std::string at_tile(int x, int y)
 }
 
 } // namespace
+
+TEST_CASE("draw list: a tile the player does not see has the floor for that, the others their own")
+{
+    DrawList l;
+    KnownSprites sprites;
+    cmap *t = fresh_map();
+    std::map<int, int> floors;
+
+    sprites.own().read();
+    REQUIRE(picture(Picture::unseen_ground) > 0);
+    t[5 + 7 * MAPX].back = t[5 + 7 * MAPX].ba_sprite = 100;
+    gather_world(l, 1);
+    for (const DrawItem &it : l.items) {
+        if (it.kind == DrawItem::Floor) {
+            floors[it.nr]++;
+        }
+    }
+    CHECK(floors == std::map<int, int>{{100, 1}, {picture(Picture::unseen_ground), TILEX * TILEY - 1}});
+
+    /* one the client has no picture of is a floor too, not a thing that stands there */
+    t[5 + 7 * MAPX].back = t[5 + 7 * MAPX].ba_sprite = app().sprites.end();
+    CHECK(at_tile(5, 7) == std::to_string(picture(Picture::unknown_ground)));
+}
 
 TEST_CASE("draw list: what the player is about to do is marked where he does it")
 {

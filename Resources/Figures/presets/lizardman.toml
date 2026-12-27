@@ -4,9 +4,6 @@ kind = "lizard"
 # how long the weapon is, in tenths of a pixel
 weapon = 186
 
-# the sliders of his shape that are not at 100 percent
-shape = [["Build", 130], ["Shoulders", 116], ["Arm width", 112], ["Leg width", 108]]
-
 # name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
 materials = [
   ["skin", 36, 160, 42, 26, 60, 40, 18, 12],

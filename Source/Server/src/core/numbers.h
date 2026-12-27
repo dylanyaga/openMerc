@@ -140,7 +140,7 @@
 #define IT_BLACKCANDLE               740  /* Black Candle */
 #define IT_BSCOIN_STAR               761  /* Black Stronghold Coin, Star Part */
 #define IT_BSCOIN_CIRCLE             762  /* Black Stronghold Coin, Circle Part */
-#define IT_BSCOIN_EMPTY              763  /* Black Stronghold Coin, Empty Part */
+#define IT_BSCOIN_EMPTY              763  /* Black Stronghold Coin, Moon Part */
 #define IT_ANKHAMULET                768  /* Amulet of Ankh */
 #define IT_GREENLINGESSENCE          833  /* Greenling Eye Essence */
 #define IT_BELT                      1106 /* Belt (what a rainbow belt is made from) */

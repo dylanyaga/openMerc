@@ -1,8 +1,8 @@
 # item template 763
 used                = 1
-name                = "Black Stronghold Coin, Empty Part "
+name                = "Black Stronghold Coin, Moon Part"
 reference           = "part of a coin"
-description         = "A part of a bigger coin showing a star."
+description         = "A part of a bigger coin showing a moon."
 flags               = 17213445780
 value               = 15
 power               = 40

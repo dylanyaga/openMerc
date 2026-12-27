@@ -18,7 +18,8 @@
 
 namespace {
 
-/* a setting of SDL for one case; SDL_Quit forgets them all */
+/* what SDL uses in one case; SDL_Quit forgets it. "dummy" loads neither the graphics driver nor D-Bus, which keep memory
+   to the end: a leak for the sanitizer tests */
 void drivers(const char *video, const char *render)
 {
     SDL_SetHintWithPriority(SDL_HINT_VIDEO_DRIVER, video, SDL_HINT_OVERRIDE);
@@ -38,7 +39,7 @@ TEST_CASE("the program's window: what was begun is ended again, whether or not i
 
     SUBCASE("it opens")
     {
-        drivers("offscreen", "software");
+        drivers("dummy", "software");
         {
             const UiWindow screen("a title", "an-id", 320, 200);
 
@@ -64,7 +65,7 @@ TEST_CASE("the program's window: what was begun is ended again, whether or not i
     }
     SUBCASE("nothing can draw in the window")
     {
-        drivers("offscreen", "no such driver");
+        drivers("dummy", "no such driver");
         {
             const UiWindow screen("a title", "an-id", 320, 200);
 

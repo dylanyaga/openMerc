@@ -67,12 +67,12 @@ void records_out_of_range(size_t n, size_t count, size_t record)
 }
 #endif
 
-bool World::create()
+bool World::create(int ground_sprite)
 {
     struct map ground;
 
     memset(&ground, 0, sizeof(ground));
-    ground.sprite = SPR_GROUND1; /* a new map is plain ground */
+    ground.sprite = (unsigned short)ground_sprite;
 
     if (!map.allocate((size_t)MAPX * MAPY, &ground) || !chars.allocate(MAXCHARS) ||
         !char_templates.allocate(MAXTCHARS) || !items.allocate(MAXITEM) || !item_templates.allocate(MAXTITEM) ||

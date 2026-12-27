@@ -150,10 +150,22 @@ std::vector<Tile> read_tiles(const char *file)
     std::vector<Tile> all;
     std::ifstream in(file);
     Tile t;
+    std::string floor, foreground, item, decor, item_on; /* their sprites' names, "-" = none */
+    const auto number = [&](const std::string &name) {
+        const int n = name == "-" ? 0 : app().sprites.number_of(name);
 
-    while (in >> t.x >> t.y >> t.floor >> t.foreground >> t.item >> t.roofed >> t.decor >> t.decor_x >> t.decor_y >>
-           t.item_x >> t.item_y >> t.blocks >> t.item_on >> t.light_off >> t.light_on >> t.colour >> t.lamps_off >>
-           t.lamps_on >> t.day >> t.door >> t.alpha) {
+        if (!n && name != "-") {
+            fprintf(stderr, "bench: %s: there is no sprite %s\n", file, name.c_str());
+            exit(1);
+        }
+        return n;
+    };
+
+    while (in >> t.x >> t.y >> floor >> foreground >> item >> t.roofed >> decor >> t.decor_x >> t.decor_y >> t.item_x >>
+           t.item_y >> t.blocks >> item_on >> t.light_off >> t.light_on >> t.colour >> t.lamps_off >> t.lamps_on >>
+           t.day >> t.door >> t.alpha) {
+        t.floor = number(floor), t.foreground = number(foreground), t.item = number(item);
+        t.decor = number(decor), t.item_on = number(item_on);
         all.push_back(t);
     }
     if (all.size() != (size_t)TILEX * TILEY) {
@@ -204,15 +216,15 @@ void put_up(const Scene &s, const std::vector<Tile> &tiles, int w, int h)
         t = cmap{};
         t.x = (unsigned short)tiles[(size_t)n].x;
         t.y = (unsigned short)tiles[(size_t)n].y;
-        t.ba_sprite = (unsigned short)tiles[(size_t)n].floor;
-        t.fg_sprite = (unsigned short)tiles[(size_t)n].foreground;
-        t.decor = (unsigned short)tiles[(size_t)n].decor;
+        t.ba_sprite = tiles[(size_t)n].floor;
+        t.fg_sprite = tiles[(size_t)n].foreground;
+        t.decor = tiles[(size_t)n].decor;
         t.decor_x = (signed char)tiles[(size_t)n].decor_x;
         t.decor_y = (signed char)tiles[(size_t)n].decor_y;
         const Tile &of = tiles[(size_t)n];
         const bool lamps = s.hour < 7 || s.hour > 19; /* they are lit in the evening */
 
-        t.it_sprite = (unsigned short)((of.door ? !s.shut : lamps) ? of.item_on : of.item);
+        t.it_sprite = (of.door ? !s.shut : lamps) ? of.item_on : of.item;
         t.it_light = (unsigned char)std::max(0, std::min(250, lamps ? of.light_on : of.light_off));
         t.it_alpha = (unsigned char)of.alpha;
         t.it_light_colour = (unsigned)of.colour;
@@ -231,7 +243,7 @@ void put_up(const Scene &s, const std::vector<Tile> &tiles, int w, int h)
 
         if (stands && !strstr(s.name, "door ")) { /* (nobody stands in the light there) */
             t.ch_nr = t.ch_id = (unsigned short)(n + 1);
-            t.ch_sprite = 5072;
+            t.ch_sprite = picture(Picture::mercenary_m);
             t.ch_speed = 10;
             t.ch_alpha = strstr(s.name, "ghosts") && dx % 2 ? 100 : 0; /* every second can be seen through */
             t.ch_status = s.where == 3 ? who_status : dx % 2 ? 40 : 1; /* walking right, or standing */
@@ -296,18 +308,18 @@ int main(int argc, char **argv)
     BenchPlatform platform;
     BenchSocket socket;
     GpuRenderer screen;
-    const std::vector<Tile> town = read_tiles(argv[2]), forest = read_tiles(argv[3]), dungeon = read_tiles(argv[4]),
-                            mirror = read_tiles(argv[5]);
-    const std::vector<Tile> *const places[] = {&town, &forest, &dungeon, &mirror};
     const int picture_at = getenv("AT") ? atoi(getenv("AT")) : 18; /* the frame that is saved */
     const char *const only = getenv("ONLY");                       /* the scenes with this in their name */
 
     app().platform = &platform;
-    if (std::string err; !app().sprites.load(std::string(argv[1]) + "/sprites", err)) {
+    if (std::string err; !app().sprites.load_counted(std::string(argv[1]) + "/sprites", err)) {
         fprintf(stderr, "bench: %s\n", err.c_str());
         return 1;
     }
     client().forms.read(app().sprites);
+    const std::vector<Tile> town = read_tiles(argv[2]), forest = read_tiles(argv[3]), dungeon = read_tiles(argv[4]),
+                            mirror = read_tiles(argv[5]);
+    const std::vector<Tile> *const places[] = {&town, &forest, &dungeon, &mirror};
     app().renderer = &screen;
     app().socket = &socket;
     app().init_done = 1;

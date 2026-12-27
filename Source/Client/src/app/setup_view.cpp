@@ -34,8 +34,6 @@ enum Font {
     FONT_HINT = 3
 };
 
-static constexpr int BACKDROP = 5; /* the sprite of the 128 x 128 tile behind everything */
-
 static void text(int x, int y, Font font, const std::string &s)
 {
     app().renderer->puttext(x, y, font, s.c_str());
@@ -130,7 +128,7 @@ void draw_setup(const SetupScreen &s)
     const Login &login = client().login;
     const std::string status = s.status();
 
-    app().renderer->tile_sprite(BACKDROP);
+    app().renderer->tile_sprite(picture(Picture::setup_backdrop));
     app().renderer->stone_rect(Stone::Navy, 100, 40, 600, 520); /* the game's navy stone */
     app().renderer->showbox(100, 40, 600, 520, FRAME);
 

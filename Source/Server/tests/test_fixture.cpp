@@ -30,7 +30,7 @@ TEST_CASE("fixture: a blank world has plain ground and nobody on it")
         used += world.items[in].used != USE_EMPTY;
     }
     CHECK(used == 0);
-    CHECK(world.map[ARENA_X + ARENA_Y * MAPX].sprite == SPR_GROUND1);
+    CHECK(world.map[ARENA_X + ARENA_Y * MAPX].sprite == PLAIN_GROUND);
     CHECK(world.map[ARENA_X + ARENA_Y * MAPX].ch == 0);
 }
 

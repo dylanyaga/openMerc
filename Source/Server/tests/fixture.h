@@ -36,6 +36,7 @@ Non-commercial use only, as the original licence asks.
 #include "listener.h"
 
 /* the middle of the map: the tiles around it are plain ground */
+constexpr int PLAIN_GROUND = 1008; /* the floor of a blank world */
 constexpr int ARENA_X = 500;
 constexpr int ARENA_Y = 500;
 

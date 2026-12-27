@@ -11,25 +11,26 @@
 
  **************************************************************************/
 #include "core/compat.h"
+#include "app/app.h"
 #include "app/races.h"
 
 const char *const race_name[RACES + 1] = {
         "", "Templar", "Mercenary", "Harakim", "Seyan'Du", "Arch-Templar", "Arch-Harakim", "Warrior", "Sorcerer"};
 
-/* by race: the server's templates and the first picture of the character's set, male and female */
+/* by race: the server's templates and what they look like, male and female */
 static const struct {
     int male, female;
-    int male_sprite, female_sprite;
+    Picture male_look, female_look;
 } races[RACES + 1] = {
-        {0, 0, 0, 0},
-        {3, 77, 2000, 8144},
-        {2, 76, 5072, 7120},
-        {4, 78, 4048, 6096},
-        {13, 79, 3024, 11216},
-        {544, 549, 23504, 24528},
-        {545, 550, 29648, 30672},
-        {547, 552, 25552, 26576},
-        {546, 551, 28624, 27600},
+        {},
+        {3, 77, Picture::templar_m, Picture::templar_f},
+        {2, 76, Picture::mercenary_m, Picture::mercenary_f},
+        {4, 78, Picture::harakim_m, Picture::harakim_f},
+        {13, 79, Picture::seyan_du_m, Picture::seyan_du_f},
+        {544, 549, Picture::arch_templar_m, Picture::arch_templar_f},
+        {545, 550, Picture::arch_harakim_m, Picture::arch_harakim_f},
+        {547, 552, Picture::warrior_m, Picture::warrior_f},
+        {546, 551, Picture::sorcerer_m, Picture::sorcerer_f},
 };
 
 void race_of_template(int nr, int *race, int *sex)
@@ -63,6 +64,7 @@ int race_sprite(int race, int sex)
     if (race < 1 || race > RACES) {
         return 0;
     }
-    /* the eight standing pictures are 8 apart; the seventh faces the viewer */
-    return (sex == 2 ? races[race].female_sprite : races[race].male_sprite) + 48;
+    const int look = picture(sex == 2 ? races[race].female_look : races[race].male_look);
+
+    return look ? look + 48 : 0; /* the eight standing pictures are 8 apart; the seventh faces the viewer */
 }

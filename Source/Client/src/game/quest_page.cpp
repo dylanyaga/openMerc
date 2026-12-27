@@ -123,7 +123,7 @@ void QuestPage::received(const merc_QuestGifts &m)
     for (unsigned n = 0; n < m.gift_count && coming_.gifts.size() < MOST_GIFTS; n++) {
         const merc_QuestGift &g = m.gift[n];
 
-        coming_.gifts.push_back({sent_value(g.kind), g.amount, g.name, (int)(g.sprite & 0xffff), g.choice});
+        coming_.gifts.push_back({sent_value(g.kind), g.amount, g.name, (int)g.sprite, g.choice});
     }
 }
 

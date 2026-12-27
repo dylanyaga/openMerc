@@ -30,7 +30,7 @@ Non-commercial use only, as the original licence asks.
 
 BlankWorld::BlankWorld() : cwd((fs::create_directories(dir.path / ".save"), dir.path))
 {
-    REQUIRE(world.create());
+    REQUIRE(world.create(PLAIN_GROUND));
     globals()->dlight = 255;
     globals()->ticker = 1;
     game().item_pool.init();

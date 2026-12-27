@@ -89,8 +89,8 @@ TEST_CASE("connection: open resets the slot")
     CHECK(c->addr == 0x0100007fu);
     CHECK(c->in_len == 0);
     CHECK(c->iptr == c->optr);
-    CHECK(v(c->cmap[0].ba_sprite) == SPR_EMPTY);
-    CHECK(v(c->smap[TILEX * TILEY - 1].ba_sprite) == SPR_EMPTY);
+    CHECK(v(c->cmap[0].ba_sprite) == 0);
+    CHECK(v(c->smap[TILEX * TILEY - 1].ba_sprite) == 0);
     CHECK(c->lasttick == (unsigned)v(world.globals->ticker));
 }
 
@@ -114,7 +114,7 @@ TEST_CASE("connection: a slot opened again knows nothing of what its last player
     CHECK(c.wide.x == 0);
     CHECK(c.seen_by == -1);
     CHECK(v(c.smap[5].ch_nr) == 0);
-    CHECK(v(c.smap[5].ba_sprite) == SPR_EMPTY);
+    CHECK(v(c.smap[5].ba_sprite) == 0);
     close(sv[0]);
     close(sv[1]);
     c.sock = 0;

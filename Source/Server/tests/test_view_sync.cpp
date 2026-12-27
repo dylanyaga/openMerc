@@ -813,7 +813,7 @@ TEST_CASE("view sync: beyond the map's edges the window shows empty ground")
             const int idx = rig.index_of(x, y);
 
             INFO("tile ", x, ",", y);
-            CHECK(v(rig.ear.c.smap[idx].ba_sprite) == SPR_EMPTY);
+            CHECK(v(rig.ear.c.smap[idx].ba_sprite) == 0);
             CHECK(v(rig.ear.c.smap[idx].it_sprite) == 0);
             CHECK(v(rig.ear.c.smap[idx].ch_sprite) == 0);
         }
@@ -987,16 +987,16 @@ TEST_CASE("view sync: the corner tile and the tiles beyond the map's right edge"
     {
         Rig rig({.x = 2, .y = 2});
 
-        CHECK(v(rig.ear.c.smap[rig.index_of(0, 0)].ba_sprite) == SPR_GROUND1); /* the map's first tile is a tile */
+        CHECK(v(rig.ear.c.smap[rig.index_of(0, 0)].ba_sprite) == PLAIN_GROUND); /* the map's first tile is a tile */
     }
     {
         Rig rig({.x = MAPX - 3, .y = ARENA_Y});
 
         for (int x = MAPX; x < MAPX + 3; x++) {
             INFO("beyond the edge: ", x);
-            CHECK(v(rig.ear.c.smap[rig.index_of(x, ARENA_Y)].ba_sprite) == SPR_EMPTY);
+            CHECK(v(rig.ear.c.smap[rig.index_of(x, ARENA_Y)].ba_sprite) == 0);
         }
-        CHECK(v(rig.ear.c.smap[rig.index_of(MAPX - 1, ARENA_Y)].ba_sprite) == SPR_GROUND1);
+        CHECK(v(rig.ear.c.smap[rig.index_of(MAPX - 1, ARENA_Y)].ba_sprite) == PLAIN_GROUND);
     }
 }
 
@@ -1310,9 +1310,9 @@ TEST_CASE("view sync: in the dark a character still sees its own tile and nothin
     rig.me->flags |= CF_UPDATE;
     game().view.clear_all();
     rig.step();
-    CHECK(v(rig.ear.c.smap[rig.index_of(ARENA_X, ARENA_Y)].ba_sprite) == SPR_GROUND1);
-    CHECK(v(rig.ear.c.smap[rig.index_of(ARENA_X + 2, ARENA_Y)].ba_sprite) == SPR_EMPTY);
-    CHECK(v(rig.ear.c.smap[rig.index_of(ARENA_X, ARENA_Y + 2)].ba_sprite) == SPR_EMPTY);
+    CHECK(v(rig.ear.c.smap[rig.index_of(ARENA_X, ARENA_Y)].ba_sprite) == PLAIN_GROUND);
+    CHECK(v(rig.ear.c.smap[rig.index_of(ARENA_X + 2, ARENA_Y)].ba_sprite) == 0);
+    CHECK(v(rig.ear.c.smap[rig.index_of(ARENA_X, ARENA_Y + 2)].ba_sprite) == 0);
 }
 
 TEST_CASE("view sync: what an item on the ground says of itself: warm, worth a look, usable")
@@ -1386,21 +1386,21 @@ TEST_CASE(
     const int inner = rig.index_of(ARENA_X, ARENA_Y - TILEY / 2 + 10);
     const int right = rig.index_of(ARENA_X + TILEX / 2 - 1, ARENA_Y); /* and its last column */
 
-    CHECK(v(rig.ear.c.smap[top].ba_sprite) == SPR_GROUND1);
-    CHECK(v(rig.ear.c.smap[right].ba_sprite) == SPR_GROUND1);
+    CHECK(v(rig.ear.c.smap[top].ba_sprite) == PLAIN_GROUND);
+    CHECK(v(rig.ear.c.smap[right].ba_sprite) == PLAIN_GROUND);
     world.globals->flags |= GF_SPEEDY;
     world.globals->load_avg = 9000;
     game().view.update(rig.ear.c); /* enters the mode: everything is forgotten and drawn again, smaller */
     CHECK(v(rig.ear.c.smap[top].ba_sprite) == 0);
     CHECK(v(rig.ear.c.smap[right].ba_sprite) == 0);
     CHECK(v(rig.ear.c.smap[right - 2].ba_sprite) == 0);
-    CHECK(v(rig.ear.c.smap[right - 3].ba_sprite) == SPR_GROUND1);
-    CHECK(v(rig.ear.c.smap[rig.index_of(ARENA_X - TILEX / 2, ARENA_Y)].ba_sprite) == SPR_GROUND1);
-    CHECK(v(rig.ear.c.smap[inner].ba_sprite) == SPR_GROUND1);
+    CHECK(v(rig.ear.c.smap[right - 3].ba_sprite) == PLAIN_GROUND);
+    CHECK(v(rig.ear.c.smap[rig.index_of(ARENA_X - TILEX / 2, ARENA_Y)].ba_sprite) == PLAIN_GROUND);
+    CHECK(v(rig.ear.c.smap[inner].ba_sprite) == PLAIN_GROUND);
 
     world.globals->load_avg = 5000;
     game().view.update(rig.ear.c); /* leaves it: a full redraw reaches the top again */
     rig.ear.c.vx = -1;
     game().view.update(rig.ear.c);
-    CHECK(v(rig.ear.c.smap[top].ba_sprite) == SPR_GROUND1);
+    CHECK(v(rig.ear.c.smap[top].ba_sprite) == PLAIN_GROUND);
 }

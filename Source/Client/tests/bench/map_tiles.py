@@ -47,7 +47,9 @@ def main():
     for f in glob.glob(content + '/item_templates/*.toml'):
         with open(f, 'rb') as file:
             kinds[int(re.match(r'\d+', f.rsplit('/', 1)[1])[0])] = tomllib.load(file)
-    for f in glob.glob(content + '/map/*.toml'):
+    with open(content + '/map/legend.toml', 'rb') as file: # what the numbers in the map's files stand for
+        legend = {int(number): name for number, name in tomllib.load(file).items()}
+    for f in glob.glob(content + '/map/[0-9]*.toml'):
         a, b = map(int, re.findall(r'\d+', f.rsplit('/', 1)[1]))
         if abs(a * 32 + 16 - cx) < 56 and abs(b * 32 + 16 - cy) < 56:
             with open(f, 'rb') as file:
@@ -55,8 +57,8 @@ def main():
             for r in range(32):
                 for c in range(32):
                     tiles[a * 32 + c, b * 32 + r] = [d[k][r][c] if k in d else 0 for k in ('sprite', 'fsprite', 'flags')]
-            for c, r, *what in d.get('decor', []):
-                decor[a * 32 + c, b * 32 + r] = what
+            for c, r, number, *moved in d.get('decor', []):
+                decor[a * 32 + c, b * 32 + r] = legend[number], *moved
             for c, r, *what in d.get('item_shift', []):
                 shift[a * 32 + c, b * 32 + r] = what
     for f in glob.glob(content + '/items/*.toml'):
@@ -76,13 +78,14 @@ def main():
         for x in range(cx - N // 2, cx + N // 2):
             floor, foreground, flags = tiles.get((x, y), [0, 0, 0])
             d = items.get((x, y), {})
-            sprites = d.get('sprite', [0, 0])
+            sprites = [name or '-' for name in d.get('sprite', ['', ''])]
             day = 256
             if flags >> 2 & 1:
                 day = next((256 // (a * b) for a, b, dx, dy in near if not tiles.get((x + dx, y + dy), [0, 0, 4])[2] & 4
                             and sees(blocked, x, y, x + dx, y + dy)), 0)
-            print(x, y, floor, foreground, sprites[0], flags >> 2 & 1, *decor.get((x, y), (0, 0, 0)),
-                  *shift.get((x, y), (0, 0)), flags >> 1 & 1, sprites[1] or sprites[0], lights[0].get((x, y), 0),
+            print(x, y, legend.get(floor, '-'), legend.get(foreground, '-'), sprites[0], flags >> 2 & 1,
+                  *decor.get((x, y), ('-', 0, 0)),
+                  *shift.get((x, y), (0, 0)), flags >> 1 & 1, sprites[1] if sprites[1] != '-' else sprites[0], lights[0].get((x, y), 0),
                   lights[1].get((x, y), 0), colour_of(d.get('name', '')), lamps[0].get((x, y), 0), lamps[1].get((x, y), 0),
                   day, int(d.get('driver') in (2, 6, 35, 66) and max(d.get('light', [0])) <= 0), d.get('alpha', 0))
 

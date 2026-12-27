@@ -20,6 +20,7 @@
 #ifndef OPENMERC_GPU_TEXTURES_H
 #define OPENMERC_GPU_TEXTURES_H
 
+#include <array>
 #include <map>
 #include <string>
 #include <utility>
@@ -39,8 +40,8 @@ class GpuTextures {
     /* the picture of a number (app().sprites), or one by its name ("interface/divider"); a missing one is looked for once */
     const Texture &sprite(int nr);
     const Texture &named(const std::string &name);
-    /* the font's shading only, in grey: for text in a chosen colour */
-    const Texture &grey_font(int font);
+    /* one of the four fonts, 0..3; grey: its shading only, for text in a chosen colour */
+    const Texture &font(int font, bool grey);
     /* a picture made in memory: w x h RGBA pixels, new each time */
     const Texture &made(const std::string &name, int w, int h, const unsigned char *rgba);
 
@@ -60,6 +61,7 @@ class GpuTextures {
     };
     std::vector<Slot> sprites_;
     std::map<std::string, Slot> others_;
+    std::array<std::array<Slot, 4>, 2> fonts_; /* their own colours, their shading */
 
     /* the layers of one size: a texture is full, the next one is begun */
     struct Sheet {

@@ -17,6 +17,7 @@
  */
 #include "doctest.h"
 #include "game_scene.h"
+#include "known_sprites.h"
 
 #include "app/screen.h"
 
@@ -158,6 +159,7 @@ void draw(GameScene &s)
 TEST_CASE("quest window: it opens when all of the quest has arrived, and shows it")
 {
     GameScene s;
+    same_numbers({101});
 
     says(merc_Envelope_quest_page_tag, [](auto &b) { b.quest_page.quest = 7; });
     CHECK_FALSE(client().quest_page.open());
@@ -187,6 +189,7 @@ TEST_CASE("quest window: it opens when all of the quest has arrived, and shows i
 TEST_CASE("quest window: an item to get is shown with its picture, on offer and under way")
 {
     GameScene s;
+    same_numbers({16875});
 
     for (const merc_QuestMark mark : {merc_QuestMark_QUEST_OFFERED, merc_QuestMark_QUEST_UNDERWAY}) {
         says(merc_Envelope_quest_page_tag, [mark](auto &b) {
@@ -210,6 +213,7 @@ TEST_CASE("quest window: an item to get is shown with its picture, on offer and 
 TEST_CASE("quest window: a reward that only has a name is shown by it, with a picture if there is one")
 {
     GameScene s;
+    same_numbers({101});
 
     page(7, NPC, merc_QuestMark_QUEST_OFFERED,
          {{merc_QuestGift_Kind_OTHER, 0, "Luck", 0, false},

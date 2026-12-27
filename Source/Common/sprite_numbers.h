@@ -41,6 +41,9 @@ class NumberedSprites {
   public:
     /* reads the folder and its numbers; false with the file and the reason in `err`, and nothing in it */
     bool load(const std::string &folder, std::string &err);
+    /* Reads the folder and counts its pictures itself, from 1; the characters come last, each with all its places. For a
+       program that shows its numbers to nobody. */
+    bool load_counted(const std::string &folder, std::string &err);
 
     const std::string &folder() const
     {
@@ -72,8 +75,15 @@ class NumberedSprites {
     std::vector<int> all() const;
     /* it has a picture, or it is in the block of a character */
     bool taken(int number) const;
+    /* it is in the block of a character */
+    bool is_character(int number) const;
     /* a picture's number; 0: it has none */
     int number_of(const std::string &picture) const;
+    /* the first number above all that are taken, a character's too: it and those after it have no picture */
+    int end() const
+    {
+        return by_number_.empty() ? 1 : (int)by_number_.size();
+    }
 
   private:
     struct Entry {
@@ -82,6 +92,8 @@ class NumberedSprites {
         std::string file;
     };
 
+    /* from there on the picture (a character: all of them) */
+    void give(int number, int picture);
     /* the number of a picture in the book; `number` if it has none */
     int number_at(int picture, int number) const;
 

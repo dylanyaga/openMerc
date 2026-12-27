@@ -105,6 +105,8 @@ struct Connection {
     bool wind_sent;         // the wind has gone to this client
     unsigned wind_version;  // the wind version it was told
 
+    std::vector<bool> sprites_told; // by number: the client knows its name (app/game_net.h)
+
     std::vector<QuestShown> quests_shown; // the quest log as the client has it
     int quest_npc = 0;                    // the NPC his quest window is open at (0 = none that we know of)
 

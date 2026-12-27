@@ -1515,6 +1515,39 @@ TEST_CASE("loading into a running world: a quest that reads differently is sent 
     CHECK(gone[0].gone);
 }
 
+TEST_CASE("loading into a running world: the players' clients are told the sprites' names again if one has changed")
+{
+    RunningWorld w;
+    Speaker ann({.name = "Ann", .x = 45, .y = 45});
+    const auto file = [](const std::string &name) {
+        write_file(new_sprite("sprites", 700, name), "");
+    };
+    const auto told_with_700 = [&ann] {
+        merc_Envelope e = merc_Envelope_init_zero;
+
+        e.which_body = merc_Envelope_hand_tag;
+        e.body.hand.sprite = 700;
+        xsend_message(ann.ear.nr, e);
+        const auto all = messages(ann.ear);
+        return all.front().which_body == merc_Envelope_sprite_names_tag
+                       ? std::string(all.front().body.sprite_names.sprite[0].name)
+                       : "";
+    };
+
+    write_file(new_sprite("sprites", GROUND, "ground/plain"), "");
+    write_file(new_sprite("sprites", 1, "characters/plain/stand/down.1"), "");
+    file("items/pear");
+    app().console.test_command("load-content");
+    CHECK(told_with_700() == "items/pear");
+    app().console.test_command("load-content"); /* nothing is new */
+    CHECK(told_with_700() == "");
+
+    edit("sprites/numbers.toml", "items/pear", "items/plum");
+    fs::rename("sprites/items/pear.png", "sprites/items/plum.png");
+    REQUIRE(has(app().console.test_command("load-content"), "; 1 sprites changed"));
+    CHECK(told_with_700() == "items/plum");
+}
+
 TEST_CASE("loading into a running world: whoever is at a riddle has to begin again when the riddles are others")
 {
     RunningWorld w;

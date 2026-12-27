@@ -120,20 +120,41 @@ int count(const DrawList &l, DrawItem::Kind k)
 
 } // namespace
 
-TEST_CASE("draw list: no map yet is the empty grid, top row first")
+TEST_CASE("draw list: no map yet is the unseen floor everywhere, top row first")
 {
     DrawList l;
+    KnownSprites sprites;
 
+    sprites.own().read();
     fresh_map();
     gather_world(l, 0);
     REQUIRE(l.items.size() == (size_t)TILEX * TILEY);
     CHECK(l.items[0].kind == DrawItem::Sprite);
-    CHECK(l.items[0].nr == SPR_EMPTY);
+    CHECK(l.items[0].nr == picture(Picture::unseen_ground));
     CHECK(l.items[0].x == 0);
     CHECK(l.items[0].y == TILEY - 1);
     CHECK(l.items[0].xoff == -176);
     CHECK(l.items[1].x == 1);
     CHECK(!l.selected_visible);
+}
+
+TEST_CASE("draw list: a tile the player does not see has the floor for that, the others their own")
+{
+    DrawList l;
+    KnownSprites sprites;
+    cmap *t = fresh_map();
+    std::map<int, int> floors;
+
+    sprites.own().read();
+    REQUIRE(picture(Picture::unseen_ground) > 0);
+    t[5 + 7 * MAPX].back = t[5 + 7 * MAPX].ba_sprite = 100;
+    gather_world(l, 1);
+    for (const DrawItem &it : l.items) {
+        if (it.kind == DrawItem::Floor) {
+            floors[it.nr]++;
+        }
+    }
+    CHECK(floors == std::map<int, int>{{100, 1}, {picture(Picture::unseen_ground), TILEX * TILEY - 1}});
 }
 
 TEST_CASE("draw list: an empty map is every tile's floor, and nothing for the things that are not there")
@@ -189,16 +210,18 @@ TEST_CASE("draw list: one busy tile gives its items in the original's order")
 
 namespace {
 
-/* what gather_world draws at a tile, "sprite:effect" each, without the empty sprites; that all have the light of the
-   world is not said */
+/* what gather_world draws at a tile, "sprite:effect" each, without the empty sprites and the unseen floor; that all have
+   the light of the world is not said */
 std::string at_tile(int x, int y)
 {
     DrawList l;
     std::string all;
+    const int unseen = picture(Picture::unseen_ground);
 
     gather_world(l, 1);
     for (const DrawItem &it : l.items) {
-        if ((it.kind == DrawItem::Sprite || it.kind == DrawItem::Floor) && it.nr && it.x == x && it.y == y) {
+        if ((it.kind == DrawItem::Sprite || it.kind == DrawItem::Floor) && it.nr && it.nr != unseen && it.x == x &&
+            it.y == y) {
             const int effect = it.effect & ~(int)FX_LIGHTED;
 
             all += (all.empty() ? "" : " ") + std::to_string(it.nr) + (effect ? ":" + std::to_string(effect) : "");
@@ -215,25 +238,27 @@ TEST_CASE("draw list: what the player is about to do is marked where he does it"
     const int x = 5, y = 7;
     cmap &here = t[x + y * MAPX];
     cplayer &pl = client().world.pl;
+    KnownSprites sprites;
 
+    sprites.own().read();
     here.ch_nr = 77;
     here.ch_id = 9;
     CHECK(at_tile(x, y) == "");
     pl.goto_x = here.x, pl.goto_y = here.y;
-    CHECK(at_tile(x, y) == "31");
+    CHECK(at_tile(x, y) == std::to_string(picture(Picture::mark_goto)));
     pl.goto_x = pl.goto_y = 0;
     pl.attack_cn = 77;
-    CHECK(at_tile(x, y) == "34");
+    CHECK(at_tile(x, y) == std::to_string(picture(Picture::mark_attack)));
     pl.attack_cn = 0;
     pl.misc_action = DR_GIVE, pl.misc_target1 = 9;
-    CHECK(at_tile(x, y) == "45");
+    CHECK(at_tile(x, y) == std::to_string(picture(Picture::mark_use)));
     pl.misc_target1 = here.x, pl.misc_target2 = here.y;
     pl.misc_action = DR_DROP;
-    CHECK(at_tile(x, y) == "32");
+    CHECK(at_tile(x, y) == std::to_string(picture(Picture::mark_drop)));
     pl.misc_action = DR_PICKUP;
-    CHECK(at_tile(x, y) == "33");
+    CHECK(at_tile(x, y) == std::to_string(picture(Picture::mark_pick_up)));
     pl.misc_action = DR_USE;
-    CHECK(at_tile(x, y) == "45");
+    CHECK(at_tile(x, y) == std::to_string(picture(Picture::mark_use)));
     CHECK(at_tile(x + 1, y) == "");
 }
 
@@ -243,17 +268,20 @@ TEST_CASE("draw list: wounds, death and a tomb lie over the character, a death w
     const int x = 5, y = 7;
     cmap &here = t[x + y * MAPX];
 
+    KnownSprites sprites;
+
+    sprites.own().read();
     here.injured = 2;
-    CHECK(at_tile(x, y) == "1080");
+    CHECK(at_tile(x, y) == std::to_string(picture(Picture::blood, 1)));
     here.injured = 0;
     here.death = 3;
-    CHECK(at_tile(x, y) == "282");
+    CHECK(at_tile(x, y) == std::to_string(picture(Picture::death_mist, 2)));
     here.obj2 = 300;
-    CHECK(at_tile(x, y) == "300 282");
+    CHECK(at_tile(x, y) == "300 " + std::to_string(picture(Picture::death_mist, 2)));
     here.death = 0;
     here.tomb = 1;
     here.light = 4;
-    CHECK(at_tile(x, y) == "300:4 240:4");
+    CHECK(at_tile(x, y) == "300:4 " + std::to_string(picture(Picture::tomb_rising)) + ":4");
 }
 
 TEST_CASE("draw list: the tile's floor, thing or character under the mouse is lit, and what is seen in the dark tinted")
@@ -345,6 +373,9 @@ TEST_CASE("draw list: the decoration lies over the foreground and the item over 
     const int x = 5, y = 7;
     cmap &here = t[x + y * MAPX];
 
+    KnownSprites sprites;
+
+    sprites.own().read();
     here.back = 100, here.obj1 = 200, here.obj2 = 300;
     here.fg_sprite = 1242;
     here.decor = 400;
@@ -360,7 +391,8 @@ TEST_CASE("draw list: the decoration lies over the foreground and the item over 
         if (it.x != x || it.y != y || it.kind != DrawItem::Sprite) {
             continue;
         }
-        const bool decor = it.nr == 400, item = it.nr == 200 || it.nr == 33; /* the mark is on the item */
+        const bool decor = it.nr == 400,
+                   item = it.nr == 200 || it.nr == picture(Picture::mark_pick_up); /* the mark is on the item */
 
         INFO("sprite ", it.nr);
         CHECK(it.shift_x == (decor ? -5 : item ? 3 : 0));
@@ -383,6 +415,10 @@ TEST_CASE("draw list: what lies on a long table is drawn after the table tiles i
     DrawList l;
     cmap *t = fresh_map();
 
+    KnownSprites sprites;
+
+    sprites.own().read();
+    const int mark = picture(Picture::mark_pick_up);
     for (int x = 5; x <= 7; x++) {
         for (int y = 6; y <= 7; y++) {
             t[x + y * MAPX].fg_sprite = 1242;
@@ -400,13 +436,14 @@ TEST_CASE("draw list: what lies on a long table is drawn after the table tiles i
     std::string order;
     for (const DrawItem &it : l.items) {
         if (it.kind == DrawItem::Sprite &&
-            (it.nr == 1242 || it.nr == 200 || it.nr == 201 || it.nr == 400 || it.nr == 33)) {
+            (it.nr == 1242 || it.nr == 200 || it.nr == 201 || it.nr == 400 || it.nr == mark)) {
             order += (order.empty() ? "" : " ") + std::to_string(it.nr) + "@" + std::to_string(it.x) + "," +
                      std::to_string(it.y);
         }
     }
     /* rows from y high to low, x low to high: each thing comes after the last table tile in front of its own */
-    CHECK(order == "1242@5,7 1242@6,7 1242@7,7 1242@5,6 1242@6,6 200@5,7 33@5,7 1242@7,6 400@6,7 201@7,6");
+    CHECK(order == "1242@5,7 1242@6,7 1242@7,7 1242@5,6 1242@6,6 200@5,7 " + std::to_string(mark) +
+                           "@5,7 1242@7,6 400@6,7 201@7,6");
 }
 
 TEST_CASE("draw list: Hide lowers a wall and what hangs on it goes, a table keeps what lies on it")

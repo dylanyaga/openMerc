@@ -47,8 +47,15 @@ class GameNetEvents : public NetEvents {
 void xsend(int nr, unsigned char *buf, int len);
 
 struct _merc_Envelope;
+struct _merc_Tile;
 /* one framed message into the tick's frame (for a player who logged in with the framed login) */
 void xsend_message(int nr, const struct _merc_Envelope &message);
+/* The names of the sprites in a message, as far as this client has not been told them: goes before the message itself.
+   (xsend_message does it.) */
+void tell_sprites(Connection &c, const struct _merc_Envelope &message);
+void tell_sprites(Connection &c, const struct _merc_Tile &tile);
+/* the numbers mean something else now: every client is told the names again when it needs them */
+void forget_told_sprites(void);
 int csend(int nr, unsigned char *buf, int len);
 
 #endif

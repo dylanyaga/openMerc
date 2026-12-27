@@ -20,7 +20,7 @@ package merc;
 // (Not the old 24-bit VERSION of the original wire.)
 enum Protocol {
     PROTOCOL_UNKNOWN = 0;
-    PROTOCOL_VERSION = 8;
+    PROTOCOL_VERSION = 9;
 }
 
 // Client -> server, the first message: who is logging in and what it speaks.
@@ -150,12 +150,19 @@ message Reset {}                   // stop what the character is doing
 message Exit {}                    // leave the game (F12)
 message TickReply { uint32 ticker = 1; } // the tick frame just received
 
+// Server to client: what the server means by a sprite's number. Every other message says only the number (0 = no
+// sprite), which means nothing by itself: a client has numbers of its own for its pictures. The name (the picture's
+// place in the folder of sprites, "things/lamps/torch.lit.2"; of somebody who walks the folder, "characters/ghost")
+// comes before the first message that has the number, and again if the number means something else from then on.
+message SpriteName { uint32 number = 1; string name = 2; }
+message SpriteNames { repeated SpriteName sprite = 1; }
+
 // Server to client: a line of the log (chat, game text). `font` 0..3 is its
 // colour; a long line comes in pieces, each but the last with `more`.
 message Log { uint32 font = 1; string text = 2; bool more = 3; }
 
 // Server to client: what a look at a character, a shop's owner, a body or the
-// depot shows. `worn` is the sprite of each worn place 0..13 (35 = unseen);
+// depot shows. `worn` is the sprite of each worn place 0..13;
 // `extended` says the slots of a shop, loot or depot follow in LookSlots.
 message LookAt {
     repeated uint32 worn = 1;
@@ -228,7 +235,7 @@ message Stats {
 // `permanent` marks a spell that does not run out (then ticks_left is 0).
 message Slot {
     uint32 index = 1;
-    sint32 sprite = 2;
+    uint32 sprite = 2;
     uint32 placement = 4;
     uint32 ticks_left = 6;
     uint32 duration = 7;
@@ -243,7 +250,7 @@ message Slots {
 
 // What is on the mouse cursor: an item (its sprite and where it fits), or
 // `money` (gold; the sprite is the picture of that much money).
-message Hand { sint32 sprite = 1; uint32 placement = 3; uint32 money = 4; reserved 2; }
+message Hand { uint32 sprite = 1; uint32 placement = 3; uint32 money = 4; reserved 2; }
 
 message Points { uint32 points = 1; uint32 total = 2; uint32 kindred = 3; }
 message Wealth { uint32 gold = 1; uint32 armor = 2; uint32 weapon = 3; }
@@ -278,7 +285,7 @@ message TileWho { uint32 cn = 1; uint32 id = 2; uint32 speed = 3; }
 message Tile {
     reserved 4, 10, 16, 17, 22, 23, 24;
     uint32 index = 1;
-    optional uint32 ba_sprite = 2;
+    optional uint32 ba_sprite = 2; // the floor; 0 = the player does not see the tile
     // plain bits (Common/tile_flags.h)
     optional uint32 flags = 3;
     // the item on the tile, drawn over the foreground and the decoration
@@ -465,5 +472,6 @@ message Envelope {
         QuestAct quest_act = 48;
         TileLights tile_lights = 49;
         Sky sky = 50;
+        SpriteNames sprite_names = 51;
     }
 }

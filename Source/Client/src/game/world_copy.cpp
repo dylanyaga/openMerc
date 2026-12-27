@@ -32,7 +32,4 @@ void WorldCopy::tick(void)
 void WorldCopy::start(void)
 {
     map = (struct cmap *)calloc(TILEX * TILEY, sizeof(struct cmap));
-    for (int n = 0; n < TILEX * TILEY; n++) {
-        map[n].ba_sprite = SPR_EMPTY;
-    }
 }

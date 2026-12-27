@@ -32,6 +32,7 @@
 #include "Common/packet.h"
 #include "platform/platform.h"
 #include "interface_doubles.h"
+#include "known_sprites.h"
 #include "temp_folder.h"
 #include "platform/sound.h"
 #include "net/server_packets.h"
@@ -408,6 +409,9 @@ TEST_CASE("protocol: framed look messages show the character's window and open t
         memcpy(p.b, m.data(), m.size());
         CHECK(sv_cmd(p.b) == (int)m.size());
     };
+    KnownSprites sprites; /* the portrait is a character's */
+    sprites.add(5072, "characters/who/stand/up").read();
+    same_numbers({5072, 1525, 1500, 100, 100 + MAXSHOP - 1});
     merc_Envelope e = merc_Envelope_init_zero;
     e.which_body = merc_Envelope_look_at_tag;
     merc_LookAt &l = e.body.look_at;
@@ -516,6 +520,7 @@ TEST_CASE("protocol: a tile's alpha, tint and lights are kept, what is past 255 
 TEST_CASE("protocol: a tile's scenery: the foreground, the decoration and how far it and the item are moved")
 {
     client().net = Connection{};
+    same_numbers({1242, 40000, 9});
     static struct cmap tiles[TILEX * TILEY];
     memset(tiles, 0, sizeof(tiles));
     client().world.map = tiles;
@@ -723,6 +728,9 @@ TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and 
         memcpy(p.b, m.data(), m.size());
         CHECK(sv_cmd(p.b) == (int)m.size());
     };
+    KnownSprites sprites;
+    sprites.add(777, "characters/who/stand/up").add(2777, "characters/other/stand/up").read();
+    same_numbers({1234, 777, 2777});
     merc_Envelope e = merc_Envelope_init_zero;
     e.which_body = merc_Envelope_tiles_tag;
     merc_Tile &a = e.body.tiles.tile[0];
@@ -745,7 +753,7 @@ TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and 
     merc_Tile &c = e.body.tiles.tile[2];
     c.index = 7;
     c.has_character = c.has_who = true;
-    c.character = {778, 4, 10}; /* the last status offset and speed there are */
+    c.character = {2777, 4, 10}; /* the last status offset and speed there are */
     c.who = {1345, 28340, SPEEDS - 1};
     e.body.tiles.tile_count = 3;
     feed(e);
@@ -821,7 +829,7 @@ merc_Envelope slots_message(merc_Slots_Kind kind, unsigned index, int sprite, un
     e.which_body = merc_Envelope_slots_tag;
     e.body.slots.kind = kind;
     e.body.slots.slot_count = 1;
-    e.body.slots.slot[0] = {index, sprite, placement, placement};
+    e.body.slots.slot[0] = {index, (uint32_t)sprite, placement, placement};
     return e;
 }
 
@@ -841,8 +849,83 @@ merc_Envelope stat_message(merc_Stats_Kind kind, unsigned index)
 
 } // namespace
 
+TEST_CASE("protocol: the server's numbers of sprites become this client's by the names it tells")
+{
+    KnownSprites sprites;
+    const auto name = [](unsigned number, const char *called) {
+        merc_Envelope e = merc_Envelope_init_zero;
+        merc_SpriteName &one = e.body.sprite_names.sprite[0];
+
+        e.which_body = merc_Envelope_sprite_names_tag;
+        e.body.sprite_names.sprite_count = 1;
+        one.number = number;
+        snprintf(one.name, sizeof(one.name), "%s", called);
+        feed_message(e);
+    };
+    const auto item = [](unsigned number) {
+        feed_message(slots_message(merc_Slots_Kind_BACKPACK, 0, (int)number, 0));
+        return client().world.pl.item[0];
+    };
+    static struct cmap tiles[TILEX * TILEY];
+    const auto tile = [](unsigned floor, unsigned somebody) {
+        merc_Envelope e = merc_Envelope_init_zero;
+        merc_Tile &t = e.body.tiles.tile[0];
+
+        e.which_body = merc_Envelope_tiles_tag;
+        e.body.tiles.tile_count = 1;
+        t.has_ba_sprite = t.has_character = true;
+        t.ba_sprite = floor;
+        t.character.sprite = somebody;
+        feed_message(e);
+        return tiles[0];
+    };
+
+    client().net = Connection{};
+    client().world.map = tiles;
+    said();
+    sprites.add(500, "things/lamp.lit.1").add(501, "things/lamp.lit.2").add(3000, "characters/who/stand/up").read();
+    name(7, "things/lamp.lit.2");
+    name(500, "characters/who"); /* a number of ours means nothing there */
+    CHECK(item(7) == 501);
+    CHECK(item(500) == 3000);
+    CHECK(item(0) == 0);
+    CHECK(tile(7, 500).ba_sprite == 501);
+    CHECK(tiles[0].ch_sprite == 3000);
+    CHECK(tile(0, 0).ch_sprite == 0);
+    CHECK_FALSE(tiles[0].seen());
+    CHECK(said().empty());
+
+    /* a lamp does not walk: what comes after it is not the lamp's */
+    CHECK(app().sprites.file(tile(7, 7).ch_sprite).empty());
+    CHECK(app().sprites.file(tiles[0].ch_sprite + CHARACTER_PLACES - 1).empty());
+    CHECK(said().empty());
+
+    /* one this client has no picture of, and one the server has not named: nothing, but something is there */
+    name(9, "things/gone");
+    for (const unsigned unknown : {9u, 10u, 65535u, 4000000000u}) {
+        CAPTURE(unknown);
+        CHECK(item(unknown) > 0);
+        CHECK(app().sprites.file(item(unknown)).empty());
+        CHECK(app().sprites.file(tile(unknown, unknown).ch_sprite).empty());
+        CHECK(tiles[0].seen());
+    }
+    CHECK(said() ==
+          "1 The server shows something this client has no picture of (things/gone). A newer client will have "
+          "it.\n"); /* once */
+
+    name(7, "things/lamp.lit.1"); /* it means something else now */
+    CHECK(item(7) == 500);
+    name(4000000000u, "things/lamp.lit.1"); /* no number a sprite can have */
+    name(0, "things/lamp.lit.1");
+    CHECK(item(0) == 0);
+    client().net.begin_game(); /* another server, other numbers */
+    CHECK(app().sprites.file(item(7)).empty());
+    client().world.map = nullptr;
+}
+
 TEST_CASE("protocol: a slot message writes only its own slots")
 {
+    same_numbers({1234, 65535});
     /* a slot number outside the array is refused, not written anywhere relative to pl */
     struct Kind {
         merc_Slots_Kind kind;
@@ -928,6 +1011,7 @@ TEST_CASE("protocol: attributes and skills are cut to a byte, the pools to 16 bi
 TEST_CASE("protocol: a slot's placement and a spell's time are separate fields, the hand has its gold")
 {
     memset(&client().world.pl, 0, sizeof(client().world.pl));
+    same_numbers({100, 200, 40});
     merc_Envelope e = slots_message(merc_Slots_Kind_BACKPACK, 3, 100, 0);
     e.body.slots.slot[0].placement = PL_HEAD | PL_NECK;
     e.body.slots.slot[0].ticks_left = 9; /* only a spell has this */
@@ -971,6 +1055,7 @@ TEST_CASE("protocol: a tile number at the end of the map is refused")
     static struct cmap tiles[TILEX * TILEY + 1];
     memset(tiles, 0, sizeof(tiles));
     client().world.map = tiles;
+    same_numbers({4321});
     const struct cmap canary = tiles[TILEX * TILEY];
     merc_Envelope e = merc_Envelope_init_zero;
     e.which_body = merc_Envelope_tiles_tag;
@@ -1234,6 +1319,7 @@ TEST_CASE("protocol: the speed mode is kept; an item on a tile has its own field
     e.body.tiles.tile[0].index = 3;
     e.body.tiles.tile[0].has_it_sprite = e.body.tiles.tile[0].has_it_status = e.body.tiles.tile[0].has_ch_proz = true;
     e.body.tiles.tile[0].it_sprite = 20001;
+    same_numbers({20001});
     e.body.tiles.tile[0].it_status = 6;
     e.body.tiles.tile[0].ch_proz = 55;
     feed_message(e);
@@ -1369,6 +1455,7 @@ TEST_CASE("connection: when the server closes, its last tick is applied, then th
 {
     WithSocket net;
     client().net = Connection{};
+    same_numbers({77});
     client().logout = Logout{};
     client().world.pl.citem = 0;
     merc_Envelope hand = merc_Envelope_init_zero;
@@ -1401,6 +1488,7 @@ TEST_CASE("connection: ticks that come together are applied one at a time, in or
 {
     WithSocket net;
     client().net = Connection{};
+    same_numbers({77, 78, 79});
     client().logout = Logout{};
     merc_Envelope hand = merc_Envelope_init_zero;
     hand.which_body = merc_Envelope_hand_tag;

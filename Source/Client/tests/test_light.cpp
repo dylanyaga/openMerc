@@ -564,7 +564,7 @@ TEST_CASE("light: a room nobody sees into is as a wall, open ground that is not 
 
     s.lamp(20, 20);
     s.stand(20, 24);
-    s.tile(20, 22).ba_sprite = SPR_EMPTY;
+    s.tile(20, 22).ba_sprite = 0;
     s.go();
     CHECK(s.told(20, 22, 1) == 0);
     CHECK(s.shadows() == std::multiset<int>{0});

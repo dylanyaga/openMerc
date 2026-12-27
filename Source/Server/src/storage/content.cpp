@@ -47,6 +47,7 @@
 #include "core/server.h"
 #include "game/characters/stat.h"
 #include "app/app.h"
+#include "app/game_net.h"
 #include "storage/storage.h"
 #include "game/world/recipes.h"
 #include "game/quests/quest_items.h"
@@ -670,6 +671,9 @@ void apply_rules(ContentFiles &files, LoadCounts &n)
         n.sprites_changed += (int)std::ranges::count_if(game().sprites.names(),
                                                         [&](const auto &s) { return sprites.name(s.first).empty(); });
         game().sprites = std::move(*files.sprites);
+        if (n.sprites_changed) {
+            forget_told_sprites();
+        }
     }
 
     n.recipe_files_changed += game().recipes.soulstone_equipment != files.recipes.soulstone_equipment;

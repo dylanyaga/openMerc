@@ -134,8 +134,7 @@ void LightScene::read_tiles(const ClientMap &map, const ArtForms &art, Renderer 
         const SpriteShape item = t.obj1 ? renderer.shape(t.obj1) : SpriteShape();
         const bool roof = t.flags & ROOFED;
         /* of a room nobody sees into it is not known what stands there: the sun does not shine out of it */
-        const int block =
-                t.ba_sprite == SPR_EMPTY && roof ? 44 : std::max(art.box(t.fg_sprite, wall), art.box(t.obj1, item));
+        const int block = !t.seen() && roof ? 44 : std::max(art.box(t.fg_sprite, wall), art.box(t.obj1, item));
 
         const ArtForm of_item = t.obj1 ? art.form(t.it_sprite) : ArtForm::Thing;
         const ArtForm of_wall = t.fg_sprite ? art.form(t.fg_sprite) : ArtForm::Thing;
@@ -198,7 +197,7 @@ void LightScene::light_around(const ClientMap &map, const WeatherLayer &clouds, 
         /* the daylight in a doorway comes from the open sky only: the sun is a source of its own */
         const float told = roof ? std::max(light_of(t.lamp), std::min(light_of(t.light), day * ROOM_PART)) : lamps;
 
-        around[n] = t.ba_sprite == SPR_EMPTY || tiles[n * 4 + 1] > 12 ? -1 : std::max(0.0f, told - known[n]);
+        around[n] = !t.seen() || tiles[n * 4 + 1] > 12 ? -1 : std::max(0.0f, told - known[n]);
         if (!roof && around[n] >= 0) {
             around[n] += day * (SKY_PART + 0.45f * covered);
         }

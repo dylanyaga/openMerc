@@ -16,6 +16,7 @@
  */
 #include "doctest.h"
 #include "interface_doubles.h"
+#include "known_sprites.h"
 #include "null_platform.h"
 #include "temp_folder.h"
 
@@ -707,13 +708,22 @@ TEST_CASE("races: the race and gender shown for each server template")
 
 TEST_CASE("races: the character sprite next to the race")
 {
-    CHECK(race_sprite(1, 1) == 2048); /* male Templar, facing the viewer */
-    CHECK(race_sprite(1, 2) == 8192);
-    CHECK(race_sprite(3, 1) == 4096);  /* Harakim */
-    CHECK(race_sprite(7, 1) == 25600); /* Warrior */
-    CHECK(race_sprite(8, 2) == 27648); /* Sorcerer F */
-    CHECK(race_sprite(2, 0) == 5120);  /* no gender chosen yet: male */
-    CHECK(race_sprite(0, 1) == 0);     /* no race (new account, God): nothing */
+    CHECK(race_sprite(1, 1) == 0); /* no picture of him */
+    KnownSprites sprites;
+
+    sprites.own().read();
+    const auto facing_us = [](Picture who) {
+        return picture(who) + 48;
+    };
+
+    CHECK(picture(Picture::templar_m) > 0);
+    CHECK(race_sprite(1, 1) == facing_us(Picture::templar_m));
+    CHECK(race_sprite(1, 2) == facing_us(Picture::templar_f));
+    CHECK(race_sprite(3, 1) == facing_us(Picture::harakim_m));
+    CHECK(race_sprite(7, 1) == facing_us(Picture::warrior_m));
+    CHECK(race_sprite(8, 2) == facing_us(Picture::sorcerer_f));
+    CHECK(race_sprite(2, 0) == facing_us(Picture::mercenary_m)); /* no gender chosen yet: male */
+    CHECK(race_sprite(0, 1) == 0);                               /* no race (new account, God): nothing */
     CHECK(race_sprite(9, 1) == 0);
 }
 

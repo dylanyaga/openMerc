@@ -121,8 +121,4 @@ struct cplayer {
 #define LO_USURP     13
 #define LO_KICKED    14
 
-#define SPR_EMPTY 999
-
-#define SPR_GROUND1 1008
-
 #endif

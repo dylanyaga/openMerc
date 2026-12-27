@@ -658,7 +658,7 @@ TEST_CASE("the depot: looking at it and taking from it need the depot mark; a ch
         CHECK(me.answers(look(self | 0x8000, true)).empty());
         std::vector<merc_Envelope> got = me.answers(look(self, true));
         REQUIRE(count_of(got, merc_Envelope_look_at_tag) == 1);
-        CHECK(got[0].body.look_at.depot);
+        CHECK(std::ranges::find(got, merc_Envelope_look_at_tag, &merc_Envelope::which_body)->body.look_at.depot);
         CHECK(count_of(me.answers(look(self, false)), merc_Envelope_look_slots_tag) == 0);
     }
 

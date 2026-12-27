@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include "app/game.h"
+#include "app/game_net.h"
 #include "game/items/coins.h"
 #include "game/quests/quest_rules.h"
 #include "game/quests/quest_view.h"
@@ -91,6 +92,7 @@ struct Delta {
         size_t n = envelope_encode(e, SV_PROTO, frame, sizeof(frame));
 
         if (n) {
+            tell_sprites(c, e);
             to_client(c, frame, (int)n);
         }
     }
@@ -172,6 +174,8 @@ struct Delta {
     {
         constexpr int tiles_max = (int)(sizeof(merc_Tiles::tile) / sizeof(merc_Tile));
         unsigned char one[ENVELOPE_BODY_MAX];
+
+        tell_sprites(c, tile); /* (at once: the batch is sent later) */
 
         for (int tries = 0; tries < 2; tries++) {
             pb_ostream_t out = pb_ostream_from_buffer(one, sizeof(one));
@@ -853,7 +857,6 @@ static constexpr struct cmap empty_field()
 {
     struct cmap t = {};
 
-    t.ba_sprite = SPR_EMPTY;
     t.lamp = 15;
     return t;
 }

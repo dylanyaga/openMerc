@@ -131,7 +131,8 @@ int table_holder(int x, int y)
 
 struct Gatherer {
     DrawList &list;
-    bool snowy = false;               /* snow lies somewhere in the view: the sprites carry how much in their effect */
+    bool snowy = false; /* snow lies somewhere in the view: the sprites carry how much in their effect */
+    const int unseen = picture(Picture::unseen_ground); /* the floor of the tiles the player does not see */
     std::vector<DrawItem> names = {}; /* the names over the characters: they come after the weather, or it hides them */
     int ch_now = 0; /* (add() leaves items to the tile) the character number of the tile object() is gathering */
 
@@ -225,7 +226,7 @@ void Gatherer::floor(int x, int y)
     }
     tmp |= tile_tint(t);
 
-    tile = t.back;
+    tile = t.back ? t.back : unseen;
     if (const NumberedSprites &sprites = app().sprites; sprites.facts(tile).twinkles) {
         const int pictures = sprites.book().sprites()[(size_t)sprites.picture(tile)->sprite].count;
 
@@ -234,7 +235,7 @@ void Gatherer::floor(int x, int y)
     add(DrawItem::Floor, tile, t.light | tmp | (int)FX_LIGHTED, x, y, client().screen.xoff, client().screen.yoff);
 
     if (client().world.pl.goto_x == t.x && client().world.pl.goto_y == t.y) {
-        sprite(31, 0, x, y, client().screen.xoff, client().screen.yoff);
+        sprite(picture(Picture::mark_goto), 0, x, y, client().screen.xoff, client().screen.yoff);
     }
 }
 
@@ -279,11 +280,11 @@ void Gatherer::item_marks(const cmap &t, int x, int y)
         return;
     }
     if (pl.misc_action == DR_DROP) {
-        item_mark(32, t, x, y);
+        item_mark(picture(Picture::mark_drop), t, x, y);
     } else if (pl.misc_action == DR_PICKUP) {
-        item_mark(33, t, x, y);
+        item_mark(picture(Picture::mark_pick_up), t, x, y);
     } else if (pl.misc_action == DR_USE) {
-        item_mark(45, t, x, y);
+        item_mark(picture(Picture::mark_use), t, x, y);
     }
 }
 
@@ -396,11 +397,11 @@ void Gatherer::object(int x, int y)
     }
 
     if (client().world.pl.attack_cn && client().world.pl.attack_cn == t.ch_nr) {
-        csprite(34, 0, x, y, cxo, cyo);
+        csprite(picture(Picture::mark_attack), 0, x, y, cxo, cyo);
     }
 
     if (client().world.pl.misc_action == DR_GIVE && client().world.pl.misc_target1 == t.ch_id) {
-        csprite(45, 0, x, y, cxo, cyo);
+        csprite(picture(Picture::mark_use), 0, x, y, cxo, cyo);
     }
 
     if ((client().settings.pdata.show_names | client().settings.pdata.show_proz) && t.ch_nr) {
@@ -424,18 +425,18 @@ void Gatherer::object(int x, int y)
 
     // effects
     if (t.injured) {
-        csprite(SPR_BLOOD + t.injured - 1, 0, x, y, cxo, cyo);
+        csprite(picture(Picture::blood, t.injured - 1), 0, x, y, cxo, cyo);
     }
 
     if (t.death) {
         if (t.obj2) {
-            csprite(SPR_DEATH_MIST + t.death - 1, 0, x, y, cxo, cyo);
+            csprite(picture(Picture::death_mist, t.death - 1), 0, x, y, cxo, cyo);
         } else {
-            sprite(SPR_DEATH_MIST + t.death - 1, 0, x, y, xo, yo);
+            sprite(picture(Picture::death_mist, t.death - 1), 0, x, y, xo, yo);
         }
     }
     if (t.tomb) {
-        sprite(SPR_TOMB_RISING + t.tomb - 1, t.light | (int)FX_LIGHTED, x, y, xo, yo);
+        sprite(picture(Picture::tomb_rising, t.tomb - 1), t.light | (int)FX_LIGHTED, x, y, xo, yo);
     }
 }
 
@@ -449,10 +450,10 @@ void gather_world(DrawList &list, int init)
     int x, y;
 
     list.clear();
-    if (!init) {
+    if (!init) { /* nothing has been told yet */
         for (y = TILEY - 1; y >= 0; y--) {
             for (x = 0; x < TILEX; x++) {
-                g.sprite(SPR_EMPTY, 0, x, y, WORLD_XOFF, 0);
+                g.sprite(g.unseen, 0, x, y, WORLD_XOFF, 0);
             }
         }
         return;

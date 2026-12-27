@@ -70,7 +70,7 @@ void check_above(Connection &c, int cy, int ys_cut, int xs_cut, int xe_cut, cons
         }
         for (int col = xs_cut; col < TILEX - xe_cut; col++) {
             INFO(std::string(what), " row ", row, " col ", col);
-            CHECK(v(c.smap[row * TILEX + col].ba_sprite) == SPR_EMPTY);
+            CHECK(v(c.smap[row * TILEX + col].ba_sprite) == 0);
             count++;
         }
     }
@@ -374,9 +374,9 @@ TEST_CASE("view: what the character cannot see is not sent")
     CHECK(at(26, -12).fg_sprite == 777);
     CHECK((at(25, -12).flags & INVIS) == 0);
     /* behind the wall: nothing at all, floor or wall */
-    CHECK(at(25, 0).ba_sprite == SPR_EMPTY);
+    CHECK(at(25, 0).ba_sprite == 0);
     CHECK(at(25, 0).fg_sprite == 0);
-    CHECK(at(26, 0).ba_sprite == SPR_EMPTY);
+    CHECK(at(26, 0).ba_sprite == 0);
     CHECK(at(26, 0).fg_sprite == 0);
     CHECK((at(26, 0).flags & INVIS) != 0);
     /* nobody is shown beyond sight either way */

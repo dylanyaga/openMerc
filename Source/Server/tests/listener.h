@@ -43,6 +43,7 @@ struct Listener {
         c.iptr = c.optr = 0;
         c.quests_shown.clear();
         c.quest_npc = 0;
+        c.sprites_told.clear();
     }
     void attach(int who)
     {

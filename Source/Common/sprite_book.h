@@ -73,6 +73,11 @@ inline constexpr std::array<const char *, 8> SPRITE_KINDS = {"ground", "scenery"
 /* the pictures of a character in the order of their places (Common/char_motion.h) */
 inline constexpr int CHARACTER_PLACES = 448;
 
+/* the longest name a picture can have, a character its folder's: the server tells it to the clients (merc.options) */
+inline constexpr size_t SPRITE_NAME_MAX = 63;
+/* the name of the picture in a file (below the folder, without its ending): the same, but a character's is its folder */
+std::string name_in_file(const std::string &file);
+
 enum class SpriteSway {
     None,
     Tree,

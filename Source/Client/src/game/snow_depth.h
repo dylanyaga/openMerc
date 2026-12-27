@@ -55,7 +55,7 @@ class SnowDepth {
             const struct cmap &t = map[n];
 
             depth_[n] = 0;
-            if (t.ba_sprite == SPR_EMPTY || t.x >= WORLD || t.y >= WORLD || (t.flags & ROOFED)) {
+            if (!t.seen() || t.x >= WORLD || t.y >= WORLD || (t.flags & ROOFED)) {
                 continue;
             }
             uint16_t &s = lasting_[(size_t)t.y * WORLD + t.x];

@@ -211,13 +211,10 @@ class Reader {
         return false;
     }
 
-    /* the sprite a file belongs to: a character's is its folder */
+    /* the character a file belongs to, "": to none */
     static std::string character_of(const std::string &name)
     {
-        if (!name.starts_with(CHARACTERS)) {
-            return "";
-        }
-        return name.substr(0, name.find('/', std::string(CHARACTERS).size()));
+        return name.starts_with(CHARACTERS) ? name_in_file(name) : "";
     }
 
     bool read_folder()
@@ -270,6 +267,9 @@ class Reader {
         }
         if (!in_a_kind(shown, name)) {
             return false;
+        }
+        if (name_in_file(name).size() > SPRITE_NAME_MAX) {
+            return fail(shown, "the name is longer than " + std::to_string(SPRITE_NAME_MAX) + " letters");
         }
         if (const std::string who = character_of(name); !who.empty()) {
             const int place = who.size() < name.size() ? character_place(name.substr(who.size() + 1)) : -1;
@@ -780,6 +780,13 @@ std::string character_place_name(int place)
         return folder + "/" + FACINGS[m.from] + to + "." + std::to_string(at + 1);
     }
     return "";
+}
+
+std::string name_in_file(const std::string &file)
+{
+    const std::string folder = CHARACTERS;
+
+    return file.starts_with(folder) ? file.substr(0, file.find('/', folder.size())) : file;
 }
 
 bool SpriteBook::load(const std::string &folder, std::string &err)

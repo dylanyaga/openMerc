@@ -84,6 +84,12 @@ PB_BIND(merc_Exit, merc_Exit, AUTO)
 PB_BIND(merc_TickReply, merc_TickReply, AUTO)
 
 
+PB_BIND(merc_SpriteName, merc_SpriteName, AUTO)
+
+
+PB_BIND(merc_SpriteNames, merc_SpriteNames, 2)
+
+
 PB_BIND(merc_Log, merc_Log, AUTO)
 
 

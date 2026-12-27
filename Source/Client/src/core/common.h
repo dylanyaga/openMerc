@@ -38,7 +38,7 @@ struct cmap {
     unsigned short x, y; // position
 
     // for background
-    unsigned short ba_sprite; // background image
+    int ba_sprite; // background image, 0 = the player does not see the tile
     unsigned char light;
     unsigned char lamp; // the level the tile's own light makes (no day), 15 = none; see Tile.light
     unsigned int flags;
@@ -46,8 +46,8 @@ struct cmap {
     unsigned short zone;                       // weather zone of the tile (0 = none)
 
     // for character
-    unsigned short ch_sprite; // basic sprite of character
-    unsigned char ch_status;  // what the character is doing, animation-wise
+    int ch_sprite;           // basic sprite of character
+    unsigned char ch_status; // what the character is doing, animation-wise
     unsigned char ch_stat_off;
     unsigned char ch_speed; // speed of animation
     unsigned short ch_nr;   // character id
@@ -59,7 +59,7 @@ struct cmap {
     unsigned char ch_mark; // what it has for the player (merc_QuestMark), drawn over its head
 
     // for item
-    unsigned short it_sprite;     // basic sprite of item
+    int it_sprite;                // basic sprite of item
     unsigned char it_status;      // for items with animation (burning torches etc)
     unsigned char it_alpha;       // how opaque it is drawn (0 = fully)
     unsigned int it_tint;         // 0xRRGGBB its sprite is multiplied by (0 = none)
@@ -69,14 +69,19 @@ struct cmap {
     signed char it_x, it_y;       // how far it is drawn from the tile's own place, pixels right and down
 
     // for scenery
-    unsigned short fg_sprite;     // the foreground: a wall, a tree, a table
-    unsigned short decor;         // the decoration over it (0 = none)
+    int fg_sprite;                // the foreground: a wall, a tree, a table
+    int decor;                    // the decoration over it (0 = none)
     signed char decor_x, decor_y; // how far that is drawn from the tile's own place
 
     // for local computation -- client only:
     int back; // background
     int obj1; // item
     int obj2; // character
+
+    bool seen() const
+    {
+        return ba_sprite != 0;
+    }
 
     int obj_xoff, obj_yoff;
     int ovl_xoff, ovl_yoff;
@@ -135,11 +140,5 @@ struct cplayer {
     int misc_action, misc_target1, misc_target2;
     int dir;
 };
-
-#define SPR_EMPTY 999 /* the floor of a tile the server has no line of sight to */
-/* the marks on a tile, a sprite for each step from 1 (see Tile in the protocol) */
-#define SPR_TOMB_RISING 240
-#define SPR_DEATH_MIST  280
-#define SPR_BLOOD       1079 /* the four marks of a wound, by how hard the blow was */
 
 #endif

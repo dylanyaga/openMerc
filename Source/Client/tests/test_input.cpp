@@ -17,6 +17,7 @@
  */
 #include "doctest.h"
 #include "game_scene.h"
+#include "known_sprites.h"
 
 #include <cmath>
 #include <cstdint>
@@ -385,8 +386,10 @@ TEST_CASE("equipment: a place is blocked for what does not go there, and the lef
 TEST_CASE("character: another one's rings are shown whatever else he wears, and nothing where he wears nothing")
 {
     GameScene s;
+    KnownSprites sprites;
     look &who = client().world.look;
 
+    sprites.own().read();
     client().world.show_look = 1;
     who.worn[WN_RRING] = 501;
     who.worn[WN_LRING] = 502;

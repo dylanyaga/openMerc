@@ -52,13 +52,13 @@ TEST_CASE("Records: allocated zeroed or filled with a record, released")
     CHECK(f.bytes() == 0);
 }
 
-TEST_CASE("World: create makes all seven arrays, the map plain ground")
+TEST_CASE("World: create makes all seven arrays, the map of one floor")
 {
     BlankWorld w;
 
     world.close();
     CHECK_FALSE(world.is_open());
-    REQUIRE(world.create());
+    REQUIRE(world.create(77));
     CHECK(world.is_open());
     CHECK(world.chars.count() == MAXCHARS);
     CHECK(world.char_templates.count() == MAXTCHARS);
@@ -68,8 +68,8 @@ TEST_CASE("World: create makes all seven arrays, the map plain ground")
     CHECK(world.map.bytes() == MAPSIZE);
     CHECK(world.globals.bytes() == sizeof(struct global));
     CHECK(&world.globals->ticker == &world.globals[0].ticker);
-    CHECK(v(world.map[0].sprite) == SPR_GROUND1); /* the original's fill record */
-    CHECK(v(world.map[MAPX * MAPY - 1].sprite) == SPR_GROUND1);
+    CHECK(v(world.map[0].sprite) == 77);
+    CHECK(v(world.map[MAPX * MAPY - 1].sprite) == 77);
     CHECK(v(world.chars[1].used) == USE_EMPTY);
 }
 

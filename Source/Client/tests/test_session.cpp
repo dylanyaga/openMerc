@@ -19,6 +19,7 @@
  */
 #include "doctest.h"
 #include "game_scene.h"
+#include "known_sprites.h"
 #include "temp_folder.h"
 
 #include <filesystem>
@@ -77,10 +78,12 @@ TEST_CASE("session: a recorded one is taken in from the login to the goodbye")
     const TempFolder folder; /* a new character's keys are saved */
     GameScene s;
     NoSystem system;
+    KnownSprites sprites; /* those the code names, the one who logs in among them */
     std::set<std::string> said;
     std::set<std::pair<int, int>> places;
     int ticks = 0;
 
+    sprites.own().read();
     s.rr.visible = true;
     client().net = Connection{};
     client().logout = Logout{};
@@ -115,6 +118,7 @@ TEST_CASE("session: a recorded one is taken in from the login to the goodbye")
     CHECK(said.count(name + ": \"hello there\"") == 1);
     CHECK(places.size() > 10); /* he walked */
     CHECK(client().world.pl.hp[ST_TOTAL] > 0);
+    CHECK(app().sprites.is_character(client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX].ch_sprite));
 
     free(&client().world.map[0]);
 }

@@ -20,6 +20,7 @@
 #include "app/game_net.h"
 #include "app/game_log.h"
 #include "Common/envelope.h"
+#include "Common/wire_sprites.h"
 
 unsigned int GameNetEvents::now(void)
 {
@@ -85,7 +86,109 @@ void xsend_message(int nr, const merc_Envelope &message)
         plog(nr, "A message does not fit the frame");
         return;
     }
+    if (nr > 0 && nr < MAXPLAYER) {
+        tell_sprites(game().net.connection(nr), message);
+    }
     xsend(nr, buf, (int)n);
+}
+
+namespace {
+
+/* the sprites of a message that a client has not been told of; their names go to it at the end */
+class Untold {
+  public:
+    explicit Untold(Connection &c) : c_(c)
+    {}
+    ~Untold()
+    {
+        if (!numbers_.empty()) {
+            tell();
+        }
+    }
+    Untold(const Untold &) = delete;
+    Untold &operator=(const Untold &) = delete;
+
+    void add(uint32_t number)
+    {
+        if (!number || number > ITEM_SPRITE_MAX) {
+            return;
+        }
+        if (c_.sprites_told.size() <= number) {
+            c_.sprites_told.resize((size_t)number + 1);
+        }
+        if (!c_.sprites_told[number]) {
+            c_.sprites_told[number] = true;
+            numbers_.push_back((int)number);
+        }
+    }
+
+  private:
+    Connection &c_;
+    std::vector<int> numbers_;
+
+    /* as many names to a message as fit. (Of a number without a name the client says itself that it does not know it.) */
+    void tell()
+    {
+        merc_Envelope e = merc_Envelope_init_zero;
+        merc_SpriteNames &names = e.body.sprite_names;
+        size_t bytes = 0;
+
+        e.which_body = merc_Envelope_sprite_names_tag;
+        for (const int number : numbers_) {
+            const std::string &name = game().sprites.name(number);
+            const size_t with_it = bytes + name.size() + 8; /* its length, the number, and what they are wrapped in */
+
+            if (name.empty() || name.size() > SPRITE_NAME_MAX) {
+                continue;
+            }
+            if (names.sprite_count == std::size(names.sprite) || with_it > ENVELOPE_BODY_MAX) {
+                send(e);
+                bytes = 0;
+            }
+            merc_SpriteName &one = names.sprite[names.sprite_count++];
+
+            one.number = (uint32_t)number;
+            one.name[name.copy(one.name, SPRITE_NAME_MAX)] = 0;
+            bytes += name.size() + 8;
+        }
+        send(e);
+    }
+    void send(merc_Envelope &e)
+    {
+        unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX];
+
+        if (e.body.sprite_names.sprite_count) {
+            c_.queue(buf, (int)envelope_encode(e, SV_PROTO, buf, sizeof(buf)));
+        }
+        e.body.sprite_names.sprite_count = 0;
+    }
+};
+
+} // namespace
+
+void tell_sprites(Connection &c, const merc_Envelope &message)
+{
+    if (c.connected()) {
+        Untold untold(c);
+
+        each_sprite(message, [&untold](uint32_t number, bool) { untold.add(number); });
+    }
+}
+
+void tell_sprites(Connection &c, const merc_Tile &tile)
+{
+    if (c.connected()) {
+        Untold untold(c);
+
+        each_sprite_of_tile(tile, [&untold](uint32_t number, bool) { untold.add(number); });
+    }
+}
+
+void forget_told_sprites(void)
+{
+    for (int n = 1; n < MAXPLAYER; n++) {
+        game().net.connection(n).sprites_told.clear();
+    }
 }
 
 int csend(int nr, unsigned char *buf, int len)

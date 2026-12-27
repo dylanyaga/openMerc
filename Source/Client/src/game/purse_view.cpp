@@ -24,9 +24,8 @@
 
 #define GOLD_COL rgb565(25, 40, 8) /* the frame's gold lines */
 
-/* a pile of coins: the game's own picture of the gold and of the silver that lie on the ground (sprites 40 and 38:
-   32 x 32 with a 16 x 8 pile in the middle), as it is, with the pile 10 in from x and centred up and down in the
-   purse's 32 */
+/* a pile of coins: the game's own picture of the gold and of the silver that lie on the ground (32 x 32 with a 16 x 8
+   pile in the middle), as it is, with the pile 10 in from x and centred up and down in the purse's 32 */
 static void pile(int nr, int x, int y)
 {
     app().renderer->icon(nr, x + 2, y - 3);
@@ -42,8 +41,8 @@ static void draw_table(void)
     if (!w) {
         return;
     }
-    pile(40, x, y);         /* the gold */
-    pile(38, x + w / 2, y); /* the silver */
+    pile(picture(Picture::gold_10), x, y);
+    pile(picture(Picture::silver_10), x + w / 2, y);
     app().renderer->xputtext(row ? x + 34 : x + 36, row ? y + 11 : y + 10, 1, "Gold %*d", row ? 7 : 9,
                              client().world.pl.gold / 100);
     app().renderer->xputtext(row ? x + w / 2 + 34 : x + 36, row ? y + 11 : y + 40, 1, "Silver %*d", row ? 3 : 7,

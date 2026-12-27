@@ -122,9 +122,9 @@ class World {
     Records<struct effect> effects;
     Records<struct global> globals;
 
-    /* an empty world: everything zero, the map plain ground (as the
-	   original made a new one); false (logged) if there is no memory */
-    bool create();
+    /* an empty world: everything zero, on every tile of the map this
+	   floor; false (logged) if there is no memory */
+    bool create(int ground_sprite = 0);
     void close(); /* frees all seven */
     bool is_open() const
     {

@@ -141,6 +141,36 @@ TEST_CASE("sprite table: the pictures the code names are found by it, and none i
 
 TEST_SUITE_BEGIN("content");
 
+TEST_CASE("the folder of sprites is the same to the client, which counts its pictures itself")
+{
+    const std::string folder = (source_dir() / "../../Resources/Sprites").string();
+    NumberedSprites listed, counted;
+    std::string err;
+    int wrong = 0;
+
+    REQUIRE_MESSAGE(listed.load(folder, err), err);
+    REQUIRE_MESSAGE(counted.load_counted(folder, err), err);
+    const auto ours = [&](int number) {
+        return number ? counted.number_of(listed.file(number)) : 0;
+    };
+
+    for (const auto &[number, name] : listed.names()) {
+        const int mine = counted.number_of(name);
+        const int places = listed.is_character(number) ? CHARACTER_PLACES : 1;
+
+        for (int n = 0; n < places; n++) {
+            const bool same = mine && counted.file(mine + n) == listed.file(number + n) &&
+                              counted.facts(mine + n) == listed.facts(number + n) &&
+                              (places > 1 || counted.low(mine) == ours(listed.low(number)));
+
+            if (!same && ++wrong < 10) {
+                MESSAGE(name, " picture ", n);
+            }
+        }
+    }
+    CHECK(wrong == 0);
+}
+
 TEST_CASE("the pictures the code names are in the folder of sprites")
 {
     NumberedSprites folder;

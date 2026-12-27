@@ -34,7 +34,7 @@ bool SpriteChange::write(const std::string &file, const Save &save)
     const std::string path = folder_ + "/" + file, waiting = path + ".tmp";
     std::error_code ec;
 
-    if (!err_.empty()) {
+    if (!err_.empty() || !fits(file)) {
         return false;
     }
     fs::create_directories(fs::path(path).parent_path(), ec);
@@ -71,8 +71,21 @@ bool SpriteChange::write_lines(const std::string &sprite, const TomlTable &lines
     return true;
 }
 
+/* a folder with a longer name could not be read any more */
+bool SpriteChange::fits(const std::string &file)
+{
+    const std::string name = name_in_file(file.substr(0, file.rfind('.')));
+
+    if (name.size() > SPRITE_NAME_MAX) {
+        err_ = name + ": the name is longer than " + std::to_string(SPRITE_NAME_MAX) + " letters";
+        return false;
+    }
+    return true;
+}
+
 void SpriteChange::move(const std::string &file, const std::string &to)
 {
+    fits(to);
     steps_.push_back({folder_ + "/" + file, folder_ + "/" + to, false});
 }
 

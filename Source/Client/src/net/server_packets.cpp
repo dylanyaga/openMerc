@@ -16,6 +16,7 @@
 #include <array>
 #include "Common/daylight.h"
 #include "Common/envelope.h"
+#include "Common/wire_sprites.h"
 #include "Common/packet.h"
 #include "Common/speed_table.h"
 #include "Common/spell_visuals.h"
@@ -318,13 +319,13 @@ void on_slots(const merc_Slots &slots)
         const unsigned n = v.index;
 
         if (kind == merc_Slots_Kind_BACKPACK && n < (unsigned)MAXINV) {
-            pl.item[n] = (unsigned short)v.sprite;
+            pl.item[n] = (int)v.sprite;
             pl.item_p[n] = (short)v.placement;
         } else if (kind == merc_Slots_Kind_WORN && n < (unsigned)MAXWORN) {
-            pl.worn[n] = (unsigned short)v.sprite;
+            pl.worn[n] = (int)v.sprite;
             pl.worn_p[n] = (short)v.placement;
         } else if (kind == merc_Slots_Kind_SPELL && n < (unsigned)MAXSPELL) {
-            pl.spell[n] = (unsigned short)v.sprite;
+            pl.spell[n] = (int)v.sprite;
             pl.spell_end[n] = client().world.ticker + (int)std::min(v.ticks_left, day); /* the server counts from now */
             pl.spell_duration[n] = (int)std::min(v.duration, day);
             pl.spell_perm[n] = v.permanent;
@@ -339,7 +340,7 @@ void on_hand(const merc_Hand &hand)
     cplayer &pl = client().world.pl;
 
     client().item_tip.forget();
-    pl.citem = (unsigned short)hand.sprite;
+    pl.citem = (int)hand.sprite;
     pl.citem_p = (short)hand.placement;
     pl.citem_money = hand.money;
 }
@@ -381,10 +382,10 @@ void on_look_at(const merc_LookAt &l)
     look &t = client().net.tmplook;
 
     for (unsigned w = 0; w < l.worn_count && w < (unsigned)MAXWORN; w++) {
-        t.worn[w] = (unsigned short)l.worn[w];
+        t.worn[w] = (int)l.worn[w];
     }
     t.autoflag = l.quiet;
-    t.sprite = (unsigned short)l.sprite;
+    t.sprite = (int)l.sprite;
     t.points = l.points;
     t.hp = l.hp;
     t.end = (unsigned short)l.end;
@@ -417,7 +418,7 @@ void on_look_slots(const merc_LookSlots &l)
 
     client().item_tip.forget(); /* the window has new contents */
     for (unsigned k = 0; k < l.slot_count && n < (unsigned)MAXSHOP; k++, n++) {
-        t.item[n] = (unsigned short)l.slot[k].sprite;
+        t.item[n] = (int)l.slot[k].sprite;
         t.price[n] = l.slot[k].price;
     }
     if (n == (unsigned)MAXSHOP) {
@@ -497,6 +498,11 @@ void on_log(const merc_Log &log)
     log_piece(log.text, (int)strnlen(log.text, sizeof(log.text)), (int)log.font & 3, !log.more);
 }
 
+void on_sprite_names(const merc_SpriteNames &names)
+{
+    client().net.sprites.told(names);
+}
+
 /* what each message does: its tag in the envelope and the function that takes its body */
 struct MessageKind {
     pb_size_t tag;
@@ -507,6 +513,7 @@ struct MessageKind {
     {merc_Envelope_##name##_tag, [](const merc_Envelope &message) { handler(message.body.name); }}
 
 constexpr MessageKind message_kinds[] = {
+        MESSAGE(sprite_names, on_sprite_names),
         MESSAGE(tiles, on_tiles),
         MESSAGE(tile_lights, on_tile_lights),
         MESSAGE(scroll, on_scroll),
@@ -549,6 +556,9 @@ int sv_cmd(unsigned char *buf)
     if (size < 0 || !envelope_decode(buf + ENVELOPE_HEADER, size - ENVELOPE_HEADER, message)) {
         return -1;
     }
+    each_sprite(message, [](uint32_t &sprite, bool is_somebody) {
+        sprite = (uint32_t)client().net.sprites.ours(sprite, is_somebody);
+    });
     for (const MessageKind &kind : message_kinds) {
         if (kind.tag == message.which_body) {
             kind.apply(message);

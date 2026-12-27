@@ -174,10 +174,6 @@ int GpuRenderer::isvisible(void)
 
 color_t GpuRenderer::get_avgcol(int nr)
 {
-    if (nr == SPR_EMPTY) { /* the unseen floor has no colour: the minimap's floors are only set where nothing is yet,
-                              so a colour here would block the real floor */
-        return 0;
-    }
     return textures.sprite(nr).average;
 }
 
@@ -418,13 +414,13 @@ void GpuRenderer::icon(int nr, int x, int y, unsigned int effect, int scale)
     }
 }
 
-/* the fonts (sprites 700..703): glyph c is 6 x 9 pixels at (c * 6, 1) */
+/* the fonts: glyph c is 6 x 9 pixels at (c * 6, 1) */
 void GpuRenderer::put_char(int xpos, int ypos, char font, int c)
 {
     if (c < 32 || c > 127 || font < 0 || font > 3) {
         return;
     }
-    picture_part(textures.sprite(700 + font), (c - 32) * 6, 1, 6, 9, xpos, ypos);
+    picture_part(textures.font(font, false), (c - 32) * 6, 1, 6, 9, xpos, ypos);
 }
 
 /* the fonts again, in a style: a quad of the glyph, as big as asked, tinted and made see-through */
@@ -436,7 +432,7 @@ void GpuRenderer::styled_char(int xpos, int ypos, int font, int c, const TextSty
         return;
     }
     const bool own = style.color == COL_FONT;
-    const Texture &t = own ? textures.sprite(700 + font) : textures.grey_font(font);
+    const Texture &t = textures.font(font, !own);
 
     if (t.gpu) {
         const float left = (float)((c - 32) * 6), w = (float)t.w, h = (float)t.h;

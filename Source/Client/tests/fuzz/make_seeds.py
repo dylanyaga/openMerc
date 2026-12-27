@@ -112,6 +112,12 @@ def message_seeds():
         'quest_log_entry': message(47, field(1, 7) + field(3, b'Rats') + field(4, 999) + field(5, 1) +
                                    field(6, field(1, b'Killed') + field(2, 3) + field(3, 8))) +
                            message(47, field(1, 7) + field(2, 1)),
+        'sprite_names': message(51, field(1, field(1, 9) + field(2, b'ground/grass.2')) +
+                                field(1, field(1, 9) + field(2, b'characters/ghost')) +
+                                field(1, field(1, 65535) + field(2, b'things/gone')) +
+                                field(1, field(1, 4294967295) + field(2, b'x' * 63))) +
+                        message(36, field(1, field(1, 700) + field(2, 9) + field(7, field(1, 9)) + field(5, 65535))),
+        'sprite_names_many': message(51, b''.join(field(1, field(1, n + 1)) for n in range(24))),
         'origin': message(38, field(1, 4294967293) + field(2, 700)),
     }
 

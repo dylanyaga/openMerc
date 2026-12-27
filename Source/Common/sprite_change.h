@@ -54,6 +54,7 @@ class SpriteChange {
     std::vector<Step> steps_, done_; /* done_: how to take back what was done */
     std::vector<std::string> waiting_, old_;
 
+    bool fits(const std::string &file);
     std::string free_path_in_removed(const std::string &file) const;
     bool rename(const std::string &from, const std::string &to);
 };

@@ -17,11 +17,13 @@ frames. New-character login, challenge/response, then receives ticks and
 answers each with a TickReply; over-wide writes into the packet buffers are
 caught by the ASan smoke run.
 """
-import socket, struct, sys, time, zlib
+import pathlib, re, socket, struct, sys, time, zlib
 
 CL_PROTO, SV_PROTO = 254, 127
 VERSION, MAXCHARS = 0x021000, 8192
 STATUS_OK, STATUS_NEW_CHARACTER = 1, 2
+PROTO = pathlib.Path(__file__).resolve().parents[3] / "Common/proto/merc.proto"
+PROTOCOL = int(re.search(r"PROTOCOL_VERSION = (\d+);", PROTO.read_text())[1])
 
 # copied from tick.cpp (svr_tick.c in the original; xcrypt key); trailing '\' in the C source are line continuations
 SECRET = (
@@ -130,7 +132,7 @@ class Conn:
         return tag, parse(content)
 
 
-HELLO, CHALLENGE, CHALLENGE_ANSWER, LOGIN_RESULT, EXIT, TICK_REPLY = 1, 2, 3, 4, 17, 18
+HELLO, CHALLENGE, CHALLENGE_ANSWER, LOGIN_RESULT, EXIT, TICK_REPLY, SPRITE_NAMES = 1, 2, 3, 4, 17, 18, 51
 
 
 def handshake(c, hello):
@@ -143,7 +145,7 @@ def handshake(c, hello):
 
 
 def hello(**fields):
-    body = field(1, 8) + field(2, VERSION)  # protocol 8, the client's build
+    body = field(1, PROTOCOL) + field(2, VERSION)  # the protocol, the client's build
     for num, key in ((3, "new_character"), (4, "race"), (5, "cn"), (6, "pass1"), (7, "pass2")):
         if fields.get(key):
             body += field(num, int(fields[key]))
@@ -156,13 +158,24 @@ TICKS_PER_SECOND = 18
 SESSION_TIMEOUT = 120
 
 
+def tags(tick):
+    """the Envelope tags of a tick's messages"""
+    at = 0
+    while at < len(tick):
+        if tick[at] != SV_PROTO:
+            fail(f"a tick holds something else than messages: {tick[at:at + 16].hex()}")
+        length, = struct.unpack_from("<H", tick, at + 1)
+        yield read_varint(tick, at + 3)[0] >> 3
+        at += 3 + length
+
+
 def tick_stream(c, seconds):
     """Read a session's tick frames (2-byte length, bit 15 = zlib), answering
     each with CL_CMD_CTICK: as many as the server sends in `seconds` at full
     speed, however long a busy machine takes to send them (a count, not a
     rate: the rate depends on the machine's load, not on the server)."""
     z = zlib.decompressobj()
-    ticks = compressed = raw_bytes = 0
+    ticks = compressed = raw_bytes = names = 0
     want = int(seconds * TICKS_PER_SECOND)
     end = time.time() + SESSION_TIMEOUT
     while ticks < want:
@@ -182,11 +195,14 @@ def tick_stream(c, seconds):
         if ticks == 0 and (not data or data[0] != SV_PROTO):
             fail(f"first tick frame does not start with a message: {data[:16].hex()}")
         raw_bytes += len(data)
+        names += sum(tag == SPRITE_NAMES for tag in tags(data))
         ticks += 1
         c.send(TICK_REPLY, field(1, ticks))
 
     if compressed == 0:
         fail("no compressed tick frames received")
+    if names == 0:
+        fail("the server named no sprite")
     return ticks, compressed, raw_bytes
 
 

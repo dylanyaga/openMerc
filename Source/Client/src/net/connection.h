@@ -24,6 +24,7 @@
 #include "Common/sizes.h"
 #include "Common/proto/gen/merc.pb.h"
 #include "core/client.h" /* struct look */
+#include "net/told_sprites.h"
 
 #define TSIZE (8192 * 16) /* the receive buffer */
 
@@ -41,6 +42,8 @@ struct Connection {
     int t_size = 0;                              /* complete ticks in tickbuf */
     bool closed = false;                         /* the server closed the connection: nothing more comes or goes */
     unsigned char inflated[MAX_TICK_BYTES] = {}; /* one tick, uncompressed */
+
+    ToldSprites sprites; /* what the server's numbers of sprites mean */
 
     /* what packet handlers keep between packets */
     struct look tmplook = {}; /* a LookAt fills it; the last of its slots makes it the look */

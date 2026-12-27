@@ -45,7 +45,7 @@ void WeatherLayer::update(const ClientMap &map, const ZoneWeather &zones)
         roofed[n] = (t.flags & ROOFED) && !zones.indoors(t.zone);
 
         /* a roofed tile is seen but has no fog, and thins the fog of its neighbours */
-        percent[n] = t.ba_sprite == SPR_EMPTY ? -1 : roofed[n] ? 0 : cover(zones, t.zone);
+        percent[n] = !t.seen() ? -1 : roofed[n] ? 0 : cover(zones, t.zone);
         sheltered_[n] = roofed[n] ? 255 : 0;
         light_[n] = percent[n] < 0 ? 0 : (unsigned char)(t.light & 15);
         fog = fog || percent[n] > 0;

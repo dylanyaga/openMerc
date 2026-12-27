@@ -30,7 +30,7 @@ static void draw_shop(void)
     if (!client().world.show_shop) {
         return;
     }
-    app().renderer->icon(92, PX(UI_SHOP, 0), PY(UI_SHOP, 0));
+    app().renderer->icon(picture(Picture::shop_window), PX(UI_SHOP, 0), PY(UI_SHOP, 0));
     for (n = 0; n < MAXSHOP; n++) {
         if (!client().world.shop.item[n]) {
             continue;

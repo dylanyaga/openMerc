@@ -190,14 +190,14 @@ TipTarget tip_target(void)
         if (n >= 0 && n < MAXINV && w.pl.item[n]) {
             t.place = merc_Describe_Place_BACKPACK;
             t.slot = n;
-            t.sprite = (unsigned short)w.pl.item[n];
+            t.sprite = w.pl.item[n];
         }
         break;
     case HL_EQUIPMENT:
         if (n >= 0 && n < MAXWORN && w.pl.worn[n]) {
             t.place = merc_Describe_Place_WORN;
             t.slot = n;
-            t.sprite = (unsigned short)w.pl.worn[n];
+            t.sprite = w.pl.worn[n];
         }
         break;
     case HL_SHOP:

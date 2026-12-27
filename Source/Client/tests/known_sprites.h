@@ -21,10 +21,12 @@
 
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <string>
 
 #include "Common/tests/sprite_folder.h"
 #include "app/app.h"
+#include "app/client_root.h"
 #include "temp_folder.h"
 
 class KnownSprites {
@@ -39,6 +41,25 @@ class KnownSprites {
     KnownSprites &say(const std::string &sprite, const std::string &lines)
     {
         std::ofstream(sprite + ".toml", std::ios::app) << lines << "\n";
+        return *this;
+    }
+    /* those the client's code names (Common/pictures.h), of a row so many: picture(Picture::...) finds them */
+    KnownSprites &own(int steps = 3)
+    {
+        int number = 60000, character = 20000;
+
+        for (const std::string name : PICTURE_NAMES) {
+            if (name.starts_with("characters/")) {
+                add(character, name + "/stand/up");
+                character += CHARACTER_BLOCK;
+            } else if (name.ends_with(".1")) {
+                for (int n = 1; n <= steps; n++) {
+                    add(number++, name.substr(0, name.size() - 1) + std::to_string(n));
+                }
+            } else {
+                add(number++, name);
+            }
+        }
         return *this;
     }
     /* another picture of a character that is there */
@@ -62,5 +83,13 @@ class KnownSprites {
   private:
     TempFolder folder_;
 };
+
+/* the server means by these numbers what this client does: for a case that looks where a sprite in a message goes */
+inline void same_numbers(std::initializer_list<int> numbers)
+{
+    for (const int number : numbers) {
+        client().net.sprites.means((uint32_t)number, number);
+    }
+}
 
 #endif

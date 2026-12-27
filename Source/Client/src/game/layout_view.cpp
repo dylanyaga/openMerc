@@ -241,7 +241,7 @@ static void character_frame(void)
     static const int VITALS_DIVIDERS[2] = {106, 132}; /* names | now | most */
     static const int INFO_DIVIDERS[1] = {90};         /* names | values */
     const int x = l.panels[UI_WORN].x, y = l.panels[UI_WORN].y;
-    const unsigned short *looked_at = client().world.show_look ? client().world.look.worn : nullptr;
+    const int *looked_at = client().world.show_look ? client().world.look.worn : nullptr;
 
     table(x, y, 37, 6, 35, nullptr, 0); /* the equipment: a column of six on each side */
     table(x + l.panels[UI_WORN].w - 37, y, 37, 6, 35, nullptr, 0);

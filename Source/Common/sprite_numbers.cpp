@@ -54,21 +54,59 @@ bool NumberedSprites::load(const std::string &folder, std::string &err)
             err = file + ": " + key + ": there is no picture " + value.string;
             return false;
         }
-        const SpritePicture &p = read.book_.pictures()[(size_t)picture];
-        const std::vector<std::string> &set = read.book_.sprites()[(size_t)p.sprite].set;
-
-        int &its = read.numbers_[(size_t)picture];
-
-        if (its) {
-            err = file + ": " + key + ": " + p.name + " has the number " + std::to_string(its) + " already";
+        if (const int its = read.numbers_[(size_t)picture]; its) {
+            err = file + ": " + key + ": " + read.book_.pictures()[(size_t)picture].name + " has the number " +
+                  std::to_string(its) + " already";
             return false;
         }
-        its = number;
         read.names_[number] = value.string;
-        for (int i = 0; i < (set.empty() ? 1 : CHARACTER_BLOCK) && number + i <= CLIENT_SPRITE_MAX; i++) {
-            const std::string file_of_it = set.empty() ? p.file : (size_t)i < set.size() ? set[(size_t)i] : "";
+        read.give(number, picture);
+    }
+    *this = std::move(read);
+    return true;
+}
 
-            read.by_number_[(size_t)(number + i)] = {picture, true, file_of_it};
+void NumberedSprites::give(int number, int picture)
+{
+    const SpritePicture &p = book_.pictures()[(size_t)picture];
+    const std::vector<std::string> &set = book_.sprites()[(size_t)p.sprite].set;
+
+    numbers_[(size_t)picture] = number;
+    for (int i = 0; i < (set.empty() ? 1 : CHARACTER_BLOCK) && (size_t)(number + i) < by_number_.size(); i++) {
+        by_number_[(size_t)(number + i)] = {picture, true,
+                                            set.empty()              ? p.file
+                                            : (size_t)i < set.size() ? set[(size_t)i]
+                                                                     : ""};
+    }
+}
+
+bool NumberedSprites::load_counted(const std::string &folder, std::string &err)
+{
+    NumberedSprites read;
+    size_t end = 1;
+
+    *this = {};
+    read.folder_ = folder;
+    if (!read.book_.load(folder, err)) {
+        return false;
+    }
+    const std::vector<SpritePicture> &pictures = read.book_.pictures();
+    const std::vector<NamedSprite> &sprites = read.book_.sprites();
+
+    read.numbers_.resize(pictures.size());
+    for (const bool characters : {false, true}) {
+        for (size_t n = 0; n < pictures.size(); n++) {
+            const size_t places = sprites[(size_t)pictures[n].sprite].set.size();
+
+            if ((places > 0) != characters) {
+                continue;
+            }
+            const size_t number = end;
+
+            end += characters ? places : 1;
+            read.by_number_.resize(end);
+            read.names_[(int)number] = pictures[n].name;
+            read.give((int)number, (int)n);
         }
     }
     *this = std::move(read);
@@ -109,6 +147,12 @@ std::vector<int> NumberedSprites::all() const
 bool NumberedSprites::taken(int number) const
 {
     return number > 0 && (size_t)number < by_number_.size() && by_number_[(size_t)number].taken;
+}
+
+bool NumberedSprites::is_character(int number) const
+{
+    return taken(number) &&
+           !book_.sprites()[(size_t)book_.pictures()[(size_t)by_number_[(size_t)number].picture].sprite].set.empty();
 }
 
 int NumberedSprites::number_of(const std::string &picture) const

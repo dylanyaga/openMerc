@@ -20,10 +20,6 @@
 
 #define VERSION 0x021000
 
-#define MAXSPRITE                                                                                                      \
-    (64 *                                                                                                              \
-     1024) /* sprite numbers 0..65535: what a tile or an item can hold (the numbers 34768 and up are kept for new sprites) */
-
 /* the classic interface's size (the frame sprite 1 and every position in
    the game's first layout); the canvas is MAXX x MAXY (render.h) */
 #define MODEX 800
@@ -81,8 +77,8 @@ static_assert(sizeof(struct key) == 56, "struct key must match the Borland merc.
 
 struct look {
     unsigned char autoflag;
-    unsigned short worn[MAXWORN];
-    unsigned short sprite;
+    int worn[MAXWORN];
+    int sprite;
     unsigned int points;
     char name[40];
     unsigned int hp;
@@ -94,7 +90,7 @@ struct look {
     unsigned short nr;
     unsigned short id;
     unsigned char extended;
-    unsigned short item[MAXSHOP];
+    int item[MAXSHOP];
     unsigned int price[MAXSHOP];
     unsigned int pl_price;
 };

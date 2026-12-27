@@ -36,8 +36,6 @@ void Connection::allocate(void)
 
 bool Connection::open(int fd, unsigned int address)
 {
-    int m;
-
     zs.zalloc = Z_NULL;
     zs.zfree = Z_NULL;
     zs.opaque = Z_NULL;
@@ -68,6 +66,7 @@ bool Connection::open(int fd, unsigned int address)
     wind_sent = false;
     sky_sent = -1;
     zones_version = 0;
+    sprites_told.clear();
     quests_shown.clear();
     quest_npc = 0;
 
@@ -80,11 +79,6 @@ bool Connection::open(int fd, unsigned int address)
     seen_by = -1;
     wide = {};
     memset(passwd, 0, sizeof(passwd));
-
-    for (m = 0; m < TILEX * TILEY; m++) {
-        cmap[m].ba_sprite = SPR_EMPTY;
-        smap[m].ba_sprite = SPR_EMPTY;
-    }
     return true;
 }
 

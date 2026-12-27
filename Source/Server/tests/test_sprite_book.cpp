@@ -452,6 +452,19 @@ TEST_CASE("sprite book: pictures that are refused")
     CHECK(why({"characters/imp"}).starts_with("characters/imp.png: a character has no such picture"));
     CHECK(why({"characters/imp/stand/up", "characters/imp/stand/up.1"}) ==
           "characters/imp/stand/up.png: it is there with a number and without one");
+
+    /* the server tells the clients the names: they have to fit its message */
+    const std::string fits = "things/" + std::string(SPRITE_NAME_MAX - 7, 'x');
+    const std::string who = "characters/" + std::string(SPRITE_NAME_MAX - 11, 'x');
+
+    Folder good;
+    SpriteBook book;
+    std::string err;
+
+    good.pictures({fits.c_str(), (who + "/turn/up_to_leftup.1").c_str()}); /* a character's name is its folder's */
+    CHECK_MESSAGE(book.load(good.path.string(), err), err);
+    CHECK(why({(fits + "x").c_str()}) == fits + "x.png: the name is longer than 63 letters");
+    CHECK(why({(who + "x/stand/up").c_str()}) == who + "x/stand/up.png: the name is longer than 63 letters");
 }
 
 TEST_CASE("sprite book: lines that are refused")
@@ -737,6 +750,42 @@ TEST_CASE("sprite numbers: a character has a block of them, also for the picture
     CHECK(sprites.all() == std::vector<int>{2000, 2066});
 }
 
+TEST_CASE("sprite numbers: counted by the program itself, every picture has one, the characters after all others")
+{
+    Folder folder;
+    NumberedSprites sprites;
+    std::string err;
+
+    folder.pictures({"characters/imp/stand/up", "characters/imp/walk/up.3", "things/lamp.lit.1", "things/lamp.lit.2",
+                     "characters/ape/stand/up", "ground/moss"});
+    REQUIRE_MESSAGE(sprites.load_counted(folder.path.string(), err), err); /* without a file of numbers */
+    CHECK(sprites.all().size() == 6);
+    std::set<int> others;
+    for (const char *name : {"things/lamp.lit.1", "things/lamp.lit.2", "ground/moss"}) {
+        INFO(name);
+        others.insert(sprites.number_of(name));
+        CHECK(sprites.file(sprites.number_of(name)) == name);
+        CHECK_FALSE(sprites.is_character(sprites.number_of(name)));
+    }
+    CHECK(others == std::set<int>{1, 2, 3});
+    const int ape = sprites.number_of("characters/ape"), imp = sprites.number_of("characters/imp");
+
+    CHECK(std::min(ape, imp) == 4);
+    CHECK(std::abs(ape - imp) == CHARACTER_PLACES);
+    CHECK(sprites.file(imp) == "characters/imp/stand/up");
+    CHECK(sprites.file(imp + 66) == "characters/imp/walk/up.3");
+    CHECK(sprites.is_character(imp + CHARACTER_PLACES - 1));
+    CHECK(sprites.end() == 4 + 2 * CHARACTER_PLACES);
+    CHECK_FALSE(sprites.is_character(sprites.end()));
+    CHECK(sprites.file(sprites.end()).empty());
+
+    folder.file("things/lamp.toml", "light = \"no such thing\"\n");
+    CHECK_FALSE(sprites.load_counted(folder.path.string(), err));
+    CHECK(err.find("things/lamp.toml") != std::string::npos);
+    CHECK(sprites.end() == 1); /* nothing is left of it */
+    CHECK(sprites.number_of("ground/moss") == 0);
+}
+
 TEST_CASE("sprite numbers: a file that is refused")
 {
     Folder folder;
@@ -833,6 +882,19 @@ TEST_CASE("sprite change: all of it is done, or nothing")
         }));
         CHECK_FALSE(change.finish(err));
         CHECK(err == "no paint");
+    }
+    CHECK(files_in(folder) == before);
+    for (const bool moved : {false, true}) { /* the next start would refuse the folder */
+        SpriteChange change(folder.path.string());
+        const std::string name = "things/" + std::string(SPRITE_NAME_MAX - 6, 'x');
+
+        if (moved) {
+            change.move("a", name + ".png");
+        } else {
+            change.write(name + ".png", "new");
+        }
+        CHECK_FALSE(change.finish(err));
+        CHECK(err == name + ": the name is longer than 63 letters");
     }
     CHECK(files_in(folder) == before);
     {

@@ -73,7 +73,8 @@ static void draw_person(int sprite, int points, const char *name)
     if (sprite) {
         app().renderer->icon(sprite, PX(UI_CHAR, cg.sprite_x), PY(UI_CHAR, cg.sprite_y), 0, cg.sprite_scale);
     }
-    app().renderer->icon(10 + min(20, rank), PX(UI_CHAR, cg.rank_x), PY(UI_CHAR, cg.rank_spr_y));
+    app().renderer->icon(picture(Picture::first_rank, min(20, rank)), PX(UI_CHAR, cg.rank_x),
+                         PY(UI_CHAR, cg.rank_spr_y));
     centred(cg.name_y, name);
     centred(cg.rank_y, rank_name[rank]);
 }
@@ -89,7 +90,7 @@ static void draw_own_character(void)
 
         draw_worn(n, pl.worn[place.worn], in.hightlight == HL_EQUIPMENT && in.hightlight_sub == place.worn);
         if (equip_blocked(place)) {
-            app().renderer->icon(4, r.x, r.y);
+            app().renderer->icon(picture(Picture::blocked_place), r.x, r.y);
         }
     }
     centred(client().layout.cg.top_name_y,

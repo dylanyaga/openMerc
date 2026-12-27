@@ -14,7 +14,7 @@
  (Not the old 24-bit VERSION of the original wire.) */
 typedef enum _merc_Protocol {
     merc_Protocol_PROTOCOL_UNKNOWN = 0,
-    merc_Protocol_PROTOCOL_VERSION = 8
+    merc_Protocol_PROTOCOL_VERSION = 9
 } merc_Protocol;
 
 /* Quests. What an NPC has for a player, or a quest is to one. */
@@ -259,6 +259,20 @@ typedef struct _merc_TickReply {
     uint32_t ticker;
 } merc_TickReply;
 
+/* Server to client: what the server means by a sprite's number. Every other message says only the number (0 = no
+ sprite), which means nothing by itself: a client has numbers of its own for its pictures. The name (the picture's
+ place in the folder of sprites, "things/lamps/torch.lit.2"; of somebody who walks the folder, "characters/ghost")
+ comes before the first message that has the number, and again if the number means something else from then on. */
+typedef struct _merc_SpriteName {
+    uint32_t number;
+    char name[64];
+} merc_SpriteName;
+
+typedef struct _merc_SpriteNames {
+    pb_size_t sprite_count;
+    merc_SpriteName sprite[24];
+} merc_SpriteNames;
+
 /* Server to client: a line of the log (chat, game text). `font` 0..3 is its
  colour; a long line comes in pieces, each but the last with `more`. */
 typedef struct _merc_Log {
@@ -268,7 +282,7 @@ typedef struct _merc_Log {
 } merc_Log;
 
 /* Server to client: what a look at a character, a shop's owner, a body or the
- depot shows. `worn` is the sprite of each worn place 0..13 (35 = unseen);
+ depot shows. `worn` is the sprite of each worn place 0..13;
  `extended` says the slots of a shop, loot or depot follow in LookSlots. */
 typedef struct _merc_LookAt {
     pb_size_t worn_count;
@@ -366,7 +380,7 @@ typedef struct _merc_Stats {
  `permanent` marks a spell that does not run out (then ticks_left is 0). */
 typedef struct _merc_Slot {
     uint32_t index;
-    int32_t sprite;
+    uint32_t sprite;
     uint32_t placement;
     uint32_t ticks_left;
     uint32_t duration;
@@ -382,7 +396,7 @@ typedef struct _merc_Slots {
 /* What is on the mouse cursor: an item (its sprite and where it fits), or
  `money` (gold; the sprite is the picture of that much money). */
 typedef struct _merc_Hand {
-    int32_t sprite;
+    uint32_t sprite;
     uint32_t placement;
     uint32_t money;
 } merc_Hand;
@@ -458,7 +472,7 @@ typedef struct _merc_TileWho {
 typedef struct _merc_Tile {
     uint32_t index;
     bool has_ba_sprite;
-    uint32_t ba_sprite;
+    uint32_t ba_sprite; /* the floor; 0 = the player does not see the tile */
     /* plain bits (Common/tile_flags.h) */
     bool has_flags;
     uint32_t flags;
@@ -719,6 +733,7 @@ typedef struct _merc_Envelope {
         merc_QuestAct quest_act;
         merc_TileLights tile_lights;
         merc_Sky sky;
+        merc_SpriteNames sprite_names;
     } body;
 } merc_Envelope;
 
@@ -783,6 +798,8 @@ extern "C" {
 
 
 #define merc_Describe_place_ENUMTYPE merc_Describe_Place
+
+
 
 
 
@@ -868,6 +885,8 @@ extern "C" {
 #define merc_Reset_init_default                  {0}
 #define merc_Exit_init_default                   {0}
 #define merc_TickReply_init_default              {0}
+#define merc_SpriteName_init_default             {0, ""}
+#define merc_SpriteNames_init_default            {0, {merc_SpriteName_init_default, merc_SpriteName_init_default, merc_SpriteName_init_default, merc_SpriteName_init_default, merc_SpriteName_init_default, merc_SpriteName_init_default, merc_SpriteName_init_default, merc_SpriteName_init_default, merc_SpriteName_init_default, merc_SpriteName_init_default, merc_SpriteName_init_default, merc_SpriteName_init_default, merc_SpriteName_init_default, merc_SpriteName_init_default, merc_SpriteName_init_default, merc_SpriteName_init_default, merc_SpriteName_init_default, merc_SpriteName_init_default, merc_SpriteName_init_default, merc_SpriteName_init_default, merc_SpriteName_init_default, merc_SpriteName_init_default, merc_SpriteName_init_default, merc_SpriteName_init_default}}
 #define merc_Log_init_default                    {0, "", 0}
 #define merc_LookAt_init_default                 {0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "", 0, 0, 0}
 #define merc_LookSlot_init_default               {0, 0}
@@ -934,6 +953,8 @@ extern "C" {
 #define merc_Reset_init_zero                     {0}
 #define merc_Exit_init_zero                      {0}
 #define merc_TickReply_init_zero                 {0}
+#define merc_SpriteName_init_zero                {0, ""}
+#define merc_SpriteNames_init_zero               {0, {merc_SpriteName_init_zero, merc_SpriteName_init_zero, merc_SpriteName_init_zero, merc_SpriteName_init_zero, merc_SpriteName_init_zero, merc_SpriteName_init_zero, merc_SpriteName_init_zero, merc_SpriteName_init_zero, merc_SpriteName_init_zero, merc_SpriteName_init_zero, merc_SpriteName_init_zero, merc_SpriteName_init_zero, merc_SpriteName_init_zero, merc_SpriteName_init_zero, merc_SpriteName_init_zero, merc_SpriteName_init_zero, merc_SpriteName_init_zero, merc_SpriteName_init_zero, merc_SpriteName_init_zero, merc_SpriteName_init_zero, merc_SpriteName_init_zero, merc_SpriteName_init_zero, merc_SpriteName_init_zero, merc_SpriteName_init_zero}}
 #define merc_Log_init_zero                       {0, "", 0}
 #define merc_LookAt_init_zero                    {0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "", 0, 0, 0}
 #define merc_LookSlot_init_zero                  {0, 0}
@@ -1041,6 +1062,9 @@ extern "C" {
 #define merc_UserData_description_tag            2
 #define merc_Mode_speed_tag                      1
 #define merc_TickReply_ticker_tag                1
+#define merc_SpriteName_number_tag               1
+#define merc_SpriteName_name_tag                 2
+#define merc_SpriteNames_sprite_tag              1
 #define merc_Log_font_tag                        1
 #define merc_Log_text_tag                        2
 #define merc_Log_more_tag                        3
@@ -1256,6 +1280,7 @@ extern "C" {
 #define merc_Envelope_quest_act_tag              48
 #define merc_Envelope_tile_lights_tag            49
 #define merc_Envelope_sky_tag                    50
+#define merc_Envelope_sprite_names_tag           51
 
 /* Struct field encoding specification for nanopb */
 #define merc_Hello_FIELDLIST(X, a) \
@@ -1429,6 +1454,18 @@ X(a, STATIC,   SINGULAR, UINT32,   ticker,            1)
 #define merc_TickReply_CALLBACK NULL
 #define merc_TickReply_DEFAULT NULL
 
+#define merc_SpriteName_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   number,            1) \
+X(a, STATIC,   SINGULAR, STRING,   name,              2)
+#define merc_SpriteName_CALLBACK NULL
+#define merc_SpriteName_DEFAULT NULL
+
+#define merc_SpriteNames_FIELDLIST(X, a) \
+X(a, STATIC,   REPEATED, MESSAGE,  sprite,            1)
+#define merc_SpriteNames_CALLBACK NULL
+#define merc_SpriteNames_DEFAULT NULL
+#define merc_SpriteNames_sprite_MSGTYPE merc_SpriteName
+
 #define merc_Log_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, UINT32,   font,              1) \
 X(a, STATIC,   SINGULAR, STRING,   text,              2) \
@@ -1517,7 +1554,7 @@ X(a, STATIC,   REPEATED, MESSAGE,  stat,              2)
 
 #define merc_Slot_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, UINT32,   index,             1) \
-X(a, STATIC,   SINGULAR, SINT32,   sprite,            2) \
+X(a, STATIC,   SINGULAR, UINT32,   sprite,            2) \
 X(a, STATIC,   SINGULAR, UINT32,   placement,         4) \
 X(a, STATIC,   SINGULAR, UINT32,   ticks_left,        6) \
 X(a, STATIC,   SINGULAR, UINT32,   duration,          7) \
@@ -1533,7 +1570,7 @@ X(a, STATIC,   REPEATED, MESSAGE,  slot,              2)
 #define merc_Slots_slot_MSGTYPE merc_Slot
 
 #define merc_Hand_FIELDLIST(X, a) \
-X(a, STATIC,   SINGULAR, SINT32,   sprite,            1) \
+X(a, STATIC,   SINGULAR, UINT32,   sprite,            1) \
 X(a, STATIC,   SINGULAR, UINT32,   placement,         3) \
 X(a, STATIC,   SINGULAR, UINT32,   money,             4)
 #define merc_Hand_CALLBACK NULL
@@ -1816,7 +1853,8 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (body,quest_text,body.quest_text),  46) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,quest_log_entry,body.quest_log_entry),  47) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,quest_act,body.quest_act),  48) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,tile_lights,body.tile_lights),  49) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (body,sky,body.sky),  50)
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,sky,body.sky),  50) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,sprite_names,body.sprite_names),  51)
 #define merc_Envelope_CALLBACK NULL
 #define merc_Envelope_DEFAULT NULL
 #define merc_Envelope_body_hello_MSGTYPE merc_Hello
@@ -1869,6 +1907,7 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (body,sky,body.sky),  50)
 #define merc_Envelope_body_quest_act_MSGTYPE merc_QuestAct
 #define merc_Envelope_body_tile_lights_MSGTYPE merc_TileLights
 #define merc_Envelope_body_sky_MSGTYPE merc_Sky
+#define merc_Envelope_body_sprite_names_MSGTYPE merc_SpriteNames
 
 extern const pb_msgdesc_t merc_Hello_msg;
 extern const pb_msgdesc_t merc_Challenge_msg;
@@ -1896,6 +1935,8 @@ extern const pb_msgdesc_t merc_Mode_msg;
 extern const pb_msgdesc_t merc_Reset_msg;
 extern const pb_msgdesc_t merc_Exit_msg;
 extern const pb_msgdesc_t merc_TickReply_msg;
+extern const pb_msgdesc_t merc_SpriteName_msg;
+extern const pb_msgdesc_t merc_SpriteNames_msg;
 extern const pb_msgdesc_t merc_Log_msg;
 extern const pb_msgdesc_t merc_LookAt_msg;
 extern const pb_msgdesc_t merc_LookSlot_msg;
@@ -1964,6 +2005,8 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Reset_fields &merc_Reset_msg
 #define merc_Exit_fields &merc_Exit_msg
 #define merc_TickReply_fields &merc_TickReply_msg
+#define merc_SpriteName_fields &merc_SpriteName_msg
+#define merc_SpriteNames_fields &merc_SpriteNames_msg
 #define merc_Log_fields &merc_Log_msg
 #define merc_LookAt_fields &merc_LookAt_msg
 #define merc_LookSlot_fields &merc_LookSlot_msg
@@ -2054,6 +2097,8 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Sky_size                            12
 #define merc_Slot_size                           32
 #define merc_Slots_size                          546
+#define merc_SpriteName_size                     71
+#define merc_SpriteNames_size                    1752
 #define merc_StatValue_size                      36
 #define merc_Stat_size                           12
 #define merc_Stats_size                          382

@@ -32,7 +32,7 @@ std::vector<QuestLogLine> quest_lines(const merc_QuestLine *lines, unsigned coun
     std::vector<QuestLogLine> out;
 
     for (unsigned n = 0; n < count; n++) {
-        out.push_back({lines[n].text, lines[n].have, lines[n].need, (int)(lines[n].sprite & 0xffff)});
+        out.push_back({lines[n].text, lines[n].have, lines[n].need, (int)lines[n].sprite});
     }
     return out;
 }

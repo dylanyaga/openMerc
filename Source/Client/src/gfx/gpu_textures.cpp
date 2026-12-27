@@ -13,14 +13,13 @@
 #include "core/compat.h"
 #include <stdio.h>
 #include <string.h>
-#include "core/client.h" /* MAXSPRITE */
 #include "app/app.h"
 #include "gfx/gpu_textures.h"
 
 void GpuTextures::open(SDL_GPUDevice *device)
 {
     device_ = device;
-    sprites_.assign((size_t)MAXSPRITE, Slot());
+    sprites_.assign((size_t)app().sprites.end(), Slot());
 }
 
 void GpuTextures::close(void)
@@ -34,6 +33,7 @@ void GpuTextures::close(void)
     bytes_.clear();
     sprites_.clear();
     others_.clear();
+    fonts_ = {};
 }
 
 SDL_GPUTexture *GpuTextures::make_target(int w, int h, SDL_GPUTextureFormat format)
@@ -232,11 +232,13 @@ const Texture &GpuTextures::named(const std::string &name)
     return slot.texture;
 }
 
-const Texture &GpuTextures::grey_font(int font)
+const Texture &GpuTextures::font(int font, bool grey)
 {
-    Slot &slot = others_["grey font " + std::to_string(font)];
+    Slot &slot = fonts_[grey][(size_t)font];
 
-    load(slot, "interface/font." + std::to_string(font + 1), true);
+    if (!slot.tried) {
+        load(slot, "interface/font." + std::to_string(font + 1), grey);
+    }
     return slot.texture;
 }
 

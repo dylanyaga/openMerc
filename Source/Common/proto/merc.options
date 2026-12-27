@@ -34,3 +34,5 @@ merc.QuestGifts.gift max_count:8
 merc.QuestText.text max_size:501
 merc.QuestLogEntry.title max_size:41
 merc.QuestLogEntry.line max_count:8
+merc.SpriteName.name max_size:64
+merc.SpriteNames.sprite max_count:24

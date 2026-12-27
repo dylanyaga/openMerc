@@ -19,6 +19,7 @@
 #ifndef OPENMERC_CLIENT_APP_H
 #define OPENMERC_CLIENT_APP_H
 
+#include "Common/pictures.h"
 #include "Common/sprite_numbers.h"
 #include "app/screen.h"
 #include "app/setup_screen.h"
@@ -75,6 +76,12 @@ extern App the_app;
 inline App &app(void)
 {
     return the_app;
+}
+
+/* the number of a picture the client shows by itself, or of the one so many steps after it in its row */
+inline int picture(Picture p, int step = 0)
+{
+    return app().sprites.after(app().sprites.number_of(std::string(name_of(p))), step);
 }
 
 #endif

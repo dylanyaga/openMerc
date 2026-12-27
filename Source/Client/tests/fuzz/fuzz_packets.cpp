@@ -184,6 +184,7 @@ class FuzzRenderer final : public NullRenderer {
 };
 
 static FuzzRenderer fuzz_renderer;
+static ToldSprites all_told; /* the state every input starts with */
 static NullPlatform fuzz_platform;
 
 extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
@@ -198,6 +199,16 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
     app().renderer = &fuzz_renderer;
     client().world.start();
     layout_modern(UI_MIN_W, UI_MIN_H);
+
+    /* the server means by a number what this client does: whatever comes is something that can be drawn */
+    std::string err;
+    if (!app().sprites.load_counted(MERC_CLIENT_DIR "/../../Resources/Sprites", err)) {
+        fprintf(stderr, "fuzz_packets: %s\n", err.c_str());
+        abort();
+    }
+    for (int n = 1; n <= CLIENT_SPRITE_MAX; n++) {
+        all_told.means((uint32_t)n, n);
+    }
 
     /* what engine() sets up before its loop */
     app().init_done = 1;
@@ -214,6 +225,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     memset(&client().world.look, 0, sizeof(client().world.look));
     memset(&client().world.shop, 0, sizeof(client().world.shop));
     client().logout.do_exit = 0;
+    client().net.sprites = all_told;
 
     put_u16(client().net.tickbuf, (unsigned short)(n + 2)); /* not compressed */
     memcpy(client().net.tickbuf + 2, data, n);

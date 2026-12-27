@@ -127,7 +127,7 @@ TEST_CASE("fog: a tile that is not seen has none and does not thin its neighbour
     fog_strength(1, 60);
     for (int y = 0; y < TILEY; y++) {
         for (int x = 0; x < 5; x++) {
-            t[x + y * TILEX].ba_sprite = SPR_EMPTY;
+            t[x + y * TILEX].ba_sprite = 0;
             t[x + y * TILEX].zone = 0; /* what the server sends for them */
         }
     }
@@ -163,7 +163,7 @@ TEST_CASE("fog: each tile keeps its light level, 0 for one not seen")
     fog_strength(1, 50);
     t[3 + 4 * TILEX].light = 9;
     t[5 + 4 * TILEX].light = 0x1f; /* only the low four bits are a level */
-    t[6 + 4 * TILEX].ba_sprite = SPR_EMPTY;
+    t[6 + 4 * TILEX].ba_sprite = 0;
     t[6 + 4 * TILEX].light = 7;
     f.update(client().world.map, client().world.zones);
     CHECK(f.grid().light[3 + 4 * TILEX] == 9);
@@ -334,8 +334,8 @@ TEST_CASE("world: starts without a tile, and each tick moves the count, the anim
     CHECK(client().world.ticker == 1);
 
     client().world.start();
-    CHECK(client().world.map[0].ba_sprite == SPR_EMPTY);
-    CHECK(client().world.map[TILEX * TILEY - 1].ba_sprite == SPR_EMPTY);
+    CHECK(client().world.map[0].ba_sprite == 0);
+    CHECK(client().world.map[TILEX * TILEY - 1].ba_sprite == 0);
     std::array<unsigned char, ZE_KINDS> foggy = {};
     foggy[ZE_FOG] = 100;
     client().world.zones.set(3, foggy);
@@ -369,7 +369,7 @@ TEST_CASE("weather: every tile has the average of the seen tiles round it, the n
             t[n].flags = ROOFED;
             strength[n] = 0;
         } else if (pick == 5) {
-            t[n].ba_sprite = SPR_EMPTY;
+            t[n].ba_sprite = 0;
             strength[n] = -1;
         }
     }

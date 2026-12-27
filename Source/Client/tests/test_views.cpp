@@ -18,6 +18,7 @@
  */
 #include "doctest.h"
 #include "game_scene.h"
+#include "known_sprites.h"
 
 #include <algorithm>
 
@@ -79,8 +80,10 @@ TEST_CASE("character window: the load is shown only while there is some")
 TEST_CASE("character window: the player with what he wears, his name, his rank and his portrait")
 {
     GameScene s;
+    KnownSprites sprites;
     cplayer &pl = client().world.pl;
 
+    sprites.own().read();
     snprintf(pl.name, sizeof pl.name, "Hokuri");
     pl.worn[WN_HEAD] = 700;
     pl.worn[WN_FEET] = 701;
@@ -96,7 +99,7 @@ TEST_CASE("character window: the player with what he wears, his name, his rank a
     CHECK(s.rr.portraits[0][0] == 5000);
     CHECK(s.rr.shows("Hokuri"));
     CHECK(s.rr.shows(rank_name[0]));
-    CHECK(s.rr.sprites.back()[0] == 10); /* the insignia of the lowest rank */
+    CHECK(s.rr.sprites.back()[0] == picture(Picture::first_rank)); /* the insignia of the lowest rank */
 
     client().world.names.told(77, "Joe", 9);
     client().input.selected_char = 77; /* the selected character's name stands at the top */
@@ -104,12 +107,12 @@ TEST_CASE("character window: the player with what he wears, his name, his rank a
     character_panel.draw();
     CHECK(s.rr.shows("Joe"));
 
-    pl.citem = 900; /* a helmet in the hand goes on the head only: the other places are crossed out (sprite 4) */
+    pl.citem = 900; /* a helmet in the hand goes on the head only: the other places are crossed out */
     pl.citem_p = PL_HEAD;
     s.rr.forget();
     character_panel.draw();
-    CHECK(!has(s.rr.sprites, {4, head.x, head.y, 0}));
-    CHECK(has(s.rr.sprites, {4, feet.x, feet.y, 0}));
+    CHECK(!has(s.rr.sprites, {picture(Picture::blocked_place), head.x, head.y, 0}));
+    CHECK(has(s.rr.sprites, {picture(Picture::blocked_place), feet.x, feet.y, 0}));
 }
 
 TEST_CASE("character window: the bars grow with the values, up to the end of the box")
@@ -137,8 +140,10 @@ TEST_CASE("character window: the bars grow with the values, up to the end of the
 TEST_CASE("character window: in a shop the shopkeeper stands in the box, with his own rank")
 {
     GameScene s;
+    KnownSprites sprites;
     look &shop = client().world.shop;
 
+    sprites.own(25).read();
     client().world.show_shop = 1;
     shop.sprite = 6000;
     shop.points = 2000000000;
@@ -148,7 +153,7 @@ TEST_CASE("character window: in a shop the shopkeeper stands in the box, with hi
     REQUIRE(s.rr.portraits.size() == 1); /* not the player's */
     CHECK(s.rr.portraits[0][0] == 6000);
     CHECK(s.rr.shows("Jefferson"));
-    CHECK(s.rr.sprites.back()[0] == 30); /* the highest insignia, whatever the points */
+    CHECK(s.rr.sprites.back()[0] == picture(Picture::first_rank, 20)); /* the highest insignia, whatever the points */
 }
 
 TEST_CASE("character window: an empty place has its name, one that is filled has none")
@@ -253,9 +258,11 @@ TEST_CASE("backpack: its scroll bar has arrows where a click on them scrolls, an
 TEST_CASE("shop: its things, the price of the one under the mouse and what the held one would bring")
 {
     GameScene s;
+    KnownSprites sprites;
     look &shop = client().world.shop;
     const ui_rect &p = client().layout.panels[UI_SHOP];
 
+    sprites.own().read();
     shop.item[0] = 800;
     shop.item[9] = 801;
     shop.price[9] = 1234;
@@ -266,8 +273,9 @@ TEST_CASE("shop: its things, the price of the one under the mouse and what the h
     client().input.hightlight = HL_SHOP;
     client().input.hightlight_sub = 9;
     shop_panel.draw();
-    CHECK(s.rr.sprites ==
-          std::vector<Sprite>{{92, p.x, p.y, 0}, {800, p.x + 2, p.y + 2, 0}, {801, p.x + 37, p.y + 37, LIT}});
+    CHECK(s.rr.sprites == std::vector<Sprite>{{picture(Picture::shop_window), p.x, p.y, 0},
+                                              {800, p.x + 2, p.y + 2, 0},
+                                              {801, p.x + 37, p.y + 37, LIT}});
     CHECK(s.rr.texts == std::vector<std::string>{at(UI_SHOP, 5, 289, "1 Sell: 12G 34S")});
 
     client().input.hightlight = 0;

@@ -30,12 +30,6 @@ constexpr int WAYS = 12;                 /* it may turn */
 constexpr double IN_FRONT = 0.9;         /* so much of the body's width counts as its front */
 constexpr Bone ARM[] = {Bone::UpperArm, Bone::Forearm, Bone::Hand, Bone::Weapon};
 
-/* how square a cross-section is, as the power its outline goes by: 2 is an ellipse (around_ring in surface.cpp) */
-double outline_power(const Part &p)
-{
-    return 2 / (1 - 0.85 * p.square / 100);
-}
-
 /* How far a part of the body reaches to the front, there where the point `at` is in front of it: the pixels from the
    point to its surface, over 0 if the point is inside. */
 std::optional<double> behind_surface(const Part &p, const PlacedBone &bone, const Vec3 &at)
@@ -52,7 +46,7 @@ std::optional<double> behind_surface(const Part &p, const PlacedBone &bone, cons
     if (front <= -p.shift_front || aside >= r.wide * IN_FRONT) { /* he holds the arm beside him or behind him */
         return std::nullopt;
     }
-    const double power = outline_power(p);
+    const double power = outline_power(p.square);
 
     return r.fore * std::pow(1 - std::pow(aside / r.wide, power), 1 / power) - front;
 }

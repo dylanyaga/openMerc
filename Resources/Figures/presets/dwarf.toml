@@ -58,7 +58,7 @@ worn = [
       [60, 20, 26, 21], [80, 15, 22, 18], [100, 17, 6, 15]],
   ]],
   ["arms", "Bracers", [], [], [
-    ["Bracer", "forearm", "both", "leather", 0, [0, 2], [-6, 4],
+    ["Bracer", "forearm", "both", "leather", 0, [0, 2], [-6, 4], "plate",
       [-4, 23, 11, 18], [30, 12, 14, 18], [100, 9, 14, 12]],
   ]],
   ["shoulders", "Plate shoulders", [], [], [

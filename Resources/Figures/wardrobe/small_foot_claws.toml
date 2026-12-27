@@ -14,13 +14,13 @@ materials = [
 # the body that get it), which parts it hides, its own parts.
 worn = [
   ["feet", "Small foot claws", [], [], [
-    ["Heel claw", "foot", "both", "claw", 0, [0, 0], [-14, 0],
+    ["Heel claw", "foot", "both", "claw", 0, [0, 0], [-14, 0], "plate",
       [-75, 2, 2, 2], [-45, 3, 4, 4], [-10, 5, 5, 5]],
-    ["Toe claw inner", "foot", "both", "claw", 0, [0, 0], [-14, -12],
+    ["Toe claw inner", "foot", "both", "claw", 0, [0, 0], [-14, -12], "plate",
       [92, 4, 4, 4], [124, 4, 3, 3], [154, 3, 2, 2]],
-    ["Toe claw middle", "foot", "both", "claw", 0, [0, 0], [-14, 0],
+    ["Toe claw middle", "foot", "both", "claw", 0, [0, 0], [-14, 0], "plate",
       [92, 4, 4, 4], [124, 4, 3, 3], [154, 3, 2, 2]],
-    ["Toe claw outer", "foot", "both", "claw", 0, [0, 0], [-14, 12],
+    ["Toe claw outer", "foot", "both", "claw", 0, [0, 0], [-14, 12], "plate",
       [92, 4, 4, 4], [124, 4, 3, 3], [154, 3, 2, 2]],
   ]],
 ]

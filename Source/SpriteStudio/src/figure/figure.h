@@ -321,11 +321,14 @@ struct Part {
     double round_start = 0, round_end = 0; /* pixels its ends bulge out; 0 = flat */
     double shift_front = 0, shift_out = 0; /* pixels off the bone, to its front and away from the middle */
     Hang hang = Hang::No;
+    bool plate = false; /* it lies on one side only: what it is worn over is seen beside it (a greave, a claw) */
     /* Worked out by as_seen() from what the part belongs to, not written into a file. Percent: so much of its length hangs
        in tongues if its lower end is loose, and the more, the more holes there are in it. */
     double torn = 0;
     bool loose = false;
     Place worn_at = Place::Body; /* this too: where he wears what it is of, as `place` is his body for all of them */
+    Place cloth_of =
+            Place::Body; /* and this: the same, but a part of his body that a thing covers counts as that thing */
     bool hinged = false; /* and this: it ends at the waist, where a cloak goes on around the hips to its other half */
     std::vector<size_t> emblems; /* and this: which of his emblems lie on it, by their order */
     std::vector<Ring> rings;     /* at least two, `at` rising */

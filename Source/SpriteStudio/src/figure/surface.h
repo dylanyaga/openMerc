@@ -43,6 +43,7 @@ struct Surface {
         Side side;
         Place worn_at;
         Hang hang;
+        bool plate, torn; /* what is under it may be seen beside it, or through its holes */
     };
     struct Emblem {
         Place place;

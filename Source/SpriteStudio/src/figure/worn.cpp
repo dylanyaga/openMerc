@@ -407,6 +407,7 @@ Figure as_seen(const Figure &figure)
     for (const Seen &s : dressing.parts()) {
         parts.push_back(s.part);
         parts.back().worn_at = s.part.place;
+        parts.back().cloth_of = s.of ? s.of->place : Place::Body;
         parts.back().place = Place::Body;
     }
     out.parts = parts;

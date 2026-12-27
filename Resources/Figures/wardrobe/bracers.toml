@@ -13,7 +13,7 @@ materials = [
 # the body that get it), which parts it hides, its own parts.
 worn = [
   ["arms", "Bracers", [], [], [
-    ["Bracer", "forearm", "both", "leather", 0, [0, 2], [-6, 4],
+    ["Bracer", "forearm", "both", "leather", 0, [0, 2], [-6, 4], "plate",
       [-4, 23, 11, 18], [30, 12, 14, 18], [100, 9, 14, 12]],
   ]],
 ]

@@ -146,9 +146,11 @@ size_t read_material_name(Check &check, const TomlValue &v, const std::vector<Ma
     return (size_t)(found - materials.begin());
 }
 
+constexpr const char *PLATE = "plate"; /* the word for a part that lies on one side only */
+
 Part read_part(Check &check, const TomlValue &row, const std::vector<Material> &materials)
 {
-    constexpr size_t FIXED = 7; /* before the rings, or before the word for hanging cloth */
+    constexpr size_t FIXED = 7; /* before the rings, or before a word: how it hangs, or that it is a plate */
     const Values &v = check.list(row, FIXED + 2, FIXED + 1 + MOST_RINGS, "a part");
     Part p;
 
@@ -176,9 +178,10 @@ Part read_part(Check &check, const TomlValue &row, const std::vector<Material> &
     size_t first = FIXED;
 
     if (v[FIXED].type == Type::string) {
-        p.hang = (Hang)check.word(v[FIXED], HANG_NAMES, HANGS, p.name + ": how it hangs");
         first++;
-        if (p.bone != Bone::Hips || p.side != Side::Middle) {
+        p.plate = v[FIXED].string == PLATE;
+        p.hang = p.plate ? Hang::No : (Hang)check.word(v[FIXED], HANG_NAMES, HANGS, p.name + ": how it hangs");
+        if (p.hang != Hang::No && (p.bone != Bone::Hips || p.side != Side::Middle)) {
             check.wrong(p.name + ": only a part on the middle of the hips can hang");
         }
     }
@@ -320,6 +323,8 @@ std::string part_row(const Part &p, const std::vector<Material> &materials, cons
 
     if (p.hang != Hang::No) {
         text += ", " + toml_quote(HANG_NAMES[(int)p.hang]);
+    } else if (p.plate) {
+        text += ", " + toml_quote(PLATE);
     }
     for (const Ring &r : p.rings) {
         text += (&r == &p.rings.front() ? ",\n" + indent + "  [" : ", [") + std::to_string(std::lround(r.at)) + ", " +
@@ -375,8 +380,9 @@ std::string parts_and_worn(const Figure &f, bool body)
     std::string text =
             "\n# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge\n"
             "# out, how far it is off the bone (to the front, outwards); \"closed\", \"open\" or \"flap\" if it\n"
-            "# is hanging cloth; then its rings: the place on the bone in percent, its width to either side,\n"
-            "# to the front and to the back. All but the percents in tenths of a pixel.\n";
+            "# is hanging cloth, \"plate\" if it lies on one side only; then its rings: the place on the bone in\n"
+            "# percent, its width to either side, to the front and to the back. All but the percents in tenths\n"
+            "# of a pixel.\n";
     if (body) {
         text += "# These are his body's, with nothing on.\nparts = [\n";
         for (const Part &p : f.parts) {

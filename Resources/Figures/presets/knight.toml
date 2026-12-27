@@ -34,7 +34,7 @@ worn = [
   ["legs", "Plate legs", [["steel", "Seat"]], ["Skirt", "Greave"], [
     ["Cuisse", "thigh", "both", "steel", 10, [14, 4], [-3, 4],
       [0, 30, 27, 29], [50, 27, 28, 26], [98, 22, 24, 20]],
-    ["Knee", "shin", "both", "steel", 0, [8, 8], [4, 2],
+    ["Knee", "shin", "both", "steel", 0, [8, 8], [4, 2], "plate",
       [-8, 20, 24, 8], [6, 20, 26, 8]],
     ["Shin plate", "shin", "both", "steel", 10, [6, 2], [-1, 3],
       [4, 21, 21, 20], [35, 21, 19, 22], [78, 19, 20, 19]],
@@ -46,7 +46,7 @@ worn = [
       [60, 20, 26, 21], [80, 15, 22, 18], [100, 17, 6, 15]],
   ]],
   ["arms", "Steel bracers", [], [], [
-    ["Bracer", "forearm", "both", "steel", 0, [0, 2], [-6, 4],
+    ["Bracer", "forearm", "both", "steel", 0, [0, 2], [-6, 4], "plate",
       [-4, 23, 11, 18], [30, 12, 14, 18], [100, 9, 14, 12]],
   ]],
   ["shoulders", "Plate shoulders", [], [], [

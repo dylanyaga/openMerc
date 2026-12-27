@@ -35,6 +35,12 @@ struct Extent {
     }
 };
 
+/* how square a cross-section is, as the power its outline goes by: 2 is an ellipse (around_ring in surface.cpp) */
+inline double outline_power(double square)
+{
+    return 2 / (1 - 0.85 * square / 100);
+}
+
 /* of all parts on the bone of this side at this place (percent), but for hanging cloth; nullopt where there is none.
    On a bone he has one of, both sides are the same. `seen` is as as_seen() leaves it. */
 std::optional<Extent> extent_at(const Figure &seen, Bone bone, Side side, double at);

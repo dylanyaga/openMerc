@@ -20,6 +20,7 @@
 
 #include "figure/clear_arms.h"
 #include "figure/irons.h"
+#include "figure/layers.h"
 #include "figure/worn.h"
 
 namespace {
@@ -59,9 +60,11 @@ struct Slice {
     double beyond = 0;
 };
 
-std::vector<Slice> slices(const Part &p, const Mesh &mesh)
+/* `also`: places on the bone where there has to be one, whatever the mesh */
+std::vector<Slice> slices(const Part &p, const Mesh &mesh, const std::vector<double> &also = {})
 {
     std::vector<Slice> out;
+    std::vector<double> places;
     const bool below = p.hinged && p.bone == Bone::Hips, above = p.hinged && !below; /* no end at the waist */
     const auto end = [&](const Ring &r, double bulge, int step) {
         /* a quarter of an ellipse, from the point (step 0) to the full ring */
@@ -75,8 +78,17 @@ std::vector<Slice> slices(const Part &p, const Mesh &mesh)
     }
     for (size_t i = 0; i + 1 < p.rings.size(); i++) {
         for (int k = 0; k < mesh.between; k++) {
-            out.push_back({outline_at(p.rings, std::lerp(p.rings[i].at, p.rings[i + 1].at, (double)k / mesh.between))});
+            places.push_back(std::lerp(p.rings[i].at, p.rings[i + 1].at, (double)k / mesh.between));
         }
+    }
+    for (const double at : also) {
+        if (at > p.rings.front().at && at < p.rings.back().at) {
+            places.push_back(at);
+        }
+    }
+    std::ranges::sort(places);
+    for (const double at : places) {
+        out.push_back({outline_at(p.rings, at)});
     }
     for (int i = mesh.round_end; i >= (below ? mesh.round_end : 0); i--) {
         end(p.rings.back(), p.round_end, i);
@@ -257,8 +269,8 @@ void add_skin(Surface &surface, const Skin &skin, const PlacedBone &bone, const 
     const std::vector<Around> around = around_ring(part.square, corners);
     const bool paired = is_paired(part.bone);
 
-    surface.pieces.push_back(
-            {part.name, part.bone, part.side == Side::Middle ? part.side : side, part.worn_at, part.hang});
+    surface.pieces.push_back({part.name, part.bone, part.side == Side::Middle ? part.side : side, part.worn_at,
+                              part.hang, part.plate, part.torn > 0});
     for (size_t i = 0; i < all.size(); i++) {
         const Slice &s = skin.slices[i / (size_t)corners];
         const Around &a = around[i % (size_t)corners];
@@ -505,22 +517,34 @@ PlacedBone between(const PlacedBone &a, const PlacedBone &b, double share)
 
 /* A cloak is two parts: one leans with the torso, one hangs from the hips. When he bends they open like a book, and the
    cloth between them goes around the hips in an arc. Seen here from the lower one up. */
+struct HingeRing {
+    Part part; /* its shift and how square it is */
+    Ring ring;
+};
+
+/* its cross-section `t` of the way from the lower to the upper half */
+HingeRing hinge_ring(const Part &below, const Part &above, double t)
+{
+    const Ring &a = below.rings.back(), &b = above.rings.front();
+    HingeRing out{below, {0, std::lerp(a.wide, b.wide, t), std::lerp(a.fore, b.fore, t), std::lerp(a.back, b.back, t)}};
+
+    out.part.square = std::lerp(below.square, above.square, t);
+    out.part.shift_front = std::lerp(below.shift_front, above.shift_front, t);
+    out.part.shift_out = std::lerp(below.shift_out, above.shift_out, t);
+    return out;
+}
+
 Skin hinge_of(const Part &below, const Part &above, const PlacedBone &hips, const PlacedBone &torso)
 {
     constexpr int STEPS = 10;
-    const Ring &a = below.rings.back(), &b = above.rings.front();
     Skin skin{{}, CLOTH_AROUND, {}};
 
     for (int i = 0; i <= STEPS; i++) {
         const double t = (double)i / STEPS;
-        Part p = below;
+        const HingeRing at = hinge_ring(below, above, t);
 
-        p.square = std::lerp(below.square, above.square, t);
-        p.shift_front = std::lerp(below.shift_front, above.shift_front, t);
-        p.shift_out = std::lerp(below.shift_out, above.shift_out, t);
-        skin.slices.push_back(
-                {{0, std::lerp(a.wide, b.wide, t), std::lerp(a.fore, b.fore, t), std::lerp(a.back, b.back, t)}});
-        for (const Vec3 &c : corners_of({skin.slices.back()}, p, between(hips, torso, t), CLOTH_AROUND)) {
+        skin.slices.push_back({at.ring});
+        for (const Vec3 &c : corners_of({skin.slices.back()}, at.part, between(hips, torso, t), CLOTH_AROUND)) {
             skin.corners.push_back(c);
         }
     }
@@ -552,12 +576,30 @@ void end_at_waist(Part &part)
     part.hinged = true;
 }
 
-/* a part that does not hang */
-Skin skin_of(const Part &part, const PlacedBone &bone, const Mesh &mesh)
+/* Where the things worn over a part end on it, and just beyond: it is pressed in under a boot and free above it, and what
+   is between two cross-sections would cut through the boot's edge. */
+std::vector<double> rims_on(const Part &part, Side side, const std::vector<Part> &all, double bone_length)
+{
+    constexpr double BEYOND = 0.5; /* pixels */
+    const double off = BEYOND / bone_length * 100;
+    std::vector<double> out;
+
+    for (const Part &p : all) {
+        if (p.bone == part.bone && covers(p, side, part, side)) {
+            const double low = p.rings.front().at, high = p.rings.back().at;
+
+            out.insert(out.end(), {low - off, low, high, high + off});
+        }
+    }
+    return out;
+}
+
+/* a part that does not hang; `rims` as rims_on() has them */
+Skin skin_of(const Part &part, const PlacedBone &bone, const Mesh &mesh, const std::vector<double> &rims = {})
 {
     const Mesh fine =
             mesh_for(part, part.hinged ? Mesh{CLOTH_AROUND, mesh.between, mesh.round_end} : mesh, bone.length);
-    const std::vector<Slice> all = slices(part, fine);
+    const std::vector<Slice> all = slices(part, fine, rims);
 
     return {corners_of(all, part, bone, fine.around), fine.around, all};
 }
@@ -619,6 +661,55 @@ PlacedBone on_shoulder(PlacedBone arm, const PlacedBone &torso)
     return arm;
 }
 
+/* a part on one of his two sides that does not hang, before it is part of the surface */
+struct Dressed {
+    const Part *part;
+    Side side;
+    PlacedBone bone;
+    Skin skin;
+    bool lifted; /* a shoulder piece whose arm goes out of it upwards */
+};
+
+/* what this part covers of the others is pressed in, the deeper the more layers are between */
+void press_under(std::vector<Dressed> &all, const Part &outer, Side side, const PlacedBone &bone)
+{
+    for (Dressed &inner : all) {
+        if (covers(outer, side, *inner.part, inner.side)) {
+            press_in(inner.skin.corners, outer, bone, pressed_by(outer, *inner.part));
+        }
+    }
+}
+
+/* the same under the arc of cloth between the halves of a cloak, where the hips' bone and the torso's leave a wedge */
+void press_under_hinge(std::vector<Dressed> &all, const Part &below, const Part &above, const Skeleton &skeleton)
+{
+    const PlacedBone &hips = skeleton.bone(Bone::Hips, Side::Right), &torso = skeleton.bone(Bone::Torso, Side::Right);
+
+    for (Dressed &inner : all) {
+        if (!covers(above, Side::Middle, *inner.part, inner.side)) {
+            continue;
+        }
+        const double by = pressed_by(above, *inner.part);
+
+        for (Vec3 &c : inner.skin.corners) {
+            const Vec3 d = c - hips.from;
+            double low = 0, high = 1;
+
+            if (dot(d, hips.along) <= 0 || dot(d, torso.along) >= 0) {
+                continue;
+            }
+            for (int i = 0; i < 12; i++) { /* the way between the two bones on whose plane it lies */
+                const double middle = (low + high) / 2;
+
+                (dot(d, between(hips, torso, middle).along) > 0 ? low : high) = middle;
+            }
+            const HingeRing at = hinge_ring(below, above, low);
+
+            c = pressed_in(c, between(hips, torso, low), at.part, at.ring, by);
+        }
+    }
+}
+
 } // namespace
 
 Ring outline_at(const std::vector<Ring> &rings, double at)
@@ -661,6 +752,7 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh)
     Figure figure = as_seen(pose.in_irons ? disarmed(whole) : whole);
     Skeleton skeleton = spider ? place_spider(figure.spider, pose) : place_bones(figure.body, pose);
     std::vector<Edge> under;
+    std::vector<std::pair<Part, Part>> cloaks; /* the halves of each, the lower one first */
     Surface s;
 
     if (pose.in_irons) {
@@ -684,11 +776,14 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh)
             cloth.torn = 0;
             add_skin(s, hinge_of(below, *above, hips, skeleton.bone(Bone::Torso, Side::Right)), hips, cloth,
                      Side::Middle);
+            cloaks.push_back({below, *above});
         }
     }
     for (const Worn &w : figure.worn) {
         s.emblems.push_back(placed(w, figure, skeleton));
     }
+    std::vector<Dressed> dressed;
+
     for (const Part &p : figure.parts) {
         for (const Side side : {Side::Right, Side::Left}) {
             const bool middle = p.side == Side::Middle && side == Side::Right;
@@ -699,30 +794,63 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh)
             }
             const PlacedBone &itself = skeleton.bone(p.bone, side), &torso = skeleton.bone(Bone::Torso, side);
             const bool arm = p.bone == Bone::UpperArm, flesh = arm && p.worn_at == Place::Body;
-            const PlacedBone bone = arm && p.worn_at == Place::Shoulders ? on_shoulder(itself, torso) : itself;
-            const Skin skin =
-                    skin_of(flesh ? muscle_of(p, lifted_by(raised_by(itself, torso)) * aside_by(itself, torso)) : p,
-                            bone, mesh);
+            const bool lifted = arm && p.worn_at == Place::Shoulders && raised_by(itself, torso) > SHOULDER_TILTS;
+            const PlacedBone bone = lifted ? on_shoulder(itself, torso) : itself;
 
-            add_skin(s, skin, bone, p, side);
-            if (p.bone == Bone::Thigh || p.bone == Bone::Shin) {
-                hangs_over(under, skin);
-            }
+            dressed.push_back(
+                    {&p, side, bone,
+                     skin_of(flesh ? muscle_of(p, lifted_by(raised_by(itself, torso)) * aside_by(itself, torso)) : p,
+                             bone, mesh,
+                             p.torn > 0 ? std::vector<double>{} : rims_on(p, side, figure.parts, bone.length)),
+                     lifted});
         }
     }
-    /* a cloak over all the others */
-    for (const Hang hang : {Hang::Flap, Hang::Closed, Hang::Open}) {
+    if (!spider) {
+        for (const Dressed &d : dressed) {
+            if (!d.lifted) {
+                press_under(dressed, *d.part, d.side, d.bone);
+            }
+        }
+        for (const Part &p : figure.parts) {
+            if (p.hang != Hang::No) {
+                press_under(dressed, p, Side::Middle, skeleton.bone(p.bone, Side::Right));
+            }
+        }
+        for (const auto &[below, above] : cloaks) {
+            press_under_hinge(dressed, below, above, skeleton);
+        }
+    }
+    for (const Dressed &d : dressed) {
+        add_skin(s, d.skin, d.bone, *d.part, d.side);
+        if (d.part->bone == Bone::Thigh || d.part->bone == Bone::Shin) {
+            hangs_over(under, d.skin);
+        }
+    }
+    /* cloth: what is farther out over the rest, a cloak over all the others; the points of a skirt under the skirt */
+    std::vector<const Part *> cloth;
+
+    for (const Part &p : figure.parts) {
+        if (p.hang != Hang::No) {
+            cloth.push_back(&p);
+        }
+    }
+    const auto order = [](const Part *p) {
+        return std::tuple(layer_of(*p), p->hang != Hang::Flap, p->hang);
+    };
+
+    std::ranges::stable_sort(cloth, {}, order);
+    for (size_t i = 0; i < cloth.size();) {
         const PlacedBone &hips = skeleton.bone(Bone::Hips, Side::Right);
+        const auto now = order(cloth[i]);
         std::vector<Edge> more;
 
-        for (const Part &p : figure.parts) {
-            if (p.hang == hang) {
-                const Skin skin =
-                        hang == Hang::Flap ? flap_of(p, hips, under, mesh) : cloth_of(p, hips, under, pose.cape, mesh);
+        for (; i < cloth.size() && order(cloth[i]) == now; i++) {
+            const Part &p = *cloth[i];
+            const Skin skin =
+                    p.hang == Hang::Flap ? flap_of(p, hips, under, mesh) : cloth_of(p, hips, under, pose.cape, mesh);
 
-                add_skin(s, skin, hips, p, Side::Middle);
-                hangs_over(more, skin);
-            }
+            add_skin(s, skin, hips, p, Side::Middle);
+            hangs_over(more, skin);
         }
         under.insert(under.end(), more.begin(), more.end());
     }

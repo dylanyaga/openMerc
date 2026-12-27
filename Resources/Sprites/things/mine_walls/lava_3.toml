@@ -1,4 +1,5 @@
 light = "wall"
+low_as_item = "yes"
 4.light = "thing"
 5.light = "thing"
 6.light = "thing"

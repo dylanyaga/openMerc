@@ -522,6 +522,20 @@ TEST_CASE("sprite book: a floor may twinkle, and be painted with a mix or a patt
     CHECK(refused(folder) == "ground/tiles.toml: twinkles: expected yes or no");
 }
 
+TEST_CASE("sprite book: a sprite may be lowered on an item players can look at")
+{
+    Folder folder;
+
+    folder.pictures({"things/rock.1", "things/rock.2", "things/rock.low", "things/wall", "things/wall.low"});
+    folder.file("things/rock.toml", "low_as_item = \"yes\"\n");
+    const SpriteBook book = read(folder);
+
+    CHECK(picture(book, "things/rock.2").facts.low_as_item);
+    CHECK_FALSE(picture(book, "things/wall").facts.low_as_item);
+    folder.file("things/rock.toml", "low_as_item = \"low\"\n");
+    CHECK(refused(folder) == "things/rock.toml: low_as_item: expected yes or no");
+}
+
 TEST_CASE("sprite book: how many of a pattern's pictures lie side by side")
 {
     CHECK(pattern_side(4) == 2);
@@ -596,6 +610,7 @@ TEST_CASE("sprite facts: the lines that say what a sprite is, and no more of the
           "shows = \"shut\"\nopen.blocks = \"way\"\nopen.sways = \"bush\"\n");
     CHECK(lines("", {.light = {.stand_x = -3, .stand_y = 4}, .plays = 2}) ==
           "shows = \"shut\"\nstands_at = [-3, 4]\nplays = 2\n");
+    CHECK(lines("", {.low_as_item = true}) == "shows = \"shut\"\nlow_as_item = \"yes\"\n");
     CHECK(lines("", {.twinkles = true, .paint = SpritePaint::Random}) ==
           "shows = \"shut\"\ntwinkles = \"yes\"\npaint = \"random\"\n");
     CHECK(lines("", {.mirror = {SpriteMirror::West, -10, 10, {{8, 31, 51}, {9, 31, 51}}}}) ==

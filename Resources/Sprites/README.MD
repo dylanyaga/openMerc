@@ -36,6 +36,7 @@ The text file has a line for each thing worth saying. A line for one part begins
 | `flame = 23` | it shines, and the light comes from this row of the picture. `-1`: it does not |
 | `stands_at = [-10, 1]` | where it touches the ground, in pixels to the right of and below the middle of its tile |
 | `low = "scenery/walls/lava.low"` | what is drawn instead while walls are hidden, if it is not its own `low`. A part that has none names itself: `open.low = "things/gate.open"` |
+| `low_as_item = "yes"` | an item that looks like this is lowered too, although players can look at it: the rock of mines, which stands up again when they face it. Every other item they can look at stays as it is while walls are hidden, to be seen and used |
 | `sways = "tree"` | it moves in the wind: `tree`, `bush`, `plant`, `no` |
 | `twinkles = "yes"` | a floor that runs through its pictures for a moment now and then, each tile in its own time |
 | `paint = "random"` | painting its first picture in Studio puts down any of them: `random`, `pattern` (a square of 4, 9, 16 ... pictures that goes with the tiles), or `one`, only itself |

@@ -32,7 +32,7 @@ constexpr const char *ACTS[] = {"attack", "pick_up", "attack_around", "attack_ot
 constexpr const char *FACINGS[] = {"", "right", "left", "up", "down", "leftup", "leftdown", "rightup", "rightdown"};
 constexpr const char *BLOCKS[] = {"nothing", "way", "sight", "way and sight"};
 constexpr const char *SWAYS[] = {"no", "tree", "bush", "plant"};
-constexpr const char *TWINKLES[] = {"no", "yes"};
+constexpr const char *NO_YES[] = {"no", "yes"};
 constexpr const char *PAINTS[] = {"one", "random", "pattern"};
 constexpr const char *MIRRORS[] = {"no", "west", "south"};
 constexpr const char *FORMS[ART_FORMS] = {"thing",
@@ -50,8 +50,8 @@ constexpr const char *FORMS[ART_FORMS] = {"thing",
                                           "fence south-east"};
 
 /* the lines that say what one picture is */
-constexpr const char *FACTS[] = {"title", "blocks", "light", "flame",    "stands_at", "sways", "twinkles",
-                                 "paint", "mirror", "glass", "image_at", "figure",    "plays"};
+constexpr const char *FACTS[] = {"title",    "blocks", "light",  "flame", "stands_at", "low_as_item", "sways",
+                                 "twinkles", "paint",  "mirror", "glass", "image_at",  "figure",      "plays"};
 
 /* the word's place in the list, -1: it is not there */
 template <size_t N> int place_of(const char *const (&words)[N], const std::string &word)
@@ -571,10 +571,12 @@ class Reader {
             why = toml_is_number(v, -1, 255) ? "" : "expected the row of a picture, 0 to 255, or -1 for none";
         } else if (key == "stands_at") {
             why = read_pixels(v, to.light.stand_x, to.light.stand_y) ? "" : "expected two numbers from -64 to 64";
+        } else if (key == "low_as_item") {
+            to.low_as_item = chosen(NO_YES, v, "expected yes or no", why) > 0;
         } else if (key == "sways") {
             to.sways = (SpriteSway)chosen(SWAYS, v, "expected tree, bush, plant or no", why);
         } else if (key == "twinkles") {
-            to.twinkles = chosen(TWINKLES, v, "expected yes or no", why) > 0;
+            to.twinkles = chosen(NO_YES, v, "expected yes or no", why) > 0;
         } else if (key == "paint") {
             to.paint = (SpritePaint)chosen(PAINTS, v, "expected one, random or pattern", why);
         } else if (key == "mirror") {
@@ -691,11 +693,14 @@ static std::string fact_text(const std::string &key, const SpriteFacts &f)
     if (key == "stands_at") {
         return "[" + std::to_string(f.light.stand_x) + ", " + std::to_string(f.light.stand_y) + "]";
     }
+    if (key == "low_as_item") {
+        return toml_quote(NO_YES[f.low_as_item]);
+    }
     if (key == "sways") {
         return toml_quote(SWAYS[(int)f.sways]);
     }
     if (key == "twinkles") {
-        return toml_quote(TWINKLES[f.twinkles]);
+        return toml_quote(NO_YES[f.twinkles]);
     }
     if (key == "paint") {
         return toml_quote(PAINTS[(int)f.paint]);

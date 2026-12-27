@@ -285,7 +285,7 @@ TEST_CASE("draw list: the tile's floor, thing or character under the mouse is li
     CHECK(at_tile(x, y) == "100 200 300:64");
 }
 
-TEST_CASE("draw list: Hide shows the low picture of what stands before the player, but not of the rock he faces")
+TEST_CASE("draw list: Hide lowers what stands before the player, but not the rock he faces and what he can look at")
 {
     KnownSprites sprites;
     cmap *t = fresh_map();
@@ -298,7 +298,7 @@ TEST_CASE("draw list: Hide shows the low picture of what stands before the playe
     sprites.add(200, "things/pillar").add(150, "things/pillar.low").add(210, "things/chest");
     sprites.add(300, "things/mine_walls/grey.1").add(301, "things/mine_walls/grey.2");
     sprites.add(302, "things/stone_piles/grey").add(151, "things/mine_walls/grey.low");
-    sprites.read();
+    sprites.say("things/mine_walls/grey", "low_as_item = \"yes\"").read();
     put(mx + 3, my, 200);
     put(mx - 3, my + 3, 200);     /* behind him */
     put(mx + 4, my, 210, ISITEM); /* a thing that has no low picture */
@@ -334,6 +334,8 @@ TEST_CASE("draw list: Hide shows the low picture of what stands before the playe
     client().world.pl.dir = 1;
     put(mx + 1, my, 200); /* what cannot be looked at has nothing to show him: it stays low */
     CHECK(at_tile(mx + 1, my) == "150");
+    put(mx + 3, my, 200, ISITEM); /* what can be looked at stays up, to be used (a wall to climb) */
+    CHECK(at_tile(mx + 3, my) == "200");
 }
 
 TEST_CASE("draw list: the decoration lies over the foreground and the item over both, each picture moved on its own")

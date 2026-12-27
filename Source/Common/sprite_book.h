@@ -31,6 +31,8 @@
      flame = 23                      it shines: the row of the picture its light comes from; -1: it does not
      stands_at = [-10, 1]            where it touches the ground, right of and below the middle of its tile
      low = "walls/lava.low"          drawn instead while walls are hidden, if it is not its part "low"
+     low_as_item = "yes"             that goes for an item players can look at too (the rock of a mine). Without it such an
+                                     item stays up while walls are hidden, to be seen and used
      sways = "tree"                  moves in the wind: tree, bush, plant, or no; its part "low" does not
      twinkles = "yes"                a floor that runs through its pictures once now and then, each tile in its own time
      paint = "random"                painting its first picture in Studio puts down any of them; "pattern": the one that
@@ -106,6 +108,7 @@ struct SpriteFacts {
     std::string title;
     uint32_t blocks = 0; /* MF_MOVEBLOCK, MF_SIGHTBLOCK */
     ArtLight light;
+    bool low_as_item = false; /* has its low picture on an item players can look at too */
     SpriteSway sways = SpriteSway::None;
     bool twinkles = false;
     SpritePaint paint = SpritePaint::One;

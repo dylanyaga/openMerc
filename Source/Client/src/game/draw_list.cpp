@@ -310,13 +310,15 @@ void Gatherer::on_top(int x, int y)
         }
     }
 
-    /* an item: lowered as the foreground is, but one that can be looked at (the rock of a mine) stands up again when he
-       turns to it */
+    /* an item: lowered as the foreground is. One that can be looked at stays up, to be seen and used while the walls are
+       down; but for the rock of a mine, which only does so when he turns to it */
     if (t.obj1) {
         const bool lit = client().input.hightlight == HL_MAP && client().screen.tile_type == 1 &&
                          client().screen.tile_x == x && client().screen.tile_y == y;
-        const bool faced = (t.flags & ISITEM) && facing(x, y, client().world.pl.dir);
-        const int nr = low_walls && !faced ? app().sprites.low(t.obj1) : t.obj1;
+        const NumberedSprites &sprites = app().sprites;
+        const bool stands =
+                (t.flags & ISITEM) && (!sprites.facts(t.obj1).low_as_item || facing(x, y, client().world.pl.dir));
+        const int nr = low_walls && !stands ? sprites.low(t.obj1) : t.obj1;
         DrawItem &it = sprite(nr, t.light | (lit ? FX_LIT : 0) | object_effect(m) | (int)sway_bits(nr, t.x, t.y), x, y,
                               xo, yo);
 

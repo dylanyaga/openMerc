@@ -19,6 +19,7 @@
 #include <optional>
 
 #include "figure/clear_arms.h"
+#include "figure/cloak.h"
 #include "figure/irons.h"
 #include "figure/extent.h"
 #include "figure/layers.h"
@@ -788,8 +789,9 @@ template <class BoneAt> void cloth_rings(std::vector<ClothRing> &out, Skin &skin
     }
 }
 
-/* all of a cloak, as one cloth, behind his arms; `lower` is the skin of its lower half */
-void lie_over(Cloak &cloak, Skin &lower, const std::vector<Arm> &arms, const PlacedBone &hips, const PlacedBone &torso)
+/* all of a cloak, as one cloth, over his hips and behind his arms; `lower` is the skin of its lower half */
+void lay_on_him(Cloak &cloak, Skin &lower, const std::vector<Arm> &arms, const PlacedBone &hips,
+                const PlacedBone &torso)
 {
     const auto last = (double)(cloak.hinge.slices.size() - 1);
     std::vector<ClothRing> rings;
@@ -797,6 +799,7 @@ void lie_over(Cloak &cloak, Skin &lower, const std::vector<Arm> &arms, const Pla
     cloth_rings(rings, lower, [&](size_t) { return hips; });
     cloth_rings(rings, cloak.hinge, [&](size_t i) { return between(hips, torso, (double)i / last); });
     cloth_rings(rings, cloak.upper, [&](size_t) { return torso; });
+    slant_to_hips(rings, lower.slices.size() - 1);
     lie_over(rings, arms);
 }
 
@@ -925,7 +928,7 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh)
                 Part seam = p; /* the cloth between the halves is never in tatters */
 
                 seam.torn = 0;
-                lie_over(*cloak, skin, arms, hips, torso);
+                lay_on_him(*cloak, skin, arms, hips, torso);
                 add_skin(s, cloak->hinge, hips, seam, Side::Middle);
                 add_skin(s, cloak->upper, torso, *cloak->above, Side::Right); /* as all that does not hang */
             }

@@ -28,6 +28,7 @@
 #include "Common/content_read.h"
 #include "Common/game_tables.h"
 #include "Common/knowledge_data.h"
+#include "Common/sprite_ids.h"
 #include "core/server.h"
 #include "game/quests/quest_book.h"
 #include "game/world/recipes.h"
@@ -44,6 +45,9 @@ inline constexpr const char *CONTENT_FOLDERS[] = {"char_templates", "npcs",  "it
 /* The folder of sprites that goes with a folder of content: the one server.conf names (sprites), else sprites/ beside the
    content, else where the source tree has it. Empty: there is none. */
 std::filesystem::path sprites_folder(const std::filesystem::path &content);
+
+/* the legend of the folder with the map's files; without one it is empty. False: it cannot be read. */
+bool read_map_legend(const std::filesystem::path &dir, MapLegend &legend, std::string &err);
 
 struct ContentFiles {
     /* all of them; false with the reason ("<file>: <why>") when one cannot be loaded */
@@ -62,8 +66,8 @@ struct ContentFiles {
     std::optional<std::vector<Area>> areas; /* none: a folder without areas.toml leaves the areas as they are */
 
   private:
-    /* of the folder, or else of the world; one that knows none at all cannot tell */
-    bool knows_sprite(const std::string &name) const;
+    /* those of the folder, or else of the world */
+    const SpriteTable &known_sprites() const;
     bool read_sprites(const std::filesystem::path &dir, std::string &err);
     bool read_templates(const std::filesystem::path &dir, std::string &err);
     bool read_npcs(const std::filesystem::path &dir, std::string &err);

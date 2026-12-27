@@ -4,7 +4,7 @@ name                = "Robber"
 reference           = "robber"
 description         = "A tough looking robber."
 kindred             = 137
-sprite              = 5072
+sprite              = "characters/mercenary_m"
 alignment           = -750
 attrib              = [
   [24, 0, 60, 5, 0],

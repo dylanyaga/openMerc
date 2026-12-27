@@ -17,5 +17,5 @@ attrib              = [
 ]
 armor               = [1, 0]
 power               = 10
-sprite              = [1520, 0]
+sprite              = ["items/armor/cloth_boots.1", ""]
 status              = [1, 0]

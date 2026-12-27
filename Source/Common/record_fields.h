@@ -37,12 +37,13 @@ enum class Elem {
     u32,
     i32,
     u64,
-    i64
+    i64,
+    sprite /* a sprite's number: 2 bytes. A content file has its name instead (Common/sprite_ids.h). */
 };
 
 constexpr size_t elem_bytes(Elem e)
 {
-    constexpr size_t BYTES[] = {1, 1, 2, 2, 4, 4, 8, 8};
+    constexpr size_t BYTES[] = {1, 1, 2, 2, 4, 4, 8, 8, 2};
 
     return BYTES[(int)e];
 }
@@ -106,7 +107,7 @@ constexpr size_t elem_bytes(Elem e)
     X(player, connection, num, i32, 1, 0)                                                                              \
     X(pass1, pass1, num, u32, 1, 0)                                                                                    \
     X(pass2, pass2, num, u32, 1, 0)                                                                                    \
-    X(sprite, sprite, num, u16, 1, 0)                                                                                  \
+    X(sprite, sprite, num, sprite, 1, 0)                                                                               \
     X(sound, sound, num, u16, 1, 0)                                                                                    \
     X(flags, flags, num, u64, 1, 0)                                                                                    \
     X(alignment, alignment, num, i16, 1, 0)                                                                            \
@@ -179,7 +180,7 @@ constexpr size_t elem_bytes(Elem e)
     X(passwd_hash, passwd_hash, str, i8, 128, 0)                                                                       \
     X(lastattack, lastattack, num, i8, 1, 0)                                                                           \
     X(alpha, alpha, num, u8, 1, 0)                                                                                     \
-    X(sprite_override, sprite_override, num, i16, 1, 0)                                                                \
+    X(sprite_override, sprite_override, num, sprite, 1, 0)                                                             \
     X(depot, depot, arr, u32, 62, 0)                                                                                   \
     X(depot_cost, depot_cost, num, i32, 1, 0)                                                                          \
     X(luck, luck, num, i32, 1, 0)                                                                                      \
@@ -224,8 +225,8 @@ constexpr size_t elem_bytes(Elem e)
     X(x, x, num, u16, 1, 0)                                                                                            \
     X(y, y, num, u16, 1, 0)                                                                                            \
     X(carried, carried, num, u16, 1, 0)                                                                                \
-    X(sprite_override, sprite_override, num, u16, 1, 0)                                                                \
-    X(sprite, sprite, arr, u16, 2, 0)                                                                                  \
+    X(sprite_override, sprite_override, num, sprite, 1, 0)                                                             \
+    X(sprite, sprite, arr, sprite, 2, 0)                                                                               \
     X(status, status, arr, u8, 2, 0)                                                                                   \
     X(gethit_dam, gethit_dam, arr, i8, 2, 0)                                                                           \
     X(min_rank, min_rank, num, i8, 1, 0)                                                                               \

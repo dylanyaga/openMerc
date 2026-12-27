@@ -69,5 +69,5 @@ skill               = [
 duration            = 900
 cost                = 75
 power               = 50
-sprite              = [1665, 0]
+sprite              = ["items/potions/strength", ""]
 data                = [0, 254, 0, 0, 0, 0, 0, 0, 0, 0]

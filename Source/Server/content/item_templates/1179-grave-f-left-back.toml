@@ -5,4 +5,4 @@ reference           = "grave"
 description         = "You cannot make out the name on the tombstone."
 flags               = 529
 duration            = 512
-sprite              = [16935, 0]
+sprite              = ["things/graves/stone_back", ""]

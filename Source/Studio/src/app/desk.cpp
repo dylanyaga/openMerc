@@ -15,7 +15,10 @@
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
+#include "Common/sprite_change.h"
+#include "edit/content_rename.h"
 #include "edit/save_plan.h"
+#include "gfx/art_import.h"
 #include "world/chunk_writer.h"
 #include "world/content_check.h"
 #include "world/words.h"
@@ -187,6 +190,32 @@ void Desk::follow_art()
     say(added.empty() ? "Another program changed the art" : "New art: " + added);
 }
 
+bool Desk::rename_art(const Art &a, const std::string &typed, std::string &err)
+{
+    const std::string from = a.sprite;
+    std::string to;
+
+    if (!new_art_name(a, typed, to, err)) {
+        return false;
+    }
+    const auto rename = [&](std::string &why) {
+        return ::rename_art(project.files, project.art, a, typed, why);
+    };
+
+    if (to == from) {
+        return rename(err);
+    }
+    if (!rename_in_content(project.content, from, to, rename, err)) {
+        return false;
+    }
+    for (SpecialArmor &armor : map.tables.special_armor) { /* the only name that is one in memory too */
+        if (is_picture_of(armor.sprite, from)) {
+            armor.sprite = to + armor.sprite.substr(from.size());
+        }
+    }
+    return true;
+}
+
 ArtEnv Desk::art_env()
 {
     ArtEnv env;
@@ -203,6 +232,9 @@ ArtEnv Desk::art_env()
     env.store = &store;
     env.map = &map;
     env.unsaved = editor.history.dirty();
+    env.rename = [this](const Art &a, const std::string &typed, std::string &err) {
+        return rename_art(a, typed, err);
+    };
     env.added = [this](int nr) {
         sprite_added(nr);
     };
@@ -301,7 +333,7 @@ bool Desk::save()
     int written = 0;
     std::string err;
 
-    if (!editor.history.save(project.content, err, written)) {
+    if (!editor.history.save(project.content, project.ids(), err, written)) {
         say("Cannot save: " + err);
         return false;
     }
@@ -371,7 +403,7 @@ void Desk::server_answers()
     if (a.asked[0] == "load-content") {
         pushed(a);
     } else {
-        player_answer(map, players, server, a);
+        player_answer(map, project.ids(), players, server, a);
     }
 }
 
@@ -380,7 +412,7 @@ bool Desk::reload()
     MapData fresh;
     std::string err;
 
-    if (!fresh.load(project.content, err)) {
+    if (!fresh.load(project.content, project.ids(), err)) {
         say(err);
         return false;
     }
@@ -402,7 +434,12 @@ void Desk::restore()
 {
     std::string what, err;
 
-    if (!restore_last_backup(project.content, what, err)) {
+    const SpriteIds ids = project.ids();
+    const auto fits = [&ids](const std::string &file, std::string &why) {
+        return names_known_sprites(file, ids, why);
+    };
+
+    if (!restore_last_backup(project.content, fits, what, err)) {
         say("Cannot restore: " + err);
     } else if (reload()) {
         say(what);

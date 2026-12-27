@@ -69,5 +69,5 @@ skill               = [
 ]
 weapon              = [16, 0]
 power               = 55
-sprite              = [1475, 0]
+sprite              = ["items/weapons/crystal_dagger.1", ""]
 status              = [1, 0]

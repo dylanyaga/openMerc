@@ -6,4 +6,4 @@ description         = "A small mug filled with water."
 flags               = 1092620820
 value               = 15
 power               = 5
-sprite              = [482, 0]
+sprite              = ["items/potions/mug_of_water", ""]

@@ -17,5 +17,5 @@ hp                  = [0, 0, 30]
 endurance           = [0, 0, 400]
 armor               = [5, 0]
 power               = 100
-sprite              = [16760, 0]
+sprite              = ["items/armor/winged_boots", ""]
 status              = [1, 0]

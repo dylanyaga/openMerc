@@ -19,7 +19,10 @@
 #include <string>
 #include "world/map_data.h"
 
+/* the numbers that the map's files get for the program's: one a file has now stays; false: a sprite on the map has no
+   name */
+bool map_numbers(const MapData &map, const SpriteIds &ids, MapWriter &numbers, std::string &err);
 /* the text of chunk (cx, cy); empty = true when every layer is zero (such a chunk has no file) */
-std::string chunk_text(const MapData &map, int cx, int cy, bool &empty);
+std::string chunk_text(const MapData &map, const MapWriter &numbers, int cx, int cy, bool &empty);
 
 #endif

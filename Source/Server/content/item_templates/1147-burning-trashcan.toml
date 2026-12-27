@@ -5,5 +5,5 @@ reference           = "burning trashcan"
 description         = "A fire is burning in a trashcan here."
 flags               = 17
 light               = [175, 0]
-sprite              = [16974, 0]
+sprite              = ["things/lamps/burning_trash_can.1", ""]
 status              = [16, 0]

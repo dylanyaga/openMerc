@@ -4,4 +4,4 @@ name                = "Red Stone Wall"
 reference           = "n/a"
 description         = "n/a"
 flags               = 19
-sprite              = [44, 0]
+sprite              = ["scenery/walls/red_stone_doorway_2", ""]

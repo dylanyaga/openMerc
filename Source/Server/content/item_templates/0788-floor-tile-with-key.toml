@@ -5,6 +5,6 @@ reference           = "floor tile"
 description         = "A floor tile."
 flags               = 4195856
 duration            = 10080
-sprite              = [16667, 0]
+sprite              = ["items/keys/marble_on_floor", ""]
 driver              = 1
 data                = [787, 0, 0, 0, 0, 0, 0, 0, 0, 0]

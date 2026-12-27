@@ -8,6 +8,6 @@ value               = 145
 placement           = 2
 endurance           = [8, 0, 0]
 power               = 27
-sprite              = [308, 0]
+sprite              = ["items/necklaces/lizard_teeth.9", ""]
 driver              = 14
 data                = [216, 0, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -4,4 +4,4 @@ x                   = 574
 y                   = 490
 name                = "Sign (Damor's Magic Shop)"
 description         = "Damor's Magic Shop"
-sprite              = [1186, 0]
+sprite              = ["things/signs/board_north_south", ""]

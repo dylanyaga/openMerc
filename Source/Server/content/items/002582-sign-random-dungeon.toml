@@ -4,4 +4,4 @@ x                   = 615
 y                   = 496
 name                = "Sign (Random Dungeon)"
 description         = "Entrance to the Random Dungeon - There is no danger as long as you do not attack. Choose your enemy carefully - Skua."
-sprite              = [1186, 0]
+sprite              = ["things/signs/board_north_south", ""]

@@ -4,6 +4,6 @@ name                = "Hole"
 reference           = "hole"
 description         = "A hole."
 flags               = 1553
-sprite              = [825, 0]
+sprite              = ["things/holes/ladder_2", ""]
 driver              = 16
 data                = [4294967225, 0, 0, 0, 0, 0, 0, 0, 0, 0]

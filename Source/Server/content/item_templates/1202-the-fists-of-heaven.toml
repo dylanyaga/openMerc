@@ -67,7 +67,7 @@ skill               = [
 ]
 weapon              = [80, 0]
 power               = 70
-sprite              = [17065, 17065]
+sprite              = ["items/armor/fists_of_heaven", "items/armor/fists_of_heaven"]
 status              = [1, 0]
 min_rank            = 16
 driver              = 52

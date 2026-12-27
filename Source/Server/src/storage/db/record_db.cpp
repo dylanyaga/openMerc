@@ -34,6 +34,7 @@ size_t elem_size(Elem e)
     case Elem::i8:
         return 1;
     case Elem::u16:
+    case Elem::sprite:
     case Elem::i16:
         return 2;
     case Elem::u32:
@@ -59,7 +60,8 @@ int64_t get_elem(const unsigned char *p, Elem e)
         memcpy(&v, p, 1);
         return v;
     }
-    case Elem::u16: {
+    case Elem::u16:
+    case Elem::sprite: {
         uint16_t v;
         memcpy(&v, p, 2);
         return v;
@@ -106,7 +108,8 @@ void put_elem(unsigned char *p, Elem e, int64_t value)
         memcpy(p, &v, 1);
         break;
     }
-    case Elem::u16: {
+    case Elem::u16:
+    case Elem::sprite: {
         uint16_t v = (uint16_t)value;
         memcpy(p, &v, 2);
         break;

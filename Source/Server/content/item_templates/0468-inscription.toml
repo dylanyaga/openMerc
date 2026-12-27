@@ -3,4 +3,4 @@ used                = 1
 name                = "Inscription"
 reference           = "inscription"
 flags               = 16
-sprite              = [488, 0]
+sprite              = ["things/signs/inscription", ""]

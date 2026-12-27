@@ -6,4 +6,4 @@ description         = "Take care Trivia Master. Don't lose this key."
 flags               = 33554580
 value               = 1693
 power               = 10
-sprite              = [1425, 0]
+sprite              = ["items/keys/blue.1", ""]

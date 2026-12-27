@@ -4,7 +4,7 @@ name                = "Damor"
 reference           = "Damor"
 description         = "Damor. A tall, lean man with black hair and black, burning eyes."
 kindred             = 64
-sprite              = 4048
+sprite              = "characters/harakim_m"
 alignment           = -10000
 attrib              = [
   [60, 0, 75, 4, 0],

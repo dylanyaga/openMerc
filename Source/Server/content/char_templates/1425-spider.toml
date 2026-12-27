@@ -4,7 +4,7 @@ name                = "Spider"
 reference           = "the spider"
 description         = "It's a big green spider. It looks poisonous."
 kindred             = 8
-sprite              = 20432
+sprite              = "characters/spider"
 alignment           = -1500
 attrib              = [
   [60, 0, 60, 5, 0],

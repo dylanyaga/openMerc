@@ -5,4 +5,4 @@ reference           = "Tower Key"
 description         = "A small, blue key which opens the door on floor 17 of the Tower"
 flags               = 17213444244
 power               = 10
-sprite              = [1425, 0]
+sprite              = ["items/keys/blue.1", ""]

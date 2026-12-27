@@ -97,7 +97,7 @@ bool list_chunks(const fs::path &dir, std::map<size_t, fs::path> &out, std::stri
     for (const auto &e : fs::directory_iterator(dir, ec)) {
         int cx, cy;
 
-        if (e.path().extension() != ".toml") {
+        if (e.path().extension() != ".toml" || e.path().filename() == MAP_LEGEND_FILE) {
             continue;
         }
         if (!parse_chunk_name(e.path().filename().string(), cx, cy)) {
@@ -144,9 +144,12 @@ using Completes = std::function<bool(size_t nr, TomlTable &t, std::string &why)>
    hold the whole record is completed first. */
 template <class Record>
 bool read_records(const fs::path &dir, size_t max, const Field *fields, const RecordField *shape, size_t count,
-                  const std::function<std::string(size_t nr, const Record &)> &check, std::map<size_t, Record> &out,
-                  std::map<size_t, fs::path> &files, std::string &err, const Completes &complete = nullptr)
+                  const SpriteTable &sprites, const std::function<std::string(size_t nr, const Record &)> &check,
+                  std::map<size_t, Record> &out, std::map<size_t, fs::path> &files, std::string &err,
+                  const Completes &complete = nullptr)
 {
+    const SpriteIds ids = sprites.ids();
+
     if (!list_files(dir, files, err)) {
         return false;
     }
@@ -161,7 +164,7 @@ bool read_records(const fs::path &dir, size_t max, const Field *fields, const Re
         if (!parse(path, t, err)) {
             return false;
         }
-        if ((complete && !complete(nr, t, why)) ||
+        if (!sprites_to_numbers(t, shape, count, ids, why) || (complete && !complete(nr, t, why)) ||
             !record_from_toml(t, (unsigned char *)&r, fields, shape, count, why) || !(why = check(nr, r)).empty()) {
             return fail(path, why, err);
         }
@@ -175,9 +178,22 @@ template <class Record> std::string in_use(size_t, const Record &r)
     return r.used == USE_EMPTY ? "used is 0 (delete the file instead)" : "";
 }
 
-std::string character_template(size_t nr, const struct character &c)
+/* whether somebody can look like that; 0: it says nothing */
+bool is_look(const SpriteTable &sprites, int number)
 {
-    return c.temp ? "temp: only a placed NPC (npcs/) has a kind" : in_use(nr, c);
+    return !number || sprites.name(number).starts_with("characters/");
+}
+
+/* what is wrong with how it looks, or with the look it gives its wearer; empty: nothing */
+std::string wrong_look(const SpriteTable &sprites, const struct character &c)
+{
+    return is_look(sprites, c.sprite) ? "" : "sprite: " + sprites.name(c.sprite) + " is not a character";
+}
+std::string wrong_look(const SpriteTable &sprites, const struct item &x)
+{
+    return is_look(sprites, x.sprite_override)
+                   ? ""
+                   : "sprite_override: " + sprites.name(x.sprite_override) + " is not a character";
 }
 
 using Resolves = bool (*)(const TomlTable &file, const TomlTable &kind, TomlTable &record, uint32_t &own,
@@ -247,6 +263,19 @@ bool is_loose(const struct item &x, unsigned long long tile_flags)
     return x.driver == IDR_TOMB || ((x.flags & IF_TAKE) && (tile_flags & MF_NOEXPIRE));
 }
 
+bool read_map_legend(const fs::path &dir, MapLegend &legend, std::string &err)
+{
+    const fs::path file = dir / MAP_LEGEND_FILE;
+    TomlTable t;
+    std::string why;
+
+    legend.clear();
+    if (!fs::exists(file)) {
+        return true;
+    }
+    return parse(file, t, err) && (legend_from_toml(t, legend, why) || fail(file, why, err));
+}
+
 fs::path sprites_folder(const fs::path &content)
 {
     const std::string named = app().config.get("sprites", "");
@@ -278,6 +307,9 @@ bool ContentFiles::read_sprites(const fs::path &dir, std::string &err)
 
     NumberedSprites pictures;
 
+    if (folder.empty() && known_sprites().names().empty()) {
+        return fail(dir, "there is no folder of sprites beside it (server.conf can name one: sprites)", err);
+    }
     if (folder.empty()) {
         return true;
     }
@@ -290,13 +322,22 @@ bool ContentFiles::read_sprites(const fs::path &dir, std::string &err)
 
 bool ContentFiles::read_templates(const fs::path &dir, std::string &err)
 {
+    const SpriteTable &known = known_sprites();
     std::map<size_t, fs::path> files;
+    const auto a_kind = [&known]<class Record>(size_t nr, const Record &r) {
+        const std::string look = wrong_look(known, r);
+
+        return look.empty() ? in_use(nr, r) : look;
+    };
+    const auto of_characters = [&a_kind](size_t nr, const struct character &c) {
+        return c.temp ? "temp: only a placed NPC (npcs/) has a kind" : a_kind(nr, c);
+    };
 
     return read_records<struct character>(dir / "char_templates", MAXTCHARS, character_fields, character_record,
-                                          character_content_field_count, character_template, char_templates, files,
+                                          character_content_field_count, known, of_characters, char_templates, files,
                                           err) &&
            read_records<struct item>(dir / "item_templates", MAXTITEM, item_record_fields, item_record,
-                                     item_content_field_count, in_use<struct item>, item_templates, files, err);
+                                     item_content_field_count, known, a_kind, item_templates, files, err);
 }
 
 /* the placed NPCs, made whole: the game knows them as templates that respawn, under their own numbers */
@@ -310,12 +351,18 @@ bool ContentFiles::read_npcs(const fs::path &dir, std::string &err)
         if (char_templates.count(nr)) {
             return "number " + std::to_string(nr) + " is also a character template's";
         }
-        return c.x < 1 || c.x >= MAPX || c.y < 1 || c.y >= MAPY ? "a placed NPC must stand on the map" : in_use(nr, c);
+        if (c.x < 1 || c.x >= MAPX || c.y < 1 || c.y >= MAPY) {
+            return "a placed NPC must stand on the map";
+        }
+        const std::string look = wrong_look(known_sprites(), c);
+
+        return look.empty() ? in_use(nr, c) : look;
     };
 
     if (!read_records<struct character>(
-                dir, MAXTCHARS, character_fields, character_record, character_content_field_count, check, npcs, files,
-                err, [&](size_t nr, TomlTable &t, std::string &why) { return kinds.complete(nr, t, why); })) {
+                dir, MAXTCHARS, character_fields, character_record, character_content_field_count, known_sprites(),
+                check, npcs, files, err,
+                [&](size_t nr, TomlTable &t, std::string &why) { return kinds.complete(nr, t, why); })) {
         return false;
     }
     kinds.put_own(npcs);
@@ -332,7 +379,7 @@ bool ContentFiles::read_items(const fs::path &dir, std::string &err)
         return !placed_kind(t) || kinds.complete(nr, t, why); /* without a kind the file is the whole record */
     };
     const bool ok = read_records<struct item>(
-            dir, MAXITEM, item_record_fields, item_record, item_content_field_count,
+            dir, MAXITEM, item_record_fields, item_record, item_content_field_count, known_sprites(),
             [&](size_t nr, const struct item &x) -> std::string {
                 if (nr == 0) {
                     return "number out of range";
@@ -346,7 +393,7 @@ bool ContentFiles::read_items(const fs::path &dir, std::string &err)
                 if (!tile_of.emplace((size_t)XY2M(x.x, x.y), nr).second) {
                     return "another placed item is on the same tile";
                 }
-                return "";
+                return wrong_look(known_sprites(), x);
             },
             items, item_files, err, of_its_kind);
 
@@ -357,9 +404,15 @@ bool ContentFiles::read_items(const fs::path &dir, std::string &err)
 bool ContentFiles::read_map(const fs::path &dir, std::string &err)
 {
     std::map<size_t, fs::path> files;
+    MapLegend legend;
+    MapReader numbers;
+    std::string wrong;
 
-    if (!list_chunks(dir, files, err)) {
+    if (!list_chunks(dir, files, err) || !read_map_legend(dir, legend, err)) {
         return false;
+    }
+    if (!numbers.use(legend, known_sprites().ids(), wrong)) {
+        return fail(dir / MAP_LEGEND_FILE, wrong, err);
     }
     for (const auto &[nr, path] : files) {
         TomlTable t;
@@ -368,7 +421,7 @@ bool ContentFiles::read_map(const fs::path &dir, std::string &err)
         if (!parse(path, t, err)) {
             return false;
         }
-        if (!chunk_from_toml(t, chunks[nr], why)) {
+        if (!chunk_from_toml(t, chunks[nr], why) || !numbers.translate(chunks[nr], why)) {
             return fail(path, why, err);
         }
     }
@@ -554,12 +607,9 @@ bool ContentFiles::read_knowledge(const fs::path &dir, std::string &err)
            (finish_knowledge(knowledge, why) || fail(dir, why, err));
 }
 
-bool ContentFiles::knows_sprite(const std::string &name) const
+const SpriteTable &ContentFiles::known_sprites() const
 {
-    if (sprites) {
-        return sprites->number(name) != 0;
-    }
-    return game().sprites.names().empty() || game().sprites.number(name) != 0;
+    return sprites ? *sprites : game().sprites;
 }
 
 bool ContentFiles::read_tables(const fs::path &dir, std::string &err)
@@ -568,7 +618,7 @@ bool ContentFiles::read_tables(const fs::path &dir, std::string &err)
                               .npc = [this](int n) { return char_templates.count((size_t)n) != 0; },
                               .item_name = nullptr,
                               .npc_name = nullptr,
-                              .sprite = [this](const std::string &s) { return knows_sprite(s); }};
+                              .sprite = [this](const std::string &s) { return known_sprites().number(s) != 0; }};
 
     return read_each(dir, err, [&](const std::string &name, const TomlTable &t, std::string &wrong) {
         return read_table_file(name, t, names, tables, wrong);

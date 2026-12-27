@@ -69,5 +69,5 @@ armor               = [0, 75]
 weapon              = [16, 0]
 duration            = 16200
 power               = 200
-sprite              = [732, 0]
+sprite              = ["items/weapons/kwai_golden_dagger", ""]
 status              = [1, 0]

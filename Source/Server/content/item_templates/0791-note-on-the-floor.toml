@@ -4,5 +4,5 @@ name                = "Note on the Floor"
 reference           = "note"
 flags               = 16
 power               = 15
-sprite              = [16668, 0]
+sprite              = ["things/signs/note_on_floor", ""]
 status              = [1, 0]

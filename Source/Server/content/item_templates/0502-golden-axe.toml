@@ -69,5 +69,5 @@ skill               = [
 ]
 weapon              = [30, 0]
 power               = 60
-sprite              = [1940, 0]
+sprite              = ["items/weapons/golden_axe.1", ""]
 status              = [1, 0]

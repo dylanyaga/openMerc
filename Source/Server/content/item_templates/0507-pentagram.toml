@@ -6,6 +6,6 @@ description         = "A glowing pentagram."
 flags               = 4195856
 light               = [5, 200]
 duration            = 4294967295
-sprite              = [656, 655]
+sprite              = ["things/pentagrams/earth_floor.dim", "things/pentagrams/earth_floor.lit"]
 light_colour        = 16744520
 driver              = 33

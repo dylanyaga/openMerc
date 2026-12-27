@@ -8,5 +8,5 @@ value               = 200
 max_age             = [268800, 268800]
 duration            = 4294967295
 power               = 5
-sprite              = [268, 1910]
+sprite              = ["things/beams/lying.1", "things/beams/upright.1"]
 status              = [1, 1]

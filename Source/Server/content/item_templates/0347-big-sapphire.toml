@@ -7,5 +7,5 @@ flags               = 16777236
 value               = 4000
 placement           = 4096
 power               = 80
-sprite              = [239, 0]
+sprite              = ["items/gems/sapphire_big", ""]
 status              = [1, 0]

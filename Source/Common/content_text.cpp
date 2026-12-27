@@ -53,10 +53,10 @@ std::string number_row(std::initializer_list<int> numbers)
 
 std::string toml_value_text(const TomlValue &v)
 {
-    if (v.type != TomlValue::Type::array || v.array.empty() || v.array[0].type == TomlValue::Type::integer) {
+    if (v.type != TomlValue::Type::array || v.array.empty() || v.array[0].type != TomlValue::Type::array) {
         return element_text(v);
     }
-    std::string s = "[\n"; /* rows of an array of arrays or strings: one a line */
+    std::string s = "[\n"; /* rows of an array of arrays: one a line */
 
     for (const TomlValue &e : v.array) {
         s += "  " + element_text(e) + ",\n";

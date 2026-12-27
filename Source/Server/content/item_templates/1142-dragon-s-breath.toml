@@ -70,5 +70,5 @@ skill               = [
 duration            = 9080
 cost                = 200
 power               = 15
-sprite              = [1705, 208]
+sprite              = ["items/potions/black", "things/graves/skull_red"]
 data                = [0, 254, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -36,6 +36,9 @@
  *   map/CC-RR.toml                    per 32x32 chunk: sprite, fsprite and
  *                                     flags (bits 0-31, the built-in ones;
  *                                     the effects' bits 32+ are not content)
+ *   map/legend.toml                   which sprite each number in the chunks is
+ *                                     (Common/sprite_ids.h); only the sprites
+ *                                     the map has
  *   recipes/<book>.toml               the crafting recipes (game/world/recipes.h):
  *                                     potion, ring, polish, amulet (miss,
  *                                     font, mixes, refusals) and soulstone
@@ -54,7 +57,8 @@
  *                                     words read as another), riddles.toml and switches.toml (the
  *                                     labyrinth's)
  * With it goes the folder of the sprites (Resources/Sprites, sprites_folder() in content_files.h): the world learns their
- * names from it, not their pictures. dump-content does not write it.
+ * names from it, not their pictures. dump-content does not write it. A record's sprite is such a name, "" for none
+ * (Common/sprite_ids.h).
  * A file's number is what counts; the name after it is for people. Every
  * field of a record is a key (TOML, toml.h); strings are written whole, so
  * the leftover bytes after the NUL show as \u0000... and survive.

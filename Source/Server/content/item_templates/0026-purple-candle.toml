@@ -6,6 +6,6 @@ description         = "The purple candle seems to emit an aura of pure hatred."
 flags               = 12583441
 light               = [0, 90]
 duration            = 4294967295
-sprite              = [1198, 1132]
+sprite              = ["things/lamps/purple_candle.out", "things/lamps/purple_candle.lit.1"]
 status              = [1, 2]
 light_colour        = 14717183

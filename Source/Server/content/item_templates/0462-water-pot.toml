@@ -4,6 +4,6 @@ name                = "Water Pot"
 reference           = "water pot"
 description         = "A golden water pot which is used to create holy water."
 flags               = 1552
-sprite              = [478, 0]
+sprite              = ["things/water/water_pot.empty", ""]
 driver              = 30
 data                = [465, 464, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -3,5 +3,5 @@ used                = 1
 name                = "Note"
 reference           = "note"
 flags               = 16
-sprite              = [1004, 0]
+sprite              = ["items/scrolls/note", ""]
 status              = [1, 0]

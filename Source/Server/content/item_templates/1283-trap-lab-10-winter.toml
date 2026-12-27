@@ -4,6 +4,6 @@ name                = "Trap (Lab 10 Winter)"
 reference           = "Trap (Lab 10 Winter)"
 description         = "It looks like some sort of a trap."
 flags               = 1553
-sprite              = [16672, 0]
+sprite              = ["ground/ice.3", ""]
 driver              = 16
 data                = [4294967280, 4294967210, 0, 0, 0, 0, 0, 0, 0, 0]

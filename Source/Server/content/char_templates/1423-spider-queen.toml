@@ -4,7 +4,7 @@ name                = "Spider Queen"
 reference           = "the Spider Queen"
 description         = "The Spider Queen looks larger and stronger than the other spiders, and seems to be intelligent."
 kindred             = 8
-sprite              = 20432
+sprite              = "characters/spider"
 alignment           = -1500
 attrib              = [
   [24, 0, 60, 5, 0],

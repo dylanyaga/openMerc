@@ -4,7 +4,7 @@ name                = "Amazon"
 reference           = "the amazon"
 description         = "A huge woman stands before you. She looks hostile."
 kindred             = 1032
-sprite              = 26576
+sprite              = "characters/warrior_f"
 alignment           = -100
 attrib              = [
   [50, 0, 60, 5, 0],

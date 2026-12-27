@@ -68,6 +68,6 @@ skill               = [
 ]
 armor               = [15, 0]
 power               = 100
-sprite              = [16770, 0]
+sprite              = ["items/armor/ice_cloak.1", ""]
 gethit_dam          = [3, 0]
 driver              = 60

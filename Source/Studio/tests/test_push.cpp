@@ -37,6 +37,8 @@ struct AtFile : Sitting {
         desk->server.world = "/some/world";
         project.content = (dir.dir / "content").string();
         std::filesystem::create_directories(project.content);
+        std::string err;
+        REQUIRE_MESSAGE(project.files.scan(GFX, err), err); /* a save says the sprites' names */
     }
     void move_the_fire()
     {

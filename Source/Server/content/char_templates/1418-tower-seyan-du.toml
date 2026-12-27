@@ -4,7 +4,7 @@ name                = "Tower Seyan'Du"
 reference           = "Tower Seyan'Du"
 description         = "Tower Seyan'Du"
 kindred             = 266
-sprite              = 11216
+sprite              = "characters/seyan_du_f"
 alignment           = -1500
 attrib              = [
   [90, 0, 90, 6, 0],

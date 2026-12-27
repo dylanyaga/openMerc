@@ -4,7 +4,7 @@ name                = "Tower Sorceress"
 reference           = "Tower Sorceress"
 description         = "Tower Sorceress"
 kindred             = 2312
-sprite              = 27600
+sprite              = "characters/sorcerer_f"
 alignment           = -1500
 attrib              = [
   [68, 0, 75, 5, 0],

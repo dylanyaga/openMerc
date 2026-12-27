@@ -8,4 +8,4 @@ value               = 50
 hp                  = [-5, 0, 0]
 mana                = [15, 0, 0]
 power               = 15
-sprite              = [1600, 0]
+sprite              = ["items/plants/purple_flower", ""]

@@ -4,7 +4,7 @@ name                = "Lizard Necromancer"
 reference           = "the lizard necromancer"
 description         = "A very old lizard, however a strange aura surronds it, you sense great magical power within it."
 kindred             = 8
-sprite              = 13264
+sprite              = "characters/lizard"
 alignment           = -1500
 attrib              = [
   [60, 0, 60, 5, 0],

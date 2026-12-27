@@ -43,7 +43,7 @@ TEST_CASE("an NPC moves, is edited and saved with undo")
     Scratch s("studio_npc_save");
     int written = 0;
 
-    REQUIRE(ed.history.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), plain_ids(), err, written));
     const std::string name = "0005-geoffrey-the-bold.toml";
 
     CHECK(slurp(s.dir / "npcs" / name) == "# NPC 5 at 549,501\ntemp                = 205\nx                   = 549\n"
@@ -139,13 +139,13 @@ TEST_CASE("a new NPC is made from a template: next number, respawning where it i
     Scratch s("studio_npc_new");
     int written = 0;
 
-    REQUIRE(ed.history.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), plain_ids(), err, written));
     const std::string file = content_file_name(4, top + 1, n.name);
 
     CHECK(slurp(s.dir / "npcs" / file).rfind("# NPC " + std::to_string(top + 1) + " at 560,560\n", 0) == 0);
     CHECK(ed.history.undo());
     CHECK(map.npc_at[(size_t)560 + (size_t)560 * MAP_SIZE] == -1);
-    REQUIRE(ed.history.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), plain_ids(), err, written));
     CHECK_FALSE(fs::exists(s.dir / "npcs" / file));
     CHECK(map.npcs.size() == before + 1); /* the placeholder stays so indices stay */
 

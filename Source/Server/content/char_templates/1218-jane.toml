@@ -4,7 +4,7 @@ name                = "Jane"
 reference           = "Jane"
 description         = "Jane seems amused to see you."
 kindred             = 328
-sprite              = 6096
+sprite              = "characters/harakim_f"
 alignment           = -1250
 attrib              = [
   [15, 0, 60, 5, 0],

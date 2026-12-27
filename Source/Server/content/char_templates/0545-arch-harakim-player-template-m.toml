@@ -2,7 +2,7 @@
 used                = 1
 name                = "Arch-Harakim Player Template M"
 kindred             = 640
-sprite              = 29648
+sprite              = "characters/arch_harakim_m"
 attrib              = [
   [10, 0, 75, 5, 0],
   [10, 0, 120, 3, 0],

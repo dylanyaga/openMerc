@@ -16,6 +16,6 @@ attrib              = [
   [0, 0, 1],
 ]
 power               = 100
-sprite              = [794, 0]
+sprite              = ["items/weapons/staff_of_kill_undead.1", ""]
 status              = [1, 0]
 driver              = 44

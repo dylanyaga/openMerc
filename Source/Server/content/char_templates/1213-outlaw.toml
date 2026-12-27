@@ -4,7 +4,7 @@ name                = "Outlaw"
 reference           = "the outlaw"
 description         = "It's a templar, no doubt. But you have no idea what she might look like under her armor."
 kindred             = 280
-sprite              = 8144
+sprite              = "characters/templar_f"
 alignment           = -500
 attrib              = [
   [10, 0, 60, 5, 0],

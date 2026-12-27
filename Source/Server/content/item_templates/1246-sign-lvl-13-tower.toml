@@ -4,4 +4,4 @@ name                = "Sign (lvl 13 tower)"
 reference           = "sign"
 description         = "Beware of pitfalls... Watch your step!"
 flags               = 17
-sprite              = [1186, 0]
+sprite              = ["things/signs/board_north_south", ""]

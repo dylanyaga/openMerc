@@ -4,5 +4,5 @@ name                = "Spider Queen's Head"
 reference           = "spider queen's head"
 description         = "The head of the Spider Queen, with all of its eyes. The Ghost King is waiting for it."
 flags               = 20
-sprite              = [886, 0]
+sprite              = ["items/tools/spider_head", ""]
 driver              = 71

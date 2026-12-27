@@ -4,5 +4,5 @@ name                = "Shrine of change"
 reference           = "shrine"
 description         = "A shrine made of pure gold. Engraved into it you find: 'Read the notes, my friend!'"
 flags               = 1553
-sprite              = [914, 0]
+sprite              = ["things/shrines/golden", ""]
 driver              = 55

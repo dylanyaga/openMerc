@@ -138,6 +138,32 @@ struct Plan {
     }
 };
 
+/* The records of a save as their files have them: sprites by name. One without a name is a problem: problem() has the
+   first, and nothing can be saved then. */
+class NamedRecords {
+  public:
+    explicit NamedRecords(const SpriteIds &names) : ids(names)
+    {}
+    template <class Rec, size_t N> TomlTable table(const char *what, const Rec &r, const RecordField (&fields)[N])
+    {
+        TomlTable t = r.table;
+        std::string why;
+
+        if (!sprites_to_names(t, fields, N, ids, why) && first.empty()) {
+            first = std::string(what) + " " + std::to_string(r.number) + " (" + r.name + "): " + why;
+        }
+        return t;
+    }
+    const std::string &problem() const
+    {
+        return first;
+    }
+
+  private:
+    const SpriteIds &ids;
+    std::string first;
+};
+
 /* the same for the words of unsaved_files */
 template <class Rec>
 void name_numbered(std::vector<std::string> &out, const char *what, const std::map<int, Rec> &now,
@@ -236,7 +262,7 @@ std::vector<std::string> History::unsaved_files() const
     return out;
 }
 
-bool History::save(const std::string &dir, std::string &err, int &written)
+bool History::save(const std::string &dir, const SpriteIds &ids, std::string &err, int &written)
 {
     const fs::path root(dir);
     Plan plan;
@@ -269,12 +295,22 @@ bool History::save(const std::string &dir, std::string &err, int &written)
         knowledge = fit_knowledge(map.knowledge, knowledge_saved, knowledge_names(map), knowledge_held);
         plan.knowledge(root / "knowledge", knowledge, knowledge_saved, knowledge_names(map));
     }
+    MapWriter numbers;
+    const bool map_changed = dirty_chunks() > 0;
+
+    if (map_changed && !map_numbers(map, ids, numbers, err)) {
+        return false;
+    }
+    if (map_changed && numbers.legend() != map.legend) {
+        plan.write(root / "map" / MAP_LEGEND_FILE, legend_toml(numbers.legend()));
+        plan.after.push_back([this, &numbers]() { map.legend = numbers.legend(); });
+    }
     for (int c = 0; c < CHUNKS * CHUNKS; c++) {
         if (!unsaved.chunks[(size_t)c]) {
             continue;
         }
         bool empty;
-        const std::string text = chunk_text(map, c % CHUNKS, c / CHUNKS, empty);
+        const std::string text = chunk_text(map, numbers, c % CHUNKS, c / CHUNKS, empty);
         const fs::path path = root / "map" / chunk_file_name(c % CHUNKS, c / CHUNKS);
 
         if (empty) {
@@ -284,25 +320,35 @@ bool History::save(const std::string &dir, std::string &err, int &written)
         }
         plan.count++;
     }
-    plan.records(root / "items", map.items, unsaved.items, 6, [](const PlacedItem &it) {
+    NamedRecords named(ids);
+
+    plan.records(root / "items", map.items, unsaved.items, 6, [&named](const PlacedItem &it) {
         const std::string comment =
                 "# item " + std::to_string(it.number) + " at " + std::to_string(it.x) + "," + std::to_string(it.y);
 
-        return table_int(it.table, "temp") ? placed_toml(comment, placed_table(it.table, it.own))
-                                           : record_toml(comment, it.table);
+        const TomlTable table = named.table("Item", it, item_record);
+
+        return table_int(table, "temp") ? placed_toml(comment, placed_table(table, it.own))
+                                        : record_toml(comment, table);
     });
-    plan.records(root / "item_templates", map.item_templates, unsaved.templates, 4, [](const ItemTemplate &t) {
-        return record_toml("# item template " + std::to_string(t.number), t.table);
+    plan.records(root / "item_templates", map.item_templates, unsaved.templates, 4, [&named](const ItemTemplate &t) {
+        return record_toml("# item template " + std::to_string(t.number), named.table("Item kind", t, item_record));
     });
     plan.records(
             root, map.npcs, unsaved.npcs, 4,
-            [](const Npc &n) {
+            [&named](const Npc &n) {
+                const TomlTable table = named.table("NPC", n, character_record);
+
                 return n.kind() ? placed_toml("# NPC " + std::to_string(n.number) + " at " + std::to_string(n.x) + "," +
                                                       std::to_string(n.y),
-                                              placed_npc_table(n.table, n.own))
-                                : record_toml(n.comment, n.table);
+                                              placed_npc_table(table, n.own))
+                                : record_toml(n.comment, table);
             },
             [](const Npc &n) { return std::string(n.kind() ? "npcs/" : "char_templates/"); });
+    if (!named.problem().empty()) {
+        err = named.problem();
+        return false;
+    }
     if (!apply_file_ops(root, plan.ops, err)) {
         return false; /* nothing was changed on disk, and everything stays unsaved */
     }

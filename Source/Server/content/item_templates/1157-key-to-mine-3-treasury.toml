@@ -6,4 +6,4 @@ description         = "An iron key used to unlock the treasury in mine level 3."
 flags               = 17213444244
 value               = 400
 power               = 10
-sprite              = [990, 0]
+sprite              = ["items/keys/stronghold.1", ""]

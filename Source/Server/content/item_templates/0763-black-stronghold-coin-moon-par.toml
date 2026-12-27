@@ -6,5 +6,5 @@ description         = "A part of a bigger coin showing a moon."
 flags               = 17213445780
 value               = 15
 power               = 40
-sprite              = [16607, 0]
+sprite              = ["items/keys/coin_moon.1", ""]
 driver              = 51

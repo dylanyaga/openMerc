@@ -6,6 +6,6 @@ description         = "It's empty."
 flags               = 2717910676
 value               = 50
 power               = 10
-sprite              = [1605, 0]
+sprite              = ["items/potions/flask", ""]
 status              = [1, 0]
 driver              = 4

@@ -27,6 +27,7 @@
 #include "Common/knowledge_data.h"
 #include "Common/quest_data.h"
 #include "Common/recipe_data.h"
+#include "Common/sprite_ids.h"
 #include "Common/zone_data.h"
 #include "Common/toml.h"
 #include "world/item_family.h"
@@ -137,6 +138,7 @@ struct MapData {
     std::vector<int> npc_at;             /* per tile: index into npcs, -1 = none */
     Schema item_schema{item_record};     /* the fields of an item record */
     Schema npc_schema{character_record}; /* the fields of a character template */
+    MapLegend legend;                    /* the numbers the map's files have for their sprites */
     int chunk_files = 0;
     double load_seconds = 0;
 
@@ -167,9 +169,13 @@ struct MapData {
     void link_item(int index);
     void unlink_item(int index);
 
-    /* reads <dir>/map, items and zones; false with a message naming the file */
-    bool load(const std::string &dir, std::string &err);
+    /* reads <dir>/map, items and zones, whose files name their sprites; false with a message naming the file */
+    bool load(const std::string &dir, const SpriteIds &ids, std::string &err);
 };
+
+/* whether every sprite a file of the content folder names is there (one that is no record or legend names none);
+   false with the reason */
+bool names_known_sprites(const std::string &file, const SpriteIds &ids, std::string &err);
 
 /* the sprites the map uses as floor, as object and as decoration, the most used first */
 struct SpriteUse {

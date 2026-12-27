@@ -4,7 +4,7 @@ name                = "Flame"
 reference           = "the flame"
 description         = "A being of fire, flickering, moving and jumping around."
 kindred             = 8
-sprite              = 22480
+sprite              = "characters/flame"
 alignment           = -1500
 attrib              = [
   [30, 0, 60, 5, 0],

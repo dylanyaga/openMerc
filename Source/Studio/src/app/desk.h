@@ -138,6 +138,8 @@ class Desk {
     Picks fresh_picks();
     void sprite_added(int nr);
     void sprite_removed(int nr);
+    /* the asset's sprite gets the name somebody typed, in the content's files too */
+    bool rename_art(const Art &a, const std::string &typed, std::string &err);
     /* the lists of sprites by what the map uses them for, the names, the overview */
     void read_map();
 };

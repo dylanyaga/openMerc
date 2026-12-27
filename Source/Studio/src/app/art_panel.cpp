@@ -118,7 +118,7 @@ void name_box(ArtUi &ui, const ArtEnv &env, const Art &a)
     const bool is_character = a.kind == ArtKind::Character;
 
     ui.note.clear();
-    if (rename_art(*env.wizard.files, *env.wizard.library, a, ui.name, ui.note)) {
+    if (env.rename(a, ui.name, ui.note)) {
         if (is_character) {
             sprite_names().name(first, ui.name);
         }

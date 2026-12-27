@@ -5,6 +5,6 @@ reference           = "wall"
 description         = "A wall."
 flags               = 4195856
 duration            = 10080
-sprite              = [16649, 0]
+sprite              = ["things/hanging/armor_of_ankh", ""]
 driver              = 53
 data                = [772, 1, 0, 0, 0, 0, 0, 0, 0, 0]

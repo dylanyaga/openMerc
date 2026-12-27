@@ -4,7 +4,7 @@ name                = "Thief"
 reference           = "the experienced thief"
 description         = "You see an aged mercenary. He looks more experienced than the others around him."
 kindred             = 137
-sprite              = 5072
+sprite              = "characters/mercenary_m"
 alignment           = -100
 attrib              = [
   [9, 0, 60, 5, 0],

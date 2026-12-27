@@ -62,5 +62,5 @@ skill               = [
   [0, 0, 0],
 ]
 power               = 60
-sprite              = [16662, 0]
+sprite              = ["items/belts/silver_ruby", ""]
 status              = [1, 0]

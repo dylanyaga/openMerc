@@ -68,5 +68,5 @@ skill               = [
 armor               = [4, 0]
 light               = [-25, 0]
 power               = 50
-sprite              = [1850, 0]
+sprite              = ["items/armor/helm_of_shadows", ""]
 status              = [1, 0]

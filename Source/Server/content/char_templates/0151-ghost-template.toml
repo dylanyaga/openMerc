@@ -2,7 +2,7 @@
 used                = 1
 name                = "Ghost Template"
 kindred             = 8
-sprite              = 9168
+sprite              = "characters/ghost"
 attrib              = [
   [10, 0, 60, 5, 0],
   [10, 0, 90, 3, 0],

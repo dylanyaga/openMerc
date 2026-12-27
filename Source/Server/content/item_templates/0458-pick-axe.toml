@@ -17,5 +17,5 @@ attrib              = [
 ]
 weapon              = [8, 0]
 power               = 10
-sprite              = [1915, 0]
+sprite              = ["items/weapons/pickaxe.1", ""]
 status              = [1, 0]

@@ -25,6 +25,7 @@
 #include <vector>
 
 #include "Common/pictures.h"
+#include "Common/sprite_ids.h"
 #include "Common/sprite_numbers.h"
 
 class SpriteTable {
@@ -52,6 +53,9 @@ class SpriteTable {
     {
         return number && number == this->number(p);
     }
+
+    /* the same for what reads and writes content files; the table must stay where it is meanwhile */
+    SpriteIds ids() const;
 
     /* the names that begin with a folder's ("characters/"), without it, by the alphabet */
     std::vector<std::string> in_folder(const std::string &folder) const;

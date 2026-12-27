@@ -59,7 +59,7 @@ TEST_CASE("zones: edit, add, delete, undo, and save writes the changed files and
     REQUIRE(ed.edit_zone(fresh, made, err));
     int written = 0;
 
-    REQUIRE(ed.history.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), plain_ids(), err, written));
     CHECK(written == 2);
     CHECK_FALSE(ed.history.dirty());
     int files = 0;
@@ -72,7 +72,7 @@ TEST_CASE("zones: edit, add, delete, undo, and save writes the changed files and
     CHECK(fs::exists(s.dir / "zones" / zone_file_name(map.zones[id])));
 
     REQUIRE(ed.delete_zone(fresh, err));
-    REQUIRE(ed.history.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), plain_ids(), err, written));
     CHECK(files == (int)map.zones.size() + 1);
     CHECK_FALSE(fs::exists(s.dir / "zones" / zone_file_name(made)));
     CHECK_FALSE(ed.delete_zone(id, err)); /* painted on the map */
@@ -136,7 +136,7 @@ TEST_CASE("areas are edited, added and deleted with undo, and saved as areas.tom
     int written = 0;
 
     fs::create_directories(s.dir);
-    REQUIRE(ed.history.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), plain_ids(), err, written));
     CHECK(fs::exists(s.dir / "areas.toml"));
     std::ifstream in(s.dir / "areas.toml");
     std::stringstream ss;
@@ -216,7 +216,7 @@ TEST_CASE(
     Scratch s("studio-test-recipes");
     int written = 0;
 
-    REQUIRE(ed.history.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), plain_ids(), err, written));
     CHECK(written == 2);
     CHECK(fs::exists(s.dir / "recipes" / "polish.toml"));
     CHECK(fs::exists(s.dir / "recipes" / "soulstone.toml"));

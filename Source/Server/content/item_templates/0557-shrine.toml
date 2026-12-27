@@ -4,5 +4,5 @@ name                = "Shrine"
 reference           = "shrine"
 description         = "A shrine made of pure gold. It is dedicated to the Seyan'Du."
 flags               = 1553
-sprite              = [914, 0]
+sprite              = ["things/shrines/golden", ""]
 driver              = 34

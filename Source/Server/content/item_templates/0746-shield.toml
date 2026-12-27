@@ -4,4 +4,4 @@ name                = "Shield"
 reference           = "shield"
 description         = "A shield is mounted on the wall."
 flags               = 16
-sprite              = [16554, 0]
+sprite              = ["things/hanging/shield_silver_left", ""]

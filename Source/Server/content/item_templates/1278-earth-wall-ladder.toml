@@ -4,5 +4,5 @@ name                = "Earth Wall (ladder)"
 reference           = "Teleport Wall (Lab 10 Spring)"
 description         = "It looks like some sort of a trap."
 flags               = 1553
-sprite              = [1260, 0]
+sprite              = ["scenery/walls/earth_1", ""]
 driver              = 16

@@ -7,5 +7,5 @@ flags               = 16777236
 value               = 2000
 placement           = 4096
 power               = 40
-sprite              = [233, 0]
+sprite              = ["items/gems/ruby_big", ""]
 status              = [1, 0]

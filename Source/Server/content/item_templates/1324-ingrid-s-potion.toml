@@ -4,5 +4,5 @@ name                = "Ingrid's Potion"
 reference           = "potion"
 description         = "A healing potion of great strength, still sealed. Ingrid's mark is on the cork."
 flags               = 20
-sprite              = [1610, 0]
+sprite              = ["items/potions/healing", ""]
 driver              = 71

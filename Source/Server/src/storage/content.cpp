@@ -37,6 +37,7 @@
 #include "Common/placed_item.h"
 #include "Common/placed_npc.h"
 #include "Common/recipe_text.h"
+#include "Common/sprite_ids.h"
 #include "Common/knowledge_text.h"
 #include "Common/quest_text.h"
 #include "Common/zone_text.h"
@@ -72,18 +73,50 @@ std::string slug(const char *name, size_t size)
     return content_slug(std::string(name, strnlen(name, size)));
 }
 
-std::string to_toml(const unsigned char *rec, const Field *fs, size_t n)
-{
-    return record_toml("", record_table(rec, fs, n));
-}
+/* The texts of the files of records, whose sprites go by name. A sprite without one is a problem: problem() has the first,
+   and none of the texts are any good then. */
+class RecordTexts {
+  public:
+    std::string item_kind(int n, const struct item &x)
+    {
+        return record_toml("# item template " + std::to_string(n), item_table(x, "item template " + std::to_string(n)));
+    }
+    /* of a placed item: its kind, its place and what is its own; what changed in the game on top of that is the world's
+       state. The whole record when it has no kind. */
+    std::string placed_item(int n, const struct item &x);
+    /* a character template's file, by its place in the content folder: a placed NPC's in npcs/, any other whole */
+    std::pair<fs::path, std::string> character(int n, const struct character &c);
 
-/* the text of a placed item's file: its kind, its place and what is its own; what changed in the game on top of that is
-   the world's state. The whole record when it has no kind. */
-std::string placed_text(int n, const struct item &x)
+    const std::string &problem() const
+    {
+        return problem_;
+    }
+
+  private:
+    SpriteIds ids_ = game().sprites.ids();
+    std::string problem_;
+
+    TomlTable named(TomlTable t, const RecordField *shape, size_t n, const std::string &whose)
+    {
+        std::string why;
+
+        if (!sprites_to_names(t, shape, n, ids_, why) && problem_.empty()) {
+            problem_ = whose + ": " + why;
+        }
+        return t;
+    }
+    TomlTable item_table(const struct item &x, const std::string &whose)
+    {
+        return named(record_table((const unsigned char *)&x, item_record_fields, item_content_field_count), item_record,
+                     std::size(item_record), whose);
+    }
+};
+
+std::string RecordTexts::placed_item(int n, const struct item &x)
 {
-    const std::string comment =
-            "# item " + std::to_string(n) + " at " + std::to_string(x.x) + "," + std::to_string(x.y);
-    const TomlTable whole = record_table((const unsigned char *)&x, item_record_fields, item_content_field_count);
+    const std::string whose = "item " + std::to_string(n) + " at " + std::to_string(x.x) + "," + std::to_string(x.y);
+    const std::string comment = "# " + whose;
+    const TomlTable whole = item_table(x, whose);
 
     if (!x.temp || !ItemTemplate(x.temp).sane() || ItemTemplate(x.temp)->used == USE_EMPTY) {
         return record_toml(comment, whole);
@@ -91,11 +124,12 @@ std::string placed_text(int n, const struct item &x)
     return placed_toml(comment, placed_table(whole, x.own));
 }
 
-/* a character template's file, by its place in the content folder: a placed NPC's in npcs/, any other whole */
-std::pair<fs::path, std::string> character_file(int n, const struct character &c)
+std::pair<fs::path, std::string> RecordTexts::character(int n, const struct character &c)
 {
     const fs::path name = number(n, 4) + "-" + slug(c.name, sizeof(c.name)) + ".toml";
-    const TomlTable whole = record_table((const unsigned char *)&c, character_fields, character_content_field_count);
+    const TomlTable whole =
+            named(record_table((const unsigned char *)&c, character_fields, character_content_field_count),
+                  character_record, std::size(character_record), "character template " + std::to_string(n));
 
     if (!c.temp || !CharTemplate(c.temp).sane() || CharTemplate(c.temp)->used == USE_EMPTY) {
         return {"char_templates" / name, record_toml("# character template " + std::to_string(n), whole)};
@@ -234,6 +268,26 @@ TableNames table_names()
             .sprite = nullptr};
 }
 
+/* the numbers that the map's files in <dir> get for the world's: those they have now stay */
+bool map_numbers(const fs::path &dir, MapWriter &numbers, std::string &err)
+{
+    std::vector<bool> on_map(ITEM_SPRITE_MAX + 1);
+    std::vector<int> used;
+    MapLegend was;
+
+    for (size_t t = 0; t < (size_t)MAPX * MAPY; t++) {
+        const Tile at(t);
+
+        on_map[at->sprite] = on_map[at->fsprite] = on_map[at->decor] = true;
+    }
+    for (int n = 1; n <= ITEM_SPRITE_MAX; n++) {
+        if (on_map[(size_t)n]) {
+            used.push_back(n);
+        }
+    }
+    return read_map_legend(dir, was, err) && numbers.use(used, was, game().sprites.ids(), err);
+}
+
 /* how many files are other than they were, new or gone */
 int files_changed(const std::map<std::string, std::string> &old_files,
                   const std::map<std::string, std::string> &new_files)
@@ -303,14 +357,22 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
         return 1;
     }
     std::map<fs::path, std::string> files;
+    RecordTexts texts;
+    MapWriter numbers;
+    std::string wrong;
 
+    if (!map_numbers(dir / "map", numbers, wrong)) {
+        fprintf(stderr, "merc-server: %s; nothing was changed\n", wrong.c_str());
+        storage().close();
+        return 1;
+    }
     for (int n = 0; n < MAXTCHARS; n++) {
         const struct character &c = game().world.char_templates[n];
 
         if (c.used == USE_EMPTY) {
             continue;
         }
-        const auto [path, text] = character_file(n, c);
+        const auto [path, text] = texts.character(n, c);
         files[dir / path] = text;
         wrote.char_templates++;
     }
@@ -320,9 +382,8 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
         if (x.used == USE_EMPTY) {
             continue;
         }
-        std::string text = "# item template " + std::to_string(n) + "\n" +
-                           to_toml((const unsigned char *)&x, item_record_fields, item_content_field_count);
-        files[dir / "item_templates" / (number(n, 4) + "-" + slug(x.name, sizeof(x.name)) + ".toml")] = text;
+        files[dir / "item_templates" / (number(n, 4) + "-" + slug(x.name, sizeof(x.name)) + ".toml")] =
+                texts.item_kind(n, x);
         wrote.item_templates++;
     }
     for (int n = 1; n < MAXITEM; n++) {
@@ -331,7 +392,7 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
         if (!is_placed(n)) {
             continue;
         }
-        files[dir / "items" / (number(n, 6) + "-" + slug(x.name, sizeof(x.name)) + ".toml")] = placed_text(n, x);
+        files[dir / "items" / (number(n, 6) + "-" + slug(x.name, sizeof(x.name)) + ".toml")] = texts.placed_item(n, x);
         wrote.items++;
     }
     for (int cy = 0; cy < CHUNKS_Y; cy++) {
@@ -343,9 +404,8 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
                         const struct map &m =
                                 game().world.map[(size_t)(cx * CHUNK + x) + (size_t)(cy * CHUNK + y) * MAPX];
 
-                        return ChunkTile{m.sprite,  m.fsprite, m.flags & BUILT_FLAGS,
-                                         m.zone,    m.decor,   m.decor_x,
-                                         m.decor_y, m.item_x,  m.item_y};
+                        return numbers.translate({m.sprite, m.fsprite, m.flags & BUILT_FLAGS, m.zone, m.decor,
+                                                  m.decor_x, m.decor_y, m.item_x, m.item_y});
                     },
                     empty);
 
@@ -355,6 +415,9 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
             files[dir / "map" / chunk_file_name(cx, cy)] = text;
             wrote.chunks++;
         }
+    }
+    if (!numbers.legend().empty()) {
+        files[dir / "map" / MAP_LEGEND_FILE] = legend_toml(numbers.legend());
     }
     for (auto &nb : game().recipes.books()) {
         files[dir / "recipes" / (std::string(nb.name) + ".toml")] = book_toml(nb.name, *nb.book, writing_templates());
@@ -382,6 +445,10 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
     files[dir / "areas.toml"] = areas_toml(game().areas.list);
     wrote.areas = (int)game().areas.list.size();
     storage().close();
+    if (!texts.problem().empty()) {
+        fprintf(stderr, "merc-server: %s; nothing was changed\n", texts.problem().c_str());
+        return 1;
+    }
     if (!replace_files(dir, files)) {
         return 1;
     }

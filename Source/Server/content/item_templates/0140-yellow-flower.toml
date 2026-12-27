@@ -14,4 +14,4 @@ attrib              = [
 ]
 duration            = 1080
 power               = 15
-sprite              = [1675, 0]
+sprite              = ["items/plants/yellow_flower", ""]

@@ -6,6 +6,6 @@ description         = "A strange substance is burning here. It smells bad."
 flags               = 12583441
 light               = [0, 90]
 duration            = 4294967295
-sprite              = [1250, 1068]
+sprite              = ["things/lamps/green_cone_grey.out", "things/lamps/green_cone_grey.lit.1"]
 status              = [1, 2]
 light_colour        = 10289052

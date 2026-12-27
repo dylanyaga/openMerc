@@ -5,5 +5,5 @@ reference           = "earth light"
 description         = "The earth forms a big boulder here. A hot, red fire burns on top of it."
 flags               = 17
 light               = [140, 0]
-sprite              = [200, 0]
+sprite              = ["things/lamps/earth_light_2.1", ""]
 status              = [8, 0]

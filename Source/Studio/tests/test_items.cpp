@@ -139,7 +139,7 @@ TEST_CASE("items: a new or duplicated one never takes the number of an item that
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(s.dir.string(), err));
+    REQUIRE(map.load(s.dir.string(), plain_ids(), err));
     Editor ed(map);
     const int made = ed.duplicate_item(0, err);
 
@@ -240,7 +240,7 @@ TEST_CASE("item templates: a new one is a copy without a place, an edit reaches 
 
     int written = 0;
 
-    REQUIRE(ed.history.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), plain_ids(), err, written));
     CHECK_FALSE(ed.history.dirty());
     char file[64];
 
@@ -262,7 +262,7 @@ TEST_CASE("item templates: a new one is a copy without a place, an edit reaches 
     CHECK(table_string(map.item_templates[(size_t)made].table, "description").empty());
     CHECK(ed.history.undo());
     CHECK(map.item_templates[(size_t)made].deleted);
-    REQUIRE(ed.history.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), plain_ids(), err, written));
     CHECK_FALSE(fs::exists(s.dir / "item_templates" / file));
 }
 
@@ -311,7 +311,7 @@ TEST_CASE("items: a kind's change reaches all that are placed but for their own 
     CHECK(look(bank) == "Sign|The bank.|0|44|0");
     CHECK(ed.history.redo());
 
-    REQUIRE(ed.history.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), plain_ids(), err, written));
     const PlacedItem &it = map.items[(size_t)bank];
 
     CHECK(slurp(s.dir / "items" / it.file) ==
@@ -421,7 +421,7 @@ TEST_CASE("items: saving writes, renames and removes the item files and nothing 
     REQUIRE(copy >= 0);
     int written = 0;
 
-    REQUIRE(ed.history.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), real_ids(), err, written));
     CHECK(written == 2);
     CHECK_FALSE(ed.history.dirty());
     CHECK_FALSE(fs::exists(s.dir / "items" / "000003-fire-in-bowl.toml")); /* renamed */
@@ -436,15 +436,15 @@ TEST_CASE("items: saving writes, renames and removes the item files and nothing 
     /* the folder loads again, with the edits */
     MapData again;
 
-    REQUIRE(again.load(s.dir.string(), err));
+    REQUIRE(again.load(s.dir.string(), real_ids(), err));
     CHECK(again.items.size() == 3);
     CHECK(again.item_at(809, 791) >= 0);
     /* deleting removes the file */
     REQUIRE(ed.delete_item(fire));
-    REQUIRE(ed.history.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), real_ids(), err, written));
     CHECK_FALSE(fs::exists(s.dir / "items" / "000003-big-fire.toml"));
     CHECK(ed.history.undo()); /* the delete comes back and is written again */
-    REQUIRE(ed.history.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), real_ids(), err, written));
     CHECK(fs::exists(s.dir / "items" / "000003-big-fire.toml"));
 }
 

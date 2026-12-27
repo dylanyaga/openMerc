@@ -4,7 +4,7 @@ name                = "Thief"
 reference           = "the Thief"
 description         = "A young Harakim thief. He looks mean."
 kindred             = 200
-sprite              = 4048
+sprite              = "characters/harakim_m"
 alignment           = -1500
 attrib              = [
   [60, 0, 75, 4, 0],

@@ -69,5 +69,5 @@ skill               = [
 ]
 armor               = [3, 0]
 power               = 35
-sprite              = [1650, 0]
+sprite              = ["items/armor/bronze_armor_ruby.1", ""]
 status              = [1, 0]

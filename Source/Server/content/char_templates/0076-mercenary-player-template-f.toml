@@ -2,7 +2,7 @@
 used                = 1
 name                = "Mercenary Player Template F"
 kindred             = 257
-sprite              = 7120
+sprite              = "characters/mercenary_f"
 attrib              = [
   [10, 0, 60, 5, 0],
   [10, 0, 60, 5, 0],

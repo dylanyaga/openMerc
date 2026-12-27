@@ -4,7 +4,7 @@ name                = "Sorcerer-Mercenary Template M"
 reference           = "n/a"
 description         = "n/a"
 kindred             = 2176
-sprite              = 28624
+sprite              = "characters/sorcerer_m"
 attrib              = [
   [10, 0, 75, 5, 0],
   [10, 0, 105, 5, 0],

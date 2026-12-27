@@ -4,7 +4,7 @@ name                = "Elite Lizard Guard"
 reference           = "the elite lizard guard"
 description         = "A elite lizard guard. He is filled with rage to see you in his territory."
 kindred             = 8
-sprite              = 13264
+sprite              = "characters/lizard"
 alignment           = -1500
 attrib              = [
   [60, 0, 90, 5, 0],

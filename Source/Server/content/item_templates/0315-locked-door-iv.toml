@@ -5,6 +5,6 @@ reference           = "door"
 description         = "A solid wooden door."
 flags               = 12584467
 duration            = 2080
-sprite              = [568, 570]
+sprite              = ["things/doors/dark_red_west_east.shut", "things/doors/dark_red_west_east.open"]
 status              = [1, 1]
 driver              = 2

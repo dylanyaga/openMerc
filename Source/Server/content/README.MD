@@ -14,6 +14,14 @@ strength in percent; zone 1 is the Strange Forest). First
 written by `merc-server dump-content` from the old `.dat` world. Format and
 rules: `src/storage/content.h`, `Common/toml.h`.
 
+- A sprite goes by its name, its place in `Resources/Sprites` without the
+  ending: `sprite = ["things/doors/marble_west_east.shut",
+  "things/doors/marble_west_east.open"]`, `""` for none. `load-content` refuses
+  a name that is not there and says where it stands. Only the map's chunks have
+  numbers, and these are their own: `map/legend.toml` says which sprite each one
+  is (`551 = "ground/grass.1"`). Studio and `dump-content` write its lines; a
+  sprite renamed in Studio is renamed in all these files. Rules:
+  `Common/sprite_ids.h`.
 - An NPC on the map is a file in `npcs/`: its kind (`temp`, a template in
   `char_templates/`), its place (`x`, `y`, `npc_rest_dir`, the doors and lights
   it looks after, its patrol; `npc_rest_pos` only when it goes back to another

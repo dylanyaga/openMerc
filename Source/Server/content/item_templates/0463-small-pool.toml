@@ -4,6 +4,6 @@ name                = "Small Pool"
 reference           = "small pool"
 description         = "A small pool containing muddy water."
 flags               = 4195857
-sprite              = [480, 480]
+sprite              = ["things/water/small_pool", "things/water/small_pool"]
 driver              = 1
 data                = [464, 0, 0, 0, 0, 0, 0, 0, 0, 0]

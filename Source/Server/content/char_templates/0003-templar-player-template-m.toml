@@ -2,7 +2,7 @@
 used                = 1
 name                = "Templar Player Template M"
 kindred             = 144
-sprite              = 2000
+sprite              = "characters/templar_m"
 attrib              = [
   [10, 0, 60, 5, 0],
   [10, 0, 30, 7, 0],

@@ -16,5 +16,5 @@ attrib              = [
   [0, 0, 0],
 ]
 power               = 25
-sprite              = [1375, 0]
+sprite              = ["items/belts/golden.1", ""]
 status              = [1, 0]

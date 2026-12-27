@@ -4,5 +4,5 @@ name                = "Spider's Web"
 reference           = "spider's web"
 description         = "A spider's web."
 flags               = 16
-sprite              = [888, 0]
+sprite              = ["things/spider_web", ""]
 driver              = 43

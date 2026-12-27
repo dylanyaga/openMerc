@@ -4,4 +4,4 @@ name                = "Skeleton in Chains"
 reference           = "skeleton in chains"
 description         = "A skeleton is chained to the wall here."
 flags               = 16
-sprite              = [626, 0]
+sprite              = ["things/hanging/skeleton_chained_4", ""]

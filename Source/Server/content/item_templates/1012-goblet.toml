@@ -6,4 +6,4 @@ description         = "The goblet is made from gold and adorned with lots of eme
 flags               = 1090523668
 value               = 10000
 power               = 60
-sprite              = [16857, 0]
+sprite              = ["items/potions/goblet_green", ""]

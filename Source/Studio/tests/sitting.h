@@ -35,7 +35,8 @@ struct Sitting {
         if (content.empty()) {
             village(project.map);
         } else {
-            REQUIRE(project.map.load(content, err));
+            REQUIRE_MESSAGE(project.files.scan(GFX, err), err);
+            REQUIRE_MESSAGE(project.map.load(content, project.ids(), err), err);
         }
         desk = std::make_unique<Desk>(project, nullptr, nullptr);
         studio = std::make_unique<Studio>(*desk, "");

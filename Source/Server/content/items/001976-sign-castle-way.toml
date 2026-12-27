@@ -4,4 +4,4 @@ x                   = 579
 y                   = 548
 name                = "Sign (Castle Way)"
 description         = "Castle Way"
-sprite              = [1194, 0]
+sprite              = ["things/signs/arrow_4", ""]

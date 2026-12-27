@@ -69,5 +69,5 @@ skill               = [
 ]
 weapon              = [18, 0]
 power               = 30
-sprite              = [1660, 0]
+sprite              = ["items/weapons/barbarian_sword.1", ""]
 status              = [1, 0]

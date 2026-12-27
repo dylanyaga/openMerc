@@ -7,6 +7,6 @@ flags               = 33555988
 value               = 100
 cost                = 5
 power               = 5
-sprite              = [147, 0]
+sprite              = ["items/money/lump_of_silver", ""]
 status              = [1, 0]
 driver              = 24

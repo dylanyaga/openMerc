@@ -4,7 +4,7 @@ name                = "Librarian"
 reference           = "the librarian"
 description         = "This pale and slender young man seems to study a lot. He might not be one of the best fighters, but he sure knows his magic."
 kindred             = 192
-sprite              = 4048
+sprite              = "characters/harakim_m"
 attrib              = [
   [60, 0, 75, 4, 0],
   [60, 0, 90, 3, 0],

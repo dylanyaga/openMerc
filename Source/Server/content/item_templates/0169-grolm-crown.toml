@@ -69,4 +69,4 @@ skill               = [
   [0, 0, 0],
 ]
 power               = 60
-sprite              = [1730, 0]
+sprite              = ["items/armor/grolm_crown", ""]

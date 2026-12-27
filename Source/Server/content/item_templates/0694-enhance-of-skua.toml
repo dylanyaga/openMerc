@@ -6,6 +6,6 @@ description         = "Written on an old parchment, you find one or several uses
 flags               = 18875956
 value               = 15000
 power               = 50
-sprite              = [16855, 0]
+sprite              = ["items/scrolls/enhance_weapon", ""]
 driver              = 48
 data                = [18, 300, 3, 0, 0, 0, 0, 0, 0, 0]

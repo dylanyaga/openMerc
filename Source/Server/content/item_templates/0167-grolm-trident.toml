@@ -67,4 +67,4 @@ skill               = [
 ]
 weapon              = [20, 0]
 power               = 60
-sprite              = [1740, 0]
+sprite              = ["items/weapons/grolm_trident", ""]

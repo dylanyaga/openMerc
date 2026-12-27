@@ -4,7 +4,7 @@ name                = "Joe"
 reference           = "Joe"
 description         = "Joe is wearing a big bronze armor which seems to be way too heavy for him. You wonder if he is able to move in it at all."
 kindred             = 9
-sprite              = 5072
+sprite              = "characters/mercenary_m"
 alignment           = -250
 attrib              = [
   [10, 0, 60, 5, 0],

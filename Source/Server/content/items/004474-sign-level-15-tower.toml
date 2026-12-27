@@ -4,4 +4,4 @@ x                   = 859
 y                   = 509
 name                = "Sign (level 15 tower)"
 description         = "Not always round, but never square. Bright and shiny when I'm there. When I'm not, they call me new. I am old, older than you..."
-sprite              = [1186, 0]
+sprite              = ["things/signs/board_north_south", ""]

@@ -6,6 +6,6 @@ description         = "A tile of the floor seems slightly elevated. Seems whoeve
 flags               = 12901679120
 value               = 50000
 duration            = 4294967295
-sprite              = [16532, 16523]
+sprite              = ["things/traps/acid.sprung", "things/traps/acid.set"]
 driver              = 37
 data                = [1, 0, 0, 0, 0, 0, 0, 0, 0, 300]

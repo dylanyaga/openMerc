@@ -24,7 +24,7 @@ TEST_CASE("the wizards on the game's content: every kind of spawner and of loot 
     std::string err;
     int count = 0;
 
-    REQUIRE(map.load(CONTENT, err));
+    REQUIRE(map.load(CONTENT, real_ids(), err));
     const SpawnerKind *spawners = spawner_kinds(count);
 
     for (int k = 0; k < count; k++) {
@@ -187,7 +187,7 @@ TEST_CASE("add a new NPC: the template is off the map, placing it makes an NPC, 
     Scratch s("studio_npc_wizard");
     int written = 0;
 
-    REQUIRE(ed.history.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), plain_ids(), err, written));
     CHECK(fs::exists(s.dir / "char_templates" / content_file_name(4, number, "Odd Beast")));
     CHECK(ed.history.undo());
     CHECK(ed.history.undo());

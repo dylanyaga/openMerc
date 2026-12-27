@@ -17,5 +17,5 @@ attrib              = [
 ]
 armor               = [6, 0]
 power               = 55
-sprite              = [16795, 0]
+sprite              = ["items/armor/emerald_cloak.1", ""]
 status              = [1, 0]

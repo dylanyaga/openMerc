@@ -4,6 +4,6 @@ name                = "Hole (to Ghost King)"
 reference           = "hole to Ghost King"
 description         = "A hole."
 flags               = 1553
-sprite              = [364, 0]
+sprite              = ["things/holes/black", ""]
 driver              = 16
 data                = [4294967062, 4294966858, 0, 0, 0, 0, 0, 0, 0, 0]

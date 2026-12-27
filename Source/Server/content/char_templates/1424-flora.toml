@@ -4,7 +4,7 @@ name                = "Flora"
 reference           = "Flora"
 description         = "One of the fabled Mages of Time. She looks quite angry. Maybe you shouldn't have disturbed her."
 kindred             = 2312
-sprite              = 27600
+sprite              = "characters/sorcerer_f"
 alignment           = -100
 attrib              = [
   [70, 0, 60, 5, 0],

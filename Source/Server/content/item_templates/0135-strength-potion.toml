@@ -14,4 +14,4 @@ attrib              = [
 ]
 duration            = 180
 power               = 50
-sprite              = [1665, 0]
+sprite              = ["items/potions/strength", ""]

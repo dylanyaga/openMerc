@@ -4,7 +4,7 @@ name                = "Jamil"
 reference           = "Jamil"
 description         = "You see Jamil. He's slender, very agile and always moving his fingers."
 kindred             = 1
-sprite              = 5072
+sprite              = "characters/mercenary_m"
 alignment           = -750
 attrib              = [
   [15, 0, 60, 5, 0],

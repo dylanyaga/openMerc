@@ -69,5 +69,5 @@ skill               = [
 ]
 weapon              = [60, 0]
 power               = 120
-sprite              = [1945, 0]
+sprite              = ["items/weapons/burning_two_handed_sword.1", ""]
 status              = [1, 0]

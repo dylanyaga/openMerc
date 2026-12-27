@@ -69,5 +69,5 @@ armor               = [0, 75]
 weapon              = [8, 0]
 duration            = 16200
 power               = 200
-sprite              = [745, 0]
+sprite              = ["items/weapons/gorn_bronze_dagger", ""]
 status              = [1, 0]

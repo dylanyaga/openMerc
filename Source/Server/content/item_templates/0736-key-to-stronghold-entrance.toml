@@ -7,4 +7,4 @@ flags               = 17213444244
 value               = 15
 max_age             = [20160, 0]
 power               = 10
-sprite              = [990, 0]
+sprite              = ["items/keys/stronghold.1", ""]

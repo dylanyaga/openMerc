@@ -4,7 +4,7 @@ name                = "Ghost King"
 reference           = "the ghost king"
 description         = "The Ghost King radiates an aura with awesome power. He must have been a powerful warrior once."
 kindred             = 8
-sprite              = 9168
+sprite              = "characters/ghost"
 alignment           = -1000
 attrib              = [
   [16, 0, 60, 5, 0],

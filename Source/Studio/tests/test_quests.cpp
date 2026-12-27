@@ -56,7 +56,7 @@ struct Folder {
         std::string err;
         int written = 0;
 
-        REQUIRE_MESSAGE(ed.history.save(s.dir.string(), err, written), err);
+        REQUIRE_MESSAGE(ed.history.save(s.dir.string(), plain_ids(), err, written), err);
         return written;
     }
     std::map<int, Quest> on_disk() const
@@ -76,7 +76,7 @@ TEST_CASE("quests: the game's own have nothing wrong and are written as they wer
     MapData map;
     std::string err;
 
-    REQUIRE_MESSAGE(map.load(CONTENT, err), err);
+    REQUIRE_MESSAGE(map.load(CONTENT, real_ids(), err), err);
     const QuestWorld world = quest_world(map);
     const QuestProblems wrong = quest_problems(map.quests, world);
 

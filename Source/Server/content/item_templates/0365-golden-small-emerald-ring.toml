@@ -15,6 +15,6 @@ attrib              = [
 ]
 duration            = 4294967295
 power               = 15
-sprite              = [182, 0]
+sprite              = ["items/rings/golden_emerald_small", ""]
 status              = [1, 0]
 min_rank            = 3

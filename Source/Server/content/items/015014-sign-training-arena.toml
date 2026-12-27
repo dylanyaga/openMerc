@@ -4,4 +4,4 @@ x                   = 498
 y                   = 459
 name                = "Sign (Training Arena)"
 description         = "Training Arena (no HP, mana, luck or item loss)"
-sprite              = [1186, 0]
+sprite              = ["things/signs/board_north_south", ""]

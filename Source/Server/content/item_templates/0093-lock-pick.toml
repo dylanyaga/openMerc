@@ -7,6 +7,6 @@ flags               = 33556116
 value               = 100
 max_damage          = 10
 power               = 10
-sprite              = [1455, 0]
+sprite              = ["items/keys/lock_pick.1", ""]
 status              = [1, 0]
 driver              = 3

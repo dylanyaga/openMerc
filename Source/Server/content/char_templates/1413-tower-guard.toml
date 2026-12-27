@@ -4,7 +4,7 @@ name                = "Tower Guard"
 reference           = "The Tower Guard"
 description         = "The Tower Guard seems to need help. Perhaps if you help him you will be rewarded."
 kindred             = 28
-sprite              = 2000
+sprite              = "characters/templar_m"
 alignment           = -10000
 attrib              = [
   [15, 0, 75, 4, 0],

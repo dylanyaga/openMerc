@@ -5,6 +5,6 @@ reference           = "green light"
 description         = "A strange substance is burning here. It smells bad."
 flags               = 17
 light               = [90, 0]
-sprite              = [16720, 0]
+sprite              = ["things/lamps/green_cone_green.lit.1", ""]
 status              = [2, 0]
 light_colour        = 10289052

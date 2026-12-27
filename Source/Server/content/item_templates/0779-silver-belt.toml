@@ -17,5 +17,5 @@ hp                  = [2, 0, 0]
 endurance           = [2, 0, 0]
 mana                = [2, 0, 0]
 power               = 60
-sprite              = [16663, 0]
+sprite              = ["items/belts/silver_golden", ""]
 status              = [1, 0]

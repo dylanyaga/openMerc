@@ -7,5 +7,5 @@ flags               = 19327373460
 value               = 15
 max_age             = [20160, 0]
 power               = 15
-sprite              = [16765, 0]
+sprite              = ["items/tools/ice_egg.1", ""]
 driver              = 60

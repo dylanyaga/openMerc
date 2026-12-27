@@ -5,6 +5,6 @@ reference           = "Campfire"
 description         = "You see a warm campfire, in a relatively safe spot. Perhaps you can take a rest here?"
 flags               = 8589934608
 light               = [240, 0]
-sprite              = [16986, 17000]
+sprite              = ["things/lamps/campfire_flames.1", "things/lamps/campfire_flames.15"]
 status              = [21, 0]
 driver              = 69

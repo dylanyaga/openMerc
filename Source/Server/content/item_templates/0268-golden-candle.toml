@@ -5,5 +5,5 @@ reference           = "golden candle"
 description         = "The golden candle looks very beautiful - and very expensive."
 flags               = 17
 light               = [160, 0]
-sprite              = [1102, 0]
+sprite              = ["things/lamps/golden_candle.lit.1", ""]
 status              = [2, 0]

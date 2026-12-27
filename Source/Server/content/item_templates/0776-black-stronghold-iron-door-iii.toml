@@ -5,6 +5,6 @@ reference           = "door"
 description         = "A strong door made of iron."
 flags               = 12584467
 duration            = 512
-sprite              = [16659, 16658]
+sprite              = ["things/doors/iron_west_east.shut", "things/doors/iron_west_east.open"]
 status              = [1, 1]
 driver              = 2

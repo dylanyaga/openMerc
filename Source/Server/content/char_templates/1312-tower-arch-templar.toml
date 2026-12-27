@@ -4,7 +4,7 @@ name                = "Tower Arch-Templar"
 reference           = "Tower Arch-Templar"
 description         = "Tower Arch-Templar"
 kindred             = 168
-sprite              = 23504
+sprite              = "characters/arch_templar_m"
 alignment           = -1500
 attrib              = [
   [90, 0, 90, 5, 0],

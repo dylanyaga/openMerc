@@ -4,7 +4,7 @@ name                = "Mage"
 reference           = "the mage"
 description         = "An old harakim wearing beautiful clothes."
 kindred             = 72
-sprite              = 6096
+sprite              = "characters/harakim_f"
 alignment           = -1500
 attrib              = [
   [60, 0, 60, 5, 0],

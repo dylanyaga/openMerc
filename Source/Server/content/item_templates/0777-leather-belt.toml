@@ -16,5 +16,5 @@ attrib              = [
 hp                  = [2, 0, 0]
 endurance           = [-3, 0, 0]
 power               = 45
-sprite              = [16665, 0]
+sprite              = ["items/belts/leather_white", ""]
 status              = [1, 0]

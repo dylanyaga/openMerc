@@ -7,5 +7,5 @@ flags               = 1090523156
 value               = 2500
 placement           = 2
 power               = 70
-sprite              = [486, 0]
+sprite              = ["items/necklaces/amulet_of_the_sun", ""]
 status              = [1, 0]

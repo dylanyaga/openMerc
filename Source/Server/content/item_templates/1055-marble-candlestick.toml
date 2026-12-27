@@ -6,5 +6,5 @@ description         = "There is a white candle on a marble candlestick."
 flags               = 17
 light               = [250, 0]
 duration            = 4294967295
-sprite              = [16900, 0]
+sprite              = ["things/lamps/marble_candle.lit.1", ""]
 status              = [16, 0]

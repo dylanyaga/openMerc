@@ -44,17 +44,18 @@ struct PlayerUi {
 
 /* the lines of `merc-server players` */
 std::vector<PlayerRow> player_rows(const std::string &text);
-/* the fields of `form` that differ from `base`, as merc-server player-set reads them */
-std::string player_changes(const TomlTable &form, const TomlTable &base);
+/* the fields of `form` that differ from `base`, as merc-server player-set reads them: sprites by name */
+std::string player_changes(TomlTable form, TomlTable base, const SpriteIds &ids);
 
 /* that player's record is asked for */
 void choose_player(PlayerUi &ui, ServerTool &server, int number);
 /* each frame, in every workspace: takes the server's answers */
-void player_answer(const MapData &map, PlayerUi &ui, ServerTool &server, const ServerAnswer &a);
+void player_answer(const MapData &map, const SpriteIds &ids, PlayerUi &ui, ServerTool &server, const ServerAnswer &a);
 /* the left panel: which server, and the list */
 void player_list(PlayerUi &ui, ServerTool &server);
 /* the middle: the record's fields */
-void player_form(const MapData &map, PlayerUi &ui, ServerTool &server, const SpriteChoice &choice);
+void player_form(const MapData &map, const SpriteIds &ids, PlayerUi &ui, ServerTool &server,
+                 const SpriteChoice &choice);
 /* the right panel: who it is, the login file, new keys */
 void player_details(PlayerUi &ui, ServerTool &server, SDL_Window *window);
 

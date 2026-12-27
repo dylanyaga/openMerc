@@ -5,6 +5,6 @@ reference           = "ball of fire"
 description         = "A red ball of cold fire is floating here."
 flags               = 17
 light               = [160, 0]
-sprite              = [690, 0]
+sprite              = ["things/lamps/ball_of_fire_lava.1", ""]
 status              = [8, 0]
 light_colour        = 16740416

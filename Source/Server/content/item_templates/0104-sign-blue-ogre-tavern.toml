@@ -4,4 +4,4 @@ name                = "Sign (Blue Ogre tavern)"
 reference           = "sign"
 description         = "Tavern of the Blue Ogre."
 flags               = 17
-sprite              = [1196, 0]
+sprite              = ["things/signs/board_west_east", ""]

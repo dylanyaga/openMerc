@@ -55,4 +55,4 @@ skill               = [
   [0, 0, 0],
   [0, 0, 0],
 ]
-sprite              = [500, 0]
+sprite              = ["ground/dark_stone", ""]

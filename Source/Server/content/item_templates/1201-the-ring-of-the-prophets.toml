@@ -62,6 +62,6 @@ skill               = [
 light               = [0, 30]
 duration            = 4294967295
 power               = 100
-sprite              = [17063, 17067]
+sprite              = ["items/rings/prophets", "items/rings/prophets.active.1"]
 min_rank            = 16
 driver              = 52

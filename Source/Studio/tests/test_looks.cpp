@@ -85,7 +85,7 @@ TEST_CASE("every character of the game wears a look that has a name and all its 
     ArtLibrary art;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    REQUIRE(map.load(CONTENT, real_ids(), err));
     SpriteFiles files;
 
     REQUIRE(files.scan(GFX, err));

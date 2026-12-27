@@ -18,6 +18,7 @@
 #define STUDIO_SAVE_PLAN_H
 
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -34,8 +35,11 @@ constexpr int BACKUPS_KEPT = 20;
 bool apply_file_ops(const std::filesystem::path &content, const std::vector<FileOp> &ops, std::string &err);
 
 /* puts back the files of the newest backup (and removes what that save created), then drops that backup
-   so the next call goes one save further back; what = a line for the status bar */
-bool restore_last_backup(const std::filesystem::path &content, std::string &what, std::string &err);
+   so the next call goes one save further back; what = a line for the status bar. `fits` says of each of its files whether
+   it can still be used: nothing is put back if one cannot. */
+bool restore_last_backup(const std::filesystem::path &content,
+                         const std::function<bool(const std::string &file, std::string &err)> &fits, std::string &what,
+                         std::string &err);
 
 /* how many backups exist */
 int backup_count(const std::filesystem::path &content);

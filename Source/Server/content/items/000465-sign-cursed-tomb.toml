@@ -4,4 +4,4 @@ x                   = 541
 y                   = 556
 name                = "Sign (Cursed Tomb)"
 description         = "The Cursed Tomb. Requires a Corporal or two Lance Corporals - Skua."
-sprite              = [1186, 0]
+sprite              = ["things/signs/board_north_south", ""]

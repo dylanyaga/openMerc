@@ -68,6 +68,6 @@ skill               = [
 ]
 armor               = [8, 0]
 power               = 120
-sprite              = [16648, 0]
+sprite              = ["items/armor/titanium_armor_of_ankh", ""]
 status              = [1, 0]
 driver              = 52

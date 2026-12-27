@@ -5,6 +5,6 @@ reference           = "vase"
 description         = "A small, round, marble table with a vase on it. There are no flowers in the vase, though. Maybe something is hidden in it?"
 flags               = 4195857
 duration            = 3240
-sprite              = [16907, 16907]
+sprite              = ["things/furniture/round_table_vase", "things/furniture/round_table_vase"]
 driver              = 42
 data                = [1049, 0, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -4,7 +4,7 @@ name                = "Knight"
 reference           = "the knight"
 description         = "It's a templar, no doubt, but you have no idea what he might look like under his armor."
 kindred             = 24
-sprite              = 2000
+sprite              = "characters/templar_m"
 alignment           = -1500
 attrib              = [
   [12, 0, 60, 5, 0],

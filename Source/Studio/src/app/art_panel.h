@@ -65,7 +65,8 @@ struct ArtEnv {
     ArtWizardEnv wizard;
     SpriteStore *store = nullptr;
     const MapData *map = nullptr;
-    bool unsaved = false;             /* the content has edits that are not saved */
+    bool unsaved = false; /* the content has edits that are not saved */
+    std::function<bool(const Art &, const std::string &typed, std::string &err)> rename; /* the content's files too */
     std::function<void(int)> added;   /* a picture number that now has a file */
     std::function<void(int)> removed; /* one that no longer has */
 };

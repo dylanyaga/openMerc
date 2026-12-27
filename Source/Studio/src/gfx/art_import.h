@@ -63,7 +63,11 @@ int export_character(const SpriteFiles &files, int first, const std::string &fol
    picture somebody looked at while changing it: those of the asset that were no different from it change with it, an open
    door does not become a shut one. */
 bool save_art(SpriteFiles &files, ArtLibrary &library, const Art &art, int shown, std::string &err);
-/* gives the asset's sprite the name somebody typed; a character's is its title */
+/* what the asset's sprite would be called with the name somebody typed: as it is, if only its title changes (a
+   character's). False with the reason if it cannot be. */
+bool new_art_name(const Art &art, const std::string &typed, std::string &name, std::string &err);
+/* gives the asset's sprite the name somebody typed; a character's is its title. The content's files name it too: see
+   Desk::rename_art. */
 bool rename_art(SpriteFiles &files, ArtLibrary &library, const Art &art, const std::string &typed, std::string &err);
 /* takes the asset's sprite out: its files move to the folder .removed and its numbers are free again. The caller makes
    sure nothing uses them. */

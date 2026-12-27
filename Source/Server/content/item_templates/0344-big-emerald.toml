@@ -7,5 +7,5 @@ flags               = 16777236
 value               = 3000
 placement           = 4096
 power               = 80
-sprite              = [234, 0]
+sprite              = ["items/gems/emerald_big", ""]
 status              = [1, 0]

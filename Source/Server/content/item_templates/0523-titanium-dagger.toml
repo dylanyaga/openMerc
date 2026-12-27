@@ -67,5 +67,5 @@ skill               = [
 ]
 weapon              = [24, 0]
 power               = 100
-sprite              = [1950, 0]
+sprite              = ["items/weapons/titanium_dagger", ""]
 status              = [1, 0]

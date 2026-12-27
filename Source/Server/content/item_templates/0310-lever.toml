@@ -4,6 +4,6 @@ name                = "Lever"
 reference           = "lever"
 description         = "A lever."
 flags               = 1552
-sprite              = [590, 0]
+sprite              = ["things/switches/lever", ""]
 driver              = 19
 data                = [354342, 0, 0, 0, 0, 0, 0, 0, 0, 0]

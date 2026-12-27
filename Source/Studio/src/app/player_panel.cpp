@@ -58,12 +58,14 @@ void ask_list(PlayerUi &ui, ServerTool &server)
 }
 
 /* the record as the server told it: the form has every field that can be set, a zero one too */
-void take_record(const MapData &map, PlayerUi &ui, const std::string &text)
+void take_record(const MapData &map, const SpriteIds &ids, PlayerUi &ui, const std::string &text)
 {
     std::string err;
 
     ui.record.clear();
-    if (!toml_parse(text, ui.record, err)) {
+    if (!toml_parse(text, ui.record, err) ||
+        !sprites_to_numbers(ui.record, character_record, std::size(character_record), ids, err)) {
+        ui.record.clear();
         ui.note = "Cannot read the server's answer: " + err;
         ui.note_bad = true;
         return;
@@ -129,10 +131,13 @@ std::vector<PlayerRow> player_rows(const std::string &text)
     return out;
 }
 
-std::string player_changes(const TomlTable &form, const TomlTable &base)
+std::string player_changes(TomlTable form, TomlTable base, const SpriteIds &ids)
 {
-    std::string out;
+    std::string out, nameless;
 
+    for (TomlTable *const t : {&form, &base}) {
+        sprites_to_names(*t, character_record, std::size(character_record), ids, nameless);
+    }
     for (const auto &[key, value] : form) {
         const TomlValue *was = table_find(base, key);
         const std::string text = toml_value_text(value);
@@ -153,7 +158,7 @@ void choose_player(PlayerUi &ui, ServerTool &server, int number)
     server.ask({"player", std::to_string(number)});
 }
 
-void player_answer(const MapData &map, PlayerUi &ui, ServerTool &server, const ServerAnswer &a)
+void player_answer(const MapData &map, const SpriteIds &ids, PlayerUi &ui, ServerTool &server, const ServerAnswer &a)
 {
     const std::string &command = a.asked[0];
 
@@ -170,7 +175,7 @@ void player_answer(const MapData &map, PlayerUi &ui, ServerTool &server, const S
         }
     } else if (command == "player") {
         if (a.asked[1] == std::to_string(ui.selected)) { /* else another was chosen meanwhile */
-            take_record(map, ui, a.text);
+            take_record(map, ids, ui, a.text);
         }
     } else { /* a change: said, and the record as it is now is asked for */
         ui.note = a.text;
@@ -250,7 +255,7 @@ void player_list(PlayerUi &ui, ServerTool &server)
     }
 }
 
-void player_form(const MapData &map, PlayerUi &ui, ServerTool &server, const SpriteChoice &choice)
+void player_form(const MapData &map, const SpriteIds &ids, PlayerUi &ui, ServerTool &server, const SpriteChoice &choice)
 {
     if (!ui.selected) {
         ImGui::TextWrapped("Choose a player in the list.");
@@ -262,7 +267,7 @@ void player_form(const MapData &map, PlayerUi &ui, ServerTool &server, const Spr
     }
     ImGui::BeginChild("##playerform", ImVec2(std::min(ImGui::GetContentRegionAvail().x, 720.f), 0));
     if (player_fields(map, ui.form, ui.base, choice)) {
-        server.ask({"player-set", std::to_string(ui.selected)}, player_changes(ui.form, ui.base));
+        server.ask({"player-set", std::to_string(ui.selected)}, player_changes(ui.form, ui.base, ids));
     }
     ImGui::EndChild();
 }

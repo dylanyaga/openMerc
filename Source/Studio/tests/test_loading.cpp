@@ -21,7 +21,7 @@ TEST_CASE("the game's content loads whole, and nothing in it can be picked up")
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    REQUIRE(map.load(CONTENT, real_ids(), err));
     CHECK(map.chunk_files == 1024);
     CHECK_FALSE(map.items.empty());
     CHECK_FALSE(map.item_templates.empty());
@@ -46,7 +46,7 @@ TEST_CASE("an item that can be picked up is not loaded, and its number stays tak
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(s.dir.string(), err));
+    REQUIRE(map.load(s.dir.string(), plain_ids(), err));
     CHECK(map.loose_items == 1);
     CHECK(map.loose_top == 7);
     CHECK(map.item_at(3, 4) < 0);
@@ -60,7 +60,7 @@ TEST_CASE("a chunk with a short row is refused with its file name and the row")
     MapData map;
     std::string err;
 
-    CHECK_FALSE(map.load(s.dir.string(), err));
+    CHECK_FALSE(map.load(s.dir.string(), plain_ids(), err));
     CHECK(err.find("00-00.toml") != std::string::npos);
     CHECK(err.find("sprite: expected 32 rows of 32 numbers") != std::string::npos);
 }
@@ -73,7 +73,7 @@ TEST_CASE("a chunk with too few rows is refused")
     MapData map;
     std::string err;
 
-    CHECK_FALSE(map.load(s.dir.string(), err));
+    CHECK_FALSE(map.load(s.dir.string(), plain_ids(), err));
     CHECK(err.find("03-02.toml") != std::string::npos);
 }
 
@@ -82,10 +82,11 @@ TEST_CASE("a chunk's layers land on the right tiles and a missing zone stays emp
     Scratch s("studio-test-layers");
 
     s.write("map/02-01.toml", layer("sprite", 11) + layer("fsprite", 0) + layer("flags", 5));
+    s.legend({{11, "things/s11"}});
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(s.dir.string(), err));
+    REQUIRE(map.load(s.dir.string(), plain_ids(), err));
     CHECK(map.at(2 * 32, 32).sprite == 11);
     CHECK(map.at(2 * 32 + 31, 32 + 31).flags == 5);
     CHECK(map.at(2 * 32 + 31, 32 + 31).fsprite == 0);
@@ -100,11 +101,13 @@ TEST_CASE("decorations and shifted items are read from their lists and written b
 
     s.write("map/02-01.toml",
             layer("sprite", 11) + layer("fsprite", 0) + layer("flags", 5) + lists + "item_shift = [[4, 3, 0, -20]]\n");
+    s.legend({{11, "things/s11"}, {16554, "things/s16554"}});
     MapData map;
+    MapWriter numbers;
     std::string err;
     bool empty = true;
 
-    REQUIRE(map.load(s.dir.string(), err));
+    REQUIRE(map.load(s.dir.string(), plain_ids(), err));
     const Tile &hung = map.at(2 * 32 + 31, 32 + 2), &table = map.at(2 * 32 + 4, 32 + 3);
     CHECK(hung.decor == 16554);
     CHECK(hung.decor_x == -16);
@@ -112,10 +115,33 @@ TEST_CASE("decorations and shifted items are read from their lists and written b
     CHECK(hung.item_y == 0);
     CHECK(table.item_y == -20);
     CHECK(table.decor == 0);
-    const std::string text = chunk_text(map, 2, 1, empty);
+    REQUIRE(map_numbers(map, plain_ids(), numbers, err));
+    const std::string text = chunk_text(map, numbers, 2, 1, empty);
     CHECK_FALSE(empty);
     CHECK(text.find(lists) != std::string::npos);
     CHECK(text.find("item_shift = [\n  [4, 3, 0, -20],\n]\n") != std::string::npos);
+}
+
+TEST_CASE("content with a sprite that is not there is refused with the file and the line")
+{
+    Scratch s("studio-test-no-sprite");
+    MapData map;
+    std::string err;
+    const auto refused = [&](const std::string &file, const std::string &text, const std::string &why) {
+        fs::create_directories((s.dir / file).parent_path());
+        s.write(file.c_str(), text);
+        CHECK_FALSE(map.load(s.dir.string(), plain_ids(), err));
+        CHECK(err == (s.dir / file).string() + ": " + why);
+        fs::remove(s.dir / file);
+    };
+
+    refused("item_templates/0001-a.toml", "used = 1\nsprite = [\"\",\n  \"things/gone\"]\n",
+            "line 3: sprite: there is no sprite things/gone");
+    refused("char_templates/0001-a.toml", "used = 1\nsprite = 2000\n", "line 2: sprite: expected the name of a sprite");
+    refused("map/legend.toml", "4 = \"things/gone\"\n", "4: there is no sprite things/gone");
+    refused("map/00-00.toml", layer("sprite", 7) + layer("fsprite", 0) + layer("flags", 0),
+            "sprite: legend.toml has no line for 7");
+    CHECK(map.load(s.dir.string(), plain_ids(), err));
 }
 
 TEST_CASE("a file that is not a chunk name is refused")
@@ -126,7 +152,7 @@ TEST_CASE("a file that is not a chunk name is refused")
     MapData map;
     std::string err;
 
-    CHECK_FALSE(map.load(s.dir.string(), err));
+    CHECK_FALSE(map.load(s.dir.string(), plain_ids(), err));
     CHECK(err.find("abc.toml") != std::string::npos);
 }
 
@@ -135,7 +161,7 @@ TEST_CASE("a folder that is not content is refused")
     MapData map;
     std::string err;
 
-    CHECK_FALSE(map.load("/nonexistent-studio-test-folder", err));
+    CHECK_FALSE(map.load("/nonexistent-studio-test-folder", plain_ids(), err));
     CHECK(err.find("map") != std::string::npos);
 }
 
@@ -144,11 +170,11 @@ TEST_CASE("an item off the map is refused")
     Scratch s("studio-test-item-off");
 
     fs::create_directories(s.dir / "items");
-    s.write("items/000001-lost.toml", "name = \"Lost\"\nx = 5000\ny = 3\nsprite = [4, 0]\n");
+    s.write("items/000001-lost.toml", "name = \"Lost\"\nx = 5000\ny = 3\nsprite = [\"things/s4\", \"\"]\n");
     MapData map;
     std::string err;
 
-    CHECK_FALSE(map.load(s.dir.string(), err));
+    CHECK_FALSE(map.load(s.dir.string(), plain_ids(), err));
     CHECK(err.find("000001-lost.toml") != std::string::npos);
 }
 
@@ -157,12 +183,12 @@ TEST_CASE("items on one tile are chained in file order")
     Scratch s("studio-test-item-chain");
 
     fs::create_directories(s.dir / "items");
-    s.write("items/000001-a.toml", "name = \"A\"\nx = 5\ny = 3\nsprite = [4, 0]\n");
-    s.write("items/000002-b.toml", "name = \"B\"\nx = 5\ny = 3\nsprite = [6, 0]\n");
+    s.write("items/000001-a.toml", "name = \"A\"\nx = 5\ny = 3\nsprite = [\"things/s4\", \"\"]\n");
+    s.write("items/000002-b.toml", "name = \"B\"\nx = 5\ny = 3\nsprite = [\"things/s6\", \"\"]\n");
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(s.dir.string(), err));
+    REQUIRE(map.load(s.dir.string(), plain_ids(), err));
     const int first = map.item_at(5, 3);
 
     REQUIRE(first >= 0);
@@ -177,7 +203,11 @@ TEST_CASE("every chunk is written back byte for byte as the server wrote it")
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    MapWriter numbers;
+
+    REQUIRE(map.load(CONTENT, real_ids(), err));
+    REQUIRE(map_numbers(map, real_ids(), numbers, err));
+    CHECK(legend_toml(numbers.legend()) == slurp(fs::path(CONTENT) / "map" / MAP_LEGEND_FILE));
     int checked = 0;
 
     for (int cy = 0; cy < 32; cy++) {
@@ -186,7 +216,7 @@ TEST_CASE("every chunk is written back byte for byte as the server wrote it")
             bool empty;
 
             snprintf(name, sizeof(name), "%02d-%02d.toml", cx, cy);
-            const std::string text = chunk_text(map, cx, cy, empty);
+            const std::string text = chunk_text(map, numbers, cx, cy, empty);
             const fs::path file = fs::path(CONTENT) / "map" / name;
 
             if (fs::exists(file)) {
@@ -228,7 +258,7 @@ TEST_CASE("the shared field lists know every key of every record file, in the fi
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    REQUIRE(map.load(CONTENT, real_ids(), err));
     const Schema &s = map.item_schema;
 
     CHECK(s.index_of("used") < s.index_of("name"));
@@ -286,7 +316,7 @@ TEST_CASE("every NPC's file name follows its number and name")
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    REQUIRE(map.load(CONTENT, real_ids(), err));
     for (const Npc &n : map.npcs) {
         char num[16];
 
@@ -402,7 +432,7 @@ TEST_CASE("the recipe files read into books and write back byte for byte")
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    REQUIRE(map.load(CONTENT, real_ids(), err));
     CHECK(map.recipes.potion.rows.size() > 0);
     CHECK(map.recipes.soulstone_equipment.size() > 0);
 

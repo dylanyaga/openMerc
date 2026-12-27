@@ -69,6 +69,6 @@ skill               = [
   [0, 0, 0],
 ]
 power               = 90
-sprite              = [16611, 0]
+sprite              = ["items/necklaces/ankh", ""]
 status              = [1, 0]
 driver              = 52

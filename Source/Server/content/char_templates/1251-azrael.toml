@@ -4,7 +4,7 @@ name                = "Azrael"
 reference           = "Azrael"
 description         = "Bones. Just bones. No flesh. But it's alive!"
 kindred             = 8
-sprite              = 10192
+sprite              = "characters/skeleton"
 alignment           = -2500
 attrib              = [
   [25, 0, 60, 5, 0],

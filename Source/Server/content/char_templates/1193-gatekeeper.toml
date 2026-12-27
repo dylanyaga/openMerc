@@ -4,7 +4,7 @@ name                = "Gatekeeper"
 reference           = "the gatekeeper"
 description         = "The gatekeeper is a young Seyan'Du. He looks fairly skilled for him age."
 kindred             = 138
-sprite              = 3024
+sprite              = "characters/seyan_du_m"
 attrib              = [
   [60, 0, 90, 6, 0],
   [60, 0, 90, 6, 0],

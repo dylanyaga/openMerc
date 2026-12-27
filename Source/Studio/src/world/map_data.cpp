@@ -66,7 +66,7 @@ bool read_table(const fs::path &p, TomlTable &t, std::string &err)
     return true;
 }
 
-bool load_chunk(const fs::path &p, int cx, int cy, MapData &m, std::string &err)
+bool load_chunk(const fs::path &p, int cx, int cy, const MapReader &numbers, MapData &m, std::string &err)
 {
     TomlTable t;
     std::vector<ChunkTile> tiles;
@@ -75,7 +75,7 @@ bool load_chunk(const fs::path &p, int cx, int cy, MapData &m, std::string &err)
     if (!read_table(p, t, err)) {
         return false;
     }
-    if (!chunk_from_toml(t, tiles, why)) {
+    if (!chunk_from_toml(t, tiles, why) || !numbers.translate(tiles, why)) {
         err = p.string() + ": " + why;
         return false;
     }
@@ -94,6 +94,38 @@ bool load_chunk(const fs::path &p, int cx, int cy, MapData &m, std::string &err)
             tile.item_x = (int8_t)c.item_x;
             tile.item_y = (int8_t)c.item_y;
         }
+    }
+    return true;
+}
+
+/* a file with a record or a part of one, its sprites by number */
+template <size_t N>
+bool read_named(const fs::path &file, const RecordField (&fields)[N], const SpriteIds &ids, RecordFile &out,
+                std::string &err)
+{
+    std::string why;
+
+    if (!read_record(file.string(), out, err)) {
+        return false;
+    }
+    if (!sprites_to_numbers(out.table, fields, N, ids, why)) {
+        err = file.string() + ": " + why;
+        return false;
+    }
+    return true;
+}
+
+bool read_legend(const fs::path &file, const SpriteIds &ids, MapLegend &legend, MapReader &numbers, std::string &err)
+{
+    TomlTable t;
+    std::string why;
+
+    if (fs::exists(file) && !read_table(file, t, err)) {
+        return false;
+    }
+    if (!legend_from_toml(t, legend, why) || !numbers.use(legend, ids, why)) {
+        err = file.string() + ": " + why;
+        return false;
     }
     return true;
 }
@@ -248,7 +280,7 @@ static bool whole_item(const TomlTable &file, const std::map<int64_t, const Toml
 }
 
 /* the character templates, then the placed NPCs, which are made whole from them */
-static bool load_npcs(const fs::path &root, MapData &map, std::string &err)
+static bool load_npcs(const fs::path &root, const SpriteIds &ids, MapData &map, std::string &err)
 {
     std::map<int64_t, const TomlTable *> kinds;
     std::vector<Npc> templates, placed;
@@ -263,7 +295,7 @@ static bool load_npcs(const fs::path &root, MapData &map, std::string &err)
                     RecordFile rec;
                     Npc &n = out[i];
 
-                    if (!read_record(files[i].string(), rec, e)) {
+                    if (!read_named(files[i], character_record, ids, rec, e)) {
                         return false;
                     }
                     if (!whole(rec.table, n, e)) {
@@ -350,17 +382,24 @@ static bool load_tables(const fs::path &dir, GameTables &tables, std::string &er
 }
 
 /* the map's chunks: "CC-RR.toml" */
-static bool load_chunks(const fs::path &dir, MapData &map, std::string &err)
+static bool load_chunks(const fs::path &dir, const SpriteIds &ids, MapData &map, std::string &err)
 {
     struct Chunk {
         fs::path path;
         int cx, cy;
     };
     std::vector<Chunk> chunks;
+    MapReader numbers;
 
+    if (!read_legend(dir / MAP_LEGEND_FILE, ids, map.legend, numbers, err)) {
+        return false;
+    }
     for (const fs::path &p : toml_files(dir)) {
         int cx, cy;
 
+        if (p.filename() == MAP_LEGEND_FILE) {
+            continue;
+        }
         if (!parse_chunk_name(p.filename().string(), cx, cy)) {
             err = p.string() + ": not a map chunk name (CC-RR.toml, 00..31)";
             return false;
@@ -370,7 +409,9 @@ static bool load_chunks(const fs::path &dir, MapData &map, std::string &err)
     map.chunk_files = (int)chunks.size();
     return parallel(
             chunks.size(),
-            [&](size_t i, std::string &e) { return load_chunk(chunks[i].path, chunks[i].cx, chunks[i].cy, map, e); },
+            [&](size_t i, std::string &e) {
+                return load_chunk(chunks[i].path, chunks[i].cx, chunks[i].cy, numbers, map, e);
+            },
             err);
 }
 
@@ -401,7 +442,8 @@ static bool load_zones(const fs::path &dir, std::map<int, Zone> &zones, std::str
     return true;
 }
 
-static bool load_item_templates(const fs::path &dir, std::vector<ItemTemplate> &templates, std::string &err)
+static bool load_item_templates(const fs::path &dir, const SpriteIds &ids, std::vector<ItemTemplate> &templates,
+                                std::string &err)
 {
     if (!fs::is_directory(dir)) {
         return true;
@@ -415,7 +457,11 @@ static bool load_item_templates(const fs::path &dir, std::vector<ItemTemplate> &
                 RecordFile rec;
                 ItemTemplate &t = templates[i];
 
-                if (!read_record(files[i].string(), rec, e, item_record, std::size(item_record))) {
+                if (!read_named(files[i], item_record, ids, rec, e)) {
+                    return false;
+                }
+                if (!check_record(rec.table, item_record, std::size(item_record), e)) {
+                    e = files[i].string() + ": " + e;
                     return false;
                 }
                 sscanf(files[i].filename().string().c_str(), "%d", &t.number);
@@ -428,12 +474,12 @@ static bool load_item_templates(const fs::path &dir, std::vector<ItemTemplate> &
 }
 
 /* one placed item's file */
-static bool load_item(const fs::path &file, const std::map<int64_t, const TomlTable *> &kinds, PlacedItem &it,
-                      std::string &err)
+static bool load_item(const fs::path &file, const std::map<int64_t, const TomlTable *> &kinds, const SpriteIds &ids,
+                      PlacedItem &it, std::string &err)
 {
     RecordFile rec;
 
-    if (!read_record(file.string(), rec, err)) {
+    if (!read_named(file, item_record, ids, rec, err)) {
         return false;
     }
     sscanf(file.filename().string().c_str(), "%d", &it.number);
@@ -451,7 +497,7 @@ static bool load_item(const fs::path &file, const std::map<int64_t, const TomlTa
 }
 
 /* the placed items, made whole from the templates, which are loaded before */
-static bool load_items(const fs::path &dir, MapData &map, std::string &err)
+static bool load_items(const fs::path &dir, const SpriteIds &ids, MapData &map, std::string &err)
 {
     if (!fs::is_directory(dir)) {
         return true;
@@ -464,7 +510,8 @@ static bool load_items(const fs::path &dir, MapData &map, std::string &err)
         kinds[t.number] = &t.table;
     }
     if (!parallel(
-                files.size(), [&](size_t i, std::string &e) { return load_item(files[i], kinds, found[i], e); }, err)) {
+                files.size(), [&](size_t i, std::string &e) { return load_item(files[i], kinds, ids, found[i], e); },
+                err)) {
         return false;
     }
     /* an item a player can pick up lies where players left it (the Temple of Skua's floor): the world's own
@@ -542,7 +589,7 @@ static bool load_recipes(const fs::path &dir, const std::vector<ItemTemplate> &t
     return true;
 }
 
-bool MapData::load(const std::string &dir, std::string &err)
+bool MapData::load(const std::string &dir, const SpriteIds &ids, std::string &err)
 {
     const auto start = std::chrono::steady_clock::now();
     const fs::path root(dir);
@@ -552,15 +599,33 @@ bool MapData::load(const std::string &dir, std::string &err)
         return false;
     }
     *this = MapData();
-    if (!load_chunks(root / "map", *this, err) || !load_zones(root / "zones", zones, err) ||
-        !load_item_templates(root / "item_templates", item_templates, err) || !load_items(root / "items", *this, err) ||
-        !load_areas(root / "areas.toml", *this, err) || !load_recipes(root / "recipes", item_templates, recipes, err) ||
-        !load_npcs(root, *this, err) || !load_quests(root / "quests", quests, err) ||
-        !load_knowledge(root / "knowledge", knowledge, err) || !load_tables(root / "tables", tables, err)) {
+    if (!load_chunks(root / "map", ids, *this, err) || !load_zones(root / "zones", zones, err) ||
+        !load_item_templates(root / "item_templates", ids, item_templates, err) ||
+        !load_items(root / "items", ids, *this, err) || !load_areas(root / "areas.toml", *this, err) ||
+        !load_recipes(root / "recipes", item_templates, recipes, err) || !load_npcs(root, ids, *this, err) ||
+        !load_quests(root / "quests", quests, err) || !load_knowledge(root / "knowledge", knowledge, err) ||
+        !load_tables(root / "tables", tables, err)) {
         return false;
     }
     load_seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     return true;
+}
+
+bool names_known_sprites(const std::string &file, const SpriteIds &ids, std::string &err)
+{
+    const fs::path path(file);
+    const std::string folder = path.parent_path().filename().string();
+    MapLegend legend;
+    MapReader numbers;
+    RecordFile rec;
+
+    if (path.filename() == MAP_LEGEND_FILE) {
+        return read_legend(path, ids, legend, numbers, err);
+    }
+    if (folder == "items" || folder == "item_templates") {
+        return read_named(path, item_record, ids, rec, err);
+    }
+    return (folder != "npcs" && folder != "char_templates") || read_named(path, character_record, ids, rec, err);
 }
 
 void sprite_usage(const MapData &map, std::vector<SpriteUse> &floors, std::vector<SpriteUse> &fsprites,

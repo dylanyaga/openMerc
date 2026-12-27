@@ -5,5 +5,5 @@ reference           = "fire in bowl"
 description         = "A fire is burning in a bowl here."
 flags               = 17
 light               = [175, 0]
-sprite              = [16510, 0]
+sprite              = ["things/lamps/fire_bowl.lit.1", ""]
 status              = [16, 0]

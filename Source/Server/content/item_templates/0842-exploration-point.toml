@@ -4,5 +4,5 @@ name                = "Exploration Point"
 reference           = "exploration point"
 description         = "You see an exploration point. Use it to receive a reward for discovering it."
 flags               = 1553
-sprite              = [1090, 0]
+sprite              = ["things/explorer_points/orange", ""]
 driver              = 57

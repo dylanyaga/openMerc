@@ -30,7 +30,7 @@ std::string toml_value_text(const TomlValue &v);
 std::string toml_line(const std::string &key, const TomlValue &v);
 
 /* A record file's text: `comment` (a line starting with #, or empty) then the table's fields in its order. A zero
-   field is left out, except `used`. A number array is one line, an array of rows or strings one row a line. */
+   field is left out, except `used`. An array of numbers or strings is one line, an array of rows one row a line. */
 std::string record_toml(const std::string &comment, const TomlTable &table);
 
 /* the file name part made from a record's name: lower case letters and digits, other runs as "-", at most 30

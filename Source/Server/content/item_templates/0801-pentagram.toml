@@ -6,6 +6,6 @@ description         = "A glowing pentagram."
 flags               = 4195859
 light               = [5, 200]
 duration            = 4294967295
-sprite              = [16676, 16677]
+sprite              = ["things/pentagrams/ice_wall_left.dim", "things/pentagrams/ice_wall_left.lit"]
 light_colour        = 11061503
 driver              = 33

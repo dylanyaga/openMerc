@@ -4,7 +4,7 @@ name                = "Swindler"
 reference           = "the swindler"
 description         = "A shady-looking swindler stands before you. You'd better keep your distance."
 kindred             = 2056
-sprite              = 28624
+sprite              = "characters/sorcerer_m"
 alignment           = -100
 attrib              = [
   [105, 0, 60, 5, 0],

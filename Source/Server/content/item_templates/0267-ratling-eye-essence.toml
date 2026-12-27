@@ -66,6 +66,6 @@ skill               = [
 ]
 duration            = 30240
 power               = 150
-sprite              = [430, 96]
+sprite              = ["items/potions/ratling_eye_essence", "icons/red_eye"]
 min_rank            = 3
 data                = [0, 254, 0, 0, 0, 0, 0, 0, 0, 0]

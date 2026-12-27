@@ -2,7 +2,7 @@
 used                = 1
 name                = "Skeleton Template"
 kindred             = 8
-sprite              = 10192
+sprite              = "characters/skeleton"
 attrib              = [
   [10, 0, 60, 5, 0],
   [10, 0, 30, 7, 0],

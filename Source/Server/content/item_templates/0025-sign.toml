@@ -3,4 +3,4 @@ used                = 1
 name                = "Sign"
 reference           = "sign"
 flags               = 17
-sprite              = [1196, 0]
+sprite              = ["things/signs/board_west_east", ""]

@@ -5,5 +5,5 @@ reference           = "black candle"
 description         = "A huge candle on a small black stand."
 flags               = 17
 light               = [250, 0]
-sprite              = [460, 0]
+sprite              = ["things/lamps/white_candle.lit.1", ""]
 status              = [16, 0]

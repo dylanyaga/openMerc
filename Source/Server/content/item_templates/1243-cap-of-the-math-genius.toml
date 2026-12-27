@@ -67,5 +67,5 @@ skill               = [
 ]
 armor               = [4, 0]
 power               = 200
-sprite              = [17073, 0]
+sprite              = ["items/armor/math_genius_cap_red", ""]
 status              = [1, 0]

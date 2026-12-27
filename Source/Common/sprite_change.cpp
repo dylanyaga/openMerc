@@ -190,13 +190,12 @@ std::string free_sprite_name(const SpriteBook &book, const std::string &name)
     return free;
 }
 
-namespace {
-
-/* the picture belongs to the sprite: things/door and things/door.open to things/door, things/doorbell does not */
-bool is_of(const std::string &picture, const std::string &sprite)
+bool is_picture_of(const std::string &picture, const std::string &sprite)
 {
     return picture == sprite || picture.starts_with(sprite + ".");
 }
+
+namespace {
 
 /* the files of its own, with their endings: what it takes from its base is not among them */
 std::vector<std::string> files_of(const NumberedSprites &sprites, const NamedSprite &s)
@@ -207,7 +206,8 @@ std::vector<std::string> files_of(const NumberedSprites &sprites, const NamedSpr
         files.push_back(sprites.book().pictures()[(size_t)i].file);
     }
     files.insert(files.end(), s.set.begin(), s.set.end());
-    std::erase_if(files, [&s](const std::string &f) { return !is_of(f, s.name) && !f.starts_with(s.name + "/"); });
+    std::erase_if(files,
+                  [&s](const std::string &f) { return !is_picture_of(f, s.name) && !f.starts_with(s.name + "/"); });
     for (std::string &f : files) {
         f += ".png";
     }
@@ -220,7 +220,8 @@ std::vector<std::string> files_of(const NumberedSprites &sprites, const NamedSpr
 /* the lines of a sprite that name another one or its pictures */
 bool names_a_sprite(const std::string &key, const std::string &value, const std::string &sprite)
 {
-    return key == "variant_of" ? value == sprite : (key == "low" || key.ends_with(".low")) && is_of(value, sprite);
+    return key == "variant_of" ? value == sprite
+                               : (key == "low" || key.ends_with(".low")) && is_picture_of(value, sprite);
 }
 
 } // namespace
@@ -268,7 +269,7 @@ bool rename_sprite(const NumberedSprites &sprites, const std::string &from, cons
     std::map<int, std::string> names = sprites.names();
 
     for (auto &[number, name] : names) {
-        if (is_of(name, from)) {
+        if (is_picture_of(name, from)) {
             name = to + name.substr(from.size());
         }
     }
@@ -296,7 +297,7 @@ bool remove_sprite(const NumberedSprites &sprites, const std::string &name, std:
     std::map<int, std::string> names = sprites.names();
     SpriteChange change(sprites.folder());
 
-    std::erase_if(names, [&name](const auto &line) { return is_of(line.second, name); });
+    std::erase_if(names, [&name](const auto &line) { return is_picture_of(line.second, name); });
     change.write(SPRITE_NUMBERS_FILE, sprite_numbers_text(names));
     for (const std::string &file : files_of(sprites, *sprite)) {
         change.remove(file);

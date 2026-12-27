@@ -17,5 +17,5 @@ attrib              = [
 ]
 armor               = [5, 0]
 power               = 40
-sprite              = [1345, 0]
+sprite              = ["items/armor/golden_sleeves.1", ""]
 status              = [1, 0]

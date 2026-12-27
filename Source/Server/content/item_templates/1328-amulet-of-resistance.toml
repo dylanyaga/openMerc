@@ -4,6 +4,6 @@ name                = "Amulet of Resistance"
 reference           = "amulet of resistance"
 description         = "An amulet made of strange metal. Gunther wants it for his work with the sick."
 flags               = 20
-sprite              = [1750, 0]
+sprite              = ["items/necklaces/resistance", ""]
 status              = [1, 0]
 driver              = 71

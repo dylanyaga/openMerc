@@ -6,5 +6,5 @@ description         = "A red and green potion. It seems unfinished..."
 flags               = 1090524692
 value               = 100
 power               = 30
-sprite              = [1765, 0]
+sprite              = ["items/potions/red_green", ""]
 driver              = 4

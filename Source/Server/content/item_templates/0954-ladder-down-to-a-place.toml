@@ -4,5 +4,5 @@ name                = "Ladder down (to a place)"
 reference           = "ladder"
 description         = "A wooden ladder."
 flags               = 1553
-sprite              = [824, 0]
+sprite              = ["things/ladders/steel", ""]
 driver              = 6

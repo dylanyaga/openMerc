@@ -43,5 +43,5 @@ bool Project::load(std::string &err)
         }
         return false;
     }
-    return map.load(content, err);
+    return map.load(content, ids(), err);
 }

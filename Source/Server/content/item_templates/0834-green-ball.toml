@@ -5,6 +5,6 @@ reference           = "green ball"
 description         = "A green ball is standing here in a stand made of some form of living material."
 flags               = 17
 light               = [50, 0]
-sprite              = [16752, 0]
+sprite              = ["things/green_ball", ""]
 light_colour        = 10289052
 driver              = 56

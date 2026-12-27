@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /* Pictures: the sprite files, imports, other clients' packs, the art library and fitting. */
-#include "village.h"
+#include "sitting.h"
 
 TEST_CASE("the sprite files are found and a sprite's size and colour are read")
 {
@@ -135,7 +135,7 @@ TEST_CASE("sprites of the game's content: the pickers offer the used ones, more 
     SpriteKinds kinds;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    REQUIRE(map.load(CONTENT, real_ids(), err));
     REQUIRE(files.scan(GFX, err));
     kinds.build(map);
     const std::vector<int> used = kinds.used(files.all()), items = kinds.usable(files.all()),
@@ -445,7 +445,7 @@ TEST_CASE("the game's scenery, doors and lamps are declared, so the light knows 
     SpriteFiles files;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    REQUIRE(map.load(CONTENT, real_ids(), err));
     REQUIRE(files.scan(GFX, err));
     const auto light = [&files](int nr) {
         const SpritePicture *p = files.sprites().picture(nr);
@@ -623,6 +623,60 @@ TEST_CASE("what a sprite is, is changed in its file and nowhere else")
     CHECK(o.name_of(740) == "characters/dwarf");
     CHECK(f.text("characters/dwarf/dwarf") == "title = \"Old Dwarf\"\n");
     CHECK(o.art("Old Dwarf").first == 740);
+}
+
+TEST_CASE("a sprite that is renamed is called so in the content's files and their backups; what is not saved stays so")
+{
+    const SpriteFolder f("studio-test-content-rename");
+    Scratch s("studio-test-content-rename-files");
+    Sitting at;
+    const auto named = [&s](const std::string &file) {
+        return slurp(s.dir / file).find("things/lamps/lantern.lit") != std::string::npos;
+    };
+    std::string err;
+
+    for (const char *folder : {"item_templates", "tables", ".studio-backup/1/items"}) {
+        fs::create_directories(s.dir / folder);
+    }
+    f.sprite(700, "things/lamp.out");
+    f.sprite(701, "things/lamp.lit");
+    f.sprite(702, "things/lamp_post");
+    f.sprite(703, "items/money/gold_1");
+    s.legend({{3, "things/lamp.lit"}, {4, "things/lamp_post"}});
+    s.write("item_templates/0001-lamp.toml",
+            "used = 1\ndescription = \"A \\\"things/lamp\\\"\"\nsprite = [\"things/lamp.out\", \"things/lamp.lit\"]\n");
+    s.write("tables/special-armor.toml", "special_armor = [[1, \"things/lamp.lit\"]]\n");
+    s.write(".studio-backup/1/items/000001-lamp.toml", "sprite = [\"things/lamp.lit\", \"\"]\n");
+    REQUIRE_MESSAGE(at.project.files.scan(f.dir.string(), err), err);
+    at.project.art.read(at.project.files.sprites());
+    at.project.content = s.dir.string();
+    at.map().tables.special_armor = {{1, "things/lamp.lit"}, {2, "things/lamp_post"}};
+    const auto art = [&at](int first) {
+        return *std::ranges::find(at.project.art.entries, first, &Art::first);
+    };
+
+    REQUIRE_MESSAGE(at.desk->art_env().rename(art(700), "Lamps/Lantern", err), err);
+    CHECK(slurp(s.dir / "item_templates/0001-lamp.toml") ==
+          "used = 1\ndescription = \"A \\\"things/lamp\\\"\"\nsprite = [\"things/lamps/lantern.out\", "
+          "\"things/lamps/lantern.lit\"]\n");
+    CHECK(slurp(s.dir / "map/legend.toml") == legend_toml({{3, "things/lamps/lantern.lit"}, {4, "things/lamp_post"}}));
+    CHECK(named("tables/special-armor.toml"));
+    CHECK(named(".studio-backup/1/items/000001-lamp.toml"));
+    CHECK(at.project.files.sprites().names().at(701) == "things/lamps/lantern.lit");
+    CHECK(at.map().tables.special_armor[0].sprite == "things/lamps/lantern.lit");
+    CHECK(at.map().tables.special_armor[1].sprite == "things/lamp_post");
+
+    /* it cannot be: then nothing is called otherwise */
+    CHECK_FALSE(at.desk->art_env().rename(art(700), "lamp_post", err));
+    CHECK(err.find("already") != std::string::npos);
+    CHECK(named("item_templates/0001-lamp.toml"));
+    CHECK(named(".studio-backup/1/items/000001-lamp.toml"));
+    CHECK(at.map().tables.special_armor[0].sprite == "things/lamps/lantern.lit");
+
+    /* the server's code shows this one */
+    CHECK_FALSE(at.desk->art_env().rename(art(703), "coins", err));
+    CHECK(err == "The game itself draws items/money/gold_1 by this name. It cannot be renamed.");
+    CHECK(at.desk->art_env().rename(art(703), "money/gold_1", err));
 }
 
 TEST_CASE("a sprite is renamed with all its files; its numbers stay, so what is drawn with it stays too")
@@ -1104,7 +1158,7 @@ TEST_CASE("add a new item: every type has templates to start from, and a draft o
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    REQUIRE(map.load(CONTENT, real_ids(), err));
     Editor ed(map);
     const std::vector<std::vector<int>> bases = item_type_bases(map);
 
@@ -1136,7 +1190,7 @@ TEST_CASE("add a new NPC: every role has characters to start from, and the stren
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    REQUIRE(map.load(CONTENT, real_ids(), err));
     const std::vector<std::vector<int>> bases = npc_role_bases(map);
 
     REQUIRE(bases.size() == npc_roles().size());

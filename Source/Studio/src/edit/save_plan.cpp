@@ -219,7 +219,9 @@ bool apply_file_ops(const fs::path &content, const std::vector<FileOp> &ops, std
     return true;
 }
 
-bool restore_last_backup(const fs::path &content, std::string &what, std::string &err)
+bool restore_last_backup(const fs::path &content,
+                         const std::function<bool(const std::string &file, std::string &err)> &fits, std::string &what,
+                         std::string &err)
 {
     const std::vector<fs::path> all = backup_dirs(content);
     std::error_code ec;
@@ -229,6 +231,12 @@ bool restore_last_backup(const fs::path &content, std::string &what, std::string
         return false;
     }
     const fs::path dir = all.back();
+
+    for (const auto &e : fs::recursive_directory_iterator(dir, ec)) {
+        if (e.path().extension() == ".toml" && !fits(e.path().string(), err)) {
+            return false;
+        }
+    }
     std::istringstream list(read_file(dir / "manifest.txt"));
     std::string line;
     int n = 0;

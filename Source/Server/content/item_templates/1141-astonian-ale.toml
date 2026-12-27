@@ -67,5 +67,5 @@ skill               = [
 ]
 duration            = 3020
 power               = 15
-sprite              = [16970, 0]
+sprite              = ["items/potions/ale", ""]
 data                = [0, 254, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -9,6 +9,6 @@ hp                  = [5, 0, 0]
 endurance           = [5, 0, 0]
 mana                = [5, 0, 0]
 power               = 50
-sprite              = [484, 0]
+sprite              = ["items/potions/mug_of_holy_water", ""]
 driver              = 31
 data                = [500, 0, 0, 0, 0, 0, 0, 0, 0, 0]

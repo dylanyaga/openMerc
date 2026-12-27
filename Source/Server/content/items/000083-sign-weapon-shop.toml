@@ -4,4 +4,4 @@ x                   = 542
 y                   = 489
 name                = "Sign (Weapon Shop)"
 description         = "The Great Weapon Shop"
-sprite              = [1186, 0]
+sprite              = ["things/signs/board_north_south", ""]

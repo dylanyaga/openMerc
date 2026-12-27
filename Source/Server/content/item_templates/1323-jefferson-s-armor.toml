@@ -4,6 +4,6 @@ name                = "Jefferson's Armor"
 reference           = "bronze armor"
 description         = "A suit of bronze armor, dented in several places. It was a gift of Jefferson's father."
 flags               = 20
-sprite              = [1650, 0]
+sprite              = ["items/armor/bronze_armor_ruby.1", ""]
 status              = [1, 0]
 driver              = 71

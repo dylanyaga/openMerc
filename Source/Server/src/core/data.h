@@ -352,7 +352,7 @@ struct character {
     char lastattack;     // neater display: remembers the last attack animation
     unsigned char alpha; // how opaque the character is drawn, 1..255; 0 = not set (opaque)
 
-    short int sprite_override;
+    unsigned short sprite_override;
 
     unsigned int depot[MAXDEPOT];
 

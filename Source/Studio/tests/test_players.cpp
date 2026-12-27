@@ -83,15 +83,37 @@ TEST_CASE("players: the lines of the list, and what does not fit is left out")
     CHECK(r[1].last_logout == 86400);
 }
 
+TEST_CASE("players: a sprite is asked for and sent by its name")
+{
+    const TomlTable base = record("sprite = 4\nsprite_override = 5\n");
+    TomlTable form = base;
+    PlayerUi ui;
+    MapData map;
+    ServerTool server;
+
+    table_set(form, "sprite", int_value(9));
+    table_set(form, "sprite_override", int_value(0));
+    CHECK(player_changes(form, base, plain_ids()) == "sprite = \"things/s9\"\nsprite_override = \"\"\n");
+
+    ui.selected = 7;
+    player_answer(map, plain_ids(), ui, server, {{"player", "7"}, 0, "name = \"Ann\"\nsprite = \"things/s9\"\n"});
+    CHECK(table_int(ui.form, "sprite") == 9);
+    CHECK(ui.note.empty());
+    player_answer(map, plain_ids(), ui, server, {{"player", "7"}, 0, "name = \"Ann\"\nsprite = \"things/gone\"\n"});
+    CHECK(ui.note == "Cannot read the server's answer: line 2: sprite: there is no sprite things/gone");
+    CHECK(ui.note_bad);
+    CHECK(ui.record.empty());
+}
+
 TEST_CASE("players: only what was changed is sent, a zero too")
 {
     const TomlTable base = record("gold = 30\nname = \"Ann\"\nluck = 5\n");
     TomlTable form = base;
 
-    CHECK(player_changes(form, base).empty());
+    CHECK(player_changes(form, base, plain_ids()).empty());
     table_set(form, "gold", int_value(0));
     table_set(form, "name", string_value("An \"A\""));
-    CHECK(player_changes(form, base) == "gold = 0\nname = \"An \\\"A\\\"\"\n");
+    CHECK(player_changes(form, base, plain_ids()) == "gold = 0\nname = \"An \\\"A\\\"\"\n");
 }
 
 TEST_CASE("the server's program may be a command with arguments")

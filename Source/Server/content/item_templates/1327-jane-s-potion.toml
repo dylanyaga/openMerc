@@ -4,5 +4,5 @@ name                = "Jane's Potion"
 reference           = "mana potion"
 description         = "A very strong mana potion, brewed by the sorceress Jane. Nasir needs it for a spell."
 flags               = 20
-sprite              = [1615, 0]
+sprite              = ["items/potions/mana", ""]
 driver              = 71

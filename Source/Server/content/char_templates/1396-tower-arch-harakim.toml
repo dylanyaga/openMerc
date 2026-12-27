@@ -4,7 +4,7 @@ name                = "Tower Arch-Harakim"
 reference           = "Tower Arch-Harakim"
 description         = "Tower Arch-Harakim"
 kindred             = 768
-sprite              = 30672
+sprite              = "characters/arch_harakim_f"
 attrib              = [
   [75, 0, 75, 5, 0],
   [120, 0, 120, 3, 0],

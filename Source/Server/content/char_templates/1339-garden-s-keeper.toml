@@ -4,7 +4,7 @@ name                = "Garden's Keeper"
 reference           = "the garden's keeper"
 description         = "She is the garden's keeper of the Staffers Corner. Beware! Don't step on the flowers!"
 kindred             = 2304
-sprite              = 27600
+sprite              = "characters/sorcerer_f"
 alignment           = 100
 attrib              = [
   [30, 0, 75, 4, 0],

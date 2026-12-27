@@ -4,4 +4,4 @@ name                = "Sign (Old Gallery)"
 reference           = "sign"
 description         = "Old gallery. Closed after the collapse."
 flags               = 17
-sprite              = [1196, 0]
+sprite              = ["things/signs/board_west_east", ""]

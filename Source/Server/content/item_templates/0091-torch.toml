@@ -11,5 +11,5 @@ weapon              = [2, 5]
 light               = [0, 100]
 duration            = 4294967295
 power               = 10
-sprite              = [1435, 1430]
+sprite              = ["items/tools/torch.out.1", "items/tools/torch.lit.1"]
 status              = [1, 1]

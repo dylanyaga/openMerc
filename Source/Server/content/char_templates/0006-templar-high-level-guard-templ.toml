@@ -2,7 +2,7 @@
 used                = 1
 name                = "Templar High-Level Guard Template"
 kindred             = 16
-sprite              = 2000
+sprite              = "characters/templar_m"
 attrib              = [
   [75, 0, 75, 4, 0],
   [30, 0, 30, 7, 0],

@@ -6,4 +6,4 @@ description         = "A complete collection of ratling's eyes."
 flags               = 33554452
 value               = 2000
 power               = 25
-sprite              = [429, 0]
+sprite              = ["items/eyes/ratling_collector.10", ""]

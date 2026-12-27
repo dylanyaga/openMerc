@@ -106,6 +106,16 @@ void differences(const std::string &where, const TomlValue &a, const TomlValue &
     }
 }
 
+/* every field, as people read it: a sprite by its name (one without a name by its number) */
+TomlTable shown_record(const struct character &c)
+{
+    TomlTable t = record_table((const unsigned char *)&c, character_fields, character_content_field_count);
+    std::string nameless;
+
+    sprites_to_names(t, character_record, std::size(character_record), game().sprites.ids(), nameless);
+    return t;
+}
+
 } // namespace
 
 int players_list(const char *text, std::string &msg)
@@ -130,8 +140,7 @@ int player_show(const char *who, std::string &msg)
         msg = std::string("no player ") + who;
         return 1;
     }
-    msg = record_toml("# player " + std::to_string(c.nr()),
-                      record_table((const unsigned char *)&c.rec(), character_fields, character_content_field_count));
+    msg = record_toml("# player " + std::to_string(c.nr()), shown_record(c.rec()));
     msg.pop_back(); /* the last line's end: the caller adds it */
     return 0;
 }
@@ -163,14 +172,15 @@ int player_set(const char *what, std::string &msg)
     }
     struct character after = c.rec();
 
+    if (!sprites_to_numbers(fields, character_record, std::size(character_record), game().sprites.ids(), msg)) {
+        return 1;
+    }
     if (!record_from_toml(fields, (unsigned char *)&after, character_fields, character_record,
                           character_content_field_count, msg) ||
         !acceptable(c, after, msg)) {
         return 1;
     }
-    const TomlTable was =
-            record_table((const unsigned char *)&c.rec(), character_fields, character_content_field_count);
-    const TomlTable now = record_table((const unsigned char *)&after, character_fields, character_content_field_count);
+    const TomlTable was = shown_record(c.rec()), now = shown_record(after);
     std::vector<std::string> log;
     std::string changed;
 

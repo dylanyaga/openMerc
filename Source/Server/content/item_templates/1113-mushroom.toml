@@ -69,4 +69,4 @@ skill               = [
 armor               = [0, 3]
 weapon              = [0, 3]
 duration            = 5400
-sprite              = [336, 0]
+sprite              = ["things/plants/mushroom_red", ""]

@@ -48,7 +48,7 @@ struct Folder {
         std::string err;
         int written = 0;
 
-        REQUIRE_MESSAGE(ed.history.save(s.dir.string(), err, written), err);
+        REQUIRE_MESSAGE(ed.history.save(s.dir.string(), plain_ids(), err, written), err);
         return written;
     }
     Knowledge on_disk() const
@@ -76,7 +76,7 @@ TEST_CASE("knowledge: the game's own has nothing wrong and is written as it was 
     MapData map;
     std::string err;
 
-    REQUIRE_MESSAGE(map.load(CONTENT, err), err);
+    REQUIRE_MESSAGE(map.load(CONTENT, real_ids(), err), err);
     CHECK_FALSE(map.knowledge.topics.empty());
     CHECK(knowledge_problems(map.knowledge, knowledge_names(map)).empty());
     for (const auto &[file, text] : knowledge_files(map.knowledge, knowledge_names(map))) {

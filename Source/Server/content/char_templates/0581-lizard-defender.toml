@@ -4,7 +4,7 @@ name                = "Lizard Defender"
 reference           = "the lizard defender"
 description         = "A heavily armored lizard in charge of guarding the Lizard territory."
 kindred             = 8
-sprite              = 13264
+sprite              = "characters/lizard"
 alignment           = -1500
 attrib              = [
   [65, 0, 60, 5, 0],

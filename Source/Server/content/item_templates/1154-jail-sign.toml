@@ -4,4 +4,4 @@ name                = "Jail Sign"
 reference           = "sign"
 description         = "Astonian Jail. Astonians are welcome to ridicule its inhabitants."
 flags               = 17
-sprite              = [1196, 0]
+sprite              = ["things/signs/board_west_east", ""]

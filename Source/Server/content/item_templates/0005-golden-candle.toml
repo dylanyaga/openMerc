@@ -6,5 +6,5 @@ description         = "The golden candle looks very beautiful, and very expensiv
 flags               = 12583441
 light               = [0, 180]
 duration            = 4294967295
-sprite              = [1162, 1102]
+sprite              = ["things/lamps/golden_candle.out", "things/lamps/golden_candle.lit.1"]
 status              = [1, 2]

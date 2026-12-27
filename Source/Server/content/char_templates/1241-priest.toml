@@ -4,7 +4,7 @@ name                = "Priest"
 reference           = "the priest"
 description         = "This priest looks more like a warrior. He's clad in steel and his movements show he's a good fighter."
 kindred             = 28
-sprite              = 62416
+sprite              = "characters/purple_priest_m"
 alignment           = -10000
 attrib              = [
   [15, 0, 75, 4, 0],

@@ -5,6 +5,6 @@ reference           = "prisoner"
 description         = "A prisoner is chained to the wall here."
 flags               = 4195857
 duration            = 64800
-sprite              = [984, 0]
+sprite              = ["things/hanging/prisoner", ""]
 driver              = 50
 data                = [510, 0, 0, 0, 0, 0, 0, 0, 0, 0]

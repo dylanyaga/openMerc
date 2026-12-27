@@ -2,7 +2,7 @@
 used                = 1
 name                = "God Player Template M"
 kindred             = 130
-sprite              = 3024
+sprite              = "characters/seyan_du_m"
 attrib              = [
   [10, 0, 150, 6, 0],
   [10, 0, 150, 6, 0],

@@ -7,6 +7,6 @@ flags               = 16778900
 value               = 750
 placement           = 4096
 power               = 15
-sprite              = [16972, 0]
+sprite              = ["items/gems/soulstone", ""]
 status              = [1, 0]
 driver              = 68

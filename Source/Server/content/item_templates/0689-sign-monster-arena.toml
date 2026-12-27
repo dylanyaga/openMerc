@@ -4,4 +4,4 @@ name                = "Sign (Monster Arena)"
 reference           = "sign"
 description         = "Monster Arena (real deaths - under construction)"
 flags               = 17
-sprite              = [1186, 0]
+sprite              = ["things/signs/board_north_south", ""]

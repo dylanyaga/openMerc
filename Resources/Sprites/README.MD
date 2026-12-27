@@ -61,9 +61,9 @@ capes, a blade that went through the body. The originals are in git history, bef
 
 ## numbers.toml
 
-The map, the items and the characters still know a picture by its number. `numbers.toml` says which number is whose; a
-character's line is for the first of its 1,024 numbers. Several numbers can have the same picture. New sprites get numbers
-from 34768 up; Studio and Sprite Studio write the line.
+The game's files say a sprite's name; the running programs and the worlds still know it by a number. `numbers.toml` says
+which number is whose, and a sprite has one; a character's line is for the first of its 1,024 numbers. New sprites get
+numbers from 34768 up; Studio and Sprite Studio write the line.
 
 ## Changing them
 

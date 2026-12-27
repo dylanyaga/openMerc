@@ -4,7 +4,7 @@ name                = "Swordsman"
 reference           = "the swordsman"
 description         = "A powerful swordsman in a red cape."
 kindred             = 1032
-sprite              = 25552
+sprite              = "characters/warrior_m"
 alignment           = -100
 attrib              = [
   [90, 0, 60, 5, 0],

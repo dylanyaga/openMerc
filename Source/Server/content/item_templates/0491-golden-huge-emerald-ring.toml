@@ -17,5 +17,5 @@ attrib              = [
 light               = [0, 30]
 duration            = 4294967295
 power               = 80
-sprite              = [629, 1925]
+sprite              = ["items/rings/golden_emerald_huge", "items/rings/golden_emerald_huge.active.1"]
 status              = [1, 1]

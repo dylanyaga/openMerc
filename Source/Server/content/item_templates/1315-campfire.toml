@@ -6,5 +6,5 @@ description         = "The campfire is basic - logs set on fire. It looks hot."
 flags               = 12583441
 light               = [0, 180]
 duration            = 4294967295
-sprite              = [34770, 34770]
+sprite              = ["things/lamps/campfire.1", "things/lamps/campfire.1"]
 status              = [2, 2]

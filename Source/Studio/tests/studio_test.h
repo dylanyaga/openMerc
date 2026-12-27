@@ -86,6 +86,28 @@ const std::string REPO = std::string(STUDIO_SOURCE_DIR) + "/..";
 const std::string CONTENT = REPO + "/Server/content";
 const std::string GFX = REPO + "/../Resources/Sprites";
 
+/* the names of the game's own sprites, for its content */
+inline SpriteIds real_ids()
+{
+    static const NumberedSprites sprites = [] {
+        NumberedSprites s;
+        std::string err;
+
+        REQUIRE_MESSAGE(s.load(GFX, err), err);
+        return s;
+    }();
+
+    return ids_in(sprites);
+}
+/* names for a small world, where every number is a sprite: 402 is things/s402 */
+inline SpriteIds plain_ids()
+{
+    return {[](int number) { return "things/s" + std::to_string(number); },
+            [](const std::string &name) {
+                return name.starts_with("things/s") ? atoi(name.c_str() + std::string("things/s").size()) : 0;
+            }};
+}
+
 /* a scratch content folder with one chunk file */
 struct Scratch {
     fs::path dir;
@@ -102,6 +124,11 @@ struct Scratch {
     void write(const char *file, const std::string &text)
     {
         std::ofstream(dir / file) << text;
+    }
+    /* what the numbers of the map's sprites stand for */
+    void legend(const MapLegend &numbers)
+    {
+        write("map/legend.toml", legend_toml(numbers));
     }
 };
 

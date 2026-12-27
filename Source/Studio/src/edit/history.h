@@ -135,8 +135,9 @@ class History {
     }
     /* the files a save would write, in words ("map/03-04.toml", "item 12: Fire in Bowl", "recipes", "zone 1"...) */
     std::vector<std::string> unsaved_files() const;
-    /* writes every changed file; when that fails nothing is changed on disk and everything stays unsaved */
-    bool save(const std::string &dir, std::string &err, int &written);
+    /* writes every changed file, the sprites by name; when that fails nothing is changed on disk and everything stays
+       unsaved */
+    bool save(const std::string &dir, const SpriteIds &ids, std::string &err, int &written);
     /* the quests and knowledge files the last save left out, and why: the server would refuse them (they stay unsaved);
        "" = none */
     const std::string &held_back() const

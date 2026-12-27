@@ -4,6 +4,6 @@ name                = "Magic Gate II"
 reference           = "magic gate"
 description         = "A magic gate."
 flags               = 8589934610
-sprite              = [902, 0]
+sprite              = ["scenery/walls/magic_gate_middle", ""]
 driver              = 47
 data                = [482802, 476654, 486904, 0, 0, 0, 0, 0, 0, 0]

@@ -4,6 +4,6 @@ name                = "Mine Wall"
 reference           = "mine wall"
 description         = "A wall of the mine which looks very hard."
 flags               = 1555
-sprite              = [16415, 0]
+sprite              = ["things/mine_walls/lava_3.2", ""]
 driver              = 25
 data                = [431, 1800, 7, 0, 0, 0, 0, 0, 0, 0]

@@ -5,6 +5,6 @@ reference           = "arrow trap I"
 description         = "A tile of the floor is slightly elevated. It seems to trigger a crossbow which is hidden behind one of the walls."
 flags               = 12901679120
 duration            = 4294967295
-sprite              = [16526, 16517]
+sprite              = ["things/traps/arrow_1.sprung", "things/traps/arrow_1.set"]
 driver              = 37
 data                = [0, 0, 0, 0, 0, 0, 0, 0, 1, 250]

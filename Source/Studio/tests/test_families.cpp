@@ -102,7 +102,7 @@ TEST_CASE("pentagrams on the real map: every number is used once; their level ca
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    REQUIRE(map.load(CONTENT, real_ids(), err));
     Editor ed(map);
     std::set<int> all, numbers;
 
@@ -194,7 +194,7 @@ TEST_CASE("portals on the real map: holes find their ladders, floor tiles their 
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    REQUIRE(map.load(CONTENT, real_ids(), err));
     const std::vector<Link> links = portal_links(map);
     int ladders = 0, paired_ladders = 0, floor_tiles = 0, paired_floor = 0, traps = 0;
 
@@ -253,7 +253,7 @@ TEST_CASE("portals on the real map: a way back round through further rooms count
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    REQUIRE(map.load(CONTENT, real_ids(), err));
     const std::vector<Link> links = portal_links(map);
     bool seen = false;
 
@@ -567,7 +567,7 @@ TEST_CASE("spawners on the real map: what they call up exists, a skull's group i
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    REQUIRE(map.load(CONTENT, real_ids(), err));
     int count = 0;
     const SpawnerKind *kinds = spawner_kinds(count);
     std::map<int, int> per_driver;
@@ -670,7 +670,7 @@ TEST_CASE("loot on the real map: what it hands out exists")
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    REQUIRE(map.load(CONTENT, real_ids(), err));
     size_t by_driver[70] = {};
     size_t bad = 0;
 
@@ -725,7 +725,7 @@ TEST_CASE("poles on the real map: every one has a bit of its own and gives exper
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    REQUIRE(map.load(CONTENT, real_ids(), err));
     const std::vector<PoleInfo> all = poles(map);
 
     CHECK(all.size() > 0);
@@ -846,7 +846,7 @@ TEST_CASE("shrines on the real map: each has a bit of its own, and the standard 
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    REQUIRE(map.load(CONTENT, real_ids(), err));
     const std::vector<ShrineInfo> all = shrines(map);
 
     CHECK(all.size() > 0);

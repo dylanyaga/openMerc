@@ -5,6 +5,6 @@ reference           = "chest"
 description         = "A wooden chest with iron bands."
 flags               = 4195856
 duration            = 259200
-sprite              = [222, 223]
+sprite              = ["things/chests/chest_right.shut", "things/chests/chest_right.open"]
 driver              = 1
 data                = [360, 494003, 485797, 485828, 0, 0, 0, 0, 0, 0]

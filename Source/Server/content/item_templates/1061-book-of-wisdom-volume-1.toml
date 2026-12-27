@@ -6,5 +6,5 @@ description         = "This is the Book of Wisdom, Volume 1. Too bad you don't u
 flags               = 20401115156
 value               = 15
 power               = 15
-sprite              = [16912, 0]
+sprite              = ["items/scrolls/book_of_wisdom_1", ""]
 status              = [1, 0]

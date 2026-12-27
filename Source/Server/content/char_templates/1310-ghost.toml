@@ -4,7 +4,7 @@ name                = "Ghost"
 reference           = "the ghost"
 description         = "This is, quite obviously, the ghost of Skeletor."
 kindred             = 8
-sprite              = 9168
+sprite              = "characters/ghost"
 attrib              = [
   [11, 0, 60, 5, 0],
   [11, 0, 60, 5, 0],

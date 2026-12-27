@@ -5,4 +5,4 @@ reference           = "hourglass"
 description         = "This is the key to close the portal of time."
 flags               = 18287186068
 power               = 10
-sprite              = [18126, 0]
+sprite              = ["items/no_picture", ""]

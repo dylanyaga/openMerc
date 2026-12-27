@@ -66,6 +66,6 @@ skill               = [
 ]
 duration            = 8640
 power               = 80
-sprite              = [1840, 96]
+sprite              = ["items/eyes/ratling_8", "icons/red_eye"]
 min_rank            = 2
 data                = [0, 254, 0, 0, 0, 0, 0, 0, 0, 0]

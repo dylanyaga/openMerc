@@ -5,6 +5,6 @@ reference           = "Growing Mushroom"
 description         = "A strange fungus is growing here. You are unsure if its poisonous or not. Maybe you should leave it alone."
 flags               = 4195856
 duration            = 6480
-sprite              = [336, 0]
+sprite              = ["things/plants/mushroom_red", ""]
 driver              = 1
 data                = [1113, 0, 0, 0, 0, 0, 0, 0, 0, 0]

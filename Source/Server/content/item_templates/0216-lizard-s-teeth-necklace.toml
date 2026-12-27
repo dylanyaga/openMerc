@@ -8,6 +8,6 @@ value               = 200
 placement           = 2
 hp                  = [25, 0, 0]
 power               = 30
-sprite              = [309, 0]
+sprite              = ["items/necklaces/lizard_teeth.10", ""]
 driver              = 14
 data                = [216, 0, 0, 0, 0, 0, 0, 0, 0, 0]

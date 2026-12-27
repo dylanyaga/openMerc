@@ -66,6 +66,11 @@ int SpriteTable::number(const std::string &name) const
     return at == numbers_.end() ? 0 : at->second;
 }
 
+SpriteIds SpriteTable::ids() const
+{
+    return {[this](int number) { return name(number); }, [this](const std::string &name) { return number(name); }};
+}
+
 std::vector<std::string> SpriteTable::in_folder(const std::string &folder) const
 {
     std::vector<std::string> found;

@@ -42,6 +42,7 @@ struct TomlValue {
     };
 
     Type type = Type::integer;
+    int line = 0; /* where it begins in the text it was read from; 0: in none */
     int64_t integer = 0;
     std::string string;
     std::vector<TomlValue> array;

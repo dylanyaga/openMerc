@@ -6,6 +6,6 @@ description         = "A piece of gold."
 flags               = 33555988
 value               = 2400
 power               = 10
-sprite              = [148, 0]
+sprite              = ["items/money/lump_of_gold", ""]
 status              = [1, 0]
 driver              = 24

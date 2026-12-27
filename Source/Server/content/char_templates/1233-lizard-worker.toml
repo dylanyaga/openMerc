@@ -4,7 +4,7 @@ name                = "Lizard Worker"
 reference           = "the lizard worker"
 description         = "A reptile with green, spotty skin and piercing red eyes. You wonder if it is intelligent?"
 kindred             = 8
-sprite              = 13264
+sprite              = "characters/lizard"
 alignment           = -1500
 attrib              = [
   [16, 0, 60, 5, 0],

@@ -66,5 +66,5 @@ skill               = [
 ]
 duration            = 5400
 power               = 50
-sprite              = [1825, 96]
+sprite              = ["items/eyes/ratling_5", "icons/red_eye"]
 data                = [0, 254, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -71,6 +71,6 @@ skill               = [
 armor               = [7, 0]
 light               = [220, 0]
 power               = 150
-sprite              = [894, 0]
+sprite              = ["items/armor/fire_armor", ""]
 status              = [1, 0]
 gethit_dam          = [2, 0]

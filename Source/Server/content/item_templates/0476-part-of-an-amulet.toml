@@ -7,6 +7,6 @@ flags               = 1090524692
 value               = 500
 placement           = 2
 power               = 25
-sprite              = [612, 0]
+sprite              = ["items/necklaces/sun_part_chain_right", ""]
 status              = [1, 0]
 driver              = 32

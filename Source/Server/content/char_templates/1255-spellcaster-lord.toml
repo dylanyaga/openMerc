@@ -4,7 +4,7 @@ name                = "Spellcaster Lord"
 reference           = "the spellcaster lord"
 description         = "A Harakim, no doubt, but he behaves very strangely."
 kindred             = 72
-sprite              = 4048
+sprite              = "characters/harakim_m"
 alignment           = -1500
 attrib              = [
   [16, 0, 60, 5, 0],

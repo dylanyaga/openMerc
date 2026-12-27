@@ -62,7 +62,10 @@ TEST_CASE("decorations: painted at the brush's shift, one undo step, picked up a
     CHECK(map.at(600, 597).decor_y == 8);
     CHECK(map.at(600, 597).fsprite == WALL);
     bool empty = true;
-    CHECK(chunk_text(map, 600 / CHUNK, 596 / CHUNK, empty).find(std::to_string(SHIELD) + ", -16, 8]") !=
+    MapWriter numbers;
+    std::string err;
+    REQUIRE(map_numbers(map, plain_ids(), numbers, err));
+    CHECK(chunk_text(map, numbers, 600 / CHUNK, 596 / CHUNK, empty).find(std::to_string(SHIELD) + ", -16, 8]") !=
           std::string::npos);
     ed.brush.sprite = 0;
     ed.brush.right = 3;
@@ -74,7 +77,6 @@ TEST_CASE("decorations: painted at the brush's shift, one undo step, picked up a
     CHECK(map.at(600, 596).decor_x == 0);
     ed.history.redo();
     CHECK(map.at(600, 596).decor == SHIELD);
-    std::string err;
     CHECK_FALSE(ed.fill(600, 596, err));
     CHECK_FALSE(err.empty());
 }

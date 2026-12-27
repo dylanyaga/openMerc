@@ -4,7 +4,7 @@ name                = "Tower Skeleton"
 reference           = "the Tower Skeleton"
 description         = "You look at the skeleton, and wonder if he isn't missing a bone."
 kindred             = 8
-sprite              = 10192
+sprite              = "characters/skeleton"
 alignment           = -1500
 attrib              = [
   [12, 0, 60, 5, 0],

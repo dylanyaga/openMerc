@@ -4,7 +4,7 @@ name                = "Malte"
 reference           = "Malte"
 description         = "A Seyan'Du, but in pitiful condition. His clothes are rags; his hair and beard are long and neglected."
 kindred             = 130
-sprite              = 3024
+sprite              = "characters/seyan_du_m"
 attrib              = [
   [12, 0, 90, 6, 0],
   [12, 0, 90, 6, 0],

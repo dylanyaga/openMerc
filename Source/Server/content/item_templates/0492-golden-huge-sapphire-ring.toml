@@ -17,6 +17,6 @@ attrib              = [
 light               = [0, 30]
 duration            = 4294967295
 power               = 100
-sprite              = [630, 1930]
+sprite              = ["items/rings/golden_sapphire_huge", "items/rings/golden_sapphire_huge.active.1"]
 status              = [1, 1]
 min_rank            = 8

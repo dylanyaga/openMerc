@@ -61,7 +61,7 @@ skill               = [
 ]
 duration            = 4294967295
 power               = 100
-sprite              = [17064, 0]
+sprite              = ["items/necklaces/outsiders_eye", ""]
 status              = [1, 0]
 min_rank            = 16
 driver              = 52

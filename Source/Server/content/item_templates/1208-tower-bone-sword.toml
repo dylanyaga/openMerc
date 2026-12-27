@@ -4,5 +4,5 @@ name                = "Tower Bone Sword"
 reference           = "Tower Bone Sword"
 description         = "A dangerous looking bone sword, which no doubt is searched for by it's owner."
 flags               = 17179889684
-sprite              = [1445, 0]
+sprite              = ["items/weapons/bone_sword.1", ""]
 status              = [1, 0]

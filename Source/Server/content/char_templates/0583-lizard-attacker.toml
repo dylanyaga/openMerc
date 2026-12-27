@@ -4,7 +4,7 @@ name                = "Lizard Attacker"
 reference           = "the lizard attacker"
 description         = "A mean looking lizard who is out for blood! Its red eyes are staring as it comes straight for you!"
 kindred             = 8
-sprite              = 13264
+sprite              = "characters/lizard"
 alignment           = -1500
 attrib              = [
   [80, 0, 60, 5, 0],

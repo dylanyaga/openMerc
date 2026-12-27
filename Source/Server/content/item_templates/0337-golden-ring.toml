@@ -7,6 +7,6 @@ flags               = 16778772
 value               = 2500
 placement           = 4096
 power               = 20
-sprite              = [180, 0]
+sprite              = ["items/rings/golden", ""]
 status              = [1, 0]
 driver              = 24

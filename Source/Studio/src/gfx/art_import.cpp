@@ -16,6 +16,7 @@
 #include <cctype>
 #include <filesystem>
 #include <set>
+#include "Common/pictures.h"
 #include "Common/sprite_change.h"
 #include "gfx/art_fit.h"
 #include "gfx/legacy_pack.h"
@@ -482,6 +483,29 @@ bool save_art(SpriteFiles &files, ArtLibrary &library, const Art &art, int shown
     return saved;
 }
 
+bool new_art_name(const Art &art, const std::string &typed, std::string &name, std::string &err)
+{
+    name = art.sprite;
+    if (art.kind == ArtKind::Character) {
+        return true;
+    }
+    const std::string kind = art.sprite.substr(0, art.sprite.find('/') + 1);
+    const std::string to = sprite_path(kind, typed.starts_with(kind) ? typed.substr(kind.size()) : typed);
+
+    if (to.empty()) {
+        err = "Enter a name.";
+        return false;
+    }
+    if (to != art.sprite && std::ranges::any_of(PICTURE_NAMES, [&art](const char *picture) {
+            return is_picture_of(picture, art.sprite);
+        })) {
+        err = "The game itself draws " + art.sprite + " by this name. It cannot be renamed.";
+        return false;
+    }
+    name = to;
+    return true;
+}
+
 bool rename_art(SpriteFiles &files, ArtLibrary &library, const Art &art, const std::string &typed, std::string &err)
 {
     if (art.kind == ArtKind::Character) {
@@ -490,11 +514,9 @@ bool rename_art(SpriteFiles &files, ArtLibrary &library, const Art &art, const s
         now.name = typed;
         return save_art(files, library, now, now.first, err);
     }
-    const std::string kind = art.sprite.substr(0, art.sprite.find('/') + 1);
-    const std::string to = sprite_path(kind, typed.starts_with(kind) ? typed.substr(kind.size()) : typed);
+    std::string to;
 
-    if (to.empty()) {
-        err = "Enter a name.";
+    if (!new_art_name(art, typed, to, err)) {
         return false;
     }
     if (to != art.sprite && !files.rename(art.sprite, to, err)) {

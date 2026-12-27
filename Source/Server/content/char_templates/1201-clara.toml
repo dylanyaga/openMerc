@@ -4,7 +4,7 @@ name                = "Clara"
 reference           = "Clara"
 description         = "Clara is Damors servant. She's small, slender and submissive."
 kindred             = 320
-sprite              = 6096
+sprite              = "characters/harakim_f"
 alignment           = -1000
 attrib              = [
   [30, 0, 75, 4, 0],

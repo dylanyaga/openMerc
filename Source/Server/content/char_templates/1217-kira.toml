@@ -4,7 +4,7 @@ name                = "Kira"
 reference           = "Kira"
 description         = "A slender, young woman with long black hair."
 kindred             = 328
-sprite              = 6096
+sprite              = "characters/harakim_f"
 alignment           = -750
 attrib              = [
   [12, 0, 60, 5, 0],

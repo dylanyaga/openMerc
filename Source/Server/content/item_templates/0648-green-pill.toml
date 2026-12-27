@@ -7,5 +7,5 @@ flags               = 3240104468
 value               = 500
 duration            = 1080
 power               = 25
-sprite              = [634, 0]
+sprite              = ["items/potions/green_pill", ""]
 data                = [0, 648, 0, 0, 0, 0, 0, 0, 0, 0]

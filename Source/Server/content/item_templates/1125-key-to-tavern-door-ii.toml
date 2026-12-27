@@ -7,4 +7,4 @@ flags               = 17213440148
 value               = 1693
 max_age             = [8000, 0]
 power               = 10
-sprite              = [1425, 0]
+sprite              = ["items/keys/blue.1", ""]

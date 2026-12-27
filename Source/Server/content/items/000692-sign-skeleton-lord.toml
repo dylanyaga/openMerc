@@ -4,4 +4,4 @@ x                   = 601
 y                   = 490
 name                = "Sign (Skeleton Lord)"
 description         = "The Skeleton Lord. Requires a Sergeant or two Corporals - Skua."
-sprite              = [1186, 0]
+sprite              = ["things/signs/board_north_south", ""]

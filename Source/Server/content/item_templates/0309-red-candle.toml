@@ -7,5 +7,5 @@ flags               = 1644204052
 value               = 15
 placement           = 768
 power               = 25
-sprite              = [589, 0]
+sprite              = ["items/tools/red_candle", ""]
 status              = [1, 0]

@@ -5,6 +5,6 @@ reference           = "acid trap"
 description         = "A tile of the floor seems slightly elevated. Seems whoever steps on it will get bathed in acid."
 flags               = 12901679120
 duration            = 4294967295
-sprite              = [16532, 16523]
+sprite              = ["things/traps/acid.sprung", "things/traps/acid.set"]
 driver              = 37
 data                = [2, 384433, 0, 0, 0, 0, 0, 0, 0, 450]

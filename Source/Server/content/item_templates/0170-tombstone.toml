@@ -5,5 +5,5 @@ reference           = "tombstone"
 description         = "The remains of a slain entity."
 flags               = 1552
 max_age             = [1080, 0]
-sprite              = [1745, 0]
+sprite              = ["items/tools/tombstone.1", ""]
 driver              = 7

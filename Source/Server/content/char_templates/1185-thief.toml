@@ -4,7 +4,7 @@ name                = "Thief"
 reference           = "the thief"
 description         = "A thief. Involuntarily you reach for your purse."
 kindred             = 265
-sprite              = 7120
+sprite              = "characters/mercenary_f"
 alignment           = -750
 attrib              = [
   [15, 0, 60, 5, 0],

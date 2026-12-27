@@ -4,5 +4,5 @@ name                = "Earth Wall (portal)"
 reference           = "earth wall"
 description         = "This part of the wall looks climbable."
 flags               = 1555
-sprite              = [1260, 0]
+sprite              = ["scenery/walls/earth_1", ""]
 driver              = 6

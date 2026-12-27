@@ -4,4 +4,4 @@ name                = "Bookshelf 1"
 reference           = "bookshelf"
 description         = "This marble bookshelf contains lots of books. However, they are written in a strange language that you do not understand."
 flags               = 19
-sprite              = [16897, 0]
+sprite              = ["things/furniture/bookshelf_left_1", ""]

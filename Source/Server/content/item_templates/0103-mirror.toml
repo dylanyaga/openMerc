@@ -4,4 +4,4 @@ name                = "Mirror"
 reference           = "mirror"
 description         = "It's a glass mirror showing your reflection."
 flags               = 17
-sprite              = [1246, 0]
+sprite              = ["things/hanging/mirror", ""]

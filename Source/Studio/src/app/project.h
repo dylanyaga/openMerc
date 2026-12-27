@@ -31,6 +31,11 @@ struct Project {
     bool load(std::string &err);
     /* the pictures there are and the library that names them, as they are now; false with err, and nothing changed */
     bool load_art(std::string &err);
+    /* the sprites' names, for the content's files; the project must stay where it is meanwhile */
+    SpriteIds ids() const
+    {
+        return ids_in(files.sprites());
+    }
 };
 
 #endif

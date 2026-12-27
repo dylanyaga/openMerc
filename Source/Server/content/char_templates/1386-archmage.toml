@@ -4,7 +4,7 @@ name                = "Archmage"
 reference           = "the archmage"
 description         = "An old harakim wearing beautiful clothes."
 kindred             = 520
-sprite              = 29648
+sprite              = "characters/arch_harakim_m"
 alignment           = -1500
 attrib              = [
   [90, 0, 60, 5, 0],

@@ -4,6 +4,6 @@ name                = "Jamil's Amulet"
 reference           = "golden amulet"
 description         = "A small amulet made of gold, with a scratch across the back. It is Jamil's."
 flags               = 20
-sprite              = [1380, 0]
+sprite              = ["items/necklaces/jamils_amulet.1", ""]
 status              = [1, 0]
 driver              = 71

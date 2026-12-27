@@ -151,20 +151,12 @@ std::vector<std::string> art_uses(const MapData &map, const NumberedSprites &spr
         return p && p->sprite == wanted;
     };
     const auto draws = [&ours](const TomlTable &t) {
-        const TomlValue *s = toml_find(t, "sprite");
+        const TomlValue *const s = toml_find(t, "sprite");
 
-        if (!s) {
-            return false;
+        if (ours(table_int(t, "sprite")) || ours(table_int(t, "sprite_override"))) {
+            return true;
         }
-        if (s->type != TomlValue::Type::array) {
-            return ours(s->integer);
-        }
-        for (const TomlValue &v : s->array) {
-            if (ours(v.integer)) {
-                return true;
-            }
-        }
-        return false;
+        return s && std::ranges::any_of(s->array, [&ours](const TomlValue &v) { return ours(v.integer); });
     };
     int tiles = 0, items = 0;
 
@@ -192,6 +184,11 @@ std::vector<std::string> art_uses(const MapData &map, const NumberedSprites &spr
     for (const Npc &n : map.npcs) {
         if (draws(n.table)) {
             out.push_back("NPC " + std::to_string(n.number) + "  " + n.name);
+        }
+    }
+    for (const SpecialArmor &a : map.tables.special_armor) {
+        if (ours(sprites.number_of(a.sprite))) {
+            out.push_back("The table of special armor, for item kind " + std::to_string(a.item));
         }
     }
     return out;

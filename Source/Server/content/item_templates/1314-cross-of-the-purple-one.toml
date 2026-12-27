@@ -4,4 +4,4 @@ name                = "Cross of The Purple One"
 reference           = "cross of the purple one"
 description         = "A disfigured cross bearing the name \"Purple One.\""
 flags               = 17
-sprite              = [34769, 0]
+sprite              = ["things/statues/purple_cross", ""]

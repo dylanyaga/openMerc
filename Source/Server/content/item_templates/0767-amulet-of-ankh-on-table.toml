@@ -5,6 +5,6 @@ reference           = "table"
 description         = "A wooden table."
 flags               = 4195857
 duration            = 10080
-sprite              = [16644, 16645]
+sprite              = ["things/furniture/red_table_ankh.full", "things/furniture/red_table_ankh.empty"]
 driver              = 53
 data                = [768, 1, 0, 0, 0, 0, 0, 0, 0, 0]

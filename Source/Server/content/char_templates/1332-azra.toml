@@ -4,7 +4,7 @@ name                = "Azra"
 reference           = "Azra"
 description         = "Azra is a tall young woman. You'd better not mess with her. You might want to ask her about the riddles, though."
 kindred             = 2
-sprite              = 11216
+sprite              = "characters/seyan_du_f"
 flags               = 262144
 attrib              = [
   [90, 0, 90, 8, 0],

@@ -471,7 +471,7 @@ const WorkspaceParts PARTS[WORKSPACES] = {
         /* Players */
         {.left = [](Desk &d) { player_list(d.players, d.server); },
          .right = [](Desk &d) { player_details(d.players, d.server, d.window); },
-         .middle = [](Desk &d) { player_form(d.map, d.players, d.server, d.picks.items.choice); }},
+         .middle = [](Desk &d) { player_form(d.map, d.project.ids(), d.players, d.server, d.picks.items.choice); }},
 };
 
 } // namespace

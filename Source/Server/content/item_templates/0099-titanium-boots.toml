@@ -15,5 +15,5 @@ attrib              = [
 ]
 armor               = [9, 0]
 power               = 70
-sprite              = [1620, 0]
+sprite              = ["items/armor/titanium_boots", ""]
 status              = [1, 0]

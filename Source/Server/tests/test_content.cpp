@@ -159,7 +159,7 @@ template <typename F> void with_world(F f)
 
 namespace {
 
-constexpr int GROUND = 1001; /* any ground sprite */
+constexpr int GROUND = 1001; /* any ground sprite: ground/plain */
 constexpr int RAT = 100, SWORD = 200;
 
 /* a directory with a world.db that holds what build() makes and nothing else, dumped to content/ (bare ground has no
@@ -176,6 +176,8 @@ struct SmallWorld {
             world.map[m].sprite = 0;
         }
         world.map[MAPX * MAPY - 1].sprite = GROUND; /* (a world.db with no map at all gets plain ground everywhere) */
+        game().sprites.add(GROUND, "ground/plain");
+        game().sprites.add(1, "characters/plain"); /* what the fixtures look like */
         define_char_template(RAT, {.name = "Rat", .alignment = -10});
         define_item_template(SWORD, {.name = "Sword", .value = 50});
         build();
@@ -220,6 +222,17 @@ std::string line_of(const char *field, int value)
 
     snprintf(buf, sizeof(buf), "\n%-19s = %d\n", field, value);
     return buf;
+}
+
+MapLegend legend_from(const fs::path &file)
+{
+    MapLegend legend;
+    TomlTable t;
+    std::string err;
+
+    REQUIRE_MESSAGE(toml_parse(read_file(file), t, err), err);
+    REQUIRE_MESSAGE(legend_from_toml(t, legend, err), err);
+    return legend;
 }
 
 /* a file that is refused, with the reason (part of it), and the world as it was */
@@ -311,6 +324,7 @@ TEST_CASE("loading: a placed thing of a kind has what its file says, the rest is
 {
     constexpr int SIGN = 210, DOOR = 211;
     SmallWorld w([] {
+        game().sprites.add(1196, "things/sign");
         define_item_template(SIGN, {.name = "Sign", .flags = IF_LOOK, .value = 5, .sprite = 1196});
         define_item_template(DOOR, {.name = "Door", .flags = IF_LOOK | IF_MOVEBLOCK, .driver = IDR_DOOR});
     });
@@ -441,7 +455,8 @@ TEST_CASE("loading: one bad file is refused by its name, and nothing of the othe
             {"content/npcs/0300-x.toml", "temp = 777\nx = 9\ny = 9\n", "there is no character template 777"},
             {"content/npcs/0300-x.toml", "temp = 100\nx = 9\n", "must stand on the map"},
             {"content/npcs/0300-x.toml", "temp = 100\nx = 9\ny = 1024\n", "must stand on the map"},
-            {"content/npcs/0300-x.toml", "temp = 100\nx = 9\ny = 9\nsprite = 3\n", "sprite: a placed NPC"},
+            {"content/npcs/0300-x.toml", "temp = 100\nx = 9\ny = 9\nsprite = \"characters/plain\"\n",
+             "sprite: a placed NPC"},
             {"content/npcs/0100-x.toml", "temp = 100\nx = 9\ny = 9\n", "is also a character template's"},
             {"content/map/00-00.toml", "zone = [[1, 2]]\n", "32"},
             {"content/map/031-31.toml", "", "the same part of the map as "}};
@@ -681,6 +696,7 @@ TEST_CASE("loading: the light of a moved lamp goes with it")
 TEST_CASE("loading: decorations and what tables do to the items on them are lists in a chunk's file")
 {
     SmallWorld w([] {
+        game().sprites.add(16554, "things/shield");
         Tile::at(100, 5)->sprite = GROUND;
         Tile::at(6, 5)->decor = 16554;
         Tile::at(6, 5)->decor_x = -16;
@@ -697,19 +713,19 @@ TEST_CASE("loading: decorations and what tables do to the items on them are list
 
     const size_t lists = text.find("# x, y in the chunk");
     REQUIRE(lists != std::string::npos);
-    write_file(file, text.substr(0, lists) + "decor = [[7, 5, 2, 127, -128]]\n");
+    write_file(file, text.substr(0, lists) + "decor = [[7, 5, 1001, 127, -128]]\n");
     REQUIRE(load() == 0);
     with_world([] {
         CHECK(Tile::at(6, 5)->decor == 0);
         CHECK(Tile::at(6, 5)->decor_x == 0);
-        CHECK(Tile::at(7, 5)->decor == 2);
+        CHECK(Tile::at(7, 5)->decor == GROUND);
         CHECK(Tile::at(7, 5)->decor_x == 127);
         CHECK(Tile::at(7, 5)->decor_y == -128);
         CHECK(Tile::at(7, 5)->item_y == 0);
     });
     for (const char *bad : {"decor = [[32, 5, 2, 0, 0]]", "decor = [[7, -1, 2, 0, 0]]", "decor = [[7, 5, 0, 0, 0]]",
-                            "decor = [[7, 5, 65536, 0, 0]]", "decor = [[7, 5, 2, 128, 0]]", "decor = [[7, 5, 2, 0]]",
-                            "decor = [[7, 5, 2, 0, 0], [7, 5, 3, 0, 0]]", "decor = [7, 5, 2, 0, 0]", "decor = 7",
+                            "decor = [[7, 5, 65536, 0, 0]]", "decor = [[7, 5, 1001, 128, 0]]", "decor = [[7, 5, 2, 0]]",
+                            "decor = [[7, 5, 1001, 0, 0], [7, 5, 1001, 0, 0]]", "decor = [7, 5, 2, 0, 0]", "decor = 7",
                             "item_shift = [[7, 5, 0, -129]]", "item_shift = [[7, 5, 2, 0, 0]]"}) {
         CAPTURE(bad);
         write_file(file, text.substr(0, lists) + bad + "\n");
@@ -735,7 +751,7 @@ TEST_CASE("loading: the map's zones are a layer of a chunk's file, which only a 
     CHECK(read_file(other).find("zone = [") == std::string::npos);
     size_t maps = 0;
     for (const auto &e : fs::directory_iterator("content/map")) {
-        maps += e.is_regular_file();
+        maps += e.path().filename() != MAP_LEGEND_FILE;
     }
     CHECK(maps == 3); /* these and the far corner's; a chunk with nothing on it has no file */
 
@@ -818,13 +834,17 @@ TEST_CASE("loading: the world learns its sprites' names from the folder beside t
     CHECK(out.find("No folder of sprites was found") != std::string::npos);
     with_world([] { CHECK(game().sprites.name(3) == "items/old"); });
 
+    picture(GROUND, "ground/plain");
+    picture(1, "characters/plain/stand/down.1");
     picture(5, "items/sword.1");
     picture(4, "items/sword.2");
     REQUIRE(load(nullptr, &out) == 0);
     CHECK(out.find("; 3 sprites changed.") != std::string::npos); /* two are new, one is gone */
     CHECK(out.find("No folder") == std::string::npos);
     with_world([] {
-        CHECK(game().sprites.names() == std::map<int, std::string>{{4, "items/sword.2"}, {5, "items/sword.1"}});
+        CHECK(game().sprites.names() ==
+              std::map<int, std::string>{
+                      {4, "items/sword.2"}, {5, "items/sword.1"}, {1, "characters/plain"}, {GROUND, "ground/plain"}});
     });
     REQUIRE(load(nullptr, &out) == 0);
     CHECK(out.find("; 0 sprites changed.") != std::string::npos);
@@ -833,6 +853,125 @@ TEST_CASE("loading: the world learns its sprites' names from the folder beside t
     CHECK(load(&err) == 1);
     CHECK(err.find("items/sword.toml: light") != std::string::npos);
     with_world([] { CHECK(game().sprites.number("items/sword.1") == 5); });
+}
+
+TEST_CASE("loading: the files name their sprites; the world has numbers for them, and says the names again in a dump")
+{
+    constexpr int DOOR = 210, POTION = 211;
+    SmallWorld w([] {
+        for (const auto &[number, name] : std::map<int, std::string>{{7, "things/door.shut"},
+                                                                     {8, "things/door.open"},
+                                                                     {40000, "characters/rat"},
+                                                                     {9, "icons/potion"}}) {
+            game().sprites.add(number, name);
+        }
+        CharTemplate(RAT)->sprite = 40000;
+        define_item_template(DOOR, {.name = "Door", .sprite = 7, .sprite_active = 8});
+        define_item_template(POTION, {.name = "Potion", .sprite_active = 9});
+        ItemTemplate(POTION)->sprite[0] = 0;
+        ItemTemplate(POTION)->sprite_override = 40000;
+    });
+    const std::string rat = read_file("content/char_templates/0100-rat.toml"),
+                      door = read_file("content/item_templates/0210-door.toml"),
+                      potion = read_file("content/item_templates/0211-potion.toml");
+
+    CHECK(rat.find("\nsprite              = \"characters/rat\"\n") != std::string::npos);
+    CHECK(door.find("\nsprite              = [\"things/door.shut\", \"things/door.open\"]\n") != std::string::npos);
+    CHECK(potion.find("\nsprite              = [\"\", \"icons/potion\"]\n") != std::string::npos);
+    CHECK(potion.find("\nsprite_override     = \"characters/rat\"\n") != std::string::npos);
+
+    edit("content/item_templates/0210-door.toml", "\"things/door.shut\", \"things/door.open\"",
+         "\"things/door.open\", \"\"");
+    REQUIRE(load() == 0);
+    with_world([] {
+        CHECK(ItemTemplate(DOOR)->sprite[0] == 8);
+        CHECK(ItemTemplate(DOOR)->sprite[1] == 0);
+        CHECK(ItemTemplate(POTION)->sprite[1] == 9);
+        CHECK(ItemTemplate(POTION)->sprite_override == 40000);
+        CHECK(CharTemplate(RAT)->sprite == 40000);
+    });
+}
+
+TEST_CASE("loading: a sprite that is not there, or that nobody can look like, is refused with its line")
+{
+    SmallWorld w([] { game().sprites.add(7, "things/door"); });
+    const std::string kind = "used = 1\nname = \"X\"\n";
+
+    refuses("content/item_templates/0300-x.toml", kind + "sprite = [\"things/door\",\n  \"things/dor\"]\n",
+            "line 4: sprite: there is no sprite things/dor");
+    refuses("content/item_templates/0300-x.toml", kind + "sprite = [7, 0]\n",
+            "line 3: sprite: expected the names of 2 sprites");
+    refuses("content/item_templates/0300-x.toml", kind + "sprite = [\"things/door\"]\n", "expected the names of 2");
+    refuses("content/item_templates/0300-x.toml", kind + "sprite_override = \"things/door\"\n",
+            "sprite_override: things/door is not a character");
+    fs::remove("content/item_templates/0300-x.toml");
+    refuses("content/char_templates/0300-x.toml", kind + "sprite = 7\n",
+            "line 3: sprite: expected the name of a sprite");
+    refuses("content/char_templates/0300-x.toml", kind + "sprite = \"things/door\"\n",
+            "sprite: things/door is not a character");
+    fs::remove("content/char_templates/0300-x.toml");
+    CHECK(load() == 0);
+}
+
+TEST_CASE("loading: the map's files have numbers of their own, and a dump keeps those they have")
+{
+    const auto chunk = "content/map/" + chunk_file_name(MAPX / CHUNK_TILES - 1, MAPY / CHUNK_TILES - 1);
+    const auto legend = "content/map/legend.toml";
+    SmallWorld w([] {
+        game().sprites.add(5, "scenery/tree");
+        Tile::at(3, 4)->fsprite = 5;
+    });
+
+    CHECK(legend_from(legend) == MapLegend{{5, "scenery/tree"}, {GROUND, "ground/plain"}});
+    /* the same map with other numbers: 5 is the ground, 7 the tree */
+    write_file(legend, "5 = \"ground/plain\"\n7 = \"scenery/tree\"\n");
+    edit("content/map/00-00.toml", " 5,", " 7,");
+    edit(chunk, "1001]", "5]");
+    REQUIRE(load() == 0);
+    with_world([] {
+        CHECK(Tile::at(3, 4)->fsprite == 5);
+        CHECK(Tile::at(MAPX - 1, MAPY - 1)->sprite == GROUND);
+        Tile::at(3, 5)->decor = GROUND;
+        game().sprites.add(7, "things/shield"); /* its own number is taken in the files */
+        Tile::at(3, 6)->decor = 7;
+    });
+    REQUIRE(dump() == 0);
+    CHECK(legend_from(legend) == MapLegend{{1, "things/shield"}, {5, "ground/plain"}, {7, "scenery/tree"}});
+    CHECK(read_file("content/map/00-00.toml").find("  [3, 5, 5, 0, 0],\n  [3, 6, 1, 0, 0],\n") != std::string::npos);
+
+    refuses(legend, "1 = \"scenery/tree\"\n", "legend.toml has no line for");
+    refuses(legend, "1 = \"scenery/tre\"\n", "1: there is no sprite scenery/tre");
+    refuses(legend, "1 = \"scenery/tree\"\n2 = \"scenery/tree\"\n", "line 2: 2: the number or scenery/tree has a line");
+    refuses(legend, "0 = \"scenery/tree\"\n", "line 1: 0: expected a number");
+}
+
+TEST_CASE("dump-content: a sprite without a name is said, and no file changes")
+{
+    SmallWorld w;
+    const std::string sword = "content/item_templates/0200-sword.toml", before = read_file(sword);
+
+    with_world([] {
+        ItemTemplate(SWORD)->sprite[0] = 77;
+        ItemTemplate(SWORD)->value = 51;
+    });
+    CHECK(dump() == 1);
+    CHECK(read_file(sword) == before);
+    with_world([] {
+        ItemTemplate(SWORD)->sprite[0] = 0;
+        Tile::at(3, 4)->sprite = 77;
+    });
+    CHECK(dump() == 1);
+    CHECK(read_file(sword) == before);
+}
+
+TEST_CASE("loading: without a folder of sprites, and in a world that knows none, nothing can be loaded")
+{
+    SmallWorld w;
+    std::string err;
+
+    with_world([] { game().sprites = {}; });
+    CHECK(load(&err) == 1);
+    CHECK(err.find("there is no folder of sprites beside it") != std::string::npos);
 }
 
 TEST_CASE("loading: a quest for each file; what the players did stays, but not with a quest that is gone")

@@ -4,4 +4,4 @@ name                = "Jungle Flower V"
 reference           = "jungle flower"
 description         = "A jungle flower."
 flags               = 16
-sprite              = [313, 0]
+sprite              = ["things/plants/jungle_flower_blue.picked", ""]

@@ -4,7 +4,7 @@ name                = "Guard"
 reference           = "the guard"
 description         = "A very well armed, very strong guard."
 kindred             = 144
-sprite              = 2000
+sprite              = "characters/templar_m"
 alignment           = -10000
 attrib              = [
   [75, 0, 75, 4, 0],

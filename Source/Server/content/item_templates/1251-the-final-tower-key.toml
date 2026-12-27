@@ -5,4 +5,4 @@ reference           = "The Final Tower Key"
 description         = "In your hands is the Final Tower Key. Using it will bring you new treasures."
 flags               = 17213444244
 power               = 10
-sprite              = [1425, 0]
+sprite              = ["items/keys/blue.1", ""]

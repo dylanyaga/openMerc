@@ -6,6 +6,6 @@ description         = "A small box, containing nine even smaller departments."
 flags               = 2197817012
 value               = 100
 power               = 15
-sprite              = [16730, 0]
+sprite              = ["items/eyes/greenling_collector.1", ""]
 driver              = 17
 data                = [824, 825, 826, 827, 828, 829, 830, 831, 832, 833]

@@ -7,6 +7,6 @@ flags               = 33556116
 value               = 15
 placement           = 2
 power               = 2
-sprite              = [300, 0]
+sprite              = ["items/necklaces/lizard_teeth.1", ""]
 driver              = 14
 data                = [216, 0, 0, 0, 0, 0, 0, 0, 0, 0]

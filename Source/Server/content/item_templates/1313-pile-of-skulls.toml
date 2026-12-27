@@ -4,4 +4,4 @@ name                = "Pile of Skulls"
 reference           = "pile of skulls"
 description         = "A pile of skulls lays here."
 flags               = 16
-sprite              = [34768, 0]
+sprite              = ["things/graves/skull_pile", ""]

@@ -6,6 +6,6 @@ description         = "A glowing pentagram."
 flags               = 4195857
 light               = [5, 200]
 duration            = 4294967295
-sprite              = [673, 672]
+sprite              = ["things/pentagrams/lava_heap.dim", "things/pentagrams/lava_heap.lit"]
 light_colour        = 16744520
 driver              = 33

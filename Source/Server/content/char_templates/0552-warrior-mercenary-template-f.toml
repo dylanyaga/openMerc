@@ -4,7 +4,7 @@ name                = "Warrior-Mercenary Template F"
 reference           = "n/a"
 description         = "n/a"
 kindred             = 1280
-sprite              = 26576
+sprite              = "characters/warrior_f"
 attrib              = [
   [10, 0, 75, 5, 0],
   [10, 0, 60, 5, 0],

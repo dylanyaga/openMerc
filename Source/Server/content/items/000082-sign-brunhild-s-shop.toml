@@ -4,4 +4,4 @@ x                   = 563
 y                   = 490
 name                = "Sign (Brunhild's Shop)"
 description         = "Brunhild's Shop--Fine emerald armor"
-sprite              = [1186, 0]
+sprite              = ["things/signs/board_north_south", ""]

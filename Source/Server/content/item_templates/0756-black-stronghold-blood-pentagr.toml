@@ -4,5 +4,5 @@ name                = "Black Stronghold Blood Pentagram"
 reference           = "dark wall"
 description         = "A dark stone wall with a pentagram painted on it. The paint looks like blood, but is much glowing in a dark red color."
 flags               = 68719478291
-sprite              = [16558, 0]
+sprite              = ["things/pentagrams/blood_right.1", ""]
 driver              = 49

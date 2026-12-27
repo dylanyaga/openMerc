@@ -35,6 +35,7 @@ struct Checkout {
             fs::create_directories(p);
         }
         std::ofstream(content / "map" / "00-00.toml") << ONE_CHUNK;
+        std::ofstream(content / "map" / MAP_LEGEND_FILE) << legend_toml({{7, "things/s1"}});
         std::ofstream(new_sprite(gfx, 1)) << "a picture";
     }
 };
@@ -206,6 +207,7 @@ TEST_CASE("the question: a folder that was given stays, whatever is found beside
     std::string err;
 
     fs::create_directories(given.elsewhere / "world" / "map");
+    std::ofstream(given.elsewhere / "world" / "map" / MAP_LEGEND_FILE) << legend_toml({{7, "things/s1"}});
     std::ofstream(given.elsewhere / "world" / "map" / "00-00.toml") << ONE_CHUNK;
 
     AskProject question(project, known, nullptr);
@@ -221,6 +223,7 @@ TEST_CASE("the question: a project that can't be read is refused with the reason
     Question q;
 
     fs::create_directories(q.elsewhere / "broken" / "map");
+    std::ofstream(q.elsewhere / "broken" / "map" / MAP_LEGEND_FILE) << legend_toml({{7, "things/s1"}});
     std::ofstream(q.elsewhere / "broken" / "map" / "00-00.toml") << layer("sprite", 7, 32, 31);
     q.project.content = "as before";
     CHECK_FALSE(q.named(q.elsewhere / "broken"));

@@ -97,6 +97,31 @@ TEST_CASE("player-set: the named fields change and nothing else; what changed is
     CHECK(msg == "nothing changed");
 }
 
+TEST_CASE("player and player-set: a sprite goes by its name")
+{
+    BlankWorld w;
+    std::string msg;
+    const Character ann = make_player({.name = "Ann"});
+
+    REQUIRE(game().sprites.add(2000, "characters/ratling"));
+    REQUIRE(game().sprites.add(40000, "characters/skeleton"));
+    ann->sprite = 2000;
+    ann->sprite_override = 0;
+    REQUIRE(set(ann.nr(), "sprite_override = \"characters/skeleton\"", msg) == 0);
+    CHECK(msg == "changed sprite_override of Ann (" + std::to_string(ann.nr()) + ")");
+    CHECK(ann->sprite_override == 40000);
+    REQUIRE(player_show("Ann", msg) == 0);
+    CHECK(msg.find("= \"characters/ratling\"") != std::string::npos);
+    CHECK(msg.find("= \"characters/skeleton\"") != std::string::npos);
+    CHECK(set(ann.nr(), "gold = 5\nsprite = \"characters/gone\"", msg) == 1);
+    CHECK(msg == "line 2: sprite: there is no sprite characters/gone");
+    CHECK(set(ann.nr(), "sprite = 40000", msg) == 1);
+    CHECK(ann->sprite == 2000);
+    CHECK(ann->gold != 5);
+    REQUIRE(set(ann.nr(), "sprite_override = \"\"", msg) == 0);
+    CHECK(ann->sprite_override == 0);
+}
+
 TEST_CASE("player-set: what is wrong changes nothing at all")
 {
     BlankWorld w;

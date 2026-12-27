@@ -5,5 +5,5 @@ reference           = "torch"
 description         = "It's a torch in an iron rack."
 flags               = 17
 light               = [175, 0]
-sprite              = [1026, 0]
+sprite              = ["things/lamps/blue_torch.lit.1", ""]
 status              = [2, 0]

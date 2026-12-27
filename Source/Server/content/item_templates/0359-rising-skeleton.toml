@@ -4,6 +4,6 @@ name                = "Rising Skeleton"
 reference           = "rising skeleton"
 description         = "A pile of bones is forming a skeleton here."
 flags               = 17
-sprite              = [162, 0]
+sprite              = ["effects/skeleton_rising.1", ""]
 status              = [8, 0]
 data                = [321, 0, 0, 0, 0, 0, 0, 0, 0, 0]

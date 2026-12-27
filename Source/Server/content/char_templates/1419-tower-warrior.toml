@@ -4,7 +4,7 @@ name                = "Tower Warrior"
 reference           = "Tower Warrior"
 description         = "Tower Warrior"
 kindred             = 1160
-sprite              = 25552
+sprite              = "characters/warrior_m"
 alignment           = -1500
 attrib              = [
   [75, 0, 75, 5, 0],

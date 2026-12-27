@@ -6,4 +6,4 @@ description         = "A spider's head."
 flags               = 33558676
 value               = 250
 power               = 15
-sprite              = [886, 0]
+sprite              = ["items/tools/spider_head", ""]

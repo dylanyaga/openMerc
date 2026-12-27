@@ -5,6 +5,6 @@ reference           = "plain earth door"
 description         = "It's just a plain earth door."
 flags               = 12584467
 duration            = 1080
-sprite              = [1288, 1290]
+sprite              = ["things/doors/earth_north_south.shut", "things/doors/earth_north_south.open"]
 status              = [1, 1]
 driver              = 2

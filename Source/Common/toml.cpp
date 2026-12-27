@@ -159,6 +159,7 @@ struct Parser {
         if (p >= s.size()) {
             return fail("a value is missing");
         }
+        v.line = line;
         if (s[p] == '"') {
             v.type = TomlValue::Type::string;
             return string(v.string);

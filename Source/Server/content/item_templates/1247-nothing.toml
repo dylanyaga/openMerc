@@ -4,4 +4,4 @@ name                = "Nothing"
 reference           = "nothing"
 description         = "Marble Floor."
 flags               = 16
-sprite              = [18000, 0]
+sprite              = ["scenery/plants/invisible", ""]

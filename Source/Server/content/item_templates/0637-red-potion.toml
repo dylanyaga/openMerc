@@ -17,5 +17,5 @@ endurance           = [-50, 0, 0]
 mana                = [-50, 0, 0]
 duration            = 64800
 power               = 110
-sprite              = [896, 0]
+sprite              = ["items/potions/round_red", ""]
 data                = [0, 637, 0, 0, 0, 0, 0, 0, 0, 0]

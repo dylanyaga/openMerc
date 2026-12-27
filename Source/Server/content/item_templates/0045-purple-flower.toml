@@ -5,6 +5,6 @@ reference           = "purple flower"
 description         = "A small purple flower."
 flags               = 4195856
 duration            = 324000
-sprite              = [1234, 1235]
+sprite              = ["things/plants/purple_flower.ripe", "things/plants/purple_flower.picked"]
 driver              = 1
 data                = [46, 0, 0, 0, 0, 0, 0, 0, 0, 0]

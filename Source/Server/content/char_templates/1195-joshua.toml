@@ -4,7 +4,7 @@ name                = "Joshua"
 reference           = "Joshua"
 description         = "Joshua is a small man who looks like a weasel. He doesn't look too trustworthy."
 kindred             = 9
-sprite              = 5072
+sprite              = "characters/mercenary_m"
 alignment           = -250
 attrib              = [
   [10, 0, 60, 5, 0],

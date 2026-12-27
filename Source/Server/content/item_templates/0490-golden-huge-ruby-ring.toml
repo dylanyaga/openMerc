@@ -17,6 +17,6 @@ attrib              = [
 light               = [0, 30]
 duration            = 4294967295
 power               = 60
-sprite              = [628, 1920]
+sprite              = ["items/rings/golden_ruby_huge", "items/rings/golden_ruby_huge.active.1"]
 status              = [1, 0]
 min_rank            = 8

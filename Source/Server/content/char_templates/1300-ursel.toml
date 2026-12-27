@@ -4,7 +4,7 @@ name                = "Ursel"
 reference           = "Ursel"
 description         = "A young Harakim, slender and good looking. She is smiling mischievously"
 kindred             = 72
-sprite              = 6096
+sprite              = "characters/harakim_f"
 alignment           = -1000
 attrib              = [
   [30, 0, 75, 4, 0],

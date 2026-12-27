@@ -6,6 +6,6 @@ description         = "A scroll of braveness. These ancient scrolls are rumored 
 flags               = 2199040034452
 value               = 5000
 power               = 90
-sprite              = [1004, 0]
+sprite              = ["items/scrolls/note", ""]
 status              = [1, 0]
 driver              = 10

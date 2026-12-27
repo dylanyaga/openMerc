@@ -4,6 +4,6 @@ name                = "Barbarian Sword"
 reference           = "barbarian sword"
 description         = "A heavy sword, made by a people of barbarians that is no more. Steven wants to have it."
 flags               = 20
-sprite              = [1660, 0]
+sprite              = ["items/weapons/barbarian_sword.1", ""]
 status              = [1, 0]
 driver              = 71

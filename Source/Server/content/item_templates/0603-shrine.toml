@@ -4,5 +4,5 @@ name                = "Shrine"
 reference           = "shrine"
 description         = "A shrine made of pure gold. It radiates magic and power. You deem a large contribution to be adequate."
 flags               = 1553
-sprite              = [792, 0]
+sprite              = ["things/shrines/golden_bowl", ""]
 driver              = 41

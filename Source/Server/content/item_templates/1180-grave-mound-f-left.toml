@@ -4,4 +4,4 @@ name                = "Grave mound f. left"
 reference           = "grave"
 description         = "grave mound"
 flags               = 17
-sprite              = [17059, 0]
+sprite              = ["scenery/graves/mound_north_south_1", ""]

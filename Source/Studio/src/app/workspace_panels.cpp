@@ -119,7 +119,7 @@ void draw_glyph(ImDrawList *d, Workspace w, ImVec2 p0, ImVec2 p1, ImU32 c)
         d->AddLine(at(0.5f, 0.25f), at(0.5f, 0.6f), c, 4.f);
         d->AddCircleFilled(at(0.5f, 0.74f), sx * 0.05f, c);
         break;
-    case Workspace::Talk: /* a speech bubble */
+    case Workspace::Dialogue: /* a speech bubble */
         d->AddRect(at(0.12f, 0.15f), at(0.88f, 0.65f), c, 6.f, 0, 2.f);
         d->AddTriangleFilled(at(0.28f, 0.65f), at(0.5f, 0.65f), at(0.28f, 0.9f), c);
         for (const float x : {0.32f, 0.5f, 0.68f}) {
@@ -169,12 +169,12 @@ bool workspace_rail(Workspace &current, float height, const ToolIcons &icons)
     bool changed = false;
     /* in a low window the buttons get lower, not narrower: the names keep their room. Their letters shrink only when
        the picture above them would have no place left */
-    const float wide = 56.f,
-                high = std::clamp((height - 20.f) / WORKSPACES - ImGui::GetStyle().ItemSpacing.y, 14.f, wide);
+    const float wide = RAIL - 12,
+                high = std::clamp((height - 20.f) / WORKSPACES - ImGui::GetStyle().ItemSpacing.y, 14.f, 56.f);
     const float letters = std::clamp(high * 0.36f, 8.f, ImGui::GetFontSize());
 
     ImGui::SetNextWindowPos(ImVec2(0, ImGui::GetFrameHeight()));
-    ImGui::SetNextWindowSize(ImVec2(wide + 12, height));
+    ImGui::SetNextWindowSize(ImVec2(RAIL, height));
     if (ImGui::Begin("##rail", nullptr,
                      ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoTitleBar |
                              ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus |

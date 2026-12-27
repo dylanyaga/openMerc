@@ -49,7 +49,7 @@ struct Picks {
     AreaUi areas;
     ZoneUi zones;
     QuestUi quests;
-    KnowledgeUi talk;
+    KnowledgeUi dialogue;
     RecipeUi recipes;
     PortalUi portals;
     KindUi spawners, loot;

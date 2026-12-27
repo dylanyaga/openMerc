@@ -28,7 +28,7 @@ shot()
 		status=1
 	fi
 }
-for w in terrain move flags zones areas items pentagrams portals spawners loot poles shrines npcs quests talk recipes art players; do
+for w in terrain move flags zones areas items pentagrams portals spawners loot poles shrines npcs quests dialogue recipes art players; do
 	shot --workspace "$w"
 done
 shot --workspace flags --flags 0xffffffff --areas --grid

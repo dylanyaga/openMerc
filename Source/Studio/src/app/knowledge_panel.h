@@ -11,7 +11,7 @@
 
  **************************************************************************/
 
-/* The Talk workspace: what NPCs answer to what is said to them, the riddles and the notes on the labyrinth's switches
+/* The Dialogue workspace: what NPCs answer to what is said to them, the riddles and the notes on the labyrinth's switches
    (content/knowledge/). It has no map: the topics on the left, the chosen one's answers in the middle, what is wrong with
    it, who knows it and a sentence to try on the right. As with quests, any state can be kept, only a save leaves out what
    the server would refuse. */

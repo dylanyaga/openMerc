@@ -11,7 +11,7 @@
 
  **************************************************************************/
 
-/* What the NPCs know: the files, undo and saving, what is said about what the server would refuse, and the Talk
+/* What the NPCs know: the files, undo and saving, what is said about what the server would refuse, and the Dialogue
    workspace. */
 #include "sitting.h"
 #include "Common/knowledge_talk.h"
@@ -212,10 +212,10 @@ TEST_CASE("knowledge: a new topic never gets a riddler's number")
     CHECK(free_topic_number(k) == RIDDLER_FIRST + RIDDLER_COUNT);
 }
 
-TEST_CASE("the Talk workspace: an answer is edited and undone")
+TEST_CASE("the Dialogue workspace: an answer is edited and undone")
 {
-    Sitting s(Workspace::Talk);
-    KnowledgeUi &ui = s.picks().talk;
+    Sitting s(Workspace::Dialogue);
+    KnowledgeUi &ui = s.picks().dialogue;
     const Knowledge &k = s.map().knowledge;
 
     CHECK(s.screen->shows("What every NPC can answer"));
@@ -237,16 +237,16 @@ TEST_CASE("the Talk workspace: an answer is edited and undone")
     CHECK(ui.form == k); /* the form follows */
 }
 
-TEST_CASE("the Talk workspace: a new topic says what it needs, and is deleted again")
+TEST_CASE("the Dialogue workspace: a new topic says what it needs, and is deleted again")
 {
-    Sitting s(Workspace::Talk);
+    Sitting s(Workspace::Dialogue);
     const Knowledge &k = s.map().knowledge;
 
     s.screen->click("New topic");
     s.screen->frame();
     REQUIRE(k.topics.size() == 3);
     CHECK(k.topics[1].number == 1); /* in its place */
-    CHECK(s.picks().talk.chosen == 1);
+    CHECK(s.picks().dialogue.chosen == 1);
     CHECK(s.screen->shows("Nobody: "));
     s.screen->click("Add an answer");
     s.screen->frame();
@@ -259,11 +259,11 @@ TEST_CASE("the Talk workspace: a new topic says what it needs, and is deleted ag
     CHECK(s.said("Deleted topic 1"));
 }
 
-TEST_CASE("the Talk workspace: who knows a topic, what they would say, and where they are")
+TEST_CASE("the Dialogue workspace: who knows a topic, what they would say, and where they are")
 {
-    Sitting s(Workspace::Talk);
+    Sitting s(Workspace::Dialogue);
 
-    s.picks().talk.chosen = 4;
+    s.picks().dialogue.chosen = 4;
     s.screen->frame();
     CHECK(s.screen->shows("Geoffrey"));
     s.screen->type("##Say to Geoffrey", "Wheres the bank?");
@@ -277,9 +277,9 @@ TEST_CASE("the Talk workspace: who knows a topic, what they would say, and where
     CHECK(s.map().npcs[(size_t)s.picks().npcs.selected].number == 5);
 }
 
-TEST_CASE("the Talk workspace: the words, the riddles and the notes have pages of their own")
+TEST_CASE("the Dialogue workspace: the words, the riddles and the notes have pages of their own")
 {
-    Sitting s(Workspace::Talk);
+    Sitting s(Workspace::Dialogue);
     const Knowledge &k = s.map().knowledge;
 
     s.screen->click("Words");

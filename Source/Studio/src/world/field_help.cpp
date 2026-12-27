@@ -207,11 +207,12 @@ const Table &character_help()
             {"npc_stop_keyword", {"Stop word", "A word a player can say to make it stop"}},
             {"npc_stop_reply", {"Stop answer", "What it says when it hears the stop word"}},
             {"npc_knowledge",
-             {"Knows how much", "It gives the answers of its topic (and of what everyone knows) up to this level: Talk "
-                                "shows each answer's"}},
+             {"Knows how much",
+              "It gives the answers of its topic (and of what everyone knows) up to this level: Dialogue "
+              "shows each answer's"}},
             {"npc_know_area",
              {"What it knows about", "The topic it answers questions about, besides what everyone knows. The answers "
-                                     "are under Talk. Topics 21 to 25 make it a riddler of the labyrinth."}},
+                                     "are under Dialogue. Topics 21 to 25 make it a riddler of the labyrinth."}},
             {"npc_death_talk", {"Last words chance", "Percent chance that it says its last words when killed"}},
             {"npc_say_greeting", {"Says on greeting", "What it says when it greets a player"}},
             {"npc_say_enemy", {"Says on seeing an enemy", "What it shouts when it takes someone as an enemy"}},

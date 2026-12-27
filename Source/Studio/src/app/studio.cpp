@@ -24,7 +24,6 @@
 
 namespace {
 
-constexpr float RAIL = 68;     /* the workspace rail's width */
 constexpr float MIN_MAP = 320; /* the map keeps at least this much between the panels */
 
 constexpr ImGuiWindowFlags PANEL = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoTitleBar |

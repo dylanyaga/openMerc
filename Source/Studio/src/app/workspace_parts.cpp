@@ -456,10 +456,10 @@ const WorkspaceParts PARTS[WORKSPACES] = {
         {.left = [](Desk &d) { say_if(d, quest_list(d.editor, d.map, d.picks.quests)); },
          .right = [](Desk &d) { show_npc(d, quest_details(d.map, d.picks.quests)); },
          .middle = [](Desk &d) { say_if(d, quest_editor(d.editor, d.map, d.picks.quests)); }},
-        /* Talk */
-        {.left = [](Desk &d) { say_if(d, knowledge_list(d.editor, d.map, d.picks.talk)); },
-         .right = [](Desk &d) { show_npc(d, knowledge_details(d.map, d.picks.talk)); },
-         .middle = [](Desk &d) { knowledge_editor(d.editor, d.map, d.picks.talk); }},
+        /* Dialogue */
+        {.left = [](Desk &d) { say_if(d, knowledge_list(d.editor, d.map, d.picks.dialogue)); },
+         .right = [](Desk &d) { show_npc(d, knowledge_details(d.map, d.picks.dialogue)); },
+         .middle = [](Desk &d) { knowledge_editor(d.editor, d.map, d.picks.dialogue); }},
         /* Recipes */
         {.left = [](Desk &d) { recipe_list(d.editor, d.map, d.picks.recipes); },
          .right = [](Desk &d) { recipe_help(d.picks.recipes); },

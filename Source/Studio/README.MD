@@ -19,7 +19,7 @@ you changed.
 - **Items**: every placed item and every kind of item, with all fields.
 - **NPCs**: every character on the map and every kind of character. Change a kind and all of its NPCs change.
 - **Quests**: what NPCs ask of players and what they give for it.
-- **Talk**: what NPCs answer when somebody talks to them, and the labyrinth's riddles.
+- **Dialogue**: what NPCs answer when somebody talks to them, and the labyrinth's riddles.
 - **Recipes**: the crafting books and the soulstone's equipment.
 - **Players**: the players of a server's world, changed through the server, running or stopped.
 - **How things look**: an item or NPC can have an `alpha` (0 to 255, how see-through it is drawn; 0 = not set, solid)
@@ -58,7 +58,7 @@ ten minutes; without a display the screens are skipped).
 
 1. Start Studio. The map opens on the town. Scroll by dragging with the right or middle mouse button; zoom with
    the wheel. Press **Ctrl+F** to jump to a place, an area, an item or an NPC by name or number.
-2. Pick a workspace on the left rail (Terrain Builder, Move, Flags, Zones, Areas, Items, Pentagrams, Portals, Spawners, Loot, Poles, Shrines, NPCs, Quests, Talk, Recipes, Art, Players). Each offers only the tools
+2. Pick a workspace on the left rail (Terrain Builder, Move, Flags, Zones, Areas, Items, Pentagrams, Portals, Spawners, Loot, Poles, Shrines, NPCs, Quests, Dialogue, Recipes, Art, Players). Each offers only the tools
    it needs, and the line over the map says in words what the next click does.
 3. In the Terrain Builder, choose the Pencil, pick a sprite in the grid and click or drag on the map. **Ctrl+Z** undoes,
    **Ctrl+Y** redoes. A drag is one step.
@@ -228,7 +228,7 @@ are the row at the top of the left panel, the same everywhere.
 | Shrines | the shrines of Kwai that strengthen a Seyan'Du's sword | Select, Place | the shrines by bit with name and place, filter, only the ones with a problem; New shrine | name, the bit (and "Use free bit"). New shrine: pick the side the door is on (North, East, South, West), name it, click the map: the whole room is built (floor, walls, door, two candles, the shrine, flags) and the shrine gets the next free bit, so it counts for every Seyan'Du's tally |
 | NPCs | characters on the map | Select, Place | the NPCs or their kinds, filtered | the NPC's place and own values, or the kind's fields |
 | Quests | what NPCs ask for and give | none: the quest's form fills the middle | the quests, New, Duplicate, Delete | what is wrong with it, its NPCs on the map |
-| Talk | what NPCs answer, the riddles, the notes on the labyrinth's switches | none: the answers fill the middle | Words, Riddles, Switch notes; the topics, New, Delete, a search box | what is wrong with it, who knows it, a sentence to try |
+| Dialogue | what NPCs answer, the riddles, the notes on the labyrinth's switches | none: the answers fill the middle | Words, Riddles, Switch notes; the topics, New, Delete, a search box | what is wrong with it, who knows it, a sentence to try |
 | Recipes | crafting | none: a table editor fills the middle | the books and the soulstone's list | what the book is for |
 | Art | pictures that have a name (see [Adding new art](#adding-new-art)) | none: the pictures fill the middle | the art, Add new art, Export a character | its name, what it is to the light, use it, remove it |
 | Players | the players of a server's world | none: the player's record fills the middle | which server, and its players | who it is, the login file, new login keys |
@@ -274,7 +274,7 @@ tool: pick Pencil, Rectangle or Fill to paint.
 | foreground 0 | removes the foreground |
 | Floor "Variants" | grass, street, parquet, stone, jungle and a few more grounds put down one of their look-alikes (`src/world/ground.h`); untick it for the exact sprite |
 | Ctrl+Z, Ctrl+Y (Ctrl+Shift+Z) | undo, redo (a drag is one step) |
-| Ctrl+S | writes every changed file into the content folder (chunks, items, NPCs, areas, quests, talk, recipes; a chunk that became empty loses its file) |
+| Ctrl+S | writes every changed file into the content folder (chunks, items, NPCs, areas, quests, dialogue, recipes; a chunk that became empty loses its file) |
 | Ctrl+P | saves, and has the server load the content folder (*File > Push to server*) |
 
 #### Select by layer, the wand
@@ -319,9 +319,9 @@ Quests that collect or deliver need a quest item: "Create quest item" makes
 one that looks like an item there is. "Check map" lists the quests whose
 NPC, item or area is gone.
 
-#### Talk
+#### Dialogue
 
-The Talk workspace edits `content/knowledge`. A topic is what NPCs know about: an
+The Dialogue workspace edits `content/knowledge`. A topic is what NPCs know about: an
 NPC answers its own topic ("What it knows about" in its form) and what everyone
 knows, up to its level. An answer has the words that must be said, those that may
 be said with it (`?` and `!` are the marks, `$` the NPC's name), what the NPC says

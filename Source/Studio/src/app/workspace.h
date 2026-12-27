@@ -36,8 +36,8 @@ enum class Workspace {
     Poles,      /* the experience poles: where they stand, their bit and their experience; new ones */
     Shrines,    /* the shrines of Kwai: where they stand, their bit; new ones come with their room */
     Npcs,
-    Quests, /* what NPCs ask of players and give for it */
-    Talk,   /* what NPCs answer, the riddles, the switches' notes */
+    Quests,   /* what NPCs ask of players and give for it */
+    Dialogue, /* what NPCs answer, the riddles, the switches' notes */
     Recipes,
     Art,    /* the pictures added to the game, and adding new ones */
     Players /* the players of a server's world: not content, changed through the server */

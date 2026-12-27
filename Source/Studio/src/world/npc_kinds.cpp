@@ -98,7 +98,7 @@ std::vector<std::string> character_users(const MapData &map, int number)
     for (const KnowledgeTopic &topic : map.knowledge.topics) {
         if (std::any_of(topic.answers.begin(), topic.answers.end(),
                         [number](const KnowledgeAnswer &a) { return a.npc == number; })) {
-            out.push_back("topic " + std::to_string(topic.number) + " (" + topic.name + ") under Talk");
+            out.push_back("topic " + std::to_string(topic.number) + " (" + topic.name + ") under Dialogue");
         }
     }
     return out;

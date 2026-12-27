@@ -136,6 +136,8 @@ struct AreaUi {
 std::string area_list(Editor &ed, MapData &map, AreaUi &ui, int centre_x, int centre_y);
 std::string area_panel(Editor &ed, MapData &map, AreaUi &ui);
 
+/* the width of the rail: the longest name, Dialogue, has a little room on both sides */
+constexpr float RAIL = 72;
 /* the workspace rail down the window's left side; returns true when another was chosen */
 bool workspace_rail(Workspace &current, float height, const ToolIcons &icons);
 /* the workspace, tool and brush in words ("Flags - Pencil - set MOVEBLOCK") */

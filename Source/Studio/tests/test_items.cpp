@@ -456,18 +456,18 @@ TEST_CASE("a ready-made object is painted with what it blocks, until another pic
     Editor ed(map);
     ArtLibrary art;
 
-    art.entries.push_back({"Old Oak", ArtKind::Wall, 1238, 2, 0, MF_MOVEBLOCK | MF_SIGHTBLOCK});
-    art.entries.push_back({"Hedge", ArtKind::Wall, 40000, 4, 0, MF_MOVEBLOCK});
-    art.entries.push_back({"Oak door", ArtKind::Object, 40010, 1, 0});
+    art.entries.push_back({"Old Oak", ArtKind::Wall, {1238, 1239}, 1, 0, MF_MOVEBLOCK | MF_SIGHTBLOCK});
+    art.entries.push_back({"Hedge", ArtKind::Wall, {40000, 40005}, 0, 0, MF_MOVEBLOCK});
+    art.entries.push_back({"Oak door", ArtKind::Object, {40010}});
     const std::vector<Scenery> all = scenery(art, "");
 
     REQUIRE(all.size() == 3); /* a door is no scenery */
     CHECK(all[0].name == "Hedge 1");
     CHECK(all[1].name == "Hedge 2");
-    CHECK(all[1].sprite == 40002);
+    CHECK(all[1].sprite == 40005);
     CHECK(all[1].entry == 1);
     CHECK(scenery(art, "OAK").size() == 1);
-    CHECK(scenery(art, "40002").empty()); /* a number is no name */
+    CHECK(scenery(art, "40005").empty()); /* a number is no name */
     const Scenery oak = all[2];
 
     ed.brush.layer = Layer::Fsprite;

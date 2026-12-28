@@ -75,5 +75,6 @@ struct Opened {
 };
 
 using Names = std::vector<std::string>;
+using Numbers = std::vector<int>;
 
 #endif

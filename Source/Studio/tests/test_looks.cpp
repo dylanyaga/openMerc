@@ -44,13 +44,13 @@ TEST_CASE("a look is a character of the art library; what else somebody wears is
     const Npc &someone = map.npcs[0];
 
     REQUIRE(someone.sprite > 0);
-    art.entries.push_back({"Grass", ArtKind::Floor, someone.sprite, 4, 0});
+    art.entries.push_back({"Grass", ArtKind::Floor, {someone.sprite}});
     CHECK(looks(map, art).empty());
     CHECK_FALSE(is_look(art, someone.sprite));
     art.entries.clear();
-    art.entries.push_back({"Templar (M)", ArtKind::Character, someone.sprite, 1024, 0});
-    art.entries.push_back({"Amber Knight", ArtKind::Character, 60000, 1024, 0});
-    art.entries.push_back({"Lamp", ArtKind::Object, 40000, 1, 0});
+    art.entries.push_back({"Templar (M)", ArtKind::Character, {someone.sprite}});
+    art.entries.push_back({"Amber Knight", ArtKind::Character, {60000}});
+    art.entries.push_back({"Lamp", ArtKind::Object, {40000}});
     const std::vector<Look> all = looks(map, art);
 
     REQUIRE(look_of(all, someone.sprite));
@@ -103,7 +103,7 @@ TEST_CASE("every character of the game wears a look that has a name and all its 
         CAPTURE(look.sprite);
         CHECK((look.sprite - 2000) % 1024 == 0); /* the server counts in sets */
         const bool named = std::any_of(art.entries.begin(), art.entries.end(), [&](const Art &a) {
-            return a.kind == ArtKind::Character && a.first == look.sprite && a.name == look.name;
+            return a.kind == ArtKind::Character && a.first() == look.sprite && a.name == look.name;
         });
 
         CHECK(named);
@@ -118,8 +118,8 @@ TEST_CASE("an NPC gets another look by its name, without a number")
 {
     Sitting s(Workspace::Npcs);
 
-    s.project.art.entries.push_back({"Amber Knight", ArtKind::Character, 60000, 1024, 0});
-    s.project.art.entries.push_back({"Templar (M)", ArtKind::Character, 4048, 1024, 0});
+    s.project.art.entries.push_back({"Amber Knight", ArtKind::Character, {60000}});
+    s.project.art.entries.push_back({"Templar (M)", ArtKind::Character, {4048}});
     s.look_at(552, 503);
     s.click(552, 503); /* the guard */
     REQUIRE(s.picks().npcs.selected >= 0);

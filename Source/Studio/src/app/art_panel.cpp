@@ -89,7 +89,7 @@ void export_window(ArtUi &ui, const ArtEnv &env)
 void choose_again(ArtUi &ui, const ArtEnv &env, int first)
 {
     const std::vector<Art> &all = env.wizard.library->entries;
-    const auto at = std::ranges::find(all, first, &Art::first);
+    const auto at = std::ranges::find_if(all, [first](const Art &a) { return a.first() == first; });
 
     ui.selected = at == all.end() ? -1 : (int)(at - all.begin());
     ui.name_for = -1;
@@ -116,7 +116,7 @@ void name_box(ArtUi &ui, const ArtEnv &env, const Art &a)
     if (!ImGui::IsItemDeactivatedAfterEdit() || name_of(a) == ui.name) {
         return;
     }
-    const int first = a.first;
+    const int first = a.first();
     const bool is_character = a.kind == ArtKind::Character;
 
     ui.note.clear();
@@ -129,9 +129,9 @@ void name_box(ArtUi &ui, const ArtEnv &env, const Art &a)
 }
 
 /* tells of the pictures of a new asset, and chooses it */
-void is_new(ArtUi &ui, const ArtEnv &env, int first, int count)
+void is_new(ArtUi &ui, const ArtEnv &env, int first)
 {
-    for (int nr = first; nr < first + count; nr++) {
+    for (const int nr : env.wizard.library->at(first)->numbers) {
         if (env.wizard.files->has_file(nr)) {
             env.added(nr);
         }
@@ -168,7 +168,7 @@ bool variant_window(ArtUi &ui, const ArtEnv &env, const Art &a)
         const int first = add_variant(*env.wizard.files, *env.wizard.library, base, ui.variant, ui.variant_note);
 
         if (first > 0) {
-            is_new(ui, env, first, env.wizard.library->at(first)->count);
+            is_new(ui, env, first);
             made = true;
             ImGui::CloseCurrentPopup();
         }
@@ -198,19 +198,13 @@ bool change_buttons(ArtUi &ui, const ArtEnv &env, const Art &a)
         ui.variant_note.clear();
         ImGui::OpenPopup(variant_title(a));
     }
-    const int first = a.first;
+    const int first = a.first();
 
     if (replace_window(ui.replace, env, a)) {
         choose_again(ui, env, first);
         return true;
     }
     return variant_window(ui, env, a);
-}
-
-/* the number of the picture the page shows, or of the first where it shows them all by itself */
-int shown_picture(const ArtUi &ui, const Art &a)
-{
-    return a.first + (a.status == ART_PAIR ? (int)ui.in_use : std::clamp(ui.wall, 0, still_pictures(a) - 1));
 }
 
 /* what a wall blocks, and what the picture that is shown is to the light */
@@ -255,14 +249,16 @@ std::string what_it_is(const Art &a)
     if (a.kind == ArtKind::Character) {
         return "Character";
     }
+    const int count = a.upright();
+
     if (a.kind == ArtKind::Floor) {
-        return a.count == 1 ? "Ground tile" : std::to_string(a.count) + " ground tiles";
+        return count == 1 ? "Ground tile" : std::to_string(count) + " ground tiles";
     }
     if (a.kind == ArtKind::Wall) {
-        return a.count <= 2 ? "Scenery" : std::to_string(a.count / 2) + " pieces of scenery";
+        return count == 1 ? "Scenery" : "Scenery, " + std::to_string(count) + " pictures";
     }
     if (a.kind == ArtKind::Screen) {
-        return a.count == 1 ? "Picture on the screen" : std::to_string(a.count) + " pictures on the screen";
+        return count == 1 ? "Picture on the screen" : std::to_string(count) + " pictures on the screen";
     }
     if (a.status == ART_PAIR) {
         return "Object with two states";
@@ -270,14 +266,23 @@ std::string what_it_is(const Art &a)
     if (const ObjectAnim *anim = a.status > 0 ? object_anim(a.status) : nullptr) {
         return std::string("Animated object, ") + anim->name;
     }
-    return a.count == 1 ? "Still object" : "Still object, " + std::to_string(a.count) + " pictures";
+    return count == 1 ? "Still object" : "Still object, " + std::to_string(count) + " pictures";
 }
 
 } // namespace
 
 int still_pictures(const Art &art)
 {
-    return (art.kind == ArtKind::Object && !art.status) || art.kind == ArtKind::Screen ? art.count : 1;
+    const bool by_itself = art.status || art.kind == ArtKind::Floor || art.kind == ArtKind::Character;
+
+    return by_itself ? 1 : art.upright();
+}
+
+int shown_picture(const ArtUi &ui, const Art &art)
+{
+    const int at = art.status == ART_PAIR ? (int)ui.in_use : std::clamp(ui.picture, 0, still_pictures(art) - 1);
+
+    return art.numbers[(size_t)at];
 }
 
 void art_list(ArtUi &ui, const ArtEnv &env)
@@ -288,9 +293,7 @@ void art_list(ArtUi &ui, const ArtEnv &env)
         ui.wizard.frame.start();
     }
     if (const int first = art_wizard(ui.wizard, env.wizard); first > 0) {
-        const bool is_character = env.wizard.library->at(first)->kind == ArtKind::Character;
-
-        is_new(ui, env, first, is_character ? CHARACTER_BLOCK : (int)ui.wizard.fitted.size());
+        is_new(ui, env, first);
     }
     if (ImGui::Button("Export character...", ImVec2(-1, 0))) {
         ui.export_note.clear();
@@ -352,17 +355,17 @@ void art_preview(ArtUi &ui, const ArtEnv &env)
         return;
     }
     if (a->kind == ArtKind::Character) {
-        const int first = a->first;
+        const int first = a->first();
 
         char_grid([&env, first](int offset) { return env.store->get(first + offset); }, ui.run);
         return;
     }
     const ObjectAnim *anim = a->status > 0 ? object_anim(a->status) : nullptr;
-    int nr = a->first;
+    int nr = shown_picture(ui, *a);
 
     if (a->kind == ArtKind::Floor) {
-        for (int i = 0; i < a->count; i++) {
-            if (const Sprite *s = env.store->get(a->first + i)) {
+        for (const int one : a->numbers) {
+            if (const Sprite *s = env.store->get(one)) {
                 scene.mix.push_back(s);
             }
         }
@@ -374,27 +377,19 @@ void art_preview(ArtUi &ui, const ArtEnv &env)
             ImGui::Checkbox("Walls hidden", &ui.hidden);
             ImGui::SameLine();
         }
-        if (a->count > 2) {
-            ImGui::SetNextItemWidth(160);
-            ImGui::SliderInt("Wall", &ui.wall, 0, a->count / 2 - 1);
-            ImGui::SameLine();
-        }
-        ui.wall = std::clamp(ui.wall, 0, std::max(a->count / 2 - 1, 0));
-        nr += ui.wall * 2;
         nr = ui.hidden ? sprites.low(nr) : nr;
         scene.row = true;
     } else if (a->status == ART_PAIR) {
         ImGui::Checkbox("In use", &ui.in_use);
         ImGui::SameLine();
-        nr += ui.in_use;
     } else if (anim) {
         nr = env.wizard.files->sprites().after(nr, (int)(SDL_GetTicks() / 100) % anim->frames);
-    } else if (still_pictures(*a) > 1) {
+    }
+    if (const int choice = still_pictures(*a); choice > 1) {
         ImGui::SetNextItemWidth(160);
-        ImGui::SliderInt("Picture", &ui.wall, 0, a->count - 1);
+        ImGui::SliderInt("Picture", &ui.picture, 0, choice - 1);
         ImGui::SameLine();
-        ui.wall = std::clamp(ui.wall, 0, a->count - 1);
-        nr += ui.wall;
+        ui.picture = std::clamp(ui.picture, 0, choice - 1);
     }
     ImGui::SetNextItemWidth(200);
     ImGui::SliderFloat("Zoom", &ui.zoom, 1, 6, "%.0fx");
@@ -420,7 +415,7 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
     if (const std::string &base = sprite_of(*env.wizard.files, *a).variant_of; !base.empty()) {
         ImGui::TextWrapped("A %s of %s", a->kind == ArtKind::Character ? "copy" : "variant", base.c_str());
     }
-    if (const Sprite *s = env.store->get(a->first)) {
+    if (const Sprite *s = env.store->get(a->first())) {
         ImGui::Text("%d x %d pixels", s->w, s->h);
     }
     if (!a->figure.empty()) {
@@ -428,10 +423,11 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
                            a->figure.c_str());
     }
     const NumberedSprites &sprites = env.wizard.files->sprites();
-    const bool is_one = a->kind == ArtKind::Character || a->count == 1;
+    const bool all_at_once = a->status > 0 || (a->kind == ArtKind::Floor && a->upright() > 1);
+    const int last = a->numbers[(size_t)a->upright() - 1];
 
-    ImGui::TextWrapped("%s%s", sprite_name(sprites, a->first).c_str(),
-                       is_one ? "" : (" to " + sprite_name(sprites, a->first + a->count - 1)).c_str());
+    ImGui::TextWrapped("%s%s", sprite_name(sprites, shown_picture(ui, *a)).c_str(),
+                       all_at_once ? (" to " + sprite_name(sprites, last)).c_str() : "");
     ImGui::Spacing();
     if (a->kind != ArtKind::Screen && ImGui::Button(a->kind == ArtKind::Character ? "Create NPC..."
                                                     : a->kind == ArtKind::Object  ? "Create item..."

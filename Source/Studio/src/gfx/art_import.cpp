@@ -221,7 +221,7 @@ const NamedSprite &sprite_of(const SpriteFiles &files, const Art &art)
 {
     const SpriteBook &book = files.sprites().book();
 
-    return book.sprites()[(size_t)files.sprites().picture(art.first)->sprite];
+    return book.sprites()[(size_t)files.sprites().picture(art.first())->sprite];
 }
 
 int add_art(SpriteFiles &files, ArtLibrary &library, const Art &art, const std::vector<SDL_Surface *> &pics,
@@ -459,7 +459,7 @@ bool save_art(SpriteFiles &files, ArtLibrary &library, const Art &art, int shown
     std::set<const SpritePicture *> its;
     std::vector<PartFacts> pictures;
 
-    for (int nr = art.first; nr < art.first + art.count; nr++) {
+    for (const int nr : art.numbers) {
         its.insert(files.sprites().picture(nr));
     }
     for (int i = sprite.first; i < sprite.first + sprite.count; i++) {
@@ -506,7 +506,7 @@ bool rename_art(SpriteFiles &files, ArtLibrary &library, const Art &art, const s
         Art now = art;
 
         now.name = typed;
-        return save_art(files, library, now, now.first, err);
+        return save_art(files, library, now, now.first(), err);
     }
     std::string to;
 

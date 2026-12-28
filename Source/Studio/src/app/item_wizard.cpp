@@ -35,7 +35,7 @@ void take_item_base(const MapData &map, ItemWizard &w, int base)
 {
     TomlTable fields = plain_draft(map, base);
 
-    if (w.art.first) {
+    if (w.art.first()) {
         apply_art(fields, w.art);
     }
     take_base(w.draft, base, std::move(fields));

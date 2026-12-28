@@ -168,7 +168,7 @@ TEST_CASE("add a new NPC: the template is off the map, placing it makes an NPC, 
     TomlTable draft = npc_draft(map, npc_role_bases(map)[0][0]);
 
     set_npc_text(draft, "Odd Beast", "A beast.");
-    const ArtLibrary with{{{"Beast", ArtKind::Character, (int)table_int(draft, "sprite"), 1024, 0}}}, without;
+    const ArtLibrary with{{{"Beast", ArtKind::Character, {(int)table_int(draft, "sprite")}}}}, without;
 
     CHECK(npc_problems(npc_roles()[0], draft, with).empty());
     CHECK(npc_problems(npc_roles()[0], draft, without) == std::vector<std::string>{"Choose a character's picture."});

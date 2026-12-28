@@ -1,4 +1,4 @@
-shows = "lit"
+shows = "dim"
 light = "wall"
 flame = 32
 dim.flame = 31

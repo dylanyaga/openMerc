@@ -12,8 +12,8 @@
  **************************************************************************/
 
 /* The game's art by name: its characters, things, scenery (walls, trees, tables), ground and icons, read from the folder of
-   sprites (Common/sprite_book.h). The map and the items still know a picture by its number: an asset is a sprite with the
-   numbers its pictures have. */
+   sprites (Common/sprite_book.h). The map and the items know a picture by its number: an asset is a sprite with the numbers
+   its pictures have. */
 #ifndef STUDIO_ART_LIBRARY_H
 #define STUDIO_ART_LIBRARY_H
 
@@ -26,20 +26,22 @@
 enum class ArtKind {
     Object,   /* an item or a thing standing on a tile */
     Floor,    /* a ground picture */
-    Wall,     /* a wall or a tree: the full picture, then the lowered one */
+    Wall,     /* a wall, a tree, a table */
     Screen,   /* a spell's icon, an effect, a part of the client's windows: nothing that is put on the map */
-    Character /* an animation set: a block of CHARACTER_BLOCK numbers */
+    Character /* an animation set */
 };
 
 constexpr int ART_PAIR = -1; /* an object's two pictures: at rest and in use (item sprite[0] and [1]) */
 
-/* one asset: a sprite's pictures whose numbers follow each other. A sprite whose numbers do not is more than one. */
+/* one asset: a sprite */
 struct Art {
     std::string
             name; /* what a person reads: a character's title, else the sprite's name without the folder of its kind */
     ArtKind kind = ArtKind::Object;
-    int first = 0;       /* the first sprite number */
-    int count = 1;       /* the numbers it holds from there */
+    /* its pictures' numbers: the one that stands for it first, those drawn instead while walls are hidden last. A
+       character's are those of its places, one after the other. */
+    std::vector<int> numbers = {};
+    int lowered = 0;     /* how many of the last ones are drawn instead */
     int status = 0;      /* an object's animation: the item status that plays it */
     uint32_t blocks = 0; /* a wall: the map flags painted with it, MF_MOVEBLOCK and MF_SIGHTBLOCK */
     ArtLight light;
@@ -48,9 +50,14 @@ struct Art {
     std::string figure = {};
     std::string sprite = {}; /* its name in the folder: things/doors/orange */
 
-    bool has(int nr) const
+    int first() const
     {
-        return nr >= first && nr < first + count;
+        return numbers.empty() ? 0 : numbers.front();
+    }
+    /* how many are not lowered ones */
+    int upright() const
+    {
+        return (int)numbers.size() - lowered;
     }
 };
 

@@ -103,7 +103,7 @@ void Desk::sprite_added(int nr)
     store.forget(nr);
     view.forget_sprite(nr);
     if (has && has->kind == ArtKind::Character) { /* a character's pictures are not offered for items or tiles */
-        sprite_names().name(has->first, has->name);
+        sprite_names().name(has->first(), has->name);
         return;
     }
     if (!has) { /* the sprite chooser made it */
@@ -144,13 +144,13 @@ void Desk::follow_art()
         return;
     }
     const auto same = [](const ArtLibrary &in, const Art &a) {
-        const Art *there = in.at(a.first);
+        const Art *there = in.at(a.first());
 
-        return there && there->first == a.first;
+        return there && there->first() == a.first();
     };
 
     for (const Art &a : before.entries) {
-        for (int nr = a.first; !same(project.art, a) && nr < a.first + a.count; nr++) {
+        for (const int nr : same(project.art, a) ? std::vector<int>() : a.numbers) {
             sprite_removed(nr);
         }
     }
@@ -160,16 +160,16 @@ void Desk::follow_art()
         if (is_new) {
             added += (added.empty() ? "" : ", ") + a.name;
         }
-        for (int nr = a.first; (is_new || !a.figure.empty()) && nr < a.first + a.count; nr++) {
+        for (const int nr : is_new || !a.figure.empty() ? a.numbers : std::vector<int>()) {
             if (project.files.has_file(nr)) { /* a figure's pictures may be others now */
                 sprite_added(nr);
             }
         }
     }
     if (art.selected >= 0 && art.selected < (int)before.entries.size()) { /* the list may be in another order */
-        const int first = before.entries[(size_t)art.selected].first;
+        const int first = before.entries[(size_t)art.selected].first();
         const auto now = std::find_if(project.art.entries.begin(), project.art.entries.end(),
-                                      [first](const Art &a) { return a.first == first; });
+                                      [first](const Art &a) { return a.first() == first; });
 
         art.selected = now == project.art.entries.end() ? -1 : (int)(now - project.art.entries.begin());
         art.name_for = -1;

@@ -24,6 +24,7 @@
 
      title = "Orange door"           what a person reads; without it the name
      shows = "shut"                  the part that stands for the sprite where none is named
+                                     (of two states the one at rest: a door is shut, a lamp out)
      variant_of = "walls/stone_1"    each picture and each line it does not have is that sprite's
      blocks = "way and sight"        what a wall blocks where it is painted: nothing, way, sight, way and sight
      light = "wall"                  what it is to the light: thing, wall, window, arch, no shadow, door north-south or

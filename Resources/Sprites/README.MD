@@ -44,7 +44,7 @@ The text file has a line for each thing worth saying. A line for one part begins
 | `glass = [[8, 31, 51], [9, 31, 51]]` | where the glass is in the picture: for each column its number, the first row and the last row |
 | `image_at = [-10, 10]` | who stands straight before the mirror is seen so many pixels to the right of and below where he stands, so that he is in the middle of the glass |
 | `plays = 2` | its pictures are an animation of this kind |
-| `shows = "shut"` | the part that stands for the sprite |
+| `shows = "shut"` | the part that stands for the sprite; of two states the one at rest: a door is shut, a lamp out |
 | `variant_of = "scenery/walls/stone_1"` | it is like that sprite in every picture and line that it does not have itself, but for `figure` |
 | `figure = "dwarf"` | Sprite Studio draws it from `Resources/Figures/dwarf.toml` |
 

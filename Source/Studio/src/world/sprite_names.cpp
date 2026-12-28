@@ -25,7 +25,7 @@ void SpriteNames::build(const MapData &map, const ArtLibrary &art)
 
     for (const Art &a : art.entries) {
         if (a.kind == ArtKind::Character) {
-            add(a.first, a.name);
+            add(a.first(), a.name);
         }
     }
     for (const ItemTemplate &t : map.item_templates) {

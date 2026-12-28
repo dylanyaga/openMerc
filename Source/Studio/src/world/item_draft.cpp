@@ -75,7 +75,7 @@ void apply_art(TomlTable &fields, const Art &art)
     TomlValue sprite, status;
 
     sprite.type = status.type = TomlValue::Type::array;
-    sprite.array = {int_value(art.first), int_value(art.status == ART_PAIR ? art.first + 1 : two ? art.first : 0)};
+    sprite.array = {int_value(art.first()), int_value(art.status == ART_PAIR ? art.numbers[1] : two ? art.first() : 0)};
     status.array = {int_value(anim), int_value(anim)};
     table_set(fields, "sprite", sprite);
     table_set(fields, "status", status);

@@ -46,12 +46,12 @@ std::map<std::string, SDL_Surface *> by_file(const SpriteFiles &files, const Art
         std::string file;
 
         if (art.kind == ArtKind::Character) {
-            file = own_file(sprite_of(files, art), number - art.first);
+            file = own_file(sprite_of(files, art), number - art.first());
         } else if (const SpritePicture *const old = files.sprites().picture(number)) {
             file = old->name;
         }
         if (file.empty()) {
-            err = "Picture " + std::to_string(number - art.first) +
+            err = "Picture " + std::to_string(number - art.first()) +
                   " has no place: this character has one picture for each direction it stands in.";
             return {};
         }
@@ -94,7 +94,7 @@ std::map<int, std::string> numbered_files(const Art &character, const std::vecto
     std::map<int, std::string> out;
 
     for (const auto &[offset, file] : offset_files(files, err)) {
-        out[character.first + offset] = file;
+        out[character.first() + offset] = file;
     }
     return out;
 }

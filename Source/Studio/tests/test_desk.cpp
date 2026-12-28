@@ -634,12 +634,12 @@ TEST_CASE("an object with several pictures: the one the Art page shows is used f
     CHECK(s.screen->has("Picture"));
     CHECK(s.screen->shows("Still object, 2 pictures"));
     CHECK(s.screen->shows("Resources/Figures/dwarf.toml"));
-    s.desk->art.wall = 1;
+    s.desk->art.picture = 1;
     s.screen->frame();
     s.screen->click("Create item...");
     CHECK(s.desk->workspace == Workspace::Items);
-    CHECK(s.desk->picks.item_wizard.art.first == 701);
-    CHECK(s.project.art.at(700)->first == 700);
+    CHECK(s.desk->picks.item_wizard.art.numbers == std::vector<int>{701});
+    CHECK(s.project.art.at(700)->first() == 700);
 }
 
 TEST_CASE("the Art page: a sprite gets another name and stays the chosen one; one that nothing uses can be removed")
@@ -745,13 +745,16 @@ TEST_CASE("the Art page offers the look while walls are hidden for what has a lo
     CHECK_FALSE(s.screen->has("Walls hidden"));
 }
 
-TEST_CASE("only a still object has pictures to choose from")
+TEST_CASE("only what stands still has pictures to choose from, and not the lowered one")
 {
-    CHECK(still_pictures({"Prisoner", ArtKind::Object, 700, 2, 0}) == 2);
-    CHECK(still_pictures({"Lamp", ArtKind::Object, 710, 1, 0}) == 1);
-    CHECK(still_pictures({"Door", ArtKind::Object, 720, 2, ART_PAIR}) == 1);
-    CHECK(still_pictures({"Fire", ArtKind::Object, 730, 8, 2}) == 1);
-    CHECK(still_pictures({"Rock", ArtKind::Wall, 740, 4, 0}) == 1);
+    CHECK(still_pictures({"Prisoner", ArtKind::Object, {700, 701}}) == 2);
+    CHECK(still_pictures({"Lamp", ArtKind::Object, {710}}) == 1);
+    CHECK(still_pictures({"Door", ArtKind::Object, {720, 721}, 0, ART_PAIR}) == 1);
+    CHECK(still_pictures({"Fire", ArtKind::Object, {730, 731}, 0, 2}) == 1);
+    CHECK(still_pictures({"Rock", ArtKind::Wall, {740, 741}, 1}) == 1);
+    CHECK(still_pictures({"Table", ArtKind::Wall, {750, 751}}) == 2);
+    CHECK(still_pictures({"Moss", ArtKind::Floor, {760, 761}}) == 1);
+    CHECK(still_pictures({"Runes", ArtKind::Screen, {770, 771}}) == 2);
 }
 
 TEST_CASE("a character that Sprite Studio puts into the game is there at once, and so is a new picture of it")

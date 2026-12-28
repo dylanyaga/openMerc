@@ -222,7 +222,7 @@ TEST_CASE("a character's frames: 392 pictures at the offsets the client draws")
     CHECK(have == offsets);
 }
 
-TEST_CASE("the art library: a sprite is an asset with the numbers its pictures have, by name")
+TEST_CASE("the art library: a sprite is an asset with the numbers its pictures have, wherever those are, by name")
 {
     const SpriteFolder f("studio-test-art");
 
@@ -242,8 +242,12 @@ TEST_CASE("the art library: a sprite is an asset with the numbers its pictures h
     f.sprite(770, "items/ring.active.1");
     f.sprite(771, "items/ring.active.2");
     f.sprite(780, "ground/moss.1");
-    f.sprite(790, "ground/moss.2"); /* a later one of a row is no asset, nor is a lowered one */
-    f.sprite(795, "things/wall.low");
+    f.sprite(790, "ground/moss.2");
+    f.sprite(795, "things/wall.low"); /* what is left of a wall that is gone */
+    f.sprite(720 - 5, "things/chest.shut");
+    f.sprite(720 - 8, "things/chest.open");
+    f.sprite(720 - 6, "things/chest.broken");
+    f.facts("things/chest", "shows = \"shut\"\n");
     f.sprite(796, "icons/spell");
     f.sprite(64464, "characters/dwarf/stand/up");
     f.facts("characters/dwarf/dwarf", "title = \"Old Dwarf\"\nfigure = \"old_dwarf\"\n");
@@ -253,29 +257,35 @@ TEST_CASE("the art library: a sprite is an asset with the numbers its pictures h
     for (const Art &a : o.library.entries) {
         names.push_back(a.name);
     }
-    CHECK(names == Names{"brick", "fire", "gate", "lamps/old", "moss", "Old Dwarf", "ring", "ring.active", "spell"});
+    CHECK(names == Names{"brick", "chest", "fire", "gate", "lamps/old", "moss", "Old Dwarf", "ring", "spell", "wall"});
     CHECK(o.art("brick").kind == ArtKind::Wall);
-    CHECK(o.art("brick").count == 2);
+    CHECK(o.art("brick").numbers == Numbers{720, 721});
+    CHECK(o.art("brick").upright() == 1);
     CHECK(o.art("brick").blocks == MF_MOVEBLOCK);
     CHECK(o.art("fire").status == 2);
-    CHECK(o.art("fire").count == 8);
+    CHECK(o.art("fire").numbers == Numbers{750, 752, 754, 756, 751, 753, 755, 757}); /* the lowered ones last */
+    CHECK(o.art("fire").upright() == 4);
     CHECK(o.art("gate").status == ART_PAIR);
+    CHECK(o.art("gate").numbers == Numbers{710, 711});
+    CHECK(o.art("chest").numbers == Numbers{715, 714, 712}); /* the one it shows first */
+    CHECK(o.art("chest").status == 0);
     CHECK(o.art("gate").light.form == ArtForm::DoorX);
     CHECK(o.art("lamps/old").kind == ArtKind::Object);
     CHECK(o.art("lamps/old").light.flame == 12);
     CHECK(o.art("lamps/old").sprite == "things/lamps/old");
     CHECK(o.art("moss").kind == ArtKind::Floor);
-    CHECK(o.art("moss").count == 1);
+    CHECK(o.art("moss").numbers == Numbers{780, 790});
     CHECK(o.art("Old Dwarf").kind == ArtKind::Character);
-    CHECK(o.art("Old Dwarf").count == CHARACTER_BLOCK);
+    CHECK(o.art("Old Dwarf").first() == 64464);
+    CHECK(o.art("Old Dwarf").numbers.size() == (size_t)CHARACTER_PLACES);
     CHECK(o.art("Old Dwarf").figure == "old_dwarf");
-    CHECK(o.art("ring").count == 1);
-    CHECK(o.art("ring.active").first == 770);
-    CHECK(o.art("ring.active").status == 0); /* its pictures are a row, not a pair */
+    CHECK(o.art("ring").numbers == Numbers{760, 770, 771});
+    CHECK(o.art("wall").numbers == Numbers{795});
+    CHECK(o.art("wall").upright() == 1); /* it stands for the sprite */
     CHECK(o.library.at(711) == &o.art("gate"));
-    CHECK(o.library.at(64464 + 1023) == &o.art("Old Dwarf"));
+    CHECK(o.library.at(64464 + 447) == &o.art("Old Dwarf"));
+    CHECK_FALSE(o.library.at(64464 + 448));
     CHECK(o.art("spell").kind == ArtKind::Screen);
-    CHECK_FALSE(o.library.at(795));
 }
 
 TEST_CASE("the numbers of the sprites that are there are not given out")
@@ -411,7 +421,7 @@ TEST_CASE("added art gets the name that was typed, numbers in a row, and can be 
     REQUIRE(add_art(o.files, o.library, art, pics, o.err) == FIRST_NEW_SPRITE + 2);
     CHECK(o.name_of(FIRST_NEW_SPRITE + 2) == "things/lamps/old_lamp");
     CHECK(o.name_of(FIRST_NEW_SPRITE + 3) == "things/lamps/old_lamp.active");
-    CHECK(o.art("lamps/old_lamp").count == 2);
+    CHECK(o.art("lamps/old_lamp").numbers == Numbers{FIRST_NEW_SPRITE + 2, FIRST_NEW_SPRITE + 3});
     CHECK(o.art("lamps/old_lamp").status == ART_PAIR);
     CHECK_FALSE(fs::exists(f.dir / "things/lamps/old_lamp.toml"));                  /* it is what every thing is */
     REQUIRE(add_art(o.files, o.library, art, pics, o.err) == FIRST_NEW_SPRITE + 4); /* the name is taken */
@@ -452,9 +462,9 @@ TEST_CASE("what kind of art is added says what its pictures are called and what 
 
     CHECK(added({"Moss", ArtKind::Floor}, 1) == Names{"ground/moss"});
     CHECK(added({"Mud", ArtKind::Floor}, 3) == Names{"ground/mud.1", "ground/mud.2", "ground/mud.3"});
-    CHECK(added({"Oak", ArtKind::Wall, 0, 0, 0, MF_MOVEBLOCK}, 2) == Names{"scenery/oak", "scenery/oak.low"});
+    CHECK(added({"Oak", ArtKind::Wall, {}, 0, 0, MF_MOVEBLOCK}, 2) == Names{"scenery/oak", "scenery/oak.low"});
     CHECK(f.text("scenery/oak") == "blocks = \"way\"\n");
-    CHECK(added({"Hedge", ArtKind::Wall, 0, 0, 0, MF_SIGHTBLOCK}, 4) ==
+    CHECK(added({"Hedge", ArtKind::Wall, {}, 0, 0, MF_SIGHTBLOCK}, 4) ==
           Names{"scenery/hedge_1", "scenery/hedge_1.low", "scenery/hedge_2", "scenery/hedge_2.low"});
     CHECK(f.text("scenery/hedge_1") == "blocks = \"sight\"\n");
     CHECK(f.text("scenery/hedge_2") == "blocks = \"sight\"\n");
@@ -464,11 +474,11 @@ TEST_CASE("what kind of art is added says what its pictures are called and what 
     CHECK(o.name_of(table + 1) == "scenery/desk_2");
     CHECK(o.files.sprites().low(table) == table);
     CHECK(o.name_of(add_art(o.files, o.library, {"Bench", ArtKind::Wall}, {pics[0]}, o.err, 1)) == "scenery/bench");
-    CHECK(added({"Fire", ArtKind::Object, 0, 0, 2, 0, {ArtForm::Thing, 9}}, 4) ==
+    CHECK(added({"Fire", ArtKind::Object, {}, 0, 2, 0, {ArtForm::Thing, 9}}, 4) ==
           Names{"things/fire.1", "things/fire.2", "things/fire.3", "things/fire.4"});
     CHECK(f.text("things/fire") == "flame = 9\nplays = 2\n");
     CHECK(o.art("fire").status == 2);
-    CHECK(added({"Gate", ArtKind::Object, 0, 0, ART_PAIR, 0, {ArtForm::DoorY}}, 2) ==
+    CHECK(added({"Gate", ArtKind::Object, {}, 0, ART_PAIR, 0, {ArtForm::DoorY}}, 2) ==
           Names{"things/gate", "things/gate.active"});
     CHECK(f.text("things/gate") == "light = \"door west-east\"\nactive.light = \"thing\"\n"); /* open it is none */
     free_frames(pics);
@@ -480,8 +490,8 @@ TEST_CASE("what a sprite is, is changed in its file and nowhere else")
 
     f.sprite(700, "things/gate.shut");
     f.sprite(701, "things/gate.open");
-    f.sprite(720, "things/gate.broken"); /* its number is elsewhere: another asset */
-    f.facts("things/gate", "shows = \"shut\"\nlight = \"wall\"\n");
+    f.sprite(720, "things/gate.broken");
+    f.facts("things/gate", "shows = \"shut\"\nlight = \"wall\"\nbroken.light = \"arch\"\n");
     f.sprite(710, "things/fire.lit.1");
     f.sprite(711, "things/fire.lit.2");
     f.sprite(730, "things/fire.out");
@@ -493,10 +503,10 @@ TEST_CASE("what a sprite is, is changed in its file and nowhere else")
     Art gate = o.art("gate");
 
     gate.light.form = ArtForm::DoorX;
-    REQUIRE(save_art(o.files, o.library, gate, gate.first, o.err));
+    REQUIRE(save_art(o.files, o.library, gate, gate.first(), o.err));
     CHECK(light(700).form == ArtForm::DoorX);
     CHECK(light(701).form == ArtForm::Thing); /* the open one */
-    CHECK(light(720).form == ArtForm::Wall);  /* as it was */
+    CHECK(light(720).form == ArtForm::Arch);  /* it was another thing before, and stays that */
     CHECK(o.art("gate").light.form == ArtForm::DoorX);
     gate.light = {ArtForm::FenceY, -1, -10, 1};
     REQUIRE(save_art(o.files, o.library, gate, 701, o.err)); /* the open one is looked at: only that one */
@@ -507,23 +517,23 @@ TEST_CASE("what a sprite is, is changed in its file and nowhere else")
     CHECK(light(700).form == ArtForm::DoorY);
     CHECK(light(701).form == ArtForm::FenceY);
     CHECK(light(701).stand_x == -10);
-    CHECK(light(720).form == ArtForm::Wall);
+    CHECK(light(720).form == ArtForm::Arch);
     Art fire = o.art("fire");
 
-    REQUIRE(fire.first == 710);
+    REQUIRE(fire.first() == 710);
     fire.light.flame = 7;
-    REQUIRE(save_art(o.files, o.library, fire, fire.first, o.err));
+    REQUIRE(save_art(o.files, o.library, fire, fire.first(), o.err));
     CHECK(light(710).flame == 7);
     CHECK(light(711).flame == 7);
-    CHECK(light(730).flame == -1);
+    CHECK(light(730).flame == 7);
     fire.light = ArtLight();
-    REQUIRE(save_art(o.files, o.library, fire, fire.first, o.err)); /* nothing to say: no file */
+    REQUIRE(save_art(o.files, o.library, fire, fire.first(), o.err)); /* nothing to say: no file */
     CHECK_FALSE(fs::exists(f.dir / "things/fire.toml"));
     CHECK(f.files().size() == 8);
     REQUIRE(rename_art(o.files, o.library, o.art("dwarf"), "Old Dwarf", o.err)); /* a character has a title */
     CHECK(o.name_of(740) == "characters/dwarf");
     CHECK(f.text("characters/dwarf/dwarf") == "title = \"Old Dwarf\"\n");
-    CHECK(o.art("Old Dwarf").first == 740);
+    CHECK(o.art("Old Dwarf").first() == 740);
 }
 
 TEST_CASE("a sprite that is renamed is called so in the content's files and their backups; what is not saved stays so")
@@ -553,7 +563,7 @@ TEST_CASE("a sprite that is renamed is called so in the content's files and thei
     at.project.content = s.dir.string();
     at.map().tables.special_armor = {{1, "things/lamp.lit"}, {2, "things/lamp_post"}};
     const auto art = [&at](int first) {
-        return *std::ranges::find(at.project.art.entries, first, &Art::first);
+        return *at.project.art.at(first);
     };
 
     REQUIRE_MESSAGE(at.desk->art_env().rename(art(700), "Lamps/Lantern", err), err);
@@ -594,7 +604,7 @@ TEST_CASE("a sprite is renamed with all its files; its numbers stay, so what is 
     CHECK(f.files() == Names{"scenery/elm.png", "scenery/trees/old_oak.low.png", "scenery/trees/old_oak.png",
                              "scenery/trees/old_oak.toml"});
     CHECK(o.name_of(701) == "scenery/trees/old_oak.low");
-    CHECK(o.art("trees/old_oak").first == 700);
+    CHECK(o.art("trees/old_oak").first() == 700);
     CHECK(o.art("trees/old_oak").blocks == MF_MOVEBLOCK);
     CHECK_FALSE(rename_art(o.files, o.library, o.art("elm"), "trees/old oak", o.err)); /* there is one */
     CHECK(o.err.find("already") != std::string::npos);
@@ -638,7 +648,7 @@ TEST_CASE("a character: exported, added back into a block of its own, the same p
     CHECK(o.files.all().size() == 392);
     CHECK(o.name_of(64464) == "characters/big_rat");
     CHECK(fs::exists(f.dir / "characters/big_rat/stand/up.png")); /* it does not move while it stands */
-    CHECK(o.art("Big Rat").count == CHARACTER_BLOCK);
+    CHECK(o.art("Big Rat").numbers.size() == (size_t)CHARACTER_PLACES);
     CHECK(o.files.next_character() == 63440);
     for (const int offset : {0, 66, 446}) {
         const std::vector<SDL_Surface *> back = read_pictures({o.files.path(64464 + offset)}, err);
@@ -742,7 +752,7 @@ TEST_CASE("added art on an item: the picture, the second one and the animation s
     TomlTable fields;
     Art art;
 
-    art.first = 40000;
+    art.numbers = {40000, 40007};
     apply_art(fields, art);
     CHECK(numbers(fields, "sprite") == std::vector<int64_t>{40000, 0});
     CHECK(numbers(fields, "status") == std::vector<int64_t>{0, 0});
@@ -752,7 +762,7 @@ TEST_CASE("added art on an item: the picture, the second one and the animation s
     CHECK(numbers(fields, "status") == std::vector<int64_t>{8, 8});
     art.status = ART_PAIR;
     apply_art(fields, art);
-    CHECK(numbers(fields, "sprite") == std::vector<int64_t>{40000, 40001});
+    CHECK(numbers(fields, "sprite") == std::vector<int64_t>{40000, 40007});
     CHECK(numbers(fields, "status") == std::vector<int64_t>{0, 0});
     art.status = 0;
     apply_art(fields, art); /* a second picture the draft had follows the first */

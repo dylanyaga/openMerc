@@ -149,8 +149,9 @@ picture) left, right, up or down. A set may be incomplete (the spiders have only
 bow or wave); the game draws nothing where a picture is missing. To start from an existing character, use
 *Export character...*: it writes them with the names the wizard reads.
 
-*Create NPC...* opens the NPC wizard with the new character. *Create item...* opens the item wizard with the picture (and the animation) already set. An object of several pictures, such as
-somebody in chains from Sprite Studio (one for each wall), has a slider beside it: the picture you see is the one that is used. The pictures are
+*Create NPC...* opens the NPC wizard with the new character. *Create item...* opens the item wizard with the picture (and the animation) already set. A sprite is one line of
+the list, with all its pictures: one that has several, such as somebody in chains from Sprite Studio (one for each wall) or a
+door with a key's star on it, has a slider beside it, and the picture you see is the one that is used. The pictures are
 written to `Resources/Sprites` at once ([what is in that folder](../../Resources/Sprites/README.MD)). Start the client again to
 see new pictures in the game.
 

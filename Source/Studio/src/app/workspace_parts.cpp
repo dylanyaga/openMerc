@@ -377,20 +377,21 @@ void npcs_right(Desk &d)
 void use_art(Desk &d, const Art &art)
 {
     if (art.kind == ArtKind::Floor) {
-        d.paint_with(WorldLayer::Floor, art.first);
+        d.paint_with(WorldLayer::Floor, art.first());
     } else if (art.kind == ArtKind::Wall) {
-        const int sprite = art.first + 2 * d.art.wall; /* the one its page shows */
+        const int sprite = shown_picture(d.art, art);
 
         d.paint_with(WorldLayer::Fsprite, sprite);
         d.editor.brush.use_object(sprite, art.blocks);
     } else if (art.kind == ArtKind::Character) {
-        d.picks.npc_wizard.next = art.first;
+        d.picks.npc_wizard.next = art.first();
         d.picks.npc_wizard.frame.start();
         d.enter(Workspace::Npcs);
     } else {
         d.picks.item_wizard.next = art;
-        if (still_pictures(art) > 1) { /* the one its page shows */
-            d.picks.item_wizard.next.first += d.art.wall;
+        if (still_pictures(art) > 1) {
+            d.picks.item_wizard.next.numbers = {shown_picture(d.art, art)};
+            d.picks.item_wizard.next.lowered = 0;
         }
         d.picks.item_wizard.frame.start();
         d.enter(Workspace::Items);

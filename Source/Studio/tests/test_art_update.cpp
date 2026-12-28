@@ -271,6 +271,7 @@ TEST_CASE("the Art page: files are chosen for pictures, seen beside the old ones
     f.sprite(700, "things/gate.shut");
     f.sprite(701, "things/gate.open");
     f.sprite(710, "things/rug");
+    f.facts("things/gate", "shows = \"shut\"\n");
     write_test_png(one, 32, 32, 100);
     write_test_png(two, 64, 32, 200);
     s.project.gfx = f.dir.string();

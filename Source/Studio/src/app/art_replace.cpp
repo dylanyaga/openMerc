@@ -41,7 +41,7 @@ void take_files(ArtReplace &ui, const ArtEnv &env, const Art &art, const std::ve
             auto row = std::ranges::find(ui.rows, number, &ArtReplace::Row::number);
 
             if (row == ui.rows.end()) {
-                ui.rows.push_back({number, character_place_name(number - art.first), nullptr});
+                ui.rows.push_back({number, character_place_name(number - art.first()), nullptr});
                 row = ui.rows.end() - 1;
             }
             by_row[(size_t)(row - ui.rows.begin())] = file;
@@ -128,8 +128,10 @@ void start_replacing(ArtReplace &ui, const ArtEnv &env, const Art &art)
     ui.rows.clear();
     ui.note.clear();
     ui.dialog = FileDialog(); /* what is still chosen for another sprite is not for this one */
-    for (int nr = art.first; nr < art.first + art.count && art.kind != ArtKind::Character; nr++) {
-        ui.rows.push_back({nr, sprite_name(sprites, nr), nullptr});
+    if (art.kind != ArtKind::Character) {
+        for (const int nr : art.numbers) {
+            ui.rows.push_back({nr, sprite_name(sprites, nr), nullptr});
+        }
     }
     ImGui::OpenPopup(TITLE);
 }

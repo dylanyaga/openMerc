@@ -23,7 +23,7 @@ std::vector<Look> looks(const MapData &map, const ArtLibrary &art)
 
     for (const Art &a : art.entries) {
         if (a.kind == ArtKind::Character) {
-            found[a.first].name = a.name;
+            found[a.first()].name = a.name;
         }
     }
     for (const Npc &n : map.npcs) {
@@ -53,7 +53,7 @@ std::vector<Look> looks(const MapData &map, const ArtLibrary &art)
 bool is_look(const ArtLibrary &art, int sprite)
 {
     return std::ranges::any_of(art.entries,
-                               [sprite](const Art &a) { return a.kind == ArtKind::Character && a.first == sprite; });
+                               [sprite](const Art &a) { return a.kind == ArtKind::Character && a.first() == sprite; });
 }
 
 bool look_matches(const Look &look, const std::string &text)

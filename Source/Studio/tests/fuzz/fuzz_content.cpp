@@ -55,7 +55,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         if (files.scan(dir.string(), err)) {
             art.read(files.sprites());
             for (const Art a : std::vector<Art>(art.entries)) {
-                save_art(files, art, a, a.first, err);
+                save_art(files, art, a, a.first(), err);
             }
         }
         return 0;

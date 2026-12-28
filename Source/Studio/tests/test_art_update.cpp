@@ -388,6 +388,38 @@ TEST_CASE("the Art page: a variant is made, chosen and offered for the map")
     CHECK(s.screen->shows("The sprite things/blue_torch, its variant"));
 }
 
+TEST_CASE("the Art page: a character is copied, and nothing there calls the copy a variant")
+{
+    const SpriteFolder f("studio-test-copy-page");
+    Sitting s(Workspace::Art);
+    std::string err;
+
+    f.sprite(64464, "characters/dwarf/stand/up");
+    f.facts("characters/dwarf/dwarf", "title = \"Dwarf\"\n");
+    s.project.gfx = f.dir.string();
+    REQUIRE(s.project.load_art(err));
+    s.screen->frame();
+    s.screen->click("Dwarf");
+    CHECK_FALSE(s.screen->has("Create variant..."));
+    s.screen->click("Copy character as...");
+    s.screen->frame();
+    CHECK(s.screen->shows("A character of its own that looks like Dwarf"));
+    s.screen->click("Copy");
+    s.screen->frame();
+    REQUIRE(s.desk->art.selected >= 0);
+    CHECK(s.project.art.entries[(size_t)s.desk->art.selected].name == "Dwarf 2");
+    CHECK(s.screen->shows("A copy of characters/dwarf"));
+    s.screen->click("Replace pictures...");
+    s.screen->frame();
+    CHECK(s.screen->shows("It is a copy: the pictures of characters/dwarf stay as they are"));
+    s.screen->click("Cancel");
+    s.desk->art.uses_at = 0;
+    s.screen->click("Dwarf");
+    s.screen->frame();
+    CHECK(s.screen->shows("The sprite characters/dwarf_2, its copy"));
+    CHECK_FALSE(s.screen->shows("variant"));
+}
+
 TEST_CASE("a replaced picture is drawn to the end of the frame, the new one from the next on")
 {
     const SpriteFolder f("studio-test-replace-frame");

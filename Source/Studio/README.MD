@@ -164,8 +164,9 @@ everything that uses it shows the new pictures. For a character, *Export charact
 those files: the numbers in their names say which picture each is. A character that Sprite Studio draws is changed there.
 
 **Variants**: *Create variant...* makes a sprite that looks like the chosen one, under a name of its own: a snowy wall, a
-blue lamp, a guard with another cloak. Then replace the pictures that are to be different. Everything else stays that of the
-sprite it was made from, and changes with it.
+blue lamp. Then replace the pictures that are to be different. Everything else stays that of the
+sprite it was made from, and changes with it. For a character the same button is called *Copy character as...*: a guard with
+another cloak.
 
 **Removing**: a sprite can be removed when nothing uses it: its files move to `Resources/Sprites/.removed/`. *Used by* lists the
 map, the items, the NPCs, other sprites and the game itself, which draws some by name (coins, blood, spell icons). Tick

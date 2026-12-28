@@ -140,24 +140,29 @@ void is_new(ArtUi &ui, const ArtEnv &env, int first, int count)
     choose_again(ui, env, first);
 }
 
+/* Another sprite with the pictures of this one: of a character people say it is copied, of a wall that it has a variant. */
+const char *variant_title(const Art &a)
+{
+    return a.kind == ArtKind::Character ? "Copy character as" : "Create variant";
+}
+
 /* the window that asks for a variant's name; true when there is one more sprite now */
 bool variant_window(ArtUi &ui, const ArtEnv &env, const Art &a)
 {
+    const bool is_character = a.kind == ArtKind::Character;
     bool made = false;
 
-    if (!ImGui::BeginPopupModal("Create variant", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+    if (!ImGui::BeginPopupModal(variant_title(a), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         return false;
     }
     ImGui::PushTextWrapPos(420);
-    ImGui::Text("A sprite of its own that looks like %s. Replace the pictures that are to be different: "
+    ImGui::Text("A %s of its own that looks like %s. Replace the pictures that are to be different: "
                 "all others stay those of %s, also when they change there.",
-                a.name.c_str(), a.name.c_str());
-    ImGui::InputText(label_above(a.kind == ArtKind::Character
-                                         ? "Name"
-                                         : ("Name in " + a.sprite.substr(0, a.sprite.find('/'))).c_str(),
-                                 420),
-                     ui.variant, sizeof(ui.variant));
-    if (ImGui::Button("Create")) {
+                is_character ? "character" : "sprite", a.name.c_str(), a.name.c_str());
+    ImGui::InputText(
+            label_above(is_character ? "Name" : ("Name in " + a.sprite.substr(0, a.sprite.find('/'))).c_str(), 420),
+            ui.variant, sizeof(ui.variant));
+    if (ImGui::Button(is_character ? "Copy" : "Create")) {
         ui.variant_note.clear();
         const Art base = a; /* the list is another one afterwards */
         const int first = add_variant(*env.wizard.files, *env.wizard.library, base, ui.variant, ui.variant_note);
@@ -188,10 +193,10 @@ bool change_buttons(ArtUi &ui, const ArtEnv &env, const Art &a)
         start_replacing(ui.replace, env, a);
     }
     ImGui::EndDisabled();
-    if (ImGui::Button("Create variant...", ImVec2(-1, 0))) {
+    if (ImGui::Button((std::string(variant_title(a)) + "...").c_str(), ImVec2(-1, 0))) {
         snprintf(ui.variant, sizeof(ui.variant), "%s", variant_name(*env.wizard.files, a).c_str());
         ui.variant_note.clear();
-        ImGui::OpenPopup("Create variant");
+        ImGui::OpenPopup(variant_title(a));
     }
     const int first = a.first;
 
@@ -413,7 +418,7 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
     }
     ImGui::TextUnformatted(what_it_is(*a).c_str());
     if (const std::string &base = sprite_of(*env.wizard.files, *a).variant_of; !base.empty()) {
-        ImGui::TextWrapped("A variant of %s", base.c_str());
+        ImGui::TextWrapped("A %s of %s", a->kind == ArtKind::Character ? "copy" : "variant", base.c_str());
     }
     if (const Sprite *s = env.store->get(a->first)) {
         ImGui::Text("%d x %d pixels", s->w, s->h);

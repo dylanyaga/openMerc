@@ -169,7 +169,8 @@ bool replace_window(ArtReplace &ui, const ArtEnv &env, const Art &art)
     if (const std::string &base = sprite_of(*env.wizard.files, art).variant_of; base.empty()) {
         ImGui::TextDisabled("The old pictures are moved to the folder .removed among the sprites.");
     } else {
-        ImGui::TextDisabled("It is a variant: the pictures of %s stay as they are.", base.c_str());
+        ImGui::TextDisabled("It is a %s: the pictures of %s stay as they are.", is_character ? "copy" : "variant",
+                            base.c_str());
     }
     ImGui::BeginDisabled(pictures.empty());
     if (ImGui::Button(pictures.empty() ? "Replace" : ("Replace " + counted(pictures.size(), "picture")).c_str())) {

@@ -94,7 +94,7 @@ void SpriteUses::count(const MapData &map, const NumberedSprites &sprites)
     }
     for (const NamedSprite &s : all) {
         if (const int p = s.variant_of.empty() ? -1 : sprites.book().find(s.variant_of); p >= 0) {
-            say(pictures[(size_t)p].sprite, "The sprite " + s.name + ", its variant");
+            say(pictures[(size_t)p].sprite, "The sprite " + s.name + (s.set.empty() ? ", its variant" : ", its copy"));
         }
     }
     for (const Tile &t : map.tiles) {

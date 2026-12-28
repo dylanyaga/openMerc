@@ -51,7 +51,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         std::ofstream(dir / "things/lamp.toml", std::ios::binary) << text;
         if (files.scan(dir.string(), err)) {
             art.read(files.sprites());
-            for (const Art a : std::vector<Art>(art.entries)) {
+            for (const Art &a : std::vector<Art>(art.entries)) {
                 save_art(files, art, a, a.first(), err);
             }
         }

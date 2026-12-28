@@ -20,6 +20,7 @@
 #include "app/char_grid.h"
 #include "app/help_marker.h"
 #include "gfx/art_import.h"
+#include "gfx/art_update.h"
 #include "world/anim.h"
 #include "world/words.h"
 #include "world/looks.h"
@@ -127,6 +128,80 @@ void name_box(ArtUi &ui, const ArtEnv &env, const Art &a)
     }
 }
 
+/* tells of the pictures of a new asset, and chooses it */
+void is_new(ArtUi &ui, const ArtEnv &env, int first, int count)
+{
+    for (int nr = first; nr < first + count; nr++) {
+        if (env.wizard.files->has_file(nr)) {
+            env.added(nr);
+        }
+    }
+    ui.filter[0] = 0; /* the list shows it */
+    choose_again(ui, env, first);
+}
+
+/* the window that asks for a variant's name; true when there is one more sprite now */
+bool variant_window(ArtUi &ui, const ArtEnv &env, const Art &a)
+{
+    bool made = false;
+
+    if (!ImGui::BeginPopupModal("Create variant", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        return false;
+    }
+    ImGui::PushTextWrapPos(420);
+    ImGui::Text("A sprite of its own that looks like %s. Replace the pictures that are to be different: "
+                "all others stay those of %s, also when they change there.",
+                a.name.c_str(), a.name.c_str());
+    ImGui::InputText(label_above(a.kind == ArtKind::Character
+                                         ? "Name"
+                                         : ("Name in " + a.sprite.substr(0, a.sprite.find('/'))).c_str(),
+                                 420),
+                     ui.variant, sizeof(ui.variant));
+    if (ImGui::Button("Create")) {
+        ui.variant_note.clear();
+        const Art base = a; /* the list is another one afterwards */
+        const int first = add_variant(*env.wizard.files, *env.wizard.library, base, ui.variant, ui.variant_note);
+
+        if (first > 0) {
+            is_new(ui, env, first, env.wizard.library->at(first)->count);
+            made = true;
+            ImGui::CloseCurrentPopup();
+        }
+    }
+    same_line_if_fits("Cancel");
+    if (ImGui::Button("Cancel")) {
+        ImGui::CloseCurrentPopup();
+    }
+    if (!ui.variant_note.empty()) {
+        ImGui::TextColored(BAD, "%s", ui.variant_note.c_str());
+    }
+    ImGui::PopTextWrapPos();
+    ImGui::EndPopup();
+    return made;
+}
+
+/* the buttons for other pictures and for a variant, with their windows; true when the list is another one */
+bool change_buttons(ArtUi &ui, const ArtEnv &env, const Art &a)
+{
+    ImGui::BeginDisabled(!a.figure.empty()); /* the next export would take it back */
+    if (ImGui::Button("Replace pictures...", ImVec2(-1, 0))) {
+        start_replacing(ui.replace, env, a);
+    }
+    ImGui::EndDisabled();
+    if (ImGui::Button("Create variant...", ImVec2(-1, 0))) {
+        snprintf(ui.variant, sizeof(ui.variant), "%s", variant_name(*env.wizard.files, a).c_str());
+        ui.variant_note.clear();
+        ImGui::OpenPopup("Create variant");
+    }
+    const int first = a.first;
+
+    if (replace_window(ui.replace, env, a)) {
+        choose_again(ui, env, first);
+        return true;
+    }
+    return variant_window(ui, env, a);
+}
+
 /* the number of the picture the page shows, or of the first where it shows them all by itself */
 int shown_picture(const ArtUi &ui, const Art &a)
 {
@@ -209,15 +284,8 @@ void art_list(ArtUi &ui, const ArtEnv &env)
     }
     if (const int first = art_wizard(ui.wizard, env.wizard); first > 0) {
         const bool is_character = env.wizard.library->at(first)->kind == ArtKind::Character;
-        const int count = is_character ? CHARACTER_BLOCK : (int)ui.wizard.fitted.size();
 
-        for (int nr = first; nr < first + count; nr++) {
-            if (env.wizard.files->has_file(nr)) {
-                env.added(nr);
-            }
-        }
-        ui.filter[0] = 0;
-        choose_again(ui, env, first);
+        is_new(ui, env, first, is_character ? CHARACTER_BLOCK : (int)ui.wizard.fitted.size());
     }
     if (ImGui::Button("Export character...", ImVec2(-1, 0))) {
         ui.export_note.clear();
@@ -344,6 +412,9 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
         return nullptr;
     }
     ImGui::TextUnformatted(what_it_is(*a).c_str());
+    if (const std::string &base = sprite_of(*env.wizard.files, *a).variant_of; !base.empty()) {
+        ImGui::TextWrapped("A variant of %s", base.c_str());
+    }
     if (const Sprite *s = env.store->get(a->first)) {
         ImGui::Text("%d x %d pixels", s->w, s->h);
     }
@@ -362,6 +433,13 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
                                                                                   : "Paint in Terrain Builder",
                                                     ImVec2(-1, 0))) {
         use = a;
+    }
+    if (change_buttons(ui, env, *a)) {
+        a = chosen(ui, env);
+        use = nullptr;
+    }
+    if (!a) {
+        return nullptr;
     }
     facts_boxes(ui, env, *a);
     a = chosen(ui, env); /* the list has been read again if something was changed */

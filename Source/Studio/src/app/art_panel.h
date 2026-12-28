@@ -18,6 +18,7 @@
 #include <functional>
 #include <string>
 #include <vector>
+#include "app/art_replace.h"
 #include "app/art_wizard.h"
 #include "Common/file_dialog.h"
 #include "gfx/sprite_store.h"
@@ -43,7 +44,11 @@ struct ArtUi {
     char export_folder[512] = {};
     FileDialog export_dialog;
     std::string export_note;
-    std::string note;         /* why the last action was refused */
+    std::string note; /* why the last action was refused */
+    ArtReplace replace;
+    /* "Create variant" */
+    char variant[80] = {};
+    std::string variant_note;
     bool only_unused = false; /* the list shows those that nothing uses */
     /* what uses which: looking goes over the whole map, so it is done twice a second */
     SpriteUses uses;
@@ -70,6 +75,8 @@ struct ArtEnv {
     std::function<bool(const Art &, const std::string &typed, std::string &err)> rename; /* the content's files too */
     std::function<void(int)> added;   /* a picture number that now has a file */
     std::function<void(int)> removed; /* one that no longer has */
+    /* numbers whose pictures are others now; they are drawn in this frame still */
+    std::function<void(const std::vector<int> &)> repainted;
 };
 
 /* the left panel: "Add new art..." with its window, and the list */

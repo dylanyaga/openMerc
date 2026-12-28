@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /* Somebody sits at Studio: the whole program with the village on the desk (or the content folder named), without a window
-   and without pictures: a click on the map lands on the tile under the cursor. */
+   and, but for a test that brings a renderer, without pictures: a click on the map lands on the tile under the cursor. */
 #ifndef STUDIO_SITTING_H
 #define STUDIO_SITTING_H
 
@@ -27,7 +27,8 @@ struct Sitting {
     std::unique_ptr<Studio> studio;
     std::unique_ptr<UiScreen> screen;
 
-    explicit Sitting(Workspace w = Workspace::Terrain, const std::string &content = "")
+    explicit Sitting(Workspace w = Workspace::Terrain, const std::string &content = "",
+                     SDL_Renderer *renderer = nullptr)
     {
         std::string err;
 
@@ -38,7 +39,7 @@ struct Sitting {
             REQUIRE_MESSAGE(project.files.scan(GFX, err), err);
             REQUIRE_MESSAGE(project.map.load(content, project.ids(), err), err);
         }
-        desk = std::make_unique<Desk>(project, nullptr, nullptr);
+        desk = std::make_unique<Desk>(project, nullptr, renderer);
         studio = std::make_unique<Studio>(*desk, "");
         screen = std::make_unique<UiScreen>(UiScreen::WHOLE, [this] { studio->frame(1.f / 60); }, 1600.f, 900.f);
         ready();

@@ -58,6 +58,8 @@ int add_character(SpriteFiles &files, ArtLibrary &library, const std::string &na
 /* copies the character at `first` to `folder` as NNN.png by offset, a set to repaint. Nothing is replaced. The number
    of pictures, or -1 with err. */
 int export_character(const SpriteFiles &files, int first, const std::string &folder, std::string &err);
+/* the asset's sprite */
+const NamedSprite &sprite_of(const SpriteFiles &files, const Art &art);
 /* writes what the asset is now: what it blocks, what it is to the light, a character's title. `shown` is the number of the
    picture somebody looked at while changing it: those of the asset that were no different from it change with it, an open
    door does not become a shut one. */

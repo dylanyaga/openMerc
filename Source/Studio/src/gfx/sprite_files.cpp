@@ -69,15 +69,10 @@ bool SpriteFiles::may_change(std::string &err) const
     return true;
 }
 
-bool SpriteFiles::add(const NewSprites &made, std::string &err)
+/* the pictures as files, each filled up to whole blocks; false if one is too big */
+static bool write_pictures(SpriteChange &change, const std::map<std::string, SDL_Surface *> &pictures, std::string &err)
 {
-    std::map<int, std::string> numbers = there.names();
-    SpriteChange change(there.folder());
-
-    if (!may_change(err)) {
-        return false;
-    }
-    for (const auto &[file, picture] : made.pictures) {
+    for (const auto &[file, picture] : pictures) {
         if (picture->w > NEW_SPRITE_SIZE_MAX || picture->h > NEW_SPRITE_SIZE_MAX) {
             err = "A picture is " + std::to_string(picture->w) + " x " + std::to_string(picture->h) +
                   ", but the limit is " + std::to_string(NEW_SPRITE_SIZE_MAX) + " on a side.";
@@ -92,11 +87,42 @@ bool SpriteFiles::add(const NewSprites &made, std::string &err)
             return saved;
         });
     }
+    return true;
+}
+
+bool SpriteFiles::add(const NewSprites &made, std::string &err)
+{
+    std::map<int, std::string> numbers = there.names();
+    SpriteChange change(there.folder());
+
+    if (!may_change(err) || !write_pictures(change, made.pictures, err)) {
+        return false;
+    }
     for (const auto &[sprite, lines] : made.facts) {
         change.write_lines(sprite, lines);
     }
     numbers.insert(made.numbers.begin(), made.numbers.end());
     change.write(SPRITE_NUMBERS_FILE, sprite_numbers_text(numbers));
+    return change.finish(err) && scan(there.folder(), err);
+}
+
+bool SpriteFiles::replace(const std::map<std::string, SDL_Surface *> &pictures, std::string &err)
+{
+    SpriteChange change(there.folder());
+
+    if (!may_change(err)) {
+        return false;
+    }
+    for (const auto &[file, picture] : pictures) {
+        if (std::filesystem::exists(there.folder() + "/" + file + ".png")) {
+            change.remove(file + ".png");
+        }
+    }
+    if (!write_pictures(change, pictures, err)) {
+        return false;
+    }
+    /* the numbers stay as they are, but by their file another program sees that something is new */
+    change.write(SPRITE_NUMBERS_FILE, sprite_numbers_text(there.names()));
     return change.finish(err) && scan(there.folder(), err);
 }
 

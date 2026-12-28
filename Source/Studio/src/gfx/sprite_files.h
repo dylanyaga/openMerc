@@ -73,6 +73,9 @@ class SpriteFiles {
     /* Changes the folder and reads it again: all of it or nothing, false with the reason. Pictures are written as 8-bit
        RGBA, padded to whole 32 pixel blocks; one over NEW_SPRITE_SIZE_MAX on a side refuses them all. */
     bool add(const NewSprites &made, std::string &err);
+    /* Other pictures in the place of some there are, by their files below the folder, without .png. The old files go to
+       the folder .removed; where there was none, a variant has a picture of its own now. */
+    bool replace(const std::map<std::string, SDL_Surface *> &pictures, std::string &err);
     bool rename(const std::string &sprite, const std::string &to, std::string &err);
     bool remove(const std::string &sprite, std::string &err);
     /* the lines of the sprite's text file */

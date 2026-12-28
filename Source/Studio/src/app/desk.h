@@ -133,6 +133,7 @@ class Desk {
 
   private:
     bool push_under_way = false;
+    std::vector<int> repainted; /* sprites with other pictures: the old ones are drawn to the end of the frame */
 
     void pushed(const ServerAnswer &a);
     Picks fresh_picks();

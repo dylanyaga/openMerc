@@ -123,7 +123,16 @@ void Desk::sprite_removed(int nr)
 
 void Desk::follow_art()
 {
-    if (!overview.done() || !project.files.changed()) { /* it is told of new pictures once it is done */
+    if (!overview.done()) { /* it is told of new pictures once it is done */
+        return;
+    }
+    for (const int nr : repainted) {
+        store.forget(nr);
+        view.forget_sprite(nr);
+        overview.forget_sprite(nr);
+    }
+    repainted.clear();
+    if (!project.files.changed()) {
         return;
     }
     const ArtLibrary before = project.art;
@@ -219,6 +228,9 @@ ArtEnv Desk::art_env()
     };
     env.removed = [this](int nr) {
         sprite_removed(nr);
+    };
+    env.repainted = [this](const std::vector<int> &numbers) {
+        repainted.insert(repainted.end(), numbers.begin(), numbers.end());
     };
     return env;
 }

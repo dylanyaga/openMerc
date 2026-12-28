@@ -215,15 +215,14 @@ std::vector<std::string> names_for(const SpriteBook &book, const Art &art, const
     return out;
 }
 
-/* the asset's sprite */
+} // namespace
+
 const NamedSprite &sprite_of(const SpriteFiles &files, const Art &art)
 {
     const SpriteBook &book = files.sprites().book();
 
     return book.sprites()[(size_t)files.sprites().picture(art.first)->sprite];
 }
-
-} // namespace
 
 int add_art(SpriteFiles &files, ArtLibrary &library, const Art &art, const std::vector<SDL_Surface *> &pics,
             std::string &err, int each_wall)

@@ -158,6 +158,15 @@ see new pictures in the game.
 becomes `things/lamps/old_lantern.png`. The Art page's *Name* box renames any sprite with all its files, and what is on
 the map keeps its picture. A character's name there is what Studio calls it; its folder stays.
 
+**Other pictures**: *Replace pictures...* shows a sprite's pictures and takes new files for some or all of them. The old ones
+stand beside the new until you confirm, and are then kept in `Resources/Sprites/.removed/`. The sprite keeps its name, so
+everything that uses it shows the new pictures. For a character, *Export character...* first, repaint what you like and choose
+those files: the numbers in their names say which picture each is. A character that Sprite Studio draws is changed there.
+
+**Variants**: *Create variant...* makes a sprite that looks like the chosen one, under a name of its own: a snowy wall, a
+blue lamp, a guard with another cloak. Then replace the pictures that are to be different. Everything else stays that of the
+sprite it was made from, and changes with it.
+
 **Removing**: a sprite can be removed when nothing uses it: its files move to `Resources/Sprites/.removed/`. *Used by* lists the
 map, the items, the NPCs, other sprites and the game itself, which draws some by name (coins, blood, spell icons). Tick
 *Only sprites without a known use* to see what is left over. A look that a god has given somebody in a running world
@@ -232,7 +241,7 @@ are the row at the top of the left panel, the same everywhere.
 | Quests | what NPCs ask for and give | none: the quest's form fills the middle | the quests, New, Duplicate, Delete | what is wrong with it, its NPCs on the map |
 | Dialogue | what NPCs answer, the riddles, the notes on the labyrinth's switches | none: the answers fill the middle | Words, Riddles, Switch notes; the topics, New, Delete, a search box | what is wrong with it, who knows it, a sentence to try |
 | Recipes | crafting | none: a table editor fills the middle | the books and the soulstone's list | what the book is for |
-| Art | pictures that have a name (see [Adding new art](#adding-new-art)) | none: the pictures fill the middle | the art, Add art, Export character, only those without a known use | its name, what it is to the light, what uses it; use it, remove it |
+| Art | pictures that have a name (see [Adding new art](#adding-new-art)) | none: the pictures fill the middle | the art, Add art, Export character, only those without a known use | its name, what it is to the light, what uses it; use it, replace its pictures, create a variant, remove it |
 | Players | the players of a server's world | none: the player's record fills the middle | which server, and its players | who it is, the login file, new login keys |
 
 ### Controls

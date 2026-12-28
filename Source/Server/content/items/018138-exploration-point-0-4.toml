@@ -1,0 +1,9 @@
+# item 18138 at 103,332
+temp                = 842
+x                   = 103
+y                   = 332
+name                = "Exploration Point 0/4"
+own_data            = [
+  [1, 4],
+  [4, 15000],
+]

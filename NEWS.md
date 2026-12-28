@@ -62,6 +62,7 @@
   edges of the capes are smoother.
 * The three parts of the Black Stronghold coin say what is on them: a star, a circle or a moon. All three said it was
   a star, and the one with the moon was called the empty part.
+* The poles that reward explorers are called "Exploration Point" when you point at them, no longer "Explotation Point".
 
 ## 2026.12.23
 * Fog, rain, snow, cloud shadows, embers and ice crystals stay behind the walls, trees and people that stand

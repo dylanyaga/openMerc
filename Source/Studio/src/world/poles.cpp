@@ -48,7 +48,7 @@ void set_pole_bit(TomlTable &item, int bit)
 
 std::string pole_name(int bit)
 {
-    std::string name = "Explotation Point ";
+    std::string name = "Exploration Point ";
 
     for (int w = 0; w < bit / 32; w++) {
         name += "0/";

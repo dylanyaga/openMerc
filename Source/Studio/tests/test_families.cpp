@@ -714,9 +714,9 @@ TEST_CASE("poles: a bit of the 128 each, the legacy names, and what a player get
     }
     set_item_slot(t, 0, 3);
     CHECK(pole_bit(t) == -2);
-    CHECK(pole_name(11) == "Explotation Point 2048");
-    CHECK(pole_name(32 + 10) == "Explotation Point 0/1024");
-    CHECK(pole_name(64 + 5) == "Explotation Point 0/0/32");
+    CHECK(pole_name(11) == "Exploration Point 2048");
+    CHECK(pole_name(32 + 10) == "Exploration Point 0/1024");
+    CHECK(pole_name(64 + 5) == "Exploration Point 0/0/32");
     CHECK(pole_least(1000) == 500);
     CHECK(pole_most(1000) > pole_least(1000));
 }

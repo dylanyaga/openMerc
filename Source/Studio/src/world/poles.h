@@ -34,7 +34,7 @@ inline int64_t pole_exp(const TomlTable &item)
 {
     return item_slot(item, POLE_EXP);
 }
-/* the legacy name for a bit: "Explotation Point 2048", "Explotation Point 0/1024", ... (the spelling is the content's) */
+/* the name for a bit, as the original poles have it: "Exploration Point 2048", "Exploration Point 0/1024", ... */
 std::string pole_name(int bit);
 
 /* what a player gets for using it, before the cap of a tenth of their total experience: half the average plus a roll

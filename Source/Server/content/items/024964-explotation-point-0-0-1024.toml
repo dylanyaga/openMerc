@@ -1,9 +1,0 @@
-# item 24964 at 17,811
-temp                = 842
-x                   = 17
-y                   = 811
-name                = "Explotation Point 0/0/1024"
-own_data            = [
-  [2, 1024],
-  [4, 40000],
-]

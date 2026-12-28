@@ -1,9 +1,0 @@
-# item 17603 at 279,337
-temp                = 842
-x                   = 279
-y                   = 337
-name                = "Explotation Point 32768"
-own_data            = [
-  [0, 32768],
-  [4, 10000],
-]

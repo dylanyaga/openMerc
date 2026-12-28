@@ -1,0 +1,9 @@
+# item template 1332
+used                = 1
+name                = "Ruby for Inga"
+reference           = "ruby"
+description         = "A ruby as big as an eye, and glowing like one. Inga needs it for her experiments."
+flags               = 20
+sprite              = ["items/gems/ruby.1", ""]
+status              = [1, 0]
+driver              = 71

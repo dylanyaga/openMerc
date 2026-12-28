@@ -2,8 +2,23 @@
 used                = 1
 name                = "Ruby"
 reference           = "ruby"
-description         = "A ruby as big as an eye, and glowing like one. Inga needs it for her experiments."
-flags               = 20
+description         = "A big, glowing ruby. It has something magical about it."
+flags               = 16781332
+value               = 6
+placement           = 2
+max_age             = [10080, 0]
+max_damage          = 90000
+attrib              = [
+  [0, 0, 0],
+  [2, 0, 15],
+  [2, 0, 15],
+  [0, 0, 0],
+  [0, 0, 0],
+]
+hp                  = [-3, 0, 0]
+endurance           = [-3, 0, 0]
+mana                = [6, 0, 0]
+light               = [25, 0]
+power               = 25
 sprite              = ["items/gems/ruby.1", ""]
 status              = [1, 0]
-driver              = 71

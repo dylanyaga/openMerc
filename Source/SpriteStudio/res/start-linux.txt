@@ -1,0 +1,4 @@
+Unpack the file, open a terminal in the unpacked folder and enter
+./openmerc-sprite-studio (many file managers also start it by a double click).
+It needs a 64-bit Linux with glibc @GLIBC@ or newer, as in Ubuntu 22.04,
+Debian 12, Fedora 36 and everything newer; `ldd --version` shows yours.

@@ -14,6 +14,8 @@
 
 SDL_VER    = 3.4.2
 SDL_SHA256 = 7b8f0c5453ea68e7afc6bacb79c44b8492aa312fce712fb3be5a7b3ada393cb2
+# its source, for the Linux packages (old-linux/Dockerfile)
+SDL_SOURCE_SHA256 = ef39a2e3f9a8a78296c40da701967dd1b0d0d6e267e483863ce70f8a03b4050c
 SDL_TGZ    = deps/SDL3-devel-$(SDL_VER)-mingw.tar.gz
 SDL_URL    = https://github.com/libsdl-org/SDL/releases/download/release-$(SDL_VER)/SDL3-devel-$(SDL_VER)-mingw.tar.gz
 SDL_ROOT   = deps/SDL3-$(SDL_VER)

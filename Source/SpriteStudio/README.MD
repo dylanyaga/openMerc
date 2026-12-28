@@ -65,6 +65,18 @@ started from any folder. If it cannot find them, because the program was copied 
 `Resources` folder and remembers it. Add the
 file of a character to open that one: `build/linux/openmerc-sprite-studio ../../Resources/Figures/skeleton.toml`.
 
+## A package for others
+
+    make dist                      # dist/openMerc-Sprite-Studio-VERSION-linux.tar.gz
+    make PLATFORM=windows dist     # dist/openMerc-Sprite-Studio-VERSION-windows.zip
+
+Each is a folder with everything in it: the program, SDL3, the characters, presets and clothes, the game's characters
+to compare with, a `README.txt` for whoever tries it, and the licences. The program in it runs on 64-bit Windows from
+version 10 (1903) and on Linux with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36). The Linux one is built
+in a container with an older Linux, so `make dist` needs Docker; the first time takes a few minutes. `VERSION` is at the
+top of the Makefile, the texts are in `res/`. The packages hold the characters as they are in `Resources` at that
+moment, also ones you have not committed.
+
 ## Your first character
 
 1. **File > Open...** and choose the mercenary, the Templar, the Seyan'Du, the Harakim, the Warrior, the Sorcerer, the

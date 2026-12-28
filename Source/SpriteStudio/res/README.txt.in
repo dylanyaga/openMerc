@@ -1,0 +1,46 @@
+openMerc Sprite Studio @VERSION@ (test version)
+===========================================
+
+Makes characters for the game Mercenaries of Astonia v2, also if you cannot
+draw: you shape a figure with sliders, dress it and watch it move, and the
+program draws all 392 pictures the game needs.
+
+Starting it
+-----------
+@START@
+
+Keep the folder together: the program needs the folder Resources beside it.
+
+Your first character
+--------------------
+1. File > Open... and choose the character that comes closest to yours.
+2. File > Save as new character... and enter a name, so the original stays
+   as it is.
+3. Try the Presets tab, then change what you like on the other tabs. The
+   buttons below the character show every motion. Ctrl+Z undoes.
+4. Ctrl+S saves.
+
+File > Export pictures to folder... saves the 392 pictures. File > Export to
+game... adds the character to the pictures in this folder; the game itself is
+not part of this download.
+
+Showing us your character, or telling us what went wrong
+--------------------------------------------------------
+Your character is one small text file in Resources/Figures, with the name you
+gave it. Put it into a zip file and attach it to a new issue at
+https://github.com/dylanyaga/openMerc/issues (you need a GitHub account, and
+everybody can read it). If something went wrong, write there what you did,
+what happened, your system, and this version: @VERSION@.
+
+A newer version
+---------------
+Unpack it into a folder of its own and copy your characters over, from the old
+Resources/Figures to the new one. Presets and emblems you saved are in the
+folders presets and wardrobe there.
+
+Credit and licence
+------------------
+Based on the Mercenaries of Astonia engine by Daniel Brockhaus
+(https://brockhaus.org), modernized as openMerc by Dylan Yaga
+(https://github.com/dylanyaga/openMerc). Non-commercial use only: LICENSE.txt.
+The libraries in it have licences of their own: folder Licences.

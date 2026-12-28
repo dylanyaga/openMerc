@@ -14,6 +14,9 @@
 #   make test   unit tests (doctest) and check-format
 #   make coverage    what the tests reach (build/obj/coverage/report.txt)
 #   make test-deep   the tests under ASan + UBSan (before a push or a milestone)
+#   make dist        a package others can download, in dist/: the program, the characters, and the game's own to compare
+#                    with. Built in a container with an older Linux (../tools/old-linux), so that it runs on other
+#                    systems than this one. Needs docker
 # Windows: MinGW-w64 g++ cross-compile (64-bit)
 #   make PLATFORM=windows        builds build/windows/openmerc-sprite-studio.exe and
 #                                SDL3.dll beside it; the first run downloads
@@ -21,9 +24,10 @@
 #                                into deps/ (pinned version, SHA-256 checked)
 #   make PLATFORM=windows deps   only that download
 #   make PLATFORM=windows run    build, then run it under Wine
+#   make PLATFORM=windows dist   the package for Windows, a zip file
 #   Needs: sudo apt install g++-mingw-w64-x86-64 curl
 
-# what Windows shows in the file's properties: three numbers
+# of the packages (make dist): three numbers
 VERSION  := 0.1.0
 
 PLATFORM ?= linux
@@ -46,6 +50,13 @@ SDL_LIBS   := $(shell pkg-config --libs sdl3)
 PLAT_LIBS  := -pthread
 PLAT_DEPS  :=
 PLAT_OBJS  :=
+ifdef IN_OLD_LINUX
+# in the container of "make dist": it takes along what other systems may not have, and finds SDL3 in its own folder
+BUILD      := build/obj-old-linux
+PROGRAM    := build/old-linux/openmerc-sprite-studio
+SDL_LIBS   := -L/usr/local/lib -lSDL3
+PLAT_LIBS  += -static-libstdc++ -static-libgcc -Wl,-rpath,'$$ORIGIN'
+endif
 else ifeq ($(PLATFORM),windows)
 TARGET   ?= x86_64-w64-mingw32
 CXX      := $(TARGET)-g++
@@ -113,6 +124,38 @@ run: $(PROGRAM)
 	$(PROGRAM)
 endif
 
+# ---- a package others can download ----
+DIST_NAME  = openMerc-Sprite-Studio-$(VERSION)-$(PLATFORM)
+PARTS      = build/parts-$(PLATFORM)
+DIST_FILES = $(PARTS)/README.txt=README.txt ../Server/LICENSE.MD=LICENSE.txt $(IMGUI)/LICENSE.txt=Licences/DearImGui.txt \
+	../../Resources/Figures=Resources/Figures ../../Resources/Sprites/characters=Resources/Sprites/characters
+
+ifeq ($(PLATFORM),windows)
+dist: $(PROGRAM)
+	@mkdir -p $(PARTS)
+	$(TARGET)-strip -o $(PARTS)/openmerc-sprite-studio.exe $(PROGRAM)
+	sed -e '/@START@/{r res/start-windows.txt' -e 'd}' res/README.txt.in | sed 's/@VERSION@/$(VERSION)/' >$(PARTS)/README.txt
+	python3 -I ../tools/package.py dist/$(DIST_NAME).zip '!$(PARTS)/openmerc-sprite-studio.exe=openmerc-sprite-studio.exe' \
+		$(SDL_DIR)/bin/SDL3.dll=SDL3.dll $(SDL_ROOT)/LICENSE.txt=Licences/SDL3.txt \
+		res/winpthreads-LICENSE.txt=Licences/winpthreads.txt $(DIST_FILES)
+else
+OLD_LINUX = openmerc-old-linux
+dist:
+	@mkdir -p $(PARTS)
+	docker build -t $(OLD_LINUX) --build-arg SDL_VER=$(SDL_VER) --build-arg SDL_SHA256=$(SDL_SOURCE_SHA256) ../tools/old-linux
+	docker run --rm --network none --user $$(id -u):$$(id -g) -v $(abspath ..):/Source -w /Source/SpriteStudio $(OLD_LINUX) \
+		make IN_OLD_LINUX=1 CXX=g++-12
+	docker run --rm --network none $(OLD_LINUX) cat /usr/local/lib/libSDL3.so.0 >$(PARTS)/libSDL3.so.0
+	docker run --rm --network none $(OLD_LINUX) cat /usr/local/share/SDL3-LICENSE.txt >$(PARTS)/SDL3-LICENSE.txt
+	strip -o $(PARTS)/openmerc-sprite-studio build/old-linux/openmerc-sprite-studio
+	@# the readme names the newest glibc the two ask for
+	glibc=$$(cat $(PARTS)/openmerc-sprite-studio $(PARTS)/libSDL3.so.0 | grep -aoE 'GLIBC_2\.[0-9]+' | sort -uV | tail -n 1) && \
+		sed -e '/@START@/{r res/start-linux.txt' -e 'd}' res/README.txt.in | \
+		sed -e 's/@VERSION@/$(VERSION)/' -e "s/@GLIBC@/$${glibc#GLIBC_}/" >$(PARTS)/README.txt
+	python3 -I ../tools/package.py dist/$(DIST_NAME).tar.gz '!$(PARTS)/openmerc-sprite-studio=openmerc-sprite-studio' \
+		$(PARTS)/libSDL3.so.0=libSDL3.so.0 $(PARTS)/SDL3-LICENSE.txt=Licences/SDL3.txt $(DIST_FILES)
+endif
+
 # ---- tests ----
 TEST_OBJS = $(call obj,$(sort $(wildcard tests/*.cpp)) ../Common/tests/ui_screen.cpp)
 
@@ -167,4 +210,4 @@ clean:
 
 -include $(shell find $(BUILD) -name '*.d' 2>/dev/null)
 
-.PHONY: all deps run test test-deep coverage format check-format check-bans clean
+.PHONY: all deps run dist test test-deep coverage format check-format check-bans clean

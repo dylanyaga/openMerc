@@ -1,0 +1,7 @@
+Unpack the whole zip file first: right-click it and choose Extract All...
+This takes a while, there are about 14,000 small pictures in it. Then
+double-click openmerc-sprite-studio.exe in the unpacked folder. It needs a
+64-bit Windows 10 (version 1903 or newer) or Windows 11.
+
+Windows may say that it protected your PC, because this program has no paid
+signature. Click More info, then Run anyway.

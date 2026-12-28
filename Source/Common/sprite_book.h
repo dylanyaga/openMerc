@@ -180,6 +180,8 @@ class SpriteBook {
 
 /* the file of a character's place below its folder, "walk/up.1"; "" for a place without one */
 std::string character_place_name(int place);
+/* the place of such a file, -1: there is none. Somebody who stands still has stand/up, which is stand/up.1. */
+int character_place(const std::string &file);
 
 /* how many of a pattern's pictures lie side by side; 0: so many are no square */
 int pattern_side(int pictures);

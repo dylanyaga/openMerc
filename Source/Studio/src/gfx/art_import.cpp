@@ -73,6 +73,22 @@ std::vector<std::string> folder_pictures(const std::string &folder)
     return out;
 }
 
+std::vector<std::string> character_pictures(const std::string &folder)
+{
+    std::vector<std::string> out = folder_pictures(folder);
+    std::error_code ec;
+
+    if (out.empty()) {
+        for (const auto &e : fs::directory_iterator(folder, ec)) {
+            const std::vector<std::string> more = folder_pictures(e.path().string());
+
+            out.insert(out.end(), more.begin(), more.end());
+        }
+        std::ranges::sort(out);
+    }
+    return out;
+}
+
 std::vector<SDL_Surface *> read_sheet(const std::string &file, int cols, int rows, std::string &err)
 {
     std::vector<SDL_Surface *> out;
@@ -295,8 +311,49 @@ bool add_things(SpriteFiles &files, const std::vector<Import> &things, std::vect
     return true;
 }
 
+/* one of the game's names for a character's picture without its folder: up.1 is there in walk, in attack, ... */
+static bool lacks_its_folder(const std::string &stem)
+{
+    for (int place = 0; place < CHARACTER_PLACES; place++) {
+        if (character_place_name(place).ends_with("/" + stem)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* the files that are called as in the game's folder, by their places; empty with err if two are the same picture */
+static std::map<int, std::string> placed_files(const std::vector<std::string> &files, std::string &err)
+{
+    std::map<int, std::string> out;
+
+    for (const std::string &f : files) {
+        const fs::path path(f);
+        const int place = character_place(path.parent_path().filename().string() + "/" + path.stem().string());
+
+        if (place >= 0 && !out.insert({place, f}).second) {
+            err = "Two files are the same picture: " + out[place] + " and " + f;
+            return {};
+        }
+    }
+    return out;
+}
+
 std::map<int, std::string> offset_files(const std::vector<std::string> &files, std::string &err)
 {
+    std::string twice;
+
+    if (const std::map<int, std::string> placed = placed_files(files, twice); !placed.empty() || !twice.empty()) {
+        err = twice.empty() ? err : twice;
+        return placed;
+    }
+    for (const std::string &f : files) {
+        if (const fs::path path(f); lacks_its_folder(path.stem().string())) {
+            err = path.filename().string() +
+                  " must lie in a folder that says what it shows: stand, walk, turn, attack ...";
+            return {};
+        }
+    }
     /* the pictures of the original client: characters from 2000 on, 1,024 numbers each */
     constexpr int FIRST_SET = 2000, SET_NUMBERS = 1024;
 
@@ -413,37 +470,6 @@ int add_character(SpriteFiles &files, ArtLibrary &library, const std::string &na
     }
     library.read(files.sprites());
     return files.sprites().number_of(sprite.name);
-}
-
-int export_character(const SpriteFiles &files, int first, const std::string &folder, std::string &err)
-{
-    std::vector<std::pair<std::string, fs::path>> copies;
-    std::error_code ec;
-
-    for (int offset : character_offsets()) {
-        if (files.has_file(first + offset)) {
-            char name[16];
-
-            snprintf(name, sizeof(name), "%03d.png", offset);
-            copies.push_back({files.path(first + offset), fs::path(folder) / name});
-            if (fs::exists(copies.back().second, ec)) {
-                err = copies.back().second.string() + ": already exists";
-                return -1;
-            }
-        }
-    }
-    if (copies.empty()) {
-        err = "There are no pictures of this character.";
-        return -1;
-    }
-    fs::create_directories(folder, ec);
-    for (const auto &c : copies) {
-        if (!fs::copy_file(c.first, c.second, ec)) {
-            err = c.second.string() + ": " + ec.message();
-            return -1;
-        }
-    }
-    return (int)copies.size();
 }
 
 bool save_art(SpriteFiles &files, ArtLibrary &library, const Art &art, int shown, std::string &err)

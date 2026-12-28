@@ -27,6 +27,8 @@
 std::vector<SDL_Surface *> read_pictures(const std::vector<std::string> &files, std::string &err);
 /* the PNG files of a folder, by name */
 std::vector<std::string> folder_pictures(const std::string &folder);
+/* those of a character's folder: they may lie in folders for what they show (stand, walk, ...), as in the game's */
+std::vector<std::string> character_pictures(const std::string &folder);
 /* a sheet cut into cols x rows equal cells, row by row; fully clear cells are left out */
 std::vector<SDL_Surface *> read_sheet(const std::string &file, int cols, int rows, std::string &err);
 /* the pictures first .. first + count - 1 of another client's graphics pack */
@@ -44,9 +46,10 @@ struct Import {
 };
 /* All or none; their numbers go to `made`. */
 bool add_things(SpriteFiles &files, const std::vector<Import> &things, std::vector<int> &made, std::string &err);
-/* which file holds which of a character's pictures: the last number in each name is the offset after the first
-   picture. Names numbered as sprites (the smallest over 447) count from the start of the character set the smallest
-   lies in, so a set copied from the game keeps its places even with pictures left out. Files with no number or one no
+/* Which file holds which of a character's pictures. As in the game's folder it is told by the folder it lies in and its
+   name: walk/up.1.png. If none is called so, the last number in each name is the offset after the first picture. Names
+   numbered as sprites (the smallest over 447) count from the start of the character set the smallest lies in, so a set
+   copied from the original client keeps its places even with pictures left out. Files with no number or one no
    character draws are left out. Empty with err when two files claim one offset or none fits. */
 std::map<int, std::string> offset_files(const std::vector<std::string> &files, std::string &err);
 /* the pictures another client's pack has of the character whose first picture is `first` */
@@ -55,9 +58,6 @@ std::map<int, SDL_Surface *> read_pack_character(const std::string &folder, int 
    (the game draws nothing for those). The first number, or -1 with err. */
 int add_character(SpriteFiles &files, ArtLibrary &library, const std::string &name,
                   const std::map<int, SDL_Surface *> &pics, std::string &err);
-/* copies the character at `first` to `folder` as NNN.png by offset, a set to repaint. Nothing is replaced. The number
-   of pictures, or -1 with err. */
-int export_character(const SpriteFiles &files, int first, const std::string &folder, std::string &err);
 /* the asset's sprite */
 const NamedSprite &sprite_of(const SpriteFiles &files, const Art &art);
 /* writes what the asset is now: what it blocks, what it is to the light, a character's title. `shown` is the number of the

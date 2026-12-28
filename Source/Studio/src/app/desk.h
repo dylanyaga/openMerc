@@ -119,8 +119,9 @@ class Desk {
        (Sprite Studio, a paint program) is looked for once a second, and for a picture it painted over in its file when
        somebody comes back to this window. */
     void follow_art();
-    double look_again = 0;   /* when that is, by the clock of the message */
-    bool every_file = false; /* the next look goes over each file */
+    std::function<bool(const char *url)> open_url = SDL_OpenURL; /* a test's is another */
+    double look_again = 0;                                       /* when that is, by the clock of the message */
+    bool every_file = false;                                     /* the next look goes over each file */
     /* reads the content again; everything not saved is gone */
     bool reload(); /* false: it says why, and nothing has changed */
     /* puts the last save's files back from the backup and reads them */

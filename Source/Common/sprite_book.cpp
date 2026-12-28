@@ -289,27 +289,6 @@ class Reader {
         return true;
     }
 
-    /* the place of a file below its character's folder, -1: none */
-    static int character_place(const std::string &file)
-    {
-        static const std::unordered_map<std::string, int> places = [] {
-            std::unordered_map<std::string, int> out;
-
-            for (int place = 0; place < CHARACTER_PLACES; place++) {
-                out.emplace(character_place_name(place), place);
-                if (place < 64 && place % 8 == 0) { /* somebody who stands still has one picture for it */
-                    const std::string one = character_place_name(place);
-
-                    out.emplace(one.substr(0, one.rfind('.')), place);
-                }
-            }
-            return out;
-        }();
-        const auto at = places.find(file);
-
-        return at == places.end() ? -1 : at->second;
-    }
-
     bool add_text(const std::filesystem::path &file, const std::string &shown, const std::string &name)
     {
         std::ifstream in(file, std::ios::binary);
@@ -792,6 +771,26 @@ std::string character_place_name(int place)
         return folder + "/" + FACINGS[m.from] + to + "." + std::to_string(at + 1);
     }
     return "";
+}
+
+int character_place(const std::string &file)
+{
+    static const std::unordered_map<std::string, int> places = [] {
+        std::unordered_map<std::string, int> out;
+
+        for (int place = 0; place < CHARACTER_PLACES; place++) {
+            out.emplace(character_place_name(place), place);
+            if (place < 64 && place % 8 == 0) { /* somebody who stands still has one picture for it */
+                const std::string one = character_place_name(place);
+
+                out.emplace(one.substr(0, one.rfind('.')), place);
+            }
+        }
+        return out;
+    }();
+    const auto at = places.find(file);
+
+    return at == places.end() ? -1 : at->second;
 }
 
 std::string name_in_file(const std::string &file)

@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <filesystem>
 #include "Common/sprite_change.h"
+#include "app/open_folder.h"
 #include "edit/content_rename.h"
 #include "edit/save_plan.h"
 #include "gfx/art_import.h"
@@ -235,6 +236,11 @@ ArtEnv Desk::art_env()
     env.unsaved = editor.history.dirty();
     env.rename = [this](const Art &a, const std::string &typed, std::string &err) {
         return rename_art(a, typed, err);
+    };
+    env.open_folder = [this](const std::string &folder) {
+        if (!open_url(folder_url(folder).c_str())) {
+            say(folder + " cannot be opened: " + SDL_GetError());
+        }
     };
     return env;
 }

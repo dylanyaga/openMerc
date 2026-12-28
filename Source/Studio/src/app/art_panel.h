@@ -37,13 +37,8 @@ struct ArtUi {
     bool changed = false;                /* that is not in its file yet */
     bool in_use = false, hidden = false; /* the preview shows a pair's second picture, a wall's lowered one */
     float zoom = 3;
-    int run = -1;    /* the animation chosen in a character's grid */
-    int picture = 0; /* which of the pictures the preview shows, where there is a choice */
-    /* "Export a character's pictures" */
-    int export_sprite = 0;
-    char export_folder[512] = {};
-    FileDialog export_dialog;
-    std::string export_note;
+    int run = -1;     /* the animation chosen in a character's grid */
+    int picture = 0;  /* which of the pictures the preview shows, where there is a choice */
     std::string note; /* why the last action was refused */
     ArtReplace replace;
     /* "Create variant" */
@@ -75,9 +70,10 @@ struct ArtEnv {
     const MapData *map = nullptr;
     bool unsaved = false; /* the content has edits that are not saved */
     std::function<bool(const Art &, const std::string &typed, std::string &err)> rename; /* the content's files too */
+    std::function<void(const std::string &folder)> open_folder; /* shows it in the program for files */
 };
 
-/* the left panel: "Add new art..." with its window, and the list */
+/* the left panel: "Add art..." with its window, "Open folder", and the list */
 void art_list(ArtUi &ui, const ArtEnv &env);
 /* the middle: the preview */
 void art_preview(ArtUi &ui, const ArtEnv &env);

@@ -109,7 +109,7 @@ void read_source(ArtWizard &w)
         if (w.source == ArtSource::Pack) {
             found = read_pack_character(w.path, w.pack_first, err);
         } else {
-            const std::vector<std::string> files = w.source == ArtSource::Files ? w.files : folder_pictures(w.path);
+            const std::vector<std::string> files = w.source == ArtSource::Files ? w.files : character_pictures(w.path);
             std::map<int, std::string> at = offset_files(files, err);
 
             for (const auto &[offset, file] : w.replaced) {
@@ -272,9 +272,9 @@ void source_step(ArtWizard &w, SDL_Window *window)
         read_source(w);
     }
     if (character(w)) {
-        ImGui::TextUnformatted("A complete character has 392 pictures, but fewer are accepted. The last number in a "
-                               "file name says which picture it is, counted from the first: 0 to 447 (000.png, "
-                               "walk_066.png), or sprite numbers such as 14288.png.");
+        ImGui::TextUnformatted("A complete character has 392 pictures, but fewer are accepted. The files are called as "
+                               "in the game's own folders (walk/up.1.png), or the last number in a name says which "
+                               "picture it is, counted from the first: 0 to 447 (walk_066.png).");
     } else {
         ImGui::Text("This needs %s.", needed_text(w.kind).c_str());
     }
@@ -302,7 +302,8 @@ void source_step(ArtWizard &w, SDL_Window *window)
         if (ImGui::Button("Choose PNG files...")) {
             w.source_dialog.png_files(window, true);
         }
-        ImGui::TextDisabled("You can choose several. They are used in the order of their names.");
+        ImGui::TextDisabled(character(w) ? "You can choose several."
+                                         : "You can choose several. They are used in the order of their names.");
         for (size_t i = 0; i < w.files.size() && i < 10; i++) {
             ImGui::BulletText("%s", w.files[i].c_str());
         }
@@ -312,7 +313,8 @@ void source_step(ArtWizard &w, SDL_Window *window)
         break;
     case ArtSource::Folder:
         path_row(w, "Folder with the PNG files", true, window);
-        ImGui::TextDisabled("Uses every PNG file in the folder, in the order of their names.");
+        ImGui::TextDisabled(character(w) ? "Uses the PNG files in the folder, or those in the folders inside it."
+                                         : "Uses every PNG file in the folder, in the order of their names.");
         break;
     case ArtSource::Sheet:
         path_row(w, "PNG file with all pictures in a grid", false, window);
@@ -334,7 +336,7 @@ void source_step(ArtWizard &w, SDL_Window *window)
         }
         break;
     }
-    if (w.source == ArtSource::Sheet || w.source == ArtSource::Pack) {
+    if (w.source != ArtSource::Files) {
         ImGui::BeginDisabled(!w.path[0]);
         if (ImGui::Button("Load")) {
             read_source(w);
@@ -586,7 +588,8 @@ void check_step(ArtWizard &w, const ArtWizardEnv &env)
 
         return at != w.offsets.end() && *at == offset && i < w.shown.size() ? &w.shown[i] : nullptr;
     };
-    const size_t missing = character_offsets().size() - w.offsets.size();
+    const auto missing = (size_t)std::ranges::count_if(
+            character_offsets(), [&w](int offset) { return !std::ranges::binary_search(w.offsets, offset); });
 
     if (missing) {
         ImGui::TextColored(BAD, "%s missing (red). You can still add it: the game draws nothing in their place.",

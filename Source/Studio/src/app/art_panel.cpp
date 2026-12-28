@@ -16,6 +16,7 @@
 #include "app/label_above.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
+#include <filesystem>
 #include <map>
 #include "app/char_grid.h"
 #include "app/help_marker.h"
@@ -27,6 +28,8 @@
 #include "world/sprite_names.h"
 #include "world/text_search.h"
 
+namespace fs = std::filesystem;
+
 namespace {
 
 const Art *chosen(const ArtUi &ui, const ArtEnv &env)
@@ -34,55 +37,6 @@ const Art *chosen(const ArtUi &ui, const ArtEnv &env)
     const std::vector<Art> &all = env.wizard.library->entries;
 
     return ui.selected >= 0 && ui.selected < (int)all.size() ? &all[(size_t)ui.selected] : nullptr;
-}
-
-/* any character of the game as a set of files to repaint, named as the wizard reads them */
-void export_window(ArtUi &ui, const ArtEnv &env)
-{
-    if (!ImGui::BeginPopupModal("Export character pictures", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-        return;
-    }
-    const std::vector<Look> characters = looks(*env.map, *env.wizard.library);
-
-    if (std::vector<std::string> folder; ui.export_dialog.chosen(folder)) {
-        snprintf(ui.export_folder, sizeof(ui.export_folder), "%s", folder[0].c_str());
-    }
-    const auto now = std::find_if(characters.begin(), characters.end(),
-                                  [&ui](const Look &look) { return look.sprite == ui.export_sprite; });
-
-    ImGui::TextUnformatted("Character");
-    ImGui::SetNextItemWidth(420);
-    if (ImGui::BeginCombo("##who", now == characters.end() ? "Choose..." : now->name.c_str())) {
-        for (const Look &look : characters) {
-            ImGui::PushID(look.sprite);
-            if (ImGui::Selectable(look.name.c_str(), look.sprite == ui.export_sprite)) {
-                ui.export_sprite = look.sprite;
-            }
-            ImGui::PopID();
-        }
-        ImGui::EndCombo();
-    }
-    ImGui::TextUnformatted("Folder");
-    ImGui::SetNextItemWidth(320);
-    ImGui::InputText("##folder", ui.export_folder, sizeof(ui.export_folder));
-    same_line_if_fits("Browse...");
-    if (ImGui::Button("Browse...")) {
-        ui.export_dialog.folder(env.wizard.window);
-    }
-    ImGui::BeginDisabled(!ui.export_sprite || !ui.export_folder[0]);
-    if (ImGui::Button("Export")) {
-        std::string err;
-        const int n = export_character(*env.wizard.files, ui.export_sprite, ui.export_folder, err);
-
-        ui.export_note = n < 0 ? err : "Exported " + counted((size_t)n, "picture");
-    }
-    ImGui::EndDisabled();
-    same_line_if_fits("Close");
-    if (ImGui::Button("Close")) {
-        ImGui::CloseCurrentPopup();
-    }
-    ImGui::TextUnformatted(ui.export_note.c_str());
-    ImGui::EndPopup();
 }
 
 /* chooses the asset that begins with this number, wherever it is in the list now */
@@ -290,11 +244,18 @@ void art_list(ArtUi &ui, const ArtEnv &env)
     if (const int first = art_wizard(ui.wizard, env.wizard); first > 0) {
         is_new(ui, env, first);
     }
-    if (ImGui::Button("Export character...", ImVec2(-1, 0))) {
-        ui.export_note.clear();
-        ImGui::OpenPopup("Export character pictures");
+    const Art *const shown = chosen(ui, env);
+    const std::string folder = shown ? fs::path(sprite_text_file(shown->sprite)).parent_path().generic_string() : "";
+
+    ImGui::BeginDisabled(!shown);
+    if (ImGui::Button("Open folder", ImVec2(-1, 0))) {
+        env.open_folder(env.wizard.files->sprites().folder() + "/" + folder);
     }
-    export_window(ui, env);
+    ImGui::EndDisabled();
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled)) {
+        ImGui::SetTooltip("%s", shown ? ("Shows the files of " + shown->name + ": " + folder).c_str()
+                                      : "Choose a sprite first");
+    }
     ImGui::Separator();
     if (all.empty()) {
         ImGui::TextDisabled("Nothing has been added yet.");

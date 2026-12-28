@@ -671,25 +671,18 @@ TEST_CASE("a sprite is renamed with all its files; its numbers stay, so what is 
     CHECK(o.name_of(710) == "scenery/elm");
 }
 
-TEST_CASE("a character: exported, added back as one of its own, the same pictures")
+TEST_CASE("a character: the folder of one of the game's added as another, the same pictures")
 {
-    const SpriteFolder f("studio-test-art-character"), from("studio-test-art-set");
-    const std::string set = (from.dir / "set").string();
-    SpriteFiles real;
+    const SpriteFolder f("studio-test-art-character");
     std::string err;
-
-    REQUIRE(real.scan(GFX, err));
-    const int ratling = real.sprites().number_of("characters/ratling");
-
-    REQUIRE(export_character(real, ratling, set, err) == 392);
-    CHECK(export_character(real, ratling, set, err) == -1); /* nothing is replaced */
 
     f.sprite(1, "things/rug");
     Opened o(f);
+    const std::map<int, std::string> at =
+            offset_files(character_pictures((fs::path(GFX) / "characters/ratling").string()), err);
 
-    const std::map<int, std::string> at = offset_files(folder_pictures(set), err);
-
-    REQUIRE(at.size() == 392);
+    REQUIRE_MESSAGE(at.size() == 392, err);
+    CHECK(at.at(64).ends_with("walk/up.1.png"));
     std::map<int, SDL_Surface *> pics;
 
     for (const auto &[offset, file] : at) {
@@ -782,6 +775,17 @@ TEST_CASE("a character's files are matched by the last number in their names")
     CHECK(at[66] == "14354.png");
     CHECK(offset_files({"8.png", "008.png"}, err).empty());
     CHECK(err.find("Two files") != std::string::npos);
+
+    /* called as in the game's folder: the folder counts, a number in the name is part of it */
+    err.clear();
+    at = offset_files({"rat/stand/up.png", "rat/walk/up.8.png", "rat/attack/up.1.png", "rat/notes.png"}, err);
+    CHECK(at ==
+          std::map<int, std::string>{{0, "rat/stand/up.png"}, {71, "rat/walk/up.8.png"}, {192, "rat/attack/up.1.png"}});
+    CHECK(err.empty());
+    CHECK(offset_files({"rat/stand/up.png", "rat/stand/up.1.png"}, err).empty());
+    CHECK(err == "Two files are the same picture: rat/stand/up.png and rat/stand/up.1.png");
+    CHECK(offset_files({"desktop/up.8.png"}, err).empty()); /* of standing, walking or a blow? */
+    CHECK(err == "up.8.png must lie in a folder that says what it shows: stand, walk, turn, attack ...");
 }
 
 TEST_CASE("fitting moves a picture by its own nudge")

@@ -133,8 +133,10 @@ click where it touches the ground, and its shadow starts there. The game goes by
 picture.
 
 **A character** is a person or monster with every animation: 392 pictures. In file names the last number says which
-picture it is, counted from the character's first: 0 to 447, with gaps (`000.png`, `walk_066.png`). Names numbered as
-sprites (`14288.png` onwards, for example a recoloured copy of a game character) work too and get new numbers, and so does a graphics pack with the character's first picture number.
+picture it is, counted from the character's first: 0 to 447, with gaps (`000.png`, `walk_066.png`). Names as in
+the game's own folders (`walk/up.1.png`, for example a recoloured copy of a game character) work too, and so do the
+numbers of the original client's sprites (`14288.png` onwards) and a graphics pack with the character's first picture
+number.
 
 | numbers | what |
 |---|---|
@@ -146,8 +148,8 @@ sprites (`14288.png` onwards, for example a recoloured copy of a game character)
 After fitting, the **Check** step plays every animation at once. Missing pictures are marked red. Click an animation to
 see it picture by picture: replace one, read the files again after repainting them, or nudge the animation (or a single
 picture) left, right, up or down. A set may be incomplete (the spiders have only 168 pictures: they never
-bow or wave); the game draws nothing where a picture is missing. To start from an existing character, use
-*Export character...*: it writes them with the names the wizard reads.
+bow or wave); the game draws nothing where a picture is missing. To start from an existing character, choose it
+and press *Open folder*: copy the folder, repaint the pictures and give the wizard your copy.
 
 *Create NPC...* opens the NPC wizard with the new character. *Create item...* opens the item wizard with the picture (and the animation) already set. A sprite is one line of
 the list, with all its pictures: one that has several, such as somebody in chains from Sprite Studio (one for each wall) or a
@@ -161,8 +163,9 @@ the map keeps its picture. A character's name there is what Studio calls it; its
 
 **Other pictures**: *Replace pictures...* shows a sprite's pictures and takes new files for some or all of them. The old ones
 stand beside the new until you confirm, and are then kept in `Resources/Sprites/.removed/`. The sprite keeps its name, so
-everything that uses it shows the new pictures. For a character, *Export character...* first, repaint what you like and choose
-those files: the numbers in their names say which picture each is. A character that Sprite Studio draws is changed there.
+everything that uses it shows the new pictures. For a character, copy what you want to change from its
+folder (*Open folder*), with the folders the files lie in: `walk/up.1.png` says which picture it is. A character that
+Sprite Studio draws is changed there.
 
 **Variants**: *Create variant...* makes a sprite that looks like the chosen one, under a name of its own: a snowy wall, a
 blue lamp. Then replace the pictures that are to be different. Everything else stays that of the
@@ -243,7 +246,7 @@ are the row at the top of the left panel, the same everywhere.
 | Quests | what NPCs ask for and give | none: the quest's form fills the middle | the quests, New, Duplicate, Delete | what is wrong with it, its NPCs on the map |
 | Dialogue | what NPCs answer, the riddles, the notes on the labyrinth's switches | none: the answers fill the middle | Words, Riddles, Switch notes; the topics, New, Delete, a search box | what is wrong with it, who knows it, a sentence to try |
 | Recipes | crafting | none: a table editor fills the middle | the books and the soulstone's list | what the book is for |
-| Art | pictures that have a name (see [Adding new art](#adding-new-art)) | none: the pictures fill the middle | the art, Add art, Export character, only those without a known use | its name, what it is to the light, what uses it; use it, replace its pictures, create a variant, remove it |
+| Art | pictures that have a name (see [Adding new art](#adding-new-art)) | none: the pictures fill the middle | the art, Add art, Open folder, only those without a known use | its name, what it is to the light, what uses it; use it, replace its pictures, create a variant, remove it |
 | Players | the players of a server's world | none: the player's record fills the middle | which server, and its players | who it is, the login file, new login keys |
 
 ### Controls

@@ -29,8 +29,7 @@
 bool replace_pictures(SpriteFiles &files, ArtLibrary &library, const Art &art,
                       const std::map<int, SDL_Surface *> &pictures, std::string &err);
 
-/* The files for a character's pictures by the numbers they are for, each file's told by the last number in its name, as
-   export_character gives them; empty with the reason. */
+/* The files for a character's pictures by the numbers they are for (offset_files); empty with the reason. */
 std::map<int, std::string> numbered_files(const Art &character, const std::vector<std::string> &files,
                                           std::string &err);
 

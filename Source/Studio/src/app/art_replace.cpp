@@ -30,7 +30,7 @@ namespace {
 
 constexpr const char *TITLE = "Replace pictures";
 
-/* the files go to the rows from the chosen one on; a character's tell by their numbers which picture they are */
+/* the files go to the rows from the chosen one on; a character's tell by their names which picture they are */
 void take_files(ArtReplace &ui, const ArtEnv &env, const Art &art, const std::vector<std::string> &files)
 {
     std::map<size_t, std::string> by_row;
@@ -154,8 +154,8 @@ bool replace_window(ArtReplace &ui, const ArtEnv &env, const Art &art)
     }
     ImGui::PushTextWrapPos(560);
     if (is_character) {
-        ImGui::TextUnformatted("Export the character, change its pictures in a paint program and choose those you "
-                               "changed. The number in a file's name says which picture it is.");
+        ImGui::TextUnformatted("Choose the pictures you changed. They are called as in the character's folder "
+                               "(walk/up.1.png), or have a number at the end (064.png).");
         if (ImGui::Button("Choose files...")) {
             ui.dialog.png_files(env.wizard.window, true);
         }

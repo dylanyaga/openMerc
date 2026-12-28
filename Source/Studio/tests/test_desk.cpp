@@ -12,6 +12,7 @@
  **************************************************************************/
 
 /* The whole of Studio as a person uses it: clicks and drags on the map, keys, menus, questions. (tests/sitting.h) */
+#include "app/open_folder.h"
 #include "open_sprites.h"
 #include "sitting.h"
 
@@ -699,6 +700,77 @@ TEST_CASE("the Art page: a sprite gets another name and stays the chosen one; on
     CHECK_FALSE(s.project.files.has_file(730));
     CHECK(fs::exists(graphics.dir / ".removed/things/vase.png"));
     CHECK(s.desk->art.selected == -1);
+}
+
+TEST_CASE("the Art page opens the folder of the sprite that is chosen")
+{
+    const SpriteFolder graphics("studio-test-open folder");
+    Sitting s(Workspace::Art);
+    std::vector<std::string> opened;
+    bool works = true;
+
+    graphics.sprite(700, "things/doors/oak.shut");
+    graphics.sprite(701, "things/doors/oak.open");
+    graphics.sprite(5000, "characters/dwarf/stand/up");
+    graphics.facts("characters/dwarf/dwarf", "title = \"Old dwarf\"\n");
+    open_art(s.project, graphics);
+    s.desk->open_url = [&](const char *url) {
+        opened.push_back(url);
+        return works;
+    };
+    const auto rest_on_it = [&s] { /* until its tooltip comes */
+                                   for (int i = 0; i < 60; i++) {
+                                       s.screen->frame();
+                                   }
+    };
+
+    s.screen->frame();
+    s.screen->click("Open folder"); /* nothing is chosen */
+    CHECK(opened.empty());
+    rest_on_it();
+    CHECK(s.screen->shows("Choose a sprite first"));
+    s.screen->click("doors/oak");
+    s.screen->click("Open folder");
+    rest_on_it();
+    CHECK(s.screen->shows("Shows the files of doors/oak: things/doors"));
+    s.screen->click("Old dwarf");
+    s.screen->click("Open folder");
+    const std::string there = "file://" + fs::temp_directory_path().generic_string() + "/studio-test-open%20folder/";
+
+    CHECK(opened == std::vector{there + "things/doors", there + "characters/dwarf"});
+    CHECK(s.desk->message.empty());
+    works = false;
+    s.screen->click("Open folder");
+    CHECK(s.said("/studio-test-open folder/characters/dwarf cannot be opened"));
+}
+
+TEST_CASE("the wizard takes a character's folder as the game has it")
+{
+    const SpriteFolder graphics("studio-test-wizard-folder");
+    Sitting s(Workspace::Art);
+
+    graphics.sprite(700, "things/rug");
+    open_art(s.project, graphics);
+    s.screen->frame();
+    s.screen->click("Add art...");
+    s.screen->click("Character");
+    s.screen->click("Next");
+    CHECK(s.screen->shows("(walk/up.1.png)"));
+    s.screen->click("Folder");
+    s.screen->type("##path", (fs::path(GFX) / "characters/ratling").string());
+    s.screen->click("Load");
+    CHECK(s.screen->shows("Loaded 392 of 392 pictures."));
+    s.screen->click("Next");
+    s.screen->click("Next");
+    CHECK(s.screen->shows("All 392 pictures are there."));
+}
+
+TEST_CASE("the address of a folder")
+{
+    CHECK(folder_url("/home/me/my game/50%/Säle") == "file:///home/me/my%20game/50%25/S%C3%A4le");
+    CHECK(folder_url("/a/./b/../c") == "file:///a/c");
+    CHECK(folder_url("here").ends_with("/here"));
+    CHECK(folder_url("here").starts_with("file:///"));
 }
 
 TEST_CASE("the Art page says and changes what the picture it shows is to the light")

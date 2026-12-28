@@ -331,24 +331,42 @@ TEST_CASE("light: what Hide has lowered throws the shadow of its full picture")
     CHECK(s.list.shadows[0].thing.nr == PERSON);
 }
 
-TEST_CASE("light: the sun throws shadows in the open only, and a lamp there hardly shows by day")
+TEST_CASE("light: the sun throws shadows in the open only, and a lamp there hardly shows where it shines")
 {
     Lit s;
 
     s.lamp(20, 20);
     s.stand(20, 24);
     s.go();
-    const float night = s.lights.light().sources[0].strength;
-    CHECK(night == 120);
+    CHECK(s.lights.light().sources[0].strength == 120);
     s.lights.time = 14 * SKY_HOUR;
     s.go();
     CHECK(s.shadows().count(-1) == 1);
-    CHECK(s.lights.light().sources[0].strength < night / 4);
+    CHECK(s.lights.light().sources[0].strength == 120);
+    CHECK(s.lights.light().sources[0].in_sun == doctest::Approx(LAMP_BY_DAY));
     s.tile(20, 24).flags = s.tile(20, 20).flags = ROOFED;
     s.go();
     CHECK(s.shadows() == std::multiset<int>{0});
-    CHECK(s.lights.light().sources[0].strength == night);
+    CHECK(s.lights.light().sources[0].in_sun == 1);
     CHECK((s.told(20, 24, 3) & TILE_ROOF) != 0);
+}
+
+TEST_CASE("light: what somebody carries hardly shows where the sun shines either, and has all of its light in a room")
+{
+    Lit s;
+    auto carried = [&] {
+        s.go();
+        REQUIRE(s.lights.light().count == 1);
+        CHECK(s.lights.light().sources[0].strength == 44);
+        return s.lights.light().sources[0].in_sun;
+    };
+
+    s.stand(20, 24, 7);
+    s.tile(20, 24).obj2 = PERSON;
+    s.tile(20, 24).ch_light = 44;
+    CHECK(carried() == doctest::Approx(LAMP_BY_DAY));
+    s.tile(20, 24).flags = ROOFED;
+    CHECK(carried() == 1);
 }
 
 TEST_CASE("light: a lamp nobody knows of still lights the place as the server says, one that is known is not counted "
@@ -739,7 +757,7 @@ TEST_CASE("light: a fence throws a shadow, the way it runs; a wall and a door ha
     }
 }
 
-TEST_CASE("light: a spell shines less in the open by day, and its light is under the roof of a room")
+TEST_CASE("light: a spell shines less where the sun does, and its light is under the roof of a room")
 {
     Lit s;
     DrawItem spell;
@@ -755,11 +773,9 @@ TEST_CASE("light: a spell shines less in the open by day, and its light is under
     spell.age16 = 16 * 12;
     spell.spell = SPELL_VISUAL_BLESS;
     s.list.items.push_back(spell);
-    const float night = shines().strength;
-    s.lights.time = 14 * SKY_HOUR;
-    CHECK(shines().strength == doctest::Approx(night * 0.4));
+    CHECK(shines().in_sun == doctest::Approx(0.4));
     s.tile(20, 24).flags = ROOFED;
-    CHECK(shines().strength == doctest::Approx(night));
+    CHECK(shines().in_sun == 1);
     for (int kind = SPELL_VISUAL_NONE + 1; kind <= SPELL_VISUAL_SKUA_SUMMON; kind++) {
         s.list.items.back().spell = kind;
         s.go();

@@ -102,14 +102,15 @@ vec3 light_on_thing()
         vec2 corner = floor(middle);
         from = floor(from) + 0.5; // a whole pixel of the picture is on one side
         float along = clamp(abs(from.x) / 16.0, 0.07, 0.93);
+        // first the top: that of a lowered wall reaches up to where the hole of its window was
+        if (from.y < -high - 0.5 - abs(from.x) * 0.5) {
+            vec2 top = tile_of_pixel(pixel + vec2(0.0, high)) - g.world;
+            return light_on_ground(corner + clamp(top - corner, 0.07, 0.93));
+        }
         bool window = (what_is(tile_at(ivec2(corner))) & TILE_HOLE) != 0;
         if (window && from.y < -SILL - 0.5 - abs(from.x) * 0.5 && from.y > -SILL - 17.0) {
             vec2 sill = tile_of_pixel(pixel + vec2(0.0, SILL)) - g.world;
             return 0.72 * light_in_window(ivec2(corner), clamp(sill - corner, 0.0, 1.0));
-        }
-        if (from.y < -high - 0.5 - abs(from.x) * 0.5) { // the top
-            vec2 top = tile_of_pixel(pixel + vec2(0.0, high)) - g.world;
-            return light_on_ground(corner + clamp(top - corner, 0.07, 0.93));
         }
         if ((what_is(tile_at(ivec2(corner))) & TILE_WINDOW) != 0 && !window) {
             int part = part_of_arch(from, (what_is(tile_at(ivec2(corner) + ivec2(1, 0))) & TILE_WINDOW) != 0);

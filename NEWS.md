@@ -73,6 +73,9 @@
   golden belt, Inga's ruby, Jefferson's armor, Ingrid's and Jane's potions, the Barbarian Sword, Cirrus's amulet, the
   Amulet of Resistance and the Ghost King's soul. The ordinary one drops before you take the quest and after it is
   done.
+* By day your shadow, and those of trees and lamp posts near you, no longer fade when you carry a light or stand
+  before the window of a lit house.
+* The low walls that Hide leaves have no dark spots any more where a window is.
 
 ## 2026.12.23
 * Fog, rain, snow, cloud shadows, embers and ice crystals stay behind the walls, trees and people that stand

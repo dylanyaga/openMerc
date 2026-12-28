@@ -117,6 +117,12 @@
 #define FENCE_STRAIGHT 0.8
 /* how fast light gets less with the height of what it comes from: a high lamp has a wide pool, a low fire a small one */
 #define LIGHT_SPREAD 0.35
+/* of the day's light: what comes from the sky, not from the sun */
+#define SKY_PART 0.14
+/* what is left of a lamp's light by day where the sun shines, or it would light the shadows of things there */
+#define LAMP_BY_DAY 0.15
+/* how many tiles a light of that strength reaches: what is further away gets nothing to speak of */
+#define LIGHT_REACH(strength) min(10.5, sqrt((strength) / 0.6))
 
 /* the noise of the weathers' sheets (gfx/noise.h): it repeats after so many units, each so many pixels */
 #define NOISE_UNITS 64

@@ -1152,6 +1152,109 @@ TEST_CASE("picture: a lit room shines out of its window, onto the ground before 
     CHECK(f.ground(f.picture(), 27.9f, 26.5f) < before);
 }
 
+TEST_CASE("picture: a window's wall that is lowered has no hole any more: its top is as bright as that of any wall")
+{
+    LitField f;
+    const auto picture = [&](int in_the_wall, int high) {
+        f.tiles[(size_t)(28 + 28 * TILEX) * 4 + 3] = (unsigned char)in_the_wall;
+        return f.picture({}, [&](Renderer &r) {
+            WorldSprite w = {BLOCK, FX_LIGHTED};
+
+            w.block = high;
+            r.sprite(w, f.w.foot());
+        });
+    };
+    const auto darker = [&](const Frame &a, const Frame &b,
+                            int rows) { /* pixels of the block, from its foot up */
+                                        int n = 0;
+
+                                        for (int y = 0; y < rows; y++) {
+                                            for (int x = -16; x < 16; x++) {
+                                                n += a.bright(f.w.mid.x + x, f.w.mid.y - 1 - y) <
+                                                     b.bright(f.w.mid.x + x, f.w.mid.y - 1 - y);
+                                            }
+                                        }
+                                        return n;
+    };
+
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        f.tiles[(size_t)n * 4] = 128; /* light from everywhere, the same on every tile */
+    }
+    for (int x = 20; x <= 36; x++) {
+        f.wall(x, 28);
+    }
+    CHECK(darker(picture(TILE_WINDOW | TILE_HOLE, 44), picture(0, 44), 60) > 100); /* standing it has one */
+    CHECK(darker(picture(TILE_WINDOW | TILE_HOLE, 4), picture(0, 4), 20) == 0);
+}
+
+TEST_CASE("picture: by day a carried light leaves the shadows in the sun as they are, and lights the shade of a wall")
+{
+    LitField f;
+    const Foot foot = f.w.foot(28, 28);
+    const auto carries = [&](float in_sun) {
+        f.lamps = {{28.5f, 28.5f, 1.4f, 44, 0xFFFFFF, in_sun}};
+    };
+    const auto shadow = [&] { /* how much darker the ground is in his shadow */
+                              const Frame with = f.picture([&](Renderer &r) { r.shadow({PERSON}, foot, -1); });
+                              return f.ground(f.picture(), 28.5f, 29.6f) - f.ground(with, 28.5f, 29.6f);
+    };
+
+    f.sun = 55, f.sun_y = -1;
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        f.tiles[(size_t)n * 4] = 36; /* the sky */
+    }
+    const int without = shadow();
+    carries(1);
+    CHECK(shadow() < without / 2); /* what it would be */
+    carries((float)LAMP_BY_DAY);
+    CHECK(shadow() > without * 3 / 4);
+
+    for (int x = 20; x <= 36; x++) { /* its shade is a good two tiles wide */
+        f.wall(x, 26);
+    }
+    const int lit = f.ground(f.picture(), 28.5f, 27.9f), beyond = f.ground(f.picture(), 28.5f, 31.5f);
+    carries(1);
+    CHECK(std::abs(lit - f.ground(f.picture(), 28.5f, 27.9f)) <= 2);
+    f.lamps.clear();
+    CHECK(lit > f.ground(f.picture(), 28.5f, 27.9f) * 3 / 2);
+    CHECK(std::abs(beyond - f.ground(f.picture(), 28.5f, 31.5f)) <= 4);
+}
+
+TEST_CASE("picture: by day a lit room hardly shines out, by its window or its door, and is as bright inside")
+{
+    LitField f;
+    const auto at_day_and_night = [&] {
+        f.sun = 0;
+        Frame night = f.picture();
+        f.sun = 55;
+        return std::pair(f.picture(), std::move(night));
+    };
+
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        f.tiles[(size_t)n * 4 + 2] = 0; /* so thick are the clouds: the lamp's light is all there is */
+    }
+    for (int x = 20; x <= 36; x++) {
+        f.wall(x, 28);
+        for (int y = 29; y < 36; y++) {
+            f.tiles[(size_t)(x + y * TILEX) * 4 + 3] = TILE_ROOF;
+        }
+    }
+    f.lamps = {{28.5f, 31.5f, 1.8f, 120, 0xFFFFFF}};
+    const int dark = f.ground(f.picture(), 28.5f, 26.5f);
+    for (const bool window : {true, false}) {
+        CAPTURE(window);
+        f.tiles[(size_t)(28 + 28 * TILEX) * 4 + 3] = window ? TILE_WINDOW | TILE_HOLE : 0;
+        if (!window) {
+            f.tiles[(size_t)(28 + 28 * TILEX) * 4 + 1] = 0;
+        }
+        const auto [day, night] = at_day_and_night();
+
+        CHECK(f.ground(night, 28.5f, 26.5f) > dark + 20);
+        CHECK(f.ground(day, 28.5f, 26.5f) - dark < (f.ground(night, 28.5f, 26.5f) - dark) / 2);
+        CHECK(f.ground(day, 28.5f, 30.5f) == f.ground(night, 28.5f, 30.5f));
+    }
+}
+
 TEST_CASE("picture: a painted arch seen from inside is dark at night and bright when the sun shines through it")
 {
     LitField f;

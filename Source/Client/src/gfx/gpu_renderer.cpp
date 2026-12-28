@@ -877,7 +877,7 @@ void GpuRenderer::light(const WorldLight &l)
         float (&at)[4] = lights_.at[n];
 
         at[0] = s.x, at[1] = s.y, at[2] = s.height;
-        at[3] = min(10.5f, std::sqrt(s.strength / 0.6f)); /* what is further away gets nothing to speak of */
+        at[3] = s.in_sun;
         set_colour(lights_.colour[n], s.colour, s.strength);
     }
 }

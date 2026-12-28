@@ -23,7 +23,7 @@ vec3 light_on_ground(vec2 p)
 vec3 light_on_ground(vec2 p, int without)
 {
     vec3 all = light_on_ground(p);
-    return without > 0 ? max(all - lights.colour[without].rgb * falloff(without, p), 0.0) : all;
+    return without > 0 ? max(all - lights.colour[without].rgb * falloff(without, p) * beside_the_sun(without, p), 0.0) : all;
 }
 
 // The place on the ground whose light a floor has. The map has the light of the tops of walls too, and it is read
@@ -81,7 +81,7 @@ vec3 light_on_face(vec2 p, float z, vec2 facing, float least, float most, int wi
     vec4 from = textureLod(light_from, uv, 0.0);
     if (without > 0) {
         vec3 to = vec3(lights.at[without].xy - p, lights.at[without].z);
-        vec4 own = lights.colour[without] * falloff(without, p);
+        vec4 own = lights.colour[without] * falloff(without, p) * beside_the_sun(without, p);
         all = max(all - own.rgb, 0.0);
         from = vec4(from.xy - to.xy * own.w, max(from.z - own.w, 0.0), max(from.a - to.z * own.w, 0.0));
     }

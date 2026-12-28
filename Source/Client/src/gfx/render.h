@@ -116,6 +116,7 @@ struct LightSource {
     float x, y, height;
     float strength; /* the server's units: 64 a tile away is full light */
     color_t colour;
+    float in_sun = 1; /* what is left of it by day where the sun shines; in the shade there is all of it */
 };
 struct WorldLight {
     /* four a tile: the light from everywhere (255 = full), how high what fills the tile is (255 = 8 tiles), how much of

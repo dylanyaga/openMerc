@@ -16,7 +16,7 @@ layout(set = 2, binding = 6) uniform sampler2DArray tiles;
 
 // the sources; the first one is the sun (the moon): where it is as a direction, and how steep it stands
 layout(set = 3, binding = 1) uniform Lights {
-    vec4 at[LIGHTS_MOST];     // x, y, height; w: how far it reaches
+    vec4 at[LIGHTS_MOST];     // x, y, height; w: what is left of it where the sun shines
     vec4 colour[LIGHTS_MOST]; // its strength in each colour; w: all of it
 } lights;
 
@@ -71,14 +71,23 @@ bool through_arch(ivec2 c, vec2 p, vec2 d, float z0, float z1, bool high)
     return abs(u) < 1.0 && (!high || (z > 0.7 && z < 1.25 + 0.53 * sqrt(1.0 - u * u)));
 }
 
+// how strong the sun (the moon) is, 0..1
+float day()
+{
+    return min(lights.colour[0].w / (LIGHT_UNIT * (1.0 - SKY_PART)), 1.0);
+}
+
 // Whether a ray gets from p, z0 over the ground, to `to`, z1 over it. It goes from tile to tile; what fills one of them
 // stops it when it is higher than the ray there (a window only above and below its hole), and so does a roof the ray
 // would have to go up through. The sun shines through a window or an open door into a room that way. A lamp's light
 // comes out of a window from the whole room, from its walls and its ceiling too: more of it, and onto all of the ground
-// but the strip right below the sill.
+// but the strip right below the sill. By day what comes out of a room, by a window or a door, hardly shows.
 float gets_through(vec2 p, float z0, vec2 to, float z1, bool lamp)
 {
-    float part = 1.0;
+    bool out_of = lamp && (what_is(tile_at(ivec2(floor(p)))) & TILE_ROOF) == 0 &&
+                  (what_is(tile_at(ivec2(floor(to)))) & TILE_ROOF) != 0;
+    bool in_hole = false;
+    float part = out_of ? 1.0 - (1.0 - LAMP_BY_DAY) * day() : 1.0;
     vec2 d = to - p;
     vec2 way = 1.0 / max(abs(d), vec2(1e-5));
     ivec2 go = ivec2(d.x < 0.0 ? -1 : 1, d.y < 0.0 ? -1 : 1);
@@ -123,16 +132,15 @@ float gets_through(vec2 p, float z0, vec2 to, float z1, bool lamp)
             under = false; // it is over the roofs already
         }
         if (there.g * HEIGHT_UNIT > z + 0.02 && min(next.x, next.y) < 1.0) { // (not the tile the source is in)
-            bool out_of = lamp && (what_is(tile_at(ivec2(floor(p)))) & TILE_ROOF) == 0 &&
-                          (what_is(tile_at(ivec2(floor(to)))) & TILE_ROOF) != 0;
             if ((is & TILE_WINDOW) == 0) {
                 return 0.0;
             }
             if ((is & TILE_HOLE) == 0 ? !through_arch(c, p, d, z0, z1, !out_of) : (z < HOLE.x && !out_of) || z > HOLE.y) {
                 return 0.0;
             }
-            if (out_of && part == 1.0) { // (the first tile of the hole)
-                part = ROOM_SHINES * smoothstep(0.25, 1.1, out_from_wall);
+            if (out_of && !in_hole) { // (the first tile of the hole)
+                in_hole = true;
+                part *= ROOM_SHINES * smoothstep(0.25, 1.1, out_from_wall);
             }
         }
     }
@@ -186,8 +194,22 @@ float falloff(int n, vec2 p)
     }
     vec2 d = lights.at[n].xy - p;
     float far = length(d), spread = LIGHT_SPREAD * lights.at[n].z * lights.at[n].z;
-    return (1.0 - smoothstep(0.75, 1.0, far / lights.at[n].w)) *
+    return (1.0 - smoothstep(0.75, 1.0, far / LIGHT_REACH(lights.colour[n].w))) *
            (1.0 + 0.25 * spread) / (dot(d, d) + 1.0 + spread);
+}
+
+// What is left of light n there by day, when `sun` of the sun gets there: beside the sun it hardly shows, in the shade of
+// a wall there is all of it. (It is not asked for the shadows of things: they would be lit, and not be seen.)
+float beside_the_sun(int n, vec2 p, float sun)
+{
+    bool roof = (what_is(tile_at(ivec2(floor(p)))) & TILE_ROOF) != 0;
+    return roof ? 1.0 : 1.0 - (1.0 - lights.at[n].w) * day() * falloff(0, p) * sun;
+}
+
+// the same with one ray to the sun
+float beside_the_sun(int n, vec2 p)
+{
+    return n == 0 || day() <= 0.0 ? 1.0 : beside_the_sun(n, p, gets_there_once(0, p, 0.0));
 }
 
 float luminance(vec3 c)

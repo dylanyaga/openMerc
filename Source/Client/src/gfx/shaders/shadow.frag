@@ -128,7 +128,8 @@ void main()
         return;
     }
     vec3 all = light_on_ground(on_the_floor(p));
-    vec3 of_this = lights.colour[v_light].rgb * falloff(v_light, p) * gets_there_once(v_light, p, 0.0);
+    vec3 of_this = lights.colour[v_light].rgb * falloff(v_light, p) * gets_there_once(v_light, p, 0.0) *
+                   beside_the_sun(v_light, p);
     // (darker than it is by the numbers, or it is lost where many lamps shine; never darker than where no light is)
     vec3 lit = lit_by(all);
     vec3 left = pow(lit_by(max(all - of_this * taken, 0.0)) / lit, vec3(1.7));

@@ -29,7 +29,7 @@ constexpr float FULL = (float)LIGHT_UNIT;
 constexpr float UNDER_ROOF = 2.1f; /* the highest a light is in a room (ROOF in light.glsl is 2.3) */
 constexpr float PIXELS_HIGH = (float)TILE_HIGH;
 constexpr color_t CARRIED = 0xFFE2B8; /* what people carry */
-constexpr float SKY_PART = 0.14f;     /* of the day's light: what comes from the sky, not from the sun */
+constexpr float SPELL_BY_DAY = 0.4f;  /* what is left of a spell's light where the sun shines (LAMP_BY_DAY) */
 constexpr float ROOM_PART = 0.45f;    /* the most of the daylight that gets under a roof without the sun */
 
 /* the least light the server's level stands for (light_level, view_sync.cpp) */
@@ -49,7 +49,7 @@ color_t blended(color_t a, color_t b, float f)
 }
 
 /* a lamp or a fire on a tile of the window, where its flame is */
-LightSource lamp_of(const cmap &t, int n, const SpriteShape &item, const ArtForms &art, const SkyLight &sky)
+LightSource lamp_of(const cmap &t, int n, const SpriteShape &item, const ArtForms &art)
 {
     const bool roof = t.flags & ROOFED;
     const Caster lamp = art.caster(t.it_sprite);
@@ -57,12 +57,13 @@ LightSource lamp_of(const cmap &t, int n, const SpriteShape &item, const ArtForm
     /* over the lamp's own foot, but in its tile: a wall may stand on the next one */
     const float across = (float)lamp.stand_x / 32.0f, down = (float)lamp.stand_y / 16.0f;
     const float off_x = std::clamp(across + down, -0.35f, 0.35f), off_y = std::clamp(across - down, -0.35f, 0.35f);
-    /* by day a lamp in the open hardly shows */
-    const float shows = roof ? 1 : 1 - 0.85f * std::min(1.0f, sky.strength / FULL);
 
-    return {(float)(n % TILEX) + 0.5f + off_x, (float)(n / TILEX) + 0.5f + off_y,
-            std::clamp(high, 0.3f, roof ? UNDER_ROOF : 8.0f), (float)t.it_light * shows,
-            t.it_light_colour ? t.it_light_colour : 0xFFD9A0};
+    return {(float)(n % TILEX) + 0.5f + off_x,
+            (float)(n / TILEX) + 0.5f + off_y,
+            std::clamp(high, 0.3f, roof ? UNDER_ROOF : 8.0f),
+            (float)t.it_light,
+            t.it_light_colour ? t.it_light_colour : 0xFFD9A0,
+            roof ? 1 : (float)LAMP_BY_DAY};
 }
 
 /* the light from everywhere in smooth steps; what is not seen, and what is filled (below 0), has what is round it */
@@ -148,7 +149,7 @@ void LightScene::read_tiles(const ClientMap &map, const ArtForms &art, Renderer 
         tiles[n * 4 + 1] = (unsigned char)std::min(255.0f, (float)block / PIXELS_HIGH / (float)HEIGHT_UNIT * 255.0f);
         tiles[n * 4 + 3] = (unsigned char)((roof ? TILE_ROOF : 0) | (hidden ? TILE_HIDDEN : 0) | hole | shut);
         if (t.it_light) {
-            sources.push_back(lamp_of(t, n, item, art, sky_));
+            sources.push_back(lamp_of(t, n, item, art));
         }
     }
     if (sources.size() > LIGHTS_MOST - 12) {
@@ -163,8 +164,8 @@ void LightScene::add_carried(const ClientMap &map, std::vector<LightSource> &sou
     carriers_.clear();
     for (int n = 0; n < TILEX * TILEY && (int)sources.size() < LIGHTS_MOST - 1; n++) {
         if (map[n].ch_light && map[n].obj2) {
-            sources.push_back(
-                    {(float)(n % TILEX) + 0.5f, (float)(n / TILEX) + 0.5f, 1.4f, (float)map[n].ch_light, CARRIED});
+            sources.push_back({(float)(n % TILEX) + 0.5f, (float)(n / TILEX) + 0.5f, 1.4f, (float)map[n].ch_light,
+                               CARRIED, map[n].flags & ROOFED ? 1 : (float)LAMP_BY_DAY});
             carriers_.push_back(map[n].ch_nr);
         }
     }
@@ -194,13 +195,15 @@ void LightScene::light_around(const ClientMap &map, const WeatherLayer &clouds, 
         const cmap &t = map[n];
         const bool roof = t.flags & ROOFED;
         const float covered = (float)clouds.at(n) / 255.0f;
-        const float lamps = light_of(t.lamp) * (1 - 0.85f * day / FULL); /* (as those that are known) */
         /* the daylight in a doorway comes from the open sky only: the sun is a source of its own */
-        const float told = roof ? std::max(light_of(t.lamp), std::min(light_of(t.light), day * ROOM_PART)) : lamps;
+        const float told =
+                roof ? std::max(light_of(t.lamp), std::min(light_of(t.light), day * ROOM_PART)) : light_of(t.lamp);
+        /* of a lamp nobody knows of it is not known where the sun shines beside it */
+        const float shows = roof ? 1 : 1 - (1 - (float)LAMP_BY_DAY) * day / FULL;
 
-        around[n] = !t.seen() || tiles[n * 4 + 1] > 12 ? -1 : std::max(0.0f, told - known[n]);
+        around[n] = !t.seen() || tiles[n * 4 + 1] > 12 ? -1 : std::max(0.0f, told - known[n]) * shows;
         if (!roof && around[n] >= 0) {
-            around[n] += day * (SKY_PART + 0.45f * covered);
+            around[n] += day * ((float)SKY_PART + 0.45f * covered);
         }
         tiles[n * 4 + 2] = (unsigned char)(255.0f * (1 - 0.9f * covered));
     }
@@ -276,13 +279,11 @@ void LightScene::place(DrawList &list, int xoff, int yoff, const ArtForms &art, 
             continue;
         }
         const SpellLight l = SpellPictures::light(it.spell, it.age16);
-        /* by day it shows less in the open */
         const bool roof = tiles_[(it.x + it.y * TILEX) * 4 + 3] & TILE_ROOF;
-        const float strength = l.strength * (roof ? 1 : 1 - 0.6f * std::min(1.0f, sky_.strength / FULL));
 
-        if (strength > 0.5f) {
-            sources_.push_back(
-                    {tile_x(it), tile_y(it), roof ? std::min(l.height, UNDER_ROOF) : l.height, strength, l.colour});
+        if (l.strength > 0.5f) {
+            sources_.push_back({tile_x(it), tile_y(it), roof ? std::min(l.height, UNDER_ROOF) : l.height, l.strength,
+                                l.colour, roof ? 1 : SPELL_BY_DAY});
             /* not on who has it: the light would wash out his colours and the glowing edge round him */
             for (DrawItem &who : list.items) {
                 if (const size_t own = sources_.size() - (size_t)still_;
@@ -312,9 +313,9 @@ void LightScene::place(DrawList &list, int xoff, int yoff, const ArtForms &art, 
         }
         const float x = tile_x(it), y = tile_y(it);
         const int n = it.x + it.y * TILEX;
-        const float sun = tiles_[n * 4 + 3] & TILE_ROOF
-                                  ? 0
-                                  : (float)tiles_[n * 4 + 2] / 255.0f * std::min(sky_.strength, FULL) * (1 - SKY_PART);
+        const float sun = tiles_[n * 4 + 3] & TILE_ROOF ? 0
+                                                        : (float)tiles_[n * 4 + 2] / 255.0f *
+                                                                  std::min(sky_.strength, FULL) * (1 - (float)SKY_PART);
         /* of what stays, the lights that stay are chosen once */
         const bool stays = !it.ch;
         Chosen fresh, &kept = stays ? chosen_[n] : fresh;
@@ -451,7 +452,7 @@ WorldLight LightScene::light(void) const
             sky_.x,
             sky_.y,
             sky_.slope,
-            std::min(sky_.strength, FULL) * (1 - SKY_PART),
+            std::min(sky_.strength, FULL) * (1 - (float)SKY_PART),
             sky_.moon ? 0xB8CCFF : sun,
             sources_.data(),
             (int)sources_.size(),

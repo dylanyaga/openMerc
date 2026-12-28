@@ -24,6 +24,6 @@ void main()
     vec2 c = corners[gl_VertexIndex];
     vec4 at = lights.at[gl_InstanceIndex];
     v_light = gl_InstanceIndex;
-    v_tile = gl_InstanceIndex == 0 ? c * LIGHT_TILES : at.xy + (c * 2.0 - 1.0) * at.w;
+    v_tile = gl_InstanceIndex == 0 ? c * LIGHT_TILES : at.xy + (c * 2.0 - 1.0) * LIGHT_REACH(lights.colour[gl_InstanceIndex].w);
     gl_Position = vec4(v_tile.x / LIGHT_TILES * 2.0 - 1.0, 1.0 - v_tile.y / LIGHT_TILES * 2.0, 0.0, 1.0);
 }

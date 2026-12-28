@@ -26,6 +26,9 @@ void main()
     float part = (what_is(here) & TILE_HIDDEN) != 0 ? 0.0 : falloff(v_light, v_tile);
     if (part > 0.0) {
         part *= gets_there(v_light, v_tile, z);
+        if (v_light != 0 && part > 0.0 && day() > 0.0) {
+            part *= beside_the_sun(v_light, v_tile, gets_there(0, v_tile, z));
+        }
     }
     vec4 light = lights.colour[v_light] * part;
     // (the sun is far away: for this so many tiles are far enough)

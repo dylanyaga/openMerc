@@ -6,7 +6,7 @@ Every file is an RGBA PNG with straight alpha.
 | Folder | What is in it |
 |---|---|
 | `ground` | the floor: grass, streets, water |
-| `scenery` | what stands on the map as part of it: walls, trees, fences, tables, pillars, rocks |
+| `scenery` | what stands on the map as part of it: walls, trees, fences, tables, pillars, rocks. What lies in `scenery/trees` is hidden with the trees, everything else with the walls |
 | `things` | what stands on the map and does something: doors, lamps, chests, mine walls |
 | `items` | what can be carried |
 | `icons` | spells |
@@ -21,7 +21,7 @@ Every file is an RGBA PNG with straight alpha.
 | `NAME.png` | the only picture |
 | `NAME.1.png`, `NAME.2.png` ... | several: an animation, stages of wear, kinds of the same floor. They start at 1 and leave none out |
 | `NAME.open.png` | a part, here the open door. A part can have several pictures too: `NAME.lit.1.png` |
-| `NAME.low.png` | drawn instead while walls are hidden |
+| `NAME.low.png` | drawn instead while walls are hidden, or trees if it is one: a stump. Without it the sprite stays as it is |
 | `NAME.toml` | what the sprite is, if that is not what every sprite is |
 
 Names have small letters, digits and `_`.
@@ -35,7 +35,7 @@ The text file has a line for each thing worth saying. A line for one part begins
 | `light = "wall"` | what it is to the light: `thing`, `wall`, `window`, `arch`, `no shadow`, `door north-south`, `door west-east`, or a `fence` (`fence north-south`, `fence north-west` ...) |
 | `flame = 23` | it shines, and the light comes from this row of the picture. `-1`: it does not |
 | `stands_at = [-10, 1]` | where it touches the ground, in pixels to the right of and below the middle of its tile |
-| `low = "scenery/walls/lava.low"` | what is drawn instead while walls are hidden, if it is not its own `low`. A part that has none names itself: `open.low = "things/gate.open"` |
+| `low = "scenery/walls/lava.low"` | what is drawn instead while walls (or trees) are hidden, if it is not its own `low`: several trees can share a stump. A part that has none names itself: `open.low = "things/gate.open"` |
 | `low_as_item = "yes"` | an item that looks like this is lowered too, although players can look at it: the rock of mines, which stands up again when they face it. Every other item they can look at stays as it is while walls are hidden, to be seen and used |
 | `sways = "tree"` | it moves in the wind: `tree`, `bush`, `plant`, `no` |
 | `twinkles = "yes"` | a floor that runs through its pictures for a moment now and then, each tile in its own time |

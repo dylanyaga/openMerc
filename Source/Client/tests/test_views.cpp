@@ -397,7 +397,7 @@ TEST_CASE("chat's scroll bar: its arrows, its track and the slider agree")
     CHECK(chat.logstart == 40);
 }
 
-TEST_CASE("the Menu: what is on is framed in red: the open windows, the speed, names, health and hide")
+TEST_CASE("the Menu: what is on is framed in red: the open windows, the speed and what is hidden")
 {
     GameScene s;
     pdata &pd = client().settings.pdata;
@@ -421,16 +421,26 @@ TEST_CASE("the Menu: what is on is framed in red: the open windows, the speed, n
     CHECK(!lit("Slow"));
     client().world.pl.mode = 0;
     CHECK(lit("Slow"));
-    pd.show_names = pd.show_proz = pd.hide = 0;
-    CHECK(!lit("Names"));
-    pd.show_names = 1;
+    for (const char *heading : {"Game Menus", "Character Speed", "Hide"}) {
+        CHECK(s.rr.shows(heading));
+    }
+    pd.show_names = pd.show_proz = 1;
+    pd.hide = client().settings.hide_trees = 0;
+    for (const char *what : {"Walls", "Trees", "Names", "Health"}) {
+        CHECK(!lit(what)); /* all is shown */
+    }
+    pd.show_names = 0;
     CHECK(lit("Names"));
     CHECK(!lit("Health"));
-    pd.show_proz = 1;
+    pd.show_proz = 0;
     CHECK(lit("Health"));
-    CHECK(!lit("Hide"));
     pd.hide = 1;
-    CHECK(lit("Hide"));
+    CHECK(lit("Walls"));
+    CHECK(!lit("Trees"));
+    pd.hide = 0;
+    client().settings.hide_trees = 1;
+    CHECK(lit("Trees"));
+    CHECK(!lit("Walls"));
     CHECK(lit("Chat"));
     ui_set_closed(W_CHAT, true);
     CHECK(!lit("Chat"));
@@ -526,6 +536,14 @@ TEST_CASE("windows: a closed one is not drawn, a rolled-up one only its title, a
     draw_panels(0);
     CHECK(s.rr.shows("Press Enter to chat"));
     CHECK(!s.rr.shows("Hitpoints           0   0"));
+
+    client().logout.do_exit = 1; /* and when it is over these, and of the Menu the way out */
+    s.rr.forget();
+    draw_panels(0);
+    CHECK(s.rr.shows("Press Enter to chat"));
+    CHECK(s.rr.shows("Exit"));
+    CHECK(!s.rr.shows("Stats"));
+    CHECK(!s.rr.shows("Game Menus"));
 }
 
 TEST_CASE("stats window: attributes, skills and spells have their titles, and a list too long for it a scroll bar")

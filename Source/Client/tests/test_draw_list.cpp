@@ -477,6 +477,40 @@ TEST_CASE("draw list: Hide lowers a wall and what hangs on it goes, a table keep
     CHECK(at_tile(mx - 3, my + 3) == "500 400"); /* behind the player nothing is in the way */
 }
 
+TEST_CASE("draw list: trees are hidden with the trees, walls and all else that has a low picture with the walls")
+{
+    KnownSprites sprites;
+    cmap *t = fresh_map();
+    const int x = TILEX / 2 + 3, y = TILEY / 2;
+    Settings &set = client().settings;
+
+    sprites.add(500, "scenery/walls/stone").add(450, "scenery/walls/stone.low");
+    sprites.add(600, "scenery/trees/oak").add(650, "scenery/trees/oak.low").add(610, "scenery/trees/palm");
+    sprites.add(700, "scenery/pillars/round").add(750, "scenery/pillars/round.low").read();
+    int at = 0;
+    for (int nr : {500, 600, 610, 700}) {
+        cmap &here = t[x + (y + at++) * MAPX];
+        here.fg_sprite = nr;
+        here.decor = 400;
+        here.flags = ISWALL; /* (a tree blocks the sight as a wall does) */
+    }
+    t[x + (y + at) * MAPX].obj1 = 600; /* a tree that is an item */
+    const auto seen = [&](bool walls, bool trees) {
+        std::string s;
+
+        set.pdata.hide = walls;
+        set.hide_trees = trees;
+        for (int n = 0; n <= at; n++) {
+            s += (n ? ", " : "") + at_tile(x, y + n);
+        }
+        return s;
+    };
+    CHECK(seen(false, false) == "500 400, 600 400, 610 400, 700 400, 600");
+    CHECK(seen(true, false) == "450, 600 400, 610 400, 750, 600");
+    CHECK(seen(false, true) == "500 400, 650, 610, 700 400, 650");
+    CHECK(seen(true, true) == "450, 650, 610, 750, 650");
+}
+
 TEST_CASE("draw list: what Hide lowers keeps the shadow of its full picture, so none comes and goes as he walks about")
 {
     KnownSprites sprites;
@@ -492,7 +526,7 @@ TEST_CASE("draw list: what Hide lowers keeps the shadow of its full picture, so 
         DrawList l;
         std::string drawn, throws;
 
-        client().settings.pdata.hide = hide;
+        client().settings.pdata.hide = client().settings.hide_trees = hide;
         gather_world(l, 1);
         for (const DrawItem &it : l.items) {
             if (it.x == x && it.y == y && it.kind == DrawItem::Sprite) {
@@ -1231,7 +1265,7 @@ TEST_CASE("draw list: trees, bushes and flowers carry how they sway, walls do no
     CHECK(group_of(l, 1112) == (unsigned)SpriteSway::Bush);
     CHECK(group_of(l, 336) == (unsigned)SpriteSway::Plant);
     CHECK(group_of(l, 20000) == 0);
-    client().settings.pdata.hide = 1;
+    client().settings.pdata.hide = client().settings.hide_trees = 1;
     DrawList hidden;
     gather_world(hidden, 1);
     CHECK(group_of(hidden, 1239) == 0); /* a stump stays still */

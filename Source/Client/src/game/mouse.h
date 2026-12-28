@@ -20,6 +20,9 @@
 #ifndef OPENMERC_MOUSE_H
 #define OPENMERC_MOUSE_H
 
+#include <span>
+#include <vector>
+
 /* the keys that change what a click means, as they are held now */
 enum HeldKeys {
     HELD_SHIFT = 1,
@@ -32,13 +35,22 @@ void button_help(int nr);                    /* a right click on button nr: what
 int mouse_inventory(int x, int y, int mode); /* the backpack, the worn items, the character (inventory.cpp) */
 int mouse_worn(int x, int y, int mode);      /* the worn items (inventory.cpp) */
 int mouse_shop(int x, int y, int mode);      /* the shop window (shop.cpp) */
-/* a button of the Menu: its number, the cell (column, row; ui_menu_cell) and its label */
+/* a button of the Menu: its number, the cell (column, row; ui_menu_cell), its label, whether it is lit (null: never),
+   and whether it is there also when the game is over */
 struct MenuButton {
     int nr;
     int col, row;
     const char *label;
+    bool (*lit)(int nr);
+    bool stays;
 };
 #define UI_MENU_WINDOW_NR 28 /* the Menu's window buttons are 28..35: 28 + the window's number */
+/* what stands before a row of them */
+struct MenuHeading {
+    int row;
+    const char *text;
+};
+std::span<const MenuHeading> menu_headings(void); /* (none when the game is over) */
 int menu_button_count(void);
 const MenuButton &menu_button(int i);               /* the i-th button drawn in the Menu */
 int mouse_hotkeys(int x, int y, int state);         /* the twelve user buttons (buttons.cpp) */

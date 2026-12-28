@@ -22,6 +22,9 @@
 
 #include "Common/sprite_book.h"
 
+/* the folder of trees: a sprite is one because it lies there, no file says so */
+inline constexpr const char *TREES = "scenery/trees/";
+
 /* The sprites of a folder by number. */
 class NumberedSprites {
   public:
@@ -54,8 +57,10 @@ class NumberedSprites {
     /* The picture that is so many further on in its row, the next stage of wear or of an animation; the last one if the
        row ends before that. A number without a picture stays itself, and so does a character's. */
     int after(int number, int steps) const;
-    /* the one drawn instead while walls are hidden; itself if nothing is */
+    /* the one drawn instead while walls (or trees) are hidden; itself if nothing is */
     int low(int number) const;
+    /* it lies in the folder of trees (TREES): it is hidden with the trees, all else that has a low one with the walls */
+    bool is_tree(int number) const;
     /* the numbers that have a picture, ascending */
     std::vector<int> all() const;
     /* it is one of a character's, whether he has a picture there or not */

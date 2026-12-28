@@ -73,6 +73,13 @@
   golden belt, Inga's ruby, Jefferson's armor, Ingrid's and Jane's potions, the Barbarian Sword, Cirrus's amulet, the
   Amulet of Resistance and the Ghost King's soul. The ordinary one drops before you take the quest and after it is
   done.
+* Walls and trees are hidden each by itself: "Walls" (F6) and "Trees" (F8) in the Menu window. Palms and some other
+  trees stay up for now, until they have a picture of their stump.
+* The Menu window is larger, and its buttons stand in rows with a heading: Game Menus, Character Speed, and Hide with
+  Walls, Trees, Names and Health. What is lit under Hide is hidden; Names and Health used to be lit while they were
+  shown.
+* When you have left the game, the Exit button stays in the Menu, so you can close the client with it. All the buttons
+  used to disappear.
 * By day your shadow, and those of trees and lamp posts near you, no longer fade when you carry a light or stand
   before the window of a lit house.
 * The low walls that Hide leaves have no dark spots any more where a window is.

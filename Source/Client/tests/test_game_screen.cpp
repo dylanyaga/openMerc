@@ -50,7 +50,7 @@ struct KeyScene : GameScene {
 
 } // namespace
 
-TEST_CASE("keys: F1 to F3 set the speed, F4, F6 and F7 what is shown, with Shift they are the user buttons")
+TEST_CASE("keys: F1 to F3 set the speed, F4 and F6 to F8 what is shown, with Shift they are the user buttons")
 {
     KeyScene s;
     pdata &pd = client().settings.pdata;
@@ -66,6 +66,10 @@ TEST_CASE("keys: F1 to F3 set the speed, F4, F6 and F7 what is shown, with Shift
     CHECK(int(pd.hide) == 1);
     s.key(VK_F1 + 6);
     CHECK(int(pd.show_names) == 1);
+    client().settings.hide_trees = 0;
+    s.key(VK_F1 + 7);
+    CHECK(client().settings.hide_trees == 1);
+    CHECK(int(pd.hide) == 1);
     s.key(VK_F1 + 3);
     CHECK(int(pd.show_proz) == 0);
 

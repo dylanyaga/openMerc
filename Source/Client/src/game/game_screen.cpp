@@ -53,6 +53,9 @@ static void function_key(int n)
     case 7:
         set.pdata.show_names = !set.pdata.show_names;
         break;
+    case 8:
+        set.hide_trees = !set.hide_trees;
+        break;
     case 9:
         app().renderer->savescreen();
         break;

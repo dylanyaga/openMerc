@@ -65,6 +65,7 @@ struct GameScene {
         client().quest_log = QuestLog{};
         client().quest_page = QuestPage{};
         client().input = InputState{};
+        client().logout = Logout{};
         client().purse.key(VK_ESCAPE);
         client().autowalk.mouse(-1, -1, MS_MOVE);
         for (int n = 0; n < TILEX * TILEY; n++) {

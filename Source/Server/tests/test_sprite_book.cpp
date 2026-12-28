@@ -740,6 +740,25 @@ TEST_CASE("sprite numbers: the picture some steps on in the row, the low one, an
     CHECK(sprites.facts(-1) == SpriteFacts{});
 }
 
+TEST_CASE("sprite numbers: a tree is what lies in the folder of trees")
+{
+    Folder folder;
+    const NumberedSprites sprites =
+            numbered(folder.pictures({"scenery/trees/oak", "scenery/trees/oak.low", "scenery/trees_of_stone",
+                                      "scenery/walls/oak", "characters/imp/stand/up"}),
+                     {{4, "scenery/trees/oak"},
+                      {5, "scenery/trees/oak.low"},
+                      {6, "scenery/trees_of_stone"},
+                      {7, "scenery/walls/oak"},
+                      {2000, "characters/imp"}});
+
+    CHECK(sprites.is_tree(4));
+    CHECK(sprites.is_tree(5));
+    for (int other : {6, 7, 2000, 99, 0, -1}) {
+        CHECK_FALSE(sprites.is_tree(other));
+    }
+}
+
 TEST_CASE("sprite numbers: every picture has one, the characters after all others, each with all his places")
 {
     Folder folder;

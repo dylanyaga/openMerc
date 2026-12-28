@@ -1081,14 +1081,17 @@ TEST_CASE("buttons: the toggles and the user buttons")
 {
     PurseScene s(0);
     auto &pd = client().settings.pdata;
-    int h = pd.show_proz, hide = pd.hide, names = pd.show_names;
+    int h = pd.show_proz, hide = pd.hide, names = pd.show_names, trees = client().settings.hide_trees;
     button_command(3);
     button_command(5);
     button_command(6);
+    CHECK(client().settings.hide_trees == trees);
+    button_command(7);
     CHECK(int(pd.show_proz) == 1 - h);
     CHECK(int(pd.hide) == 1 - hide);
     CHECK(int(pd.show_names) == 1 - names);
-    button_command(7); /* nothing */
+    CHECK(client().settings.hide_trees == 1 - trees);
+    button_command(8); /* nothing */
     button_command(99);
     CHECK(int(pd.show_proz) == 1 - h);
     CHECK(s.net.sent() == "");
@@ -1365,26 +1368,82 @@ TEST_CASE("the Menu: its buttons are on top of every other window on every canva
     }
 }
 
-TEST_CASE("the Menu: a click on Names, Hide and Health toggles them, through the whole mouse path")
+TEST_CASE("the Menu: its rows are in groups below each other, each heading left of its buttons and inside the window")
+{
+    modern();
+    const ui_rect &p = client().layout.panels[UI_MENU];
+    int bottom = p.y;
+
+    CHECK(p.w == client().layout.windows[W_BACKPACK].w); /* as wide as what stands above it */
+    REQUIRE(menu_headings().size() == 3);
+    for (int row = 0; row < 5; row++) {
+        const ui_rect first = ui_menu_cell(0, row), last = ui_menu_cell(3, row);
+        const auto &all = menu_headings();
+        const auto h = std::find_if(all.begin(), all.end(), [row](const MenuHeading &x) { return x.row == row; });
+
+        CHECK(first.y >= bottom + (row == 1 ? 1 : 4)); /* the windows' two rows are one group */
+        CHECK(last.x + last.w <= p.x + p.w - 4);
+        bottom = first.y + first.h;
+        if (h != all.end()) {
+            const ui_point at = ui_menu_heading(row);
+
+            INFO(h->text);
+            CHECK(at.x >= p.x + 4);
+            CHECK(at.x + 6 * (int)strlen(h->text) < first.x);
+            CHECK(at.y >= first.y);
+            CHECK(at.y < first.y + first.h);
+        }
+    }
+    CHECK(bottom <= p.y + p.h - 4);
+}
+
+TEST_CASE("the Menu: when the game is over Exit is left and ends the program, whatever was open over the world")
 {
     modern();
     app().init_done = 1;
-    auto &pd = client().settings.pdata;
-    struct {
-        int col, row;
-        int (*get)();
-    } const rows[] = {{1, 3, [] { return (int)client().settings.pdata.show_names; }},
-                      {0, 3, [] { return (int)client().settings.pdata.hide; }},
-                      {3, 2, [] { return (int)client().settings.pdata.show_proz; }}};
+    client().logout.do_exit = 1;
+    client().purse.open = true; /* it takes every click while the game runs */
+    REQUIRE(menu_button_count() == 1);
+    CHECK(std::string(menu_button(0).label) == "Exit");
+    CHECK(menu_headings().empty());
+    const auto click = [](int col, int row) {
+        const ui_rect r = ui_menu_cell(col, row);
 
-    (void)pd;
-    for (const auto &b : rows) {
-        const ui_rect r = ui_menu_cell(b.col, b.row);
-        const int x = r.x + r.w / 2, y = r.y + r.h / 2, before = b.get();
+        mouse(r.x + r.w / 2, r.y + r.h / 2, MS_LB_DOWN);
+        mouse(r.x + r.w / 2, r.y + r.h / 2, MS_LB_UP);
+    };
+    const bool stats_closed = client().layout.windows[W_STATS].closed;
 
+    click(0, 0); /* where Stats was */
+    CHECK(client().layout.windows[W_STATS].closed == stats_closed);
+    CHECK(app().quit == 0);
+    click(3, 4);
+    CHECK(app().quit == 1);
+    app().quit = 0;
+    client().logout = Logout{};
+    client().purse.open = false;
+    CHECK(menu_button_count() == 16);
+}
+
+TEST_CASE("the Menu: a click on what can be hidden toggles that and nothing else, through the whole mouse path")
+{
+    modern();
+    app().init_done = 1;
+    const auto state = [] {
+        const Settings &set = client().settings;
+
+        return std::vector<int>{set.pdata.hide, set.hide_trees, set.pdata.show_names, set.pdata.show_proz};
+    };
+
+    for (size_t col = 0; col < 4; col++) {
+        const ui_rect r = ui_menu_cell((int)col, 3);
+        const int x = r.x + r.w / 2, y = r.y + r.h / 2;
+        std::vector<int> want = state();
+
+        want[col] = 1 - want[col];
         mouse(x, y, MS_LB_DOWN);
         mouse(x, y, MS_LB_UP);
-        CHECK(b.get() == 1 - before);
+        CHECK(state() == want);
     }
 }
 

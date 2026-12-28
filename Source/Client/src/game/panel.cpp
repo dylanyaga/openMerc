@@ -31,8 +31,12 @@ const Panel *const ui_panels[] = {
         &shop_panel,       &hotkeys_panel, &quest_log_panel, &menu_panel,     &stats_panel,      &purse_dialog_panel};
 const int ui_panel_count = sizeof(ui_panels) / sizeof(ui_panels[0]);
 
+/* when the game is over only the panels that are there always are drawn: the others take no input either */
 const Panel *modal_panel(void)
 {
+    if (client().logout.do_exit) {
+        return nullptr;
+    }
     for (int n = 0; n < ui_panel_count; n++) {
         if (ui_panels[n]->modal && ui_panels[n]->is_active()) {
             return ui_panels[n];
@@ -61,7 +65,8 @@ int panels_mouse(int x, int y, int state)
         const Panel &p = *ui_panels[n];
         int window = ui_window_of(p.id);
 
-        if (!p.overlay && p.mouse && (window < 0 || window == front) && p.mouse(x, y, state)) {
+        if (!p.overlay && p.mouse && (p.always || !client().logout.do_exit) && (window < 0 || window == front) &&
+            p.mouse(x, y, state)) {
             return 1;
         }
     }

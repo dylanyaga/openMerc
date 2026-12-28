@@ -25,7 +25,7 @@
 #include "platform/sound.h"
 
 /*
- * The buttons: in the Menu the window buttons, the speed and option buttons and the exit button; in the Hotkeys
+ * The buttons: in the Menu the window buttons, those for the speed and for hiding and the exit button; in the Hotkeys
  * the twelve user buttons (F1.. with Shift); and the four scroll arrows. Each of the Menu's is a row of Buttons:
  * where it is (inside UI_MENU), which part of the box is highlighted, what a right click explains and what a click
  * does. The hotkeys' places follow the window's columns (ui_hotkey_rect), the arrows are asked for
@@ -61,9 +61,14 @@ static void cmd_health(int)
     client().settings.pdata.show_proz = !client().settings.pdata.show_proz;
 }
 
-static void cmd_hide(int)
+static void cmd_walls(int)
 {
     client().settings.pdata.hide = !client().settings.pdata.hide;
+}
+
+static void cmd_trees(int)
+{
+    client().settings.hide_trees = !client().settings.hide_trees;
 }
 
 static void cmd_names(int)
@@ -148,6 +153,37 @@ static void help_user_button(int nr)
     client().settings.pdata.xbutton[n] = button;
 }
 
+/* what is lit in the Menu: the speed in use, the open windows, and what is hidden */
+static bool speed_in_use(int nr)
+{
+    return client().world.pl.mode == 2 - nr;
+}
+
+static bool window_open(int nr)
+{
+    return !client().layout.windows[nr - BTN_WINDOW].closed;
+}
+
+static bool walls_hidden(int)
+{
+    return client().settings.pdata.hide != 0;
+}
+
+static bool trees_hidden(int)
+{
+    return client().settings.hide_trees != 0;
+}
+
+static bool names_hidden(int)
+{
+    return client().settings.pdata.show_names == 0;
+}
+
+static bool health_hidden(int)
+{
+    return client().settings.pdata.show_proz == 0;
+}
+
 /* a window button of the Menu: opens the window or closes it */
 static void cmd_toggle_window(int nr)
 {
@@ -161,47 +197,52 @@ static void help_window_button(int nr)
     xlog(1, "Open or close the %s window.", ui_window_title(nr - BTN_WINDOW));
 }
 
-/* the Menu's buttons in the order they are looked for under the mouse, then the arrows (not in the Menu): the
-   window buttons first (the cells of the first two rows), the speed and option buttons below them */
+/* the Menu's buttons in the order they are looked for under the mouse, then the arrows (not in the Menu). By row: the
+   windows (two), the speed, what is hidden, Exit; menu_headings says what stands before them */
 static const Button buttons[] = {
-        {{BTN_WINDOW + 0, 0, 0, "Stats"}, nullptr, cmd_toggle_window, help_window_button},
-        {{BTN_WINDOW + 1, 1, 0, "Map"}, nullptr, cmd_toggle_window, help_window_button},
-        {{BTN_WINDOW + 2, 2, 0, "Spells"}, nullptr, cmd_toggle_window, help_window_button},
-        {{BTN_WINDOW + 3, 3, 0, "Char"}, nullptr, cmd_toggle_window, help_window_button},
-        {{BTN_WINDOW + 4, 0, 1, "Pack"}, nullptr, cmd_toggle_window, help_window_button},
-        {{BTN_WINDOW + 5, 1, 1, "Hotkeys"}, nullptr, cmd_toggle_window, help_window_button},
-        {{BTN_WINDOW + 6, 2, 1, "Chat"}, nullptr, cmd_toggle_window, help_window_button},
-        {{BTN_WINDOW + 7, 3, 1, "Quests"}, nullptr, cmd_toggle_window, help_window_button},
-        {{0, 0, 2, "Fast"},
+        {{BTN_WINDOW + 0, 0, 0, "Stats", window_open}, nullptr, cmd_toggle_window, help_window_button},
+        {{BTN_WINDOW + 1, 1, 0, "Map", window_open}, nullptr, cmd_toggle_window, help_window_button},
+        {{BTN_WINDOW + 2, 2, 0, "Spells", window_open}, nullptr, cmd_toggle_window, help_window_button},
+        {{BTN_WINDOW + 3, 3, 0, "Char", window_open}, nullptr, cmd_toggle_window, help_window_button},
+        {{BTN_WINDOW + 4, 0, 1, "Pack", window_open}, nullptr, cmd_toggle_window, help_window_button},
+        {{BTN_WINDOW + 5, 1, 1, "Hotkeys", window_open}, nullptr, cmd_toggle_window, help_window_button},
+        {{BTN_WINDOW + 6, 2, 1, "Chat", window_open}, nullptr, cmd_toggle_window, help_window_button},
+        {{BTN_WINDOW + 7, 3, 1, "Quests", window_open}, nullptr, cmd_toggle_window, help_window_button},
+        {{0, 0, 2, "Fast", speed_in_use},
          "F1/FAST: Makes you move faster, but takes a lot more endurance. You will also be seen more easily.",
          cmd_fast,
          nullptr},
-        {{1, 1, 2, "Normal"},
+        {{1, 1, 2, "Normal", speed_in_use},
          "F2/NORMAL: Move at normal speed. Takes no endurance when not fighting.",
          cmd_normal,
          nullptr},
-        {{2, 2, 2, "Slow"},
+        {{2, 2, 2, "Slow", speed_in_use},
          "F3/SLOW: Makes you move slower. You regain endurance while not fighting. Decreases chances of being seen.",
          cmd_slow,
          nullptr},
-        {{3, 3, 2, "Health"},
-         "F4/HEALTH: Toggle whether the current health of all characters is displayed.",
+        {{5, 0, 3, "Walls", walls_hidden},
+         "F6/WALLS: Hide or show the walls and pillars in front of you.",
+         cmd_walls,
+         nullptr},
+        {{7, 1, 3, "Trees", trees_hidden}, "F8/TREES: Hide or show the trees in front of you.", cmd_trees, nullptr},
+        {{6, 2, 3, "Names", names_hidden}, "F7/NAMES: Hide or show the names of all characters.", cmd_names, nullptr},
+        {{3, 3, 3, "Health", health_hidden},
+         "F4/HEALTH: Hide or show the health of all characters.",
          cmd_health,
          nullptr},
-        {{5, 0, 3, "Hide"}, "F6/HIDE: Toggle whether walls and other high objects are displayed.", cmd_hide, nullptr},
-        {{6, 1, 3, "Names"}, "F7/NAMES: Toggle whether the name of all characters is displayed.", cmd_names, nullptr},
-        {{11, 3, 3, "Exit"},
+        {{11, 3, 4, "Exit", nullptr, true},
          "F12/EXIT: Leave the game. Will cost you 50% health and 10% gold.",
          cmd_exit_game,
          nullptr},
-        {{12, -1, -1, nullptr}, "Scroll inventory contents up.", cmd_inv_up, nullptr},
-        {{13, -1, -1, nullptr}, "Scroll inventory contents down", cmd_inv_down, nullptr},
-        {{14, -1, -1, nullptr}, "Scroll skill list up", cmd_skills_up, nullptr},
-        {{15, -1, -1, nullptr}, "Scroll skill list down", cmd_skills_down, nullptr},
+        {{12, -1, -1, nullptr, nullptr}, "Scroll inventory contents up.", cmd_inv_up, nullptr},
+        {{13, -1, -1, nullptr, nullptr}, "Scroll inventory contents down", cmd_inv_down, nullptr},
+        {{14, -1, -1, nullptr, nullptr}, "Scroll skill list up", cmd_skills_up, nullptr},
+        {{15, -1, -1, nullptr, nullptr}, "Scroll skill list down", cmd_skills_down, nullptr},
 };
 
 /* the hotkeys' buttons are not in the table: their places depend on the window's columns */
-static const Button hotkey_button = {{BTN_HOTKEY, -1, -1, nullptr}, nullptr, cmd_user_button, help_user_button};
+static const Button hotkey_button = {
+        {BTN_HOTKEY, -1, -1, nullptr, nullptr}, nullptr, cmd_user_button, help_user_button};
 
 static const Button *find_button(int nr)
 {
@@ -214,6 +255,12 @@ static const Button *find_button(int nr)
         }
     }
     return nullptr;
+}
+
+/* drawn in the Menu and there to be clicked: once the server has ended the game only what can still be done */
+static bool in_menu(const Button &b)
+{
+    return b.at.col >= 0 && (b.at.stays || !client().logout.do_exit);
 }
 
 /* the backpack's scroll arrow at the point (12 up, 13 down), -1 for none */
@@ -250,10 +297,7 @@ static int menu_button_at(int x, int y)
         return -1;
     }
     for (const Button &b : buttons) {
-        if (b.at.col < 0) {
-            continue;
-        }
-        if (ui_menu_cell(b.at.col, b.at.row).has(x, y)) {
+        if (in_menu(b) && ui_menu_cell(b.at.col, b.at.row).has(x, y)) {
             client().input.hightlight = HL_BUTTONBOX;
             client().input.hightlight_sub = b.at.nr;
             client().input.cursor_type = CT_NONE;
@@ -263,12 +307,19 @@ static int menu_button_at(int x, int y)
     return -1;
 }
 
+std::span<const MenuHeading> menu_headings(void)
+{
+    static constexpr MenuHeading all[] = {{0, "Game Menus"}, {2, "Character Speed"}, {3, "Hide"}};
+
+    return client().logout.do_exit ? std::span<const MenuHeading>() : all;
+}
+
 int menu_button_count(void)
 {
     int n = 0;
 
     for (const Button &b : buttons) {
-        n += b.at.col >= 0;
+        n += in_menu(b);
     }
     return n;
 }
@@ -276,7 +327,7 @@ int menu_button_count(void)
 const MenuButton &menu_button(int i)
 {
     for (const Button &b : buttons) {
-        if (b.at.col >= 0 && i-- == 0) {
+        if (in_menu(b) && i-- == 0) {
             return b.at;
         }
     }

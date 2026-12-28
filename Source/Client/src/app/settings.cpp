@@ -31,6 +31,7 @@ void set_defaults(Settings &s)
     s.dosound = 1;
     memset(&s.pdata, 0, sizeof(s.pdata));
     s.pdata.show_names = 1;
+    s.hide_trees = 0;
     for (int n = 0; n < 12; n++) {
         s.pdata.xbutton[n].skill_nr = -1;
         snprintf(s.pdata.xbutton[n].name, sizeof(s.pdata.xbutton[n].name), "-");
@@ -116,6 +117,7 @@ void Settings::load(void)
     pdata.show_proz = (decltype(pdata.show_proz))r.number("show_percent", pdata.show_proz);
     pdata.changed = (decltype(pdata.changed))r.number("changed", pdata.changed);
     pdata.hide = pdata.hide != 0; /* an old merc.dat read at the wrong offset left numbers like 1 << 24 in these */
+    hide_trees = r.number("hide_trees", pdata.hide) != 0; /* (one switch did both before) */
     pdata.show_names = pdata.show_names != 0;
     pdata.show_proz = pdata.show_proz != 0;
     r.text("name", pdata.cname, sizeof(pdata.cname));
@@ -158,8 +160,8 @@ void Settings::load(void)
 void Settings::write(FILE *f) const
 {
     fprintf(f, "# openMerc client settings\nmusic = %d\nsound = %d\n", domusic, dosound);
-    fprintf(f, "hide = %d\nshow_names = %d\nshow_percent = %d\nchanged = %d\n", pdata.hide, pdata.show_names,
-            pdata.show_proz, (int)pdata.changed);
+    fprintf(f, "hide = %d\nhide_trees = %d\nshow_names = %d\nshow_percent = %d\nchanged = %d\n", pdata.hide, hide_trees,
+            pdata.show_names, pdata.show_proz, (int)pdata.changed);
     put_text(f, "name", pdata.cname, sizeof(pdata.cname));
     put_text(f, "reference", pdata.ref, sizeof(pdata.ref));
     put_text(f, "description", pdata.desc, sizeof(pdata.desc));

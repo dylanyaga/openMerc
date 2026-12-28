@@ -34,4 +34,5 @@ static void draw_log_scroll(void)
                             COL_GREEN);
 }
 
-const Panel log_scroll_panel = {UI_LOGSCROLL, log_scroll_mouse, draw_log_scroll};
+const Panel log_scroll_panel = {UI_LOGSCROLL, log_scroll_mouse, draw_log_scroll, nullptr, false,
+                                false,        nullptr,          nullptr,         true};

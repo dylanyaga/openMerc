@@ -35,7 +35,7 @@ struct Panel {
     bool modal = false;                 /* while active, takes all the mouse and keys */
     void (*key)(int vk) = nullptr;      /* a key pressed (modal panels) */
     void (*character)(int c) = nullptr; /* a character typed (modal panels) */
-    bool always = false;                /* drawn also before the game has started (the chat) */
+    bool always = false;                /* there also before the game has started and when it is over (the chat) */
 
     bool is_active() const
     {

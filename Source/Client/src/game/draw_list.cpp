@@ -47,6 +47,15 @@ int autohide(int x, int y)
     return 1;
 }
 
+/* Hide lowers this sprite on that tile of the screen: trees and walls (all else that has a low picture) have a switch
+   each */
+bool lowers(int nr, int x, int y)
+{
+    const Settings &set = client().settings;
+
+    return (app().sprites.is_tree(nr) ? set.hide_trees : set.pdata.hide) && !autohide(x, y);
+}
+
 /* the tile the player looks at */
 bool facing(int x, int y, int dir)
 {
@@ -259,7 +268,6 @@ int Gatherer::object_effect(int m) const
 void Gatherer::scenery(const cmap &t, int effect, int x, int y)
 {
     const int xo = client().screen.xoff, yo = client().screen.yoff;
-    const bool low = client().settings.pdata.hide && !autohide(x, y);
 
     if (t.fg_sprite) {
         const ScreenState &screen = client().screen;
@@ -267,7 +275,7 @@ void Gatherer::scenery(const cmap &t, int effect, int x, int y)
                          screen.tile_y == y; /* the table the held thing would go on */
 
         effect |= lit ? FX_LIT : 0;
-        const int nr = low ? app().sprites.low(t.fg_sprite) : t.fg_sprite;
+        const int nr = lowers(t.fg_sprite, x, y) ? app().sprites.low(t.fg_sprite) : t.fg_sprite;
         DrawItem &it = sprite(nr, t.light | effect | (int)(FX_LIGHTED | sway_bits(nr, t.x, t.y)), x, y, xo, yo);
         it.casts = t.fg_sprite; /* in full, lowered or not: no shadow comes and goes as he walks about */
     }
@@ -294,9 +302,8 @@ void Gatherer::on_top(int x, int y)
     const int m = x + y * MAPX;
     const cmap &t = client().world.map[m];
     const int xo = client().screen.xoff, yo = client().screen.yoff;
-    const bool low_walls = client().settings.pdata.hide && !autohide(x, y);
 
-    if (t.decor && !(low_walls && (t.flags & ISWALL))) {
+    if (t.decor && !((t.flags & ISWALL) && lowers(t.fg_sprite, x, y))) {
         DrawItem &it = sprite(t.decor, t.light | tile_tint(t) | (int)FX_LIGHTED, x, y, xo, yo);
 
         it.on_wall = t.flags & ISWALL;
@@ -320,7 +327,7 @@ void Gatherer::on_top(int x, int y)
         const NumberedSprites &sprites = app().sprites;
         const bool stands =
                 (t.flags & ISITEM) && (!sprites.facts(t.obj1).low_as_item || facing(x, y, client().world.pl.dir));
-        const int nr = low_walls && !stands ? sprites.low(t.obj1) : t.obj1;
+        const int nr = !stands && lowers(t.obj1, x, y) ? sprites.low(t.obj1) : t.obj1;
         DrawItem &it = sprite(nr, t.light | (lit ? FX_LIT : 0) | object_effect(m) | (int)sway_bits(nr, t.x, t.y), x, y,
                               xo, yo);
 

@@ -159,6 +159,29 @@ TEST_CASE("merc.toml: a save/load round trip")
     CHECK(client().settings.domusic == 1);
 }
 
+TEST_CASE("merc.toml: walls and trees are hidden each by itself; a file that knows one switch means both")
+{
+    const TempFolder folder;
+    Settings &set = client().settings;
+
+    for (const auto &[walls, trees] : {std::pair{0, 1}, std::pair{1, 0}, std::pair{1, 1}, std::pair{0, 0}}) {
+        set.load();
+        set.pdata.hide = walls;
+        set.hide_trees = trees;
+        set.save();
+        set.pdata.hide = set.hide_trees = 7;
+        set.load();
+        CHECK(v(set.pdata.hide) == walls);
+        CHECK(set.hide_trees == trees);
+    }
+    for (int hide : {1, 0}) {
+        std::ofstream("merc.toml") << "hide = " << hide << "\n";
+        set.load();
+        CHECK(v(set.pdata.hide) == hide);
+        CHECK(set.hide_trees == hide);
+    }
+}
+
 TEST_CASE("merc.toml: a key the file lacks keeps its default, a damaged file gives the defaults")
 {
     const TempFolder folder;

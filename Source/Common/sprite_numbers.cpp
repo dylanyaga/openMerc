@@ -149,3 +149,10 @@ int NumberedSprites::low(int number) const
 
     return p && &book_.pictures()[(size_t)p->low] != p ? number_at(p->low, number) : number;
 }
+
+bool NumberedSprites::is_tree(int number) const
+{
+    const SpritePicture *const p = picture(number);
+
+    return p && p->name.starts_with(TREES);
+}

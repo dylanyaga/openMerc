@@ -36,6 +36,7 @@ class Settings {
     char words[MWORD][40] = {}; /* the words typed, for tab completion */
     int domusic = 0, dosound = 1;
     struct pdata pdata = {};
+    int hide_trees = 0; /* as pdata.hide does for walls (pdata itself lies in the .moa files as it is) */
     struct key okey = {};
 
     /* reads merc.toml from the current folder; a missing or damaged file

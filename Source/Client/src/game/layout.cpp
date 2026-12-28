@@ -77,8 +77,14 @@ void ui_iso_tile(int X, int Y, int zoom, int *dx, int *dy)
 #define SPELL_H       UI_SPELL_H
 #define SLOT          UI_SLOT
 #define HOTKEYS_MIN_W 115 /* the hotkeys window: room for its title and three title buttons */
-#define MENU_W        215 /* four 49 pixel buttons a row, 3 apart, 5 in from each edge: 2 of border, 3 of stone */
-#define MENU_H        74  /* the menu panel: two rows of window buttons, two of speed and option buttons */
+/* the Menu: as wide as the other windows of the right column. A heading, then four buttons, 5 in from the edge (2 of
+   border, 3 of stone); its rows stand in four groups (0-1, 2, 3, 4) */
+#define MENU_W      (RIGHT_W - 4)
+#define MENU_CELL_W 55 /* a button and the 3 pixels to the next */
+#define MENU_ROW_H  16 /* a row of buttons and the 2 pixels to the next */
+#define MENU_GROUP  4  /* so much more between two groups */
+#define MENU_ROWS   5
+#define MENU_H      (MENU_ROWS * MENU_ROW_H + 3 * MENU_GROUP + 6) /* 2 of border and 2 of stone above and below */
 
 int ui_window_of(int panel)
 {
@@ -313,7 +319,7 @@ static const WindowKind window_kinds[UI_WINDOWS] = {
              l.panels[UI_MENU] = {w.x, body + 2, MENU_W, MENU_H};
              w.h = TITLE_H + 2 + MENU_H;
          },
-         [](const UiWindow &win, int w, int h) { return ui_point{w - win.w - 6, h - 6 - win.h}; },
+         [](const UiWindow &win, int w, int h) { return ui_point{w - RIGHT_W + 2, h - 6 - win.h}; },
          nullptr,
          nullptr},
 };
@@ -529,9 +535,13 @@ struct ui_rect ui_menu_cell(int col, int row)
 {
     const ui_rect &p = client().layout.panels[UI_MENU];
 
-    /* 2 of border and 2 of stone above (3 beside: the gap between two buttons) and a gap of 4 more before the speed
-       and option buttons */
-    return {p.x + 5 + col * 52, p.y + 4 + row * 16 + (row >= 2 ? 4 : 0), 49, 14};
+    return {p.x + p.w - 2 - (4 - col) * MENU_CELL_W, p.y + 4 + row * MENU_ROW_H + max(0, row - 1) * MENU_GROUP,
+            MENU_CELL_W - 3, MENU_ROW_H - 2};
+}
+
+struct ui_point ui_menu_heading(int row)
+{
+    return {client().layout.panels[UI_MENU].x + 8, ui_menu_cell(0, row).y + 3};
 }
 
 struct ui_rect ui_grip_rect(int id)

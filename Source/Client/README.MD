@@ -82,8 +82,10 @@ floating windows drawn from the original frame's stone and gold lines:
   amount onto the cursor), **Hotkeys** (the twelve skill and spell buttons, flowing into one row, a
   grid or one column as wide as you make the window), **Chat** and **Quests** (the quests you have
   taken; closed until you open it).
-- The **Menu** window has a button for each of them, the speed buttons, Health, Hide, Names and
-  Exit; a window that is open is lit.
+- The **Menu** window has a row for each kind of button: Game Menus (one for each window), Character
+  Speed, Hide (Walls, Trees, Names, Health) and Exit. An open window, the speed in use and what is
+  hidden are lit. Walls (with pillars and arches) and trees are lowered in front of your character,
+  not behind it. When you have left the game only Exit stays; it closes the client.
 - Every window but the Menu can be closed, rolled up to its title bar, locked and dragged by its
   title; the corner resizes it. Where windows are, and which are closed or rolled up, is kept in
   `layout.toml`. Delete that file to put every window back.
@@ -98,7 +100,7 @@ relative to them.
 | Key | What it does |
 |---|---|
 | F1, F2, F3 | fast, normal, slow |
-| F4, F6, F7 | switch health in percent, hiding walls, and names on and off |
+| F4, F6, F7, F8 | hide or show the health in percent, the walls, the names, the trees |
 | F9 | save a picture of the screen |
 | F10 | change the brightness |
 | F11 | the versions of client and server |

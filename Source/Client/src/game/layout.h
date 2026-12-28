@@ -38,7 +38,7 @@ enum ui_panel {
     UI_SPELLS,    /* the active spells with their time left */
     UI_AUTOWALK,  /* the compass that starts walking in a direction */
     UI_LOGSCROLL, /* the chat's scroll bar, at its right edge */
-    UI_MENU,      /* the buttons that open and close the windows, the speed/option buttons and Exit */
+    UI_MENU,      /* the buttons that open and close the windows, those for speed and hiding, and Exit */
     UI_QUESTS,    /* the quests the player has taken */
     UI_QUEST,     /* the quest window over the world, while it is open (game/quest_page.h places it) */
     UI_PANELS
@@ -65,7 +65,7 @@ enum ui_window {
     W_HOTKEYS,  /* the twelve user buttons (UI_HOTKEYS) */
     W_CHAT,     /* the chat (UI_LOG, UI_LOGSCROLL) */
     W_QUESTS,   /* the quest log (UI_QUESTS); closed until the Menu opens it */
-    W_MENU,     /* open/close buttons, speed and option buttons, Exit (UI_MENU); never closes */
+    W_MENU,     /* open/close buttons, those for speed and hiding, Exit (UI_MENU); never closes */
     UI_WINDOWS
 };
 
@@ -212,8 +212,10 @@ int ui_hotkey_at(int x, int y);
 /* the Menu's window buttons: button n (0..UI_WINDOWS-2) opens or closes window n (the Menu has none); its place
    inside UI_MENU */
 struct ui_rect ui_menu_button_rect(int n);
-/* a Menu cell (4 columns; rows 0-1 the window buttons, rows 2-3 below them the speed and option buttons) */
+/* a Menu cell (4 columns; rows 0-1 the window buttons, 2 the speed, 3 what is hidden, 4 Exit), and where the heading
+   of a row begins, left of its cells */
 struct ui_rect ui_menu_cell(int col, int row);
+struct ui_point ui_menu_heading(int row);
 struct ui_rect ui_grip_rect(int id);
 struct ui_rect ui_title_rect(int id);
 void ui_canvas_for_window(int ww, int wh, int *cw, int *ch);

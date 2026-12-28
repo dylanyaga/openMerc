@@ -11,6 +11,7 @@
 
  **************************************************************************/
 
+#include "open_sprites.h"
 #include "studio_test.h"
 
 #include "Common/pictures.h"
@@ -22,20 +23,20 @@ namespace {
 using Lines = std::vector<std::string>;
 
 struct Used {
-    Scratch folder{"studio-uses"};
+    SpriteFolder folder{"studio-uses"};
     NumberedSprites sprites;
     MapData map;
     SpriteUses uses;
 
     void sprite(int number, const std::string &name)
     {
-        write_test_png(new_sprite(folder.dir, number, name), 32, 32, 10);
+        folder.sprite(number, name);
     }
     const Lines &of(const std::string &name)
     {
         std::string err;
 
-        REQUIRE_MESSAGE(sprites.load(folder.dir.string(), err), err);
+        REQUIRE_MESSAGE(sprites.load(folder.dir.string(), err, folder.numbers), err);
         uses.count(map, sprites);
         return uses.of(name);
     }

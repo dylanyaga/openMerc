@@ -12,6 +12,7 @@
  **************************************************************************/
 
 /* The forms for zones, recipes and several NPCs at once, and the grids of sprites, used through their widgets. */
+#include "open_sprites.h"
 #include "village.h"
 
 #include "app/item_panel.h"
@@ -420,13 +421,13 @@ namespace {
 
 /* pictures in a folder of their own, a renderer that draws nowhere, and what a sprite chooser takes */
 struct Pictures {
-    Scratch folder{"studio-forms-gfx"};
+    SpriteFolder folder{"studio-forms-gfx"};
     SDL_Surface *paper = SDL_CreateSurface(8, 8, SDL_PIXELFORMAT_RGBA32);
     SDL_Renderer *renderer = SDL_CreateSoftwareRenderer(paper);
     SpriteFiles files;
     std::unique_ptr<SpriteStore> store;
     SpriteChooser chooser;
-    std::vector<int> sprites, told;
+    std::vector<int> sprites;
     SpriteShelf shelf;
 
     explicit Pictures(std::vector<int> numbers, const std::map<int, std::string> &named = {})
@@ -435,13 +436,13 @@ struct Pictures {
         std::string err;
 
         for (const int nr : sprites) {
-            write_test_png(new_sprite(folder.dir, nr), 32, 32, 90);
+            folder.sprite(nr, "things/s" + std::to_string(nr), 32, 32, 90);
         }
         for (const auto &[nr, name] : named) {
-            write_test_png(new_sprite(folder.dir, nr, name), 32, 32, 90);
+            folder.sprite(nr, name, 32, 32, 90);
         }
         REQUIRE(renderer);
-        REQUIRE(files.scan(folder.dir.string(), err));
+        REQUIRE(files.scan(folder.dir.string(), err, folder.numbers));
         store = std::make_unique<SpriteStore>(renderer, files);
         shelf.read(files.sprites(), {});
     }
@@ -454,8 +455,7 @@ struct Pictures {
     }
     SpriteChoice choice()
     {
-        return {store.get(), &shelf,   &files,  nullptr, [this](int nr) { told.push_back(nr); },
-                renderer,    &chooser, nullptr, nullptr};
+        return {store.get(), &shelf, &files, nullptr, renderer, &chooser, nullptr, nullptr};
     }
 };
 
@@ -596,8 +596,8 @@ TEST_CASE("a graphics pack: its pictures are selected by hand or all that are sh
     screen.click("Select shown");
     CHECK(ui.picked == std::set<int>{100, 101, 402});
     screen.click("Import 3 selected");
-    CHECK(pics.told == std::vector<int>{FIRST_NEW_SPRITE, FIRST_NEW_SPRITE + 1, FIRST_NEW_SPRITE + 2});
-    CHECK(first == FIRST_NEW_SPRITE);
+    CHECK(first == pics.files.sprites().number_of("things/pack_100"));
+    CHECK(pics.files.all().size() == 4);
     CHECK(ui.picked.empty());
     CHECK(fs::exists(pics.folder.dir / "things/pack_101.png"));
     CHECK_FALSE(fs::exists(pics.folder.dir / "things/pack_150.png"));
@@ -606,7 +606,7 @@ TEST_CASE("a graphics pack: its pictures are selected by hand or all that are sh
     screen.type("##packfilter", "150"); /* as wide as a sprite may be */
     screen.click("Select shown");
     screen.click("Import 1 selected");
-    CHECK(pics.told.back() == FIRST_NEW_SPRITE + 3);
+    CHECK(first == pics.files.sprites().number_of("things/pack_150"));
     CHECK(screen.shows("Imported 1 sprite: things/pack_150"));
 }
 

@@ -30,7 +30,7 @@ void ToldSprites::told(const merc_SpriteNames &names)
 
 void ToldSprites::means(uint32_t theirs, int ours)
 {
-    if (!theirs || theirs > ITEM_SPRITE_MAX) {
+    if (!theirs || theirs > SPRITE_ID_MAX) {
         return; /* (no such number) */
     }
     if (ours_.size() <= theirs) {

@@ -27,9 +27,9 @@ class Comparison {
     explicit Comparison(std::string graphics_folder) : graphics(std::move(graphics_folder))
     {}
 
-    /* the one whose first picture this is; 0 for nobody */
-    bool with(int first, std::string &err);
-    int first() const
+    /* the one with this sprite (characters/templar_m); "" for nobody */
+    bool with(const std::string &sprite, std::string &err);
+    const std::string &sprite() const
     {
         return compared;
     }
@@ -47,8 +47,8 @@ class Comparison {
   private:
     std::string graphics;
     PictureSet original;
-    int compared = 0;
-    std::string name; /* what the game calls it */
+    std::string compared; /* its sprite */
+    std::string name;     /* what the game calls it */
     std::vector<GameCharacter> all;
     std::string problem; /* why there are none */
 };

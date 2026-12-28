@@ -33,8 +33,8 @@ struct SpriteIds {
     std::function<std::string(int)> name;           /* "": none has the number */
     std::function<int(const std::string &)> number; /* 0: there is no such sprite */
 };
-/* those of a folder, which must stay where it is while this is in use. A sprite has the one name its line in the file of
-   numbers has: "things/torch.lit", not also "things/torch". */
+/* those of a folder, which must stay where it is while this is in use. A picture has one name: "things/torch.lit", not also
+   "things/torch". */
 SpriteIds ids_in(const NumberedSprites &sprites);
 
 /* A record as its file has it, of one as the program has it: names for the numbers of its sprites, "" for 0. False, with
@@ -66,8 +66,7 @@ class MapReader {
 class MapWriter {
   public:
     /* `used`: the program's numbers of all the sprites on the map. One that the files have a number for, by `was`, keeps
-       it, so files that do not change stay right; a new one has the program's if that is free, else the lowest that is.
-       False: one has no name. */
+       it, so files that do not change stay right; a new one has the lowest that is free. False: one has no name. */
     bool use(const std::vector<int> &used, const MapLegend &was, const SpriteIds &ids, std::string &err);
     ChunkTile translate(ChunkTile tile) const;
     const MapLegend &legend() const

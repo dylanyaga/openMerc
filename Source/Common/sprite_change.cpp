@@ -279,14 +279,6 @@ bool rename_sprite(const NumberedSprites &sprites, const std::string &from, cons
             break;
         }
     }
-    std::map<int, std::string> names = sprites.names();
-
-    for (auto &[number, name] : names) {
-        if (is_picture_of(name, from)) {
-            name = to + name.substr(from.size());
-        }
-    }
-    change.write(SPRITE_NUMBERS_FILE, sprite_numbers_text(names));
     return change.finish(err);
 }
 
@@ -307,11 +299,8 @@ bool remove_sprite(const NumberedSprites &sprites, const std::string &name, std:
             }
         }
     }
-    std::map<int, std::string> names = sprites.names();
     SpriteChange change(sprites.folder());
 
-    std::erase_if(names, [&name](const auto &line) { return is_picture_of(line.second, name); });
-    change.write(SPRITE_NUMBERS_FILE, sprite_numbers_text(names));
     for (const std::string &file : files_of(sprites, *sprite)) {
         change.remove(file);
     }

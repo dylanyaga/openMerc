@@ -136,10 +136,11 @@ void write_png(const std::string &name, int w, int h, const std::function<unsign
     SDL_DestroySurface(s);
 }
 
-/* the names of the numbers; read_sprites() has the client read them */
+/* The names of the numbers; read_sprites() has the client read them. The renderer has a place for each number there is as
+   it begins, so there is one above all that the cases use. */
 std::map<int, std::string> &sprite_names()
 {
-    static std::map<int, std::string> names;
+    static std::map<int, std::string> names = {{9999, "things/no_file"}};
 
     return names;
 }
@@ -154,8 +155,7 @@ bool read_sprites()
 {
     std::string err;
 
-    std::ofstream(fs::path("sprites") / SPRITE_NUMBERS_FILE) << sprite_numbers_text(sprite_names());
-    if (!app().sprites.load("sprites", err)) {
+    if (!app().sprites.load("sprites", err, sprite_names())) {
         fprintf(stderr, "picture tests: %s\n", err.c_str());
         return false;
     }

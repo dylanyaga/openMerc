@@ -12,6 +12,7 @@
  **************************************************************************/
 
 /* The map on the screen: the projection, the camera, the minimap, what a click lands on, light and looks. */
+#include "open_sprites.h"
 #include "studio_test.h"
 
 TEST_CASE("the projection puts a tile one step right and down from its x neighbour")
@@ -110,14 +111,14 @@ TEST_CASE("the camera may rest on every tile of the map and not far outside it")
 
 TEST_CASE("walls are what stands in the foreground and blocks sight, but for the trees")
 {
-    Scratch folder("studio-walls");
+    const SpriteFolder folder("studio-walls");
     NumberedSprites sprites;
     std::string err;
 
-    std::ofstream(new_sprite(folder.dir, 1156, "scenery/walls/stone")) << "";
-    std::ofstream(new_sprite(folder.dir, 320, "scenery/trees/palm")) << "";
+    folder.sprite(1156, "scenery/walls/stone");
+    folder.sprite(320, "scenery/trees/palm");
     std::ofstream(folder.dir / "scenery/trees/palm.toml") << "sways = \"tree\"\n";
-    REQUIRE_MESSAGE(sprites.load(folder.dir.string(), err), err);
+    REQUIRE_MESSAGE(sprites.load(folder.dir.string(), err, folder.numbers), err);
     CHECK(is_wall(sprites, 1156, 3));
     CHECK(is_wall(sprites, 1156, 2));
     CHECK_FALSE(is_wall(sprites, 1156, 1)); /* blocks only walking: a fence, a rock */

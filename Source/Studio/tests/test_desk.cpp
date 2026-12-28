@@ -12,6 +12,7 @@
  **************************************************************************/
 
 /* The whole of Studio as a person uses it: clicks and drags on the map, keys, menus, questions. (tests/sitting.h) */
+#include "open_sprites.h"
 #include "sitting.h"
 
 #include "app/workspace_parts.h"
@@ -296,6 +297,7 @@ TEST_CASE("Poles and Shrines: the Place tool makes one thing, then selects it")
     CHECK(s.map().item_at(600, 700) == s.picks().items.selected);
     CHECK(s.desk->editor.brush.tool == Tool::Select);
     s.desk->enter(Workspace::Shrines);
+    s.desk->editor.sprites = &known_by_studio();
     s.screen->frame();
     s.screen->click("New shrine");
     s.point(600, 700); /* the pole is in the way */
@@ -303,7 +305,7 @@ TEST_CASE("Poles and Shrines: the Place tool makes one thing, then selects it")
     s.look_at(600, 750);
     s.click(600, 750);
     CHECK(s.map().item_at(600, 750) == s.picks().items.selected);
-    CHECK(s.map().at(600, 750).sprite != 1008); /* on a floor of its own */
+    CHECK(s.map().at(600, 750).sprite == known_by_studio().number_of("ground/earth"));
 }
 
 TEST_CASE("a pick on the map does not follow into another workspace")
@@ -441,13 +443,12 @@ TEST_CASE("Tab switches the Terrain Builder's tab: the brush, the mask and what 
 
 TEST_CASE("the line over the map names the layer that is painted, and the sprite")
 {
-    const Scratch graphics("studio-test-brush-name");
+    const SpriteFolder graphics("studio-test-brush-name");
     std::string err;
     Sitting s;
 
-    write_test_png(new_sprite(graphics.dir, 700, "things/lamp"), 32, 32, 10);
-    s.project.gfx = graphics.dir.string();
-    REQUIRE(s.project.load_art(err));
+    graphics.sprite(700, "things/lamp");
+    open_art(s.project, graphics);
     for (const auto &[layer, name] : {std::pair(WorldLayer::Floor, "background things/lamp"),
                                       std::pair(WorldLayer::Fsprite, "foreground things/lamp"),
                                       std::pair(WorldLayer::Decor, "decoration things/lamp")}) {
@@ -567,16 +568,15 @@ TEST_CASE("Restore: when the files it put back can't be read, that is what is sa
 
 TEST_CASE("a ready-made object is picked in Terrain and clicked onto the map, and what it blocks is set in Art")
 {
-    const Scratch graphics("studio-test-scenery");
+    const SpriteFolder graphics("studio-test-scenery");
     Sitting s;
 
     std::string err;
 
-    write_test_png(new_sprite(graphics.dir, 1238, "scenery/old_oak"), 32, 32, 10);
-    write_test_png(new_sprite(graphics.dir, 1239, "scenery/old_oak.low"), 32, 32, 10);
+    graphics.sprite(1238, "scenery/old_oak");
+    graphics.sprite(1239, "scenery/old_oak.low");
     std::ofstream(graphics.dir / "scenery/old_oak.toml") << "blocks = \"way and sight\"\n";
-    s.project.gfx = graphics.dir.string();
-    REQUIRE(s.project.load_art(err));
+    open_art(s.project, graphics);
     s.desk->set_world_layer(WorldLayer::Fsprite);
     s.desk->editor.brush.tool = Tool::Pencil;
     s.screen->frame();
@@ -618,17 +618,16 @@ TEST_CASE("a ready-made object is picked in Terrain and clicked onto the map, an
 
 TEST_CASE("an object with several pictures: the one the Art page shows is used for a new item")
 {
-    const Scratch graphics("studio-test-several");
+    const SpriteFolder graphics("studio-test-several");
     Sitting s(Workspace::Art);
     std::string err;
 
     for (const auto &[number, name] : {std::pair(700, "things/prisoner.north"), std::pair(701, "things/prisoner.east"),
                                        std::pair(710, "things/lamp")}) {
-        write_test_png(new_sprite(graphics.dir, number, name), 32, 32, 10);
+        graphics.sprite(number, name);
     }
     std::ofstream(graphics.dir / "things/prisoner.toml") << "shows = \"north\"\nfigure = \"dwarf\"\n";
-    s.project.gfx = graphics.dir.string();
-    REQUIRE(s.project.load_art(err));
+    open_art(s.project, graphics);
     s.screen->frame();
     s.screen->click("prisoner");
     CHECK(s.screen->has("Picture"));
@@ -644,15 +643,14 @@ TEST_CASE("an object with several pictures: the one the Art page shows is used f
 
 TEST_CASE("the Art page: a sprite gets another name and stays the chosen one; one that nothing uses can be removed")
 {
-    const Scratch graphics("studio-test-art-page");
+    const SpriteFolder graphics("studio-test-art-page");
     Sitting s(Workspace::Art);
     std::string err;
 
-    write_test_png(new_sprite(graphics.dir, 700, "things/lamp"), 32, 32, 10);
-    write_test_png(new_sprite(graphics.dir, 710, "things/rug"), 32, 32, 10);
-    write_test_png(new_sprite(graphics.dir, FIRST_NEW_SPRITE, "things/vase"), 32, 32, 10);
-    s.project.gfx = graphics.dir.string();
-    REQUIRE(s.project.load_art(err));
+    graphics.sprite(700, "things/lamp");
+    graphics.sprite(710, "things/rug");
+    graphics.sprite(730, "things/vase");
+    open_art(s.project, graphics);
     s.screen->frame();
     s.screen->type("##artfilter", "lam");
     CHECK_FALSE(s.screen->has("rug"));
@@ -670,11 +668,11 @@ TEST_CASE("the Art page: a sprite gets another name and stays the chosen one; on
     CHECK(fs::exists(graphics.dir / "things/zoo/big_lamp.png"));
 
     /* the game shows gold by itself, and somebody carries the vase */
-    write_test_png(new_sprite(graphics.dir, 720, "items/money/gold_1"), 32, 32, 10);
-    REQUIRE(s.project.load_art(err));
+    graphics.sprite(720, "items/money/gold_1");
+    open_art(s.project, graphics);
     ItemTemplate kind;
 
-    kind.table = record("sprite = [" + std::to_string(FIRST_NEW_SPRITE) + ", 0]");
+    kind.table = record("sprite = [730, 0]");
     s.desk->map.item_templates.push_back(kind);
     s.desk->art.selected = -1;
     s.desk->art.uses_at = 0;
@@ -698,23 +696,22 @@ TEST_CASE("the Art page: a sprite gets another name and stays the chosen one; on
     s.screen->frame();
     s.screen->click("Remove", 1); /* the question's */
     s.screen->frame();
-    CHECK_FALSE(s.project.files.has_file(FIRST_NEW_SPRITE));
+    CHECK_FALSE(s.project.files.has_file(730));
     CHECK(fs::exists(graphics.dir / ".removed/things/vase.png"));
     CHECK(s.desk->art.selected == -1);
 }
 
 TEST_CASE("the Art page says and changes what the picture it shows is to the light")
 {
-    const Scratch graphics("studio-test-gate");
+    const SpriteFolder graphics("studio-test-gate");
     const fs::path file = graphics.dir / "things/gate.toml";
     Sitting s(Workspace::Art);
     std::string err;
 
-    write_test_png(new_sprite(graphics.dir, 700, "things/gate.shut"), 32, 32, 10);
-    write_test_png(new_sprite(graphics.dir, 701, "things/gate.open"), 32, 32, 10);
+    graphics.sprite(700, "things/gate.shut");
+    graphics.sprite(701, "things/gate.open");
     std::ofstream(file) << "shows = \"shut\"\nlight = \"door north-south\"\nopen.light = \"fence west-east\"\n";
-    s.project.gfx = graphics.dir.string();
-    REQUIRE(s.project.load_art(err));
+    open_art(s.project, graphics);
     s.screen->frame();
     s.screen->click("gate");
     CHECK(s.screen->shows("Closed door, north to south"));
@@ -728,16 +725,15 @@ TEST_CASE("the Art page says and changes what the picture it shows is to the lig
 
 TEST_CASE("the Art page offers the look while walls are hidden for what has a lowered picture")
 {
-    const Scratch graphics("studio-test-tables");
+    const SpriteFolder graphics("studio-test-tables");
     Sitting s(Workspace::Art);
     std::string err;
 
-    write_test_png(new_sprite(graphics.dir, 700, "scenery/brick"), 32, 32, 10);
-    write_test_png(new_sprite(graphics.dir, 701, "scenery/brick.low"), 32, 32, 10);
-    write_test_png(new_sprite(graphics.dir, 710, "scenery/table"), 32, 32, 10);
-    write_test_png(new_sprite(graphics.dir, 711, "scenery/table.smooth"), 32, 32, 10);
-    s.project.gfx = graphics.dir.string();
-    REQUIRE(s.project.load_art(err));
+    graphics.sprite(700, "scenery/brick");
+    graphics.sprite(701, "scenery/brick.low");
+    graphics.sprite(710, "scenery/table");
+    graphics.sprite(711, "scenery/table.smooth");
+    open_art(s.project, graphics);
     s.screen->frame();
     s.screen->click("brick");
     CHECK(s.screen->has("Walls hidden"));
@@ -757,106 +753,135 @@ TEST_CASE("only what stands still has pictures to choose from, and not the lower
     CHECK(still_pictures({"Runes", ArtKind::Screen, {770, 771}}) == 2);
 }
 
-TEST_CASE("a character that Sprite Studio puts into the game is there at once, and so is a new picture of it")
+TEST_CASE("a character that Sprite Studio puts into the game is there at once, and so is a picture somebody puts there")
 {
-    const Scratch graphics("studio-test-follow");
-    const fs::path numbers = graphics.dir / SPRITE_NUMBERS_FILE;
-    std::string err;
-    int minutes = 0;
-    const auto written = [&] {
-        fs::last_write_time(numbers, fs::file_time_type::clock::now() + std::chrono::minutes(++minutes));
-    };
+    const SpriteFolder graphics("studio-test-follow");
 
-    write_test_png(new_sprite(graphics.dir, 700, "things/lamp"), 32, 32, 10);
-    const std::string lamp_only = slurp(numbers);
-
+    graphics.picture("things/lamp");
     Sitting s(Workspace::Art);
+    const auto number = [&s](const char *name) {
+        return s.project.files.sprites().number_of(name);
+    };
     const auto offered = [&s](int nr) {
         return !s.desk->panels.shelf.folder_of(nr).empty();
     };
 
-    s.project.gfx = graphics.dir.string();
-    REQUIRE(s.project.load_art(err));
-    write_test_png(new_sprite(graphics.dir, FIRST_NEW_SPRITE, "things/rug"), 32, 32, 10);
-    written();
-    s.screen->frame();
+    open_art(s.project, graphics);
+    see_changes(*s.desk);
+    CHECK(s.desk->message.empty()); /* nothing is new to who opens the folder */
+    graphics.picture("things/rug");
+    see_changes(*s.desk);
+    CHECK(s.said("New art: rug"));
     REQUIRE(s.project.art.entries.size() == 2);
-    CHECK(s.project.files.next_character() == 64464);
-    CHECK(offered(FIRST_NEW_SPRITE));
+    const int rug = number("things/rug");
+
+    CHECK(offered(rug));
+    s.screen->frame();
     s.screen->click("lamp");
     CHECK(s.screen->shows("things/lamp"));
 
-    write_test_png(new_sprite(graphics.dir, 64464, "characters/dwarf/stand/up"), 32, 32, 10);
-    std::ofstream(graphics.dir / "characters/dwarf/dwarf.toml") << "title = \"Old dwarf\"\nfigure = \"old_dwarf\"\n";
-    written();
-    s.screen->frame();
+    graphics.picture("characters/dwarf/stand/up");
+    graphics.facts("characters/dwarf/dwarf", "title = \"Old dwarf\"\nfigure = \"old_dwarf\"\n");
+    see_changes(*s.desk);
     CHECK(s.said("New art: Old dwarf"));
-    CHECK(s.project.files.has_file(64464));
-    CHECK(s.project.files.next_character() == 63440);
-    CHECK(sprite_names().of(64464) == "Old dwarf");
-    CHECK_FALSE(offered(64464)); /* it is no thing */
+    const int dwarf = number("characters/dwarf");
+
+    CHECK(s.project.files.has_file(dwarf));
+    CHECK(sprite_names().of(dwarf) == "Old dwarf");
+    CHECK_FALSE(offered(dwarf)); /* it is no thing */
     s.screen->frame();
     CHECK(s.screen->shows("things/lamp")); /* the lamp is still the chosen one */
     s.screen->click("Old dwarf");
     CHECK(s.screen->shows("Resources/Figures/old_dwarf.toml"));
 
     s.desk->message.clear();
-    s.screen->frame();
+    see_changes(*s.desk);
     CHECK(s.desk->message.empty()); /* once is enough */
-    const std::string all = slurp(numbers);
 
-    std::ofstream(numbers) << "700 = 5 [\n";
-    written();
-    s.screen->frame();
+    graphics.facts("things/lamp", "flame = ");
+    see_changes(*s.desk);
     CHECK(s.said("could not be reloaded"));
     CHECK(s.project.art.entries.size() == 3); /* it keeps what it had */
     s.desk->message.clear();
-    s.screen->frame();
+    see_changes(*s.desk);
     CHECK(s.desk->message.empty());
 
-    std::ofstream(numbers) << lamp_only; /* the others are taken out */
+    fs::remove(graphics.dir / "things/lamp.toml");
     fs::remove_all(graphics.dir / "characters");
     fs::remove(graphics.dir / "things/rug.png");
-    written();
-    s.screen->frame();
+    see_changes(*s.desk);
+    CHECK(s.said("Another program changed the art"));
     CHECK(s.desk->art.selected == -1);
-    CHECK_FALSE(offered(FIRST_NEW_SPRITE));
-    CHECK(s.project.files.next_character() == 64464);
+    CHECK_FALSE(offered(rug));
+    CHECK(s.project.art.entries.size() == 1);
 }
 
-TEST_CASE("a picture that Sprite Studio has drawn anew is read again")
+TEST_CASE("another program is looked for once a second, and is waited for until it is done")
 {
-    const Scratch graphics("studio-test-follow-pictures");
+    const SpriteFolder graphics("studio-test-follow-when");
+
+    graphics.picture("things/lamp");
+    Sitting s(Workspace::Art);
+
+    open_art(s.project, graphics);
+    see_changes(*s.desk);
+    graphics.picture("things/rug");
+    s.desk->follow_art();
+    CHECK(s.project.art.entries.size() == 1);
+    CHECK(s.desk->look_again > 0);
+    s.desk->look_again = 0;
+    s.desk->follow_art(); /* it is seen, but there may be more */
+    CHECK(s.project.art.entries.size() == 1);
+    graphics.picture("things/vase");
+    s.desk->look_again = 0;
+    s.desk->follow_art();
+    CHECK(s.project.art.entries.size() == 1);
+    s.desk->look_again = 0;
+    s.desk->follow_art();
+    CHECK(s.said("New art: rug, vase"));
+}
+
+TEST_CASE("a picture that Sprite Studio has drawn anew is read again, and one that was painted over in its file")
+{
+    const SpriteFolder graphics("studio-test-follow-pictures");
     SDL_Surface *screen = SDL_CreateSurface(64, 64, SDL_PIXELFORMAT_RGBA32);
     SDL_Renderer *renderer = SDL_CreateSoftwareRenderer(screen);
-    std::string err;
 
     REQUIRE(renderer);
-    const std::string dwarf = new_sprite(graphics.dir, 64464, "characters/dwarf/stand/up");
-
-    write_test_png(dwarf, 32, 32, 10);
-    write_test_png(new_sprite(graphics.dir, 700), 32, 32, 10);
-    std::ofstream(graphics.dir / "characters/dwarf/dwarf.toml") << "figure = \"dwarf\"\n";
+    graphics.sprite(5000, "characters/dwarf/stand/up");
+    graphics.sprite(700, "things/lamp");
     {
         Project project;
 
-        project.gfx = graphics.dir.string();
-        REQUIRE(project.load_art(err));
+        open_art(project, graphics);
         village(project.map);
         Desk desk(project, nullptr, renderer);
+        const auto width = [&desk](int nr) {
+            const Sprite *const s = desk.store.get(nr);
+
+            return s ? s->w : 0;
+        };
 
         while (!desk.overview.done()) {
             SDL_Delay(1);
         }
-        desk.follow_art();
-        REQUIRE(desk.store.get(64464));
-        CHECK(desk.store.get(64464)->w == 32);
-        write_test_png(dwarf, 64, 32, 10);
-        fs::last_write_time(graphics.dir / SPRITE_NUMBERS_FILE,
-                            fs::file_time_type::clock::now() + std::chrono::minutes(1));
-        desk.follow_art();
-        REQUIRE(desk.store.get(64464));
-        CHECK(desk.store.get(64464)->w == 64);
+        see_changes(desk);
+        CHECK(width(5000) == 32);
+        CHECK(width(700) == 32);
+        graphics.picture("characters/dwarf/stand/up.new", 64, 32); /* as Sprite Studio does it */
+        fs::rename(graphics.dir / "characters/dwarf/stand/up.new.png", graphics.dir / "characters/dwarf/stand/up.png");
+        see_changes(desk);
+        CHECK(width(5000) == 64);
+        CHECK(desk.message.find("Another program changed the art") != std::string::npos);
+
+        desk.message.clear();
+        graphics.picture("things/lamp", 64, 32);
+        see_changes(desk);
+        CHECK(width(700) == 32);
+        desk.every_file = true; /* somebody comes back to this window */
+        see_changes(desk);
+        CHECK(width(700) == 64);
+        CHECK_FALSE(desk.message.empty());
     }
     SDL_DestroyRenderer(renderer);
     SDL_DestroySurface(screen);
@@ -864,27 +889,22 @@ TEST_CASE("a picture that Sprite Studio has drawn anew is read again")
 
 TEST_CASE("the thing under the mouse is lightened in the shape of its picture, also when that is another one now")
 {
-    const Scratch graphics("studio-test-shape");
+    const SpriteFolder graphics("studio-test-shape");
     SDL_Surface *screen = SDL_CreateSurface(64, 64, SDL_PIXELFORMAT_RGBA32), *clear = blank(32, 32);
     SDL_Renderer *renderer = SDL_CreateSoftwareRenderer(screen);
-    std::string err;
 
     REQUIRE(renderer);
-    const std::string dwarf = new_sprite(graphics.dir, 64464, "characters/dwarf/stand/up");
-
-    write_test_png(dwarf, 32, 32, 10);
-    std::ofstream(graphics.dir / "characters/dwarf/dwarf.toml") << "figure = \"dwarf\"\n";
+    graphics.sprite(5000, "characters/dwarf/stand/up");
     {
         Project project;
 
-        project.gfx = graphics.dir.string();
-        REQUIRE(project.load_art(err));
+        open_art(project, graphics);
         Desk desk(project, nullptr, renderer);
         const auto pixel = [&](bool under_mouse) {
             Uint8 r = 0, g = 0, b = 0, a = 0;
 
             desk.view.hover_object = under_mouse;
-            desk.view.hover_sprite = 64464;
+            desk.view.hover_sprite = 5000;
             desk.view.hover_box = {16, 16, 32, 32};
             desk.view.draw(renderer, {0, 0, 64, 64});
             SDL_RenderPresent(renderer);
@@ -896,10 +916,9 @@ TEST_CASE("the thing under the mouse is lightened in the shape of its picture, a
             SDL_Delay(1);
         }
         CHECK(pixel(true) > pixel(false));
-        REQUIRE(SDL_SavePNG(clear, dwarf.c_str()));
-        fs::last_write_time(graphics.dir / SPRITE_NUMBERS_FILE,
-                            fs::file_time_type::clock::now() + std::chrono::minutes(1));
-        desk.follow_art(); /* another program has drawn it anew */
+        REQUIRE(SDL_SavePNG(clear, (graphics.dir / "characters/dwarf/stand/up.png").string().c_str()));
+        desk.every_file = true;
+        see_changes(desk); /* another program has drawn it anew */
         CHECK(pixel(true) == pixel(false));
     }
     SDL_DestroySurface(clear);
@@ -909,7 +928,7 @@ TEST_CASE("the thing under the mouse is lightened in the shape of its picture, a
 
 TEST_CASE("the brush's pictures: those on the map first, the folder of a sprite that is not, and what a tab may paint")
 {
-    const Scratch graphics("studio-test-brush");
+    const SpriteFolder graphics("studio-test-brush");
     std::string err;
     Sitting s(Workspace::Terrain);
 
@@ -917,10 +936,9 @@ TEST_CASE("the brush's pictures: those on the map first, the folder of a sprite 
                                                                  {701, "scenery/walls/lattice"},
                                                                  {702, "scenery/trees/fir"},
                                                                  {703, "ground/moss"}}) {
-        write_test_png(new_sprite(graphics.dir, number, name), 32, 32, 10);
+        graphics.sprite(number, name);
     }
-    s.project.gfx = graphics.dir.string();
-    REQUIRE(s.project.load_art(err));
+    open_art(s.project, graphics);
     s.desk->panels.shelf.read(s.project.files.sprites(), {});
     s.desk->panels.fsprites = {{700, 1}};
     SpriteBrowse &browse = s.desk->panels.browse[(int)WorldLayer::Fsprite];

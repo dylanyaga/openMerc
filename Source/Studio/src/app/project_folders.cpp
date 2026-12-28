@@ -32,9 +32,7 @@ bool is_content(const fs::path &p)
 
 bool is_gfx(const fs::path &p)
 {
-    std::error_code ec;
-
-    return fs::is_regular_file(p / SPRITE_NUMBERS_FILE, ec);
+    return has_sprites(p.string());
 }
 
 } // namespace

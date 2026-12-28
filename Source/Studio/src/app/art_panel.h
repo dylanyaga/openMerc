@@ -75,10 +75,6 @@ struct ArtEnv {
     const MapData *map = nullptr;
     bool unsaved = false; /* the content has edits that are not saved */
     std::function<bool(const Art &, const std::string &typed, std::string &err)> rename; /* the content's files too */
-    std::function<void(int)> added;   /* a picture number that now has a file */
-    std::function<void(int)> removed; /* one that no longer has */
-    /* numbers whose pictures are others now; they are drawn in this frame still */
-    std::function<void(const std::vector<int> &)> repainted;
 };
 
 /* the left panel: "Add new art..." with its window, and the list */

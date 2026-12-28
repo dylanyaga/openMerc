@@ -271,7 +271,7 @@ TEST_CASE("the pictures come from the source tree if there is one, else from the
     fs::create_directories(source);
     CHECK(sprites_folder() == "sprites"); /* a folder of that name that holds something else */
 
-    std::ofstream(fs::path(source) / "numbers.toml") << "";
+    fs::create_directories(fs::path(source) / "ground");
     CHECK(sprites_folder() == source);
 
     REQUIRE(parse_cmd("-d .") == 1); /* asked for its own */

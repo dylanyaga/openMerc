@@ -84,11 +84,11 @@ bool load_chunk(const fs::path &p, int cx, int cy, const MapReader &numbers, Map
             const ChunkTile &c = tiles[(size_t)(ty * CHUNK + tx)];
             Tile &tile = m.tiles[(size_t)(cx * CHUNK + tx) + (size_t)(cy * CHUNK + ty) * MAP_SIZE];
 
-            tile.sprite = (uint16_t)c.sprite;
-            tile.fsprite = (uint16_t)c.fsprite;
+            tile.sprite = (int)c.sprite;
+            tile.fsprite = (int)c.fsprite;
             tile.flags = (uint32_t)c.flags;
             tile.zone = (uint16_t)c.zone;
-            tile.decor = (uint16_t)c.decor;
+            tile.decor = (int)c.decor;
             tile.decor_x = (int8_t)c.decor_x;
             tile.decor_y = (int8_t)c.decor_y;
             tile.item_x = (int8_t)c.item_x;

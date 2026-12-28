@@ -52,7 +52,7 @@
    A character is a folder: characters/templar_m with templar_m.toml, stand/up.png (or stand/up.1.png to .8.png: it moves
    while it stands), walk/up.1.png, turn/up_to_leftup.1.png, attack/up.1.png. One it lacks is not drawn.
 
-   A folder whose name begins with a dot is not read, nor is numbers.toml (Common/sprite_numbers.h).
+   A folder whose name begins with a dot is not read.
 
    The server, the client and both Studios read the folder by this. */
 #pragma once
@@ -76,6 +76,11 @@ inline constexpr int CHARACTER_PLACES = 448;
 
 /* the longest name a picture can have, a character its folder's: the server tells it to the clients (merc.options) */
 inline constexpr size_t SPRITE_NAME_MAX = 63;
+/* the largest number a sprite has in a world, in its messages and in the files of the map: an item has two bytes for it */
+inline constexpr int SPRITE_ID_MAX = 65535;
+
+/* whether the folder is one of sprites: it has a folder of one of the kinds */
+bool has_sprites(const std::string &folder);
 /* the name of the picture in a file (below the folder, without its ending): the same, but a character's is its folder */
 std::string name_in_file(const std::string &file);
 

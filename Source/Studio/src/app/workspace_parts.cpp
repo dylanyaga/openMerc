@@ -291,7 +291,7 @@ void pole_show(Desk &d, const Mouse &m)
     std::string ignored;
 
     if (m.over) {
-        d.view.ghosts.push_back({m.cx, m.cy, POLE_SPRITE});
+        d.view.ghosts.push_back({m.cx, m.cy, pole_sprite(d.map)});
         mark_tile(d.view, m.cx, m.cy, d.editor.can_place(-1, m.cx, m.cy, ignored));
     }
 }
@@ -324,7 +324,7 @@ void shrine_show(Desk &d, const Mouse &m)
     if (m.over) {
         const bool ok = ui.blocked.empty();
 
-        shrine_ghosts(ui.facing, m.cx, m.cy, d.view);
+        shrine_ghosts(ui.facing, shrine_look(d.map, d.project.files.sprites()), m.cx, m.cy, d.view);
         d.view.markers.push_back({m.cx + room.x0, m.cy + room.y0, m.cx + room.x1, m.cy + room.y1,
                                   (Uint8)(ok ? 80 : 255), (Uint8)(ok ? 255 : 60), 80});
     }
@@ -349,7 +349,7 @@ void npcs_left(Desk &d)
         d.picks.npc_wizard.frame.start();
     }
     npc_wizard(d.editor, d.map, ui, d.picks.items.choice, d.picks.npc_wizard);
-    if (const int picked = npc_list(d.map, ui); picked >= 0) {
+    if (const int picked = npc_list(d.map, ui, d.project.files.sprites()); picked >= 0) {
         ui.selected = picked;
         d.picks.items.selected = -1;
         d.answer_npc({true, ""});

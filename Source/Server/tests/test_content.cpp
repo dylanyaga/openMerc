@@ -707,13 +707,14 @@ TEST_CASE("loading: decorations and what tables do to the items on them are list
     const fs::path file = "content/map/00-00.toml";
     const std::string text = read_file(file);
 
-    CHECK(has(text, "decor = [\n  [6, 5, 16554, -16, 8],\n]\n"));
+    /* the ground is 1 in the files, the shield 2 */
+    CHECK(has(text, "decor = [\n  [6, 5, 2, -16, 8],\n]\n"));
     CHECK(has(text, "item_shift = [\n  [7, 5, 0, -20],\n]\n"));
     CHECK_FALSE(has(read_file("content/map/03-00.toml"), "decor"));
 
     const size_t lists = text.find("# x, y in the chunk");
     REQUIRE(lists != std::string::npos);
-    write_file(file, text.substr(0, lists) + "decor = [[7, 5, 1001, 127, -128]]\n");
+    write_file(file, text.substr(0, lists) + "decor = [[7, 5, 1, 127, -128]]\n");
     REQUIRE(load() == 0);
     with_world([] {
         CHECK(Tile::at(6, 5)->decor == 0);
@@ -825,8 +826,8 @@ TEST_CASE("loading: areas.toml holds the areas; without it they stay as they are
 TEST_CASE("loading: the world learns its sprites' names from the folder beside the content, and keeps them without it")
 {
     SmallWorld w([] { game().sprites.add(3, "items/old"); });
-    const auto picture = [](int number, const std::string &name) {
-        write_file(new_sprite("sprites", number, name), "");
+    const auto picture = [](const std::string &name) {
+        write_file(new_sprite("sprites", name), "");
     };
     std::string err, out;
 
@@ -834,17 +835,20 @@ TEST_CASE("loading: the world learns its sprites' names from the folder beside t
     CHECK(out.find("No folder of sprites was found") != std::string::npos);
     with_world([] { CHECK(game().sprites.name(3) == "items/old"); });
 
-    picture(GROUND, "ground/plain");
-    picture(1, "characters/plain/stand/down.1");
-    picture(5, "items/sword.1");
-    picture(4, "items/sword.2");
+    picture("ground/plain");
+    picture("characters/plain/stand/down.1");
+    picture("characters/plain/walk/down.1");
+    picture("items/sword.1");
+    picture("items/sword.2");
     REQUIRE(load(nullptr, &out) == 0);
     CHECK(out.find("; 3 sprites changed.") != std::string::npos); /* two are new, one is gone */
     CHECK(out.find("No folder") == std::string::npos);
     with_world([] {
         CHECK(game().sprites.names() ==
-              std::map<int, std::string>{
-                      {4, "items/sword.2"}, {5, "items/sword.1"}, {1, "characters/plain"}, {GROUND, "ground/plain"}});
+              std::map<int, std::string>{{1, "characters/plain"}, /* one number for all he does */
+                                         {GROUND, "ground/plain"},
+                                         {GROUND + 1, "items/sword.1"},
+                                         {GROUND + 2, "items/sword.2"}});
     });
     REQUIRE(load(nullptr, &out) == 0);
     CHECK(out.find("; 0 sprites changed.") != std::string::npos);
@@ -852,7 +856,7 @@ TEST_CASE("loading: the world learns its sprites' names from the folder beside t
     write_file("sprites/items/sword.toml", "light = \"no such thing\"\n");
     CHECK(load(&err) == 1);
     CHECK(err.find("items/sword.toml: light") != std::string::npos);
-    with_world([] { CHECK(game().sprites.number("items/sword.1") == 5); });
+    with_world([] { CHECK(game().sprites.number("items/sword.1") == GROUND + 1); });
 }
 
 TEST_CASE("loading: the files name their sprites; the world has numbers for them, and says the names again in a dump")
@@ -922,17 +926,17 @@ TEST_CASE("loading: the map's files have numbers of their own, and a dump keeps 
         Tile::at(3, 4)->fsprite = 5;
     });
 
-    CHECK(legend_from(legend) == MapLegend{{5, "scenery/tree"}, {GROUND, "ground/plain"}});
+    CHECK(legend_from(legend) == MapLegend{{1, "scenery/tree"}, {2, "ground/plain"}});
     /* the same map with other numbers: 5 is the ground, 7 the tree */
     write_file(legend, "5 = \"ground/plain\"\n7 = \"scenery/tree\"\n");
-    edit("content/map/00-00.toml", " 5,", " 7,");
-    edit(chunk, "1001]", "5]");
+    edit("content/map/00-00.toml", " 1,", " 7,");
+    edit(chunk, "2]", "5]");
     REQUIRE(load() == 0);
     with_world([] {
         CHECK(Tile::at(3, 4)->fsprite == 5);
         CHECK(Tile::at(MAPX - 1, MAPY - 1)->sprite == GROUND);
         Tile::at(3, 5)->decor = GROUND;
-        game().sprites.add(7, "things/shield"); /* its own number is taken in the files */
+        game().sprites.add(7, "things/shield"); /* the files have that number for the tree */
         Tile::at(3, 6)->decor = 7;
     });
     REQUIRE(dump() == 0);
@@ -1276,6 +1280,9 @@ TEST_CASE("content: the fresh world made from content/ dumps back to exactly con
     REQUIRE(fs::is_directory(committed));
     REQUIRE(fs::exists(seed)); /* make seed (make test does) */
     fs::copy_file(seed, "world.db");
+    /* the map's files have numbers of their own, which stay what the legend beside them says */
+    fs::create_directories("content/map");
+    fs::copy_file(committed / "map" / MAP_LEGEND_FILE, fs::path("content/map") / MAP_LEGEND_FILE);
     REQUIRE(dump() == 0);
 
     /* the same files with the same text, both ways */
@@ -1519,14 +1526,11 @@ TEST_CASE("loading into a running world: the players' clients are told the sprit
 {
     RunningWorld w;
     Speaker ann({.name = "Ann", .x = 45, .y = 45});
-    const auto file = [](const std::string &name) {
-        write_file(new_sprite("sprites", 700, name), "");
-    };
-    const auto told_with_700 = [&ann] {
+    const auto told_with = [&ann](int sprite) {
         merc_Envelope e = merc_Envelope_init_zero;
 
         e.which_body = merc_Envelope_hand_tag;
-        e.body.hand.sprite = 700;
+        e.body.hand.sprite = (uint32_t)sprite;
         xsend_message(ann.ear.nr, e);
         const auto all = messages(ann.ear);
         return all.front().which_body == merc_Envelope_sprite_names_tag
@@ -1534,18 +1538,19 @@ TEST_CASE("loading into a running world: the players' clients are told the sprit
                        : "";
     };
 
-    write_file(new_sprite("sprites", GROUND, "ground/plain"), "");
-    write_file(new_sprite("sprites", 1, "characters/plain/stand/down.1"), "");
-    file("items/pear");
+    for (const char *name : {"ground/plain", "characters/plain/stand/down.1", "items/pear"}) {
+        write_file(new_sprite("sprites", name), "");
+    }
     app().console.test_command("load-content");
-    CHECK(told_with_700() == "items/pear");
+    const int pear = game().sprites.number("items/pear");
+    REQUIRE(pear);
+    CHECK(told_with(pear) == "items/pear");
     app().console.test_command("load-content"); /* nothing is new */
-    CHECK(told_with_700() == "");
+    CHECK(told_with(pear) == "");
 
-    edit("sprites/numbers.toml", "items/pear", "items/plum");
     fs::rename("sprites/items/pear.png", "sprites/items/plum.png");
-    REQUIRE(has(app().console.test_command("load-content"), "; 1 sprites changed"));
-    CHECK(told_with_700() == "items/plum");
+    REQUIRE(has(app().console.test_command("load-content"), "; 2 sprites changed")); /* one is gone, one is new */
+    CHECK(told_with(game().sprites.number("items/plum")) == "items/plum");
 }
 
 TEST_CASE("loading into a running world: whoever is at a riddle has to begin again when the riddles are others")

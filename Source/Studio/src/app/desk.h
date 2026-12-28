@@ -115,8 +115,12 @@ class Desk {
     }
     /* each frame: what the server has answered */
     void server_answers();
-    /* each frame, before anything is drawn: takes in the art another program (Sprite Studio) has added or changed */
+    /* Each frame, before anything is drawn: takes in the art that is new or another, whoever changed it. Another program
+       (Sprite Studio, a paint program) is looked for once a second, and for a picture it painted over in its file when
+       somebody comes back to this window. */
     void follow_art();
+    double look_again = 0;   /* when that is, by the clock of the message */
+    bool every_file = false; /* the next look goes over each file */
     /* reads the content again; everything not saved is gone */
     bool reload(); /* false: it says why, and nothing has changed */
     /* puts the last save's files back from the backup and reads them */
@@ -133,12 +137,12 @@ class Desk {
 
   private:
     bool push_under_way = false;
-    std::vector<int> repainted; /* sprites with other pictures: the old ones are drawn to the end of the frame */
+    bool was_here = true; /* the window had the keyboard */
 
     void pushed(const ServerAnswer &a);
     Picks fresh_picks();
-    void sprite_added(int nr);
-    void sprite_removed(int nr);
+    void take_pictures();
+    bool another_program_changed_art();
     /* the asset's sprite gets the name somebody typed, in the content's files too */
     bool rename_art(const Art &a, const std::string &typed, std::string &err);
     /* the lists of sprites by what the map uses them for, the names, the overview */

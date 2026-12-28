@@ -12,6 +12,7 @@
  **************************************************************************/
 
 /* Painting: the brush, fills, layers, undo. */
+#include "open_sprites.h"
 #include "village.h"
 
 TEST_CASE("editing: a pencil stroke is one undo step and undo and redo restore the tiles")
@@ -219,15 +220,15 @@ TEST_CASE("editing: the background is painted with ground, the foreground with s
 {
     MapData map;
     Editor ed(map);
-    Scratch folder("studio-fits");
+    const SpriteFolder folder("studio-fits");
     NumberedSprites sprites;
     std::string err;
 
     for (const auto &[number, name] :
          std::map<int, std::string>{{10, "ground/grass"}, {20, "scenery/wall"}, {30, "things/lamp"}}) {
-        write_test_png(new_sprite(folder.dir, number, name), 32, 32, 10);
+        folder.sprite(number, name);
     }
-    REQUIRE_MESSAGE(sprites.load(folder.dir.string(), err), err);
+    REQUIRE_MESSAGE(sprites.load(folder.dir.string(), err, folder.numbers), err);
     ed.sprites = &sprites;
     CHECK(ed.sprite_fits(Layer::Floor, 10));
     CHECK_FALSE(ed.sprite_fits(Layer::Fsprite, 10));
@@ -292,14 +293,14 @@ TEST_CASE("the floor brush puts down a variant of a ground that has them")
     village(map);
     Editor ed(map);
     std::set<int> seen;
-    Scratch folder("studio-street");
+    const SpriteFolder folder("studio-street");
     NumberedSprites sprites;
 
     for (int i = 0; i < 9; i++) {
-        std::ofstream(new_sprite(folder.dir, 542 + i, "ground/street." + std::to_string(i + 1))) << "";
+        folder.sprite(542 + i, "ground/street." + std::to_string(i + 1));
     }
     std::ofstream(folder.dir / "ground/street.toml") << "paint = \"random\"\n";
-    REQUIRE_MESSAGE(sprites.load(folder.dir.string(), err), err);
+    REQUIRE_MESSAGE(sprites.load(folder.dir.string(), err, folder.numbers), err);
     ed.sprites = &sprites;
     ed.brush.layer = Layer::Floor;
     ed.brush.tool = Tool::Pencil;

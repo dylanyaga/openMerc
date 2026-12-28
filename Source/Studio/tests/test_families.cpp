@@ -12,6 +12,7 @@
  **************************************************************************/
 
 /* Items that do something: pentagrams, portals, spawners, loot, poles, shrines. */
+#include "open_sprites.h"
 #include "village.h"
 
 TEST_CASE("a new pentagram gets the next number and the level, and temp 0")
@@ -816,8 +817,8 @@ TEST_CASE("shrines: the room is the measured one, turned to each side")
         size_t walls = 0, floors = 0;
 
         for (const ShrineTile &t : s.tiles) {
-            walls += t.fsprite == SHRINE_WALL;
-            floors += t.sprite == SHRINE_FLOOR;
+            walls += t.wall;
+            floors += t.floor;
         }
         CHECK(walls == 21);
         CHECK(floors == 21); /* the 5 by 4 floor and the doorway */
@@ -861,6 +862,10 @@ TEST_CASE("shrines on the real map: each has a bit of its own, and the standard 
     }
     CHECK((seen & 1u << next_free_shrine_bit(map)) == 0);
     /* the stamp of the facing the shrine has matches the tiles round every real shrine whose room is complete */
+    NumberedSprites sprites;
+
+    REQUIRE(sprites.load(GFX, err));
+    const ShrineLook look = shrine_look(map, sprites);
     size_t matching = 0;
 
     for (const ShrineInfo &s : all) {
@@ -872,7 +877,7 @@ TEST_CASE("shrines on the real map: each has a bit of its own, and the standard 
             for (const ShrineTile &t : shrine_stamp((Facing)f).tiles) {
                 const Tile &tile = map.at(it.x + t.dx, it.y + t.dy);
 
-                same = same && tile.fsprite == t.fsprite && (t.sprite == 0 || tile.sprite == t.sprite);
+                same = same && tile.fsprite == (t.wall ? look.wall : 0) && (!t.floor || tile.sprite == look.floor);
             }
             matching += same;
         }
@@ -892,6 +897,7 @@ TEST_CASE("a new shrine builds its room, gets the next bit and its name, as one 
         Editor ed(map);
         int fx = 0, fy = 0;
 
+        ed.sprites = &known_by_studio();
         REQUIRE(free_room(map, (Facing)f, fx, fy));
         const std::vector<Tile> before = map.tiles;
         const size_t templates = map.item_templates.size();
@@ -912,16 +918,21 @@ TEST_CASE("a new shrine builds its room, gets the next bit and its name, as one 
             CHECK(s.problem == ShrineProblem::None);
         }
         const ShrineStamp stamp = shrine_stamp((Facing)f);
+        const int floor = known_by_studio().number_of("ground/earth");
+        const int wall = known_by_studio().number_of("scenery/walls/brown_stone");
         int doors = 0, candles = 0;
+
+        REQUIRE(floor);
+        REQUIRE(wall);
 
         for (const ShrineTile &t : stamp.tiles) {
             const Tile &tile = map.at(fx + t.dx, fy + t.dy);
 
-            CHECK(tile.fsprite == t.fsprite);
+            CHECK(tile.fsprite == (t.wall ? wall : 0));
             CHECK((tile.flags & 4) != 0); /* indoors */
-            CHECK(((tile.flags & 3) == 3) == (t.fsprite == SHRINE_WALL));
-            if (t.sprite) {
-                CHECK(tile.sprite == t.sprite);
+            CHECK(((tile.flags & 3) == 3) == t.wall);
+            if (t.floor) {
+                CHECK(tile.sprite == floor);
             }
         }
         for (const ShrineItem &i : stamp.items) {
@@ -1040,6 +1051,9 @@ TEST_CASE("a shrine's room is rebuilt to the standard one: the shrine and its bi
     const int number = map.items[(size_t)shrine].number;
     const std::vector<Tile> before = map.tiles;
 
+    CHECK_FALSE(rebuild_shrine_room(ed, shrine, Facing::West, err));
+    CHECK(err == "The room needs the sprites ground/earth and scenery/walls/brown_stone.");
+    ed.sprites = &known_by_studio();
     REQUIRE(rebuild_shrine_room(ed, shrine, Facing::West, err));
     CHECK(map.items[(size_t)shrine].x == x);
     CHECK(map.items[(size_t)shrine].y == y);
@@ -1057,7 +1071,7 @@ TEST_CASE("a shrine's room is rebuilt to the standard one: the shrine and its bi
     CHECK(doors == 1);
     CHECK(candles == 2);
     CHECK(map.at(x, y - 4).fsprite == 0);
-    CHECK(map.at(x - 1, y - 4).fsprite == SHRINE_WALL);
+    CHECK(map.at(x - 1, y - 4).fsprite == known_by_studio().number_of("scenery/walls/brown_stone"));
     CHECK(shrines(map).size() == 2);
     CHECK(ed.history.undo());
     bool same = true;

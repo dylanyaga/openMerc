@@ -24,10 +24,10 @@
 #include "world/art_library.h"
 
 /* Puts the pictures in the place of those with the numbers; the sprite keeps its name, its facts and its uses. A character
-   can get one it did not have. A picture of the ground is cut to the tile's diamond. The old files go to .removed.
-   `others`: every number that has another picture now, or none; a variant shows the new ones of its base too. */
+   can get one it did not have. A picture of the ground is cut to the tile's diamond. The old files go to
+   .removed. */
 bool replace_pictures(SpriteFiles &files, ArtLibrary &library, const Art &art,
-                      const std::map<int, SDL_Surface *> &pictures, std::vector<int> &others, std::string &err);
+                      const std::map<int, SDL_Surface *> &pictures, std::string &err);
 
 /* The files for a character's pictures by the numbers they are for, each file's told by the last number in its name, as
    export_character gives them; empty with the reason. */

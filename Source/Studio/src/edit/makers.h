@@ -31,9 +31,16 @@ int add_portal(Editor &ed, int ta, int ax, int ay, int tb, int bx, int by, std::
    own. Its index, or -1. */
 int add_pole(Editor &ed, int x, int y, int64_t exp, std::string &err);
 
+/* what a pole looks like; 0: the content has none */
+int pole_sprite(const MapData &map);
+
+/* what a shrine, its room and the things in it look like: the kinds the content has, and the room's two sprites */
+ShrineLook shrine_look(const MapData &map, const NumberedSprites &sprites);
+
 /* a new shrine of Kwai with its room: the room's tiles (background, foreground, flags) on the ground round (x, y), the
    shrine on (x, y) with the next free bit and `name` of its own, the door and the two candles.
-   Refused when an item or a character stands in the room or it leaves the map. The shrine's index, or -1. */
+   Refused when an item or a character stands in the room, it leaves the map, or the sprites it is built of are missing.
+   The shrine's index, or -1. */
 int add_shrine(Editor &ed, Facing facing, int x, int y, const std::string &name, std::string &err);
 
 /* builds the standard room (see add_shrine) round the shrine `item`, which stays where it is with its bit: the Seyan'Du

@@ -38,11 +38,9 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     const std::string text((const char *)data + 1, size - 1);
     std::string err;
 
-    if (reader ==
-        0) { /* the sprites are read from a folder: the numbers, then a sprite's own lines after the first empty line */
+    if (reader == 0) { /* the sprites are read from a folder: the lines of one */
         static const fs::path dir = fs::temp_directory_path() / ("studio-fuzz-art-" + std::to_string(getpid()));
         std::error_code ec;
-        const size_t both = text.find("\n\n");
         SpriteFiles files;
         ArtLibrary art;
 
@@ -50,8 +48,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         for (const char *const picture : {"things/lamp.png", "things/lamp.lit.1.png", "things/lamp.lit.2.png"}) {
             std::ofstream(dir / picture) << "x";
         }
-        std::ofstream(dir / SPRITE_NUMBERS_FILE, std::ios::binary) << text.substr(0, both);
-        std::ofstream(dir / "things/lamp.toml", std::ios::binary) << (both < text.size() ? text.substr(both) : "");
+        std::ofstream(dir / "things/lamp.toml", std::ios::binary) << text;
         if (files.scan(dir.string(), err)) {
             art.read(files.sprites());
             for (const Art a : std::vector<Art>(art.entries)) {

@@ -110,7 +110,7 @@ class Untold {
 
     void add(uint32_t number)
     {
-        if (!number || number > ITEM_SPRITE_MAX) {
+        if (!number || number > SPRITE_ID_MAX) {
             return;
         }
         if (c_.sprites_told.size() <= number) {

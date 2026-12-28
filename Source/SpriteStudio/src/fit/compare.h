@@ -50,9 +50,9 @@ Likeness compare(const Picture &a, const Picture &b);
    the farther its colours are apart. */
 double resemblance(const Picture &a, const Picture &b);
 
-/* the pictures of the game's character whose first number is `first`; those of another size are left out. False with
+/* the pictures of the game's character `sprite` (characters/templar_m); those of another size are left out. False with
    err when there are none. */
-bool load_original(const std::string &graphics, int first, PictureSet &out, std::string &err);
+bool load_original(const std::string &graphics, const std::string &sprite, PictureSet &out, std::string &err);
 
 /* a line for each motion both have, and one for all of them: overlap, the lowest overlap, colour */
 std::string comparison(const PictureSet &original, const PictureSet &copy);

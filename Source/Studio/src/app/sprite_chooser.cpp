@@ -45,11 +45,6 @@ std::vector<int> make_sprites(const SpriteChoice &choice, SpriteImport &ui, int 
     if (!ui.failed) {
         ui.path[0] = ui.name[0] = 0;
     }
-    for (const int nr : made) {
-        if (choice.imported) {
-            choice.imported(nr);
-        }
-    }
     return made;
 }
 

@@ -963,7 +963,7 @@ void template_list(const MapData &map, ItemUi &ui)
     end_list();
 }
 
-int npc_list(const MapData &map, NpcUi &ui)
+int npc_list(const MapData &map, NpcUi &ui, const NumberedSprites &sprites)
 {
     int picked = -1;
 
@@ -1001,7 +1001,8 @@ int npc_list(const MapData &map, NpcUi &ui)
     for (size_t i = 0; i < map.npcs.size(); i++) {
         const Npc &n = map.npcs[i];
 
-        if (n.deleted || n.on_map() == ui.templates || (ui.templates && !in_char_group(n, ui.group, count(n) > 0))) {
+        if (n.deleted || n.on_map() == ui.templates ||
+            (ui.templates && !in_char_group(n, ui.group, count(n) > 0, sprites))) {
             continue;
         }
         if (want.empty() || has_text(n.name, want) || std::to_string(n.number) == want) {

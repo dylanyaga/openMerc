@@ -228,8 +228,7 @@ class Reader {
 
             if (path.filename().string().starts_with(".") && at->is_directory(ec)) {
                 at.disable_recursion_pending();
-            } else if (path.extension() == ".png" ||
-                       (path.extension() == ".toml" && !(at.depth() == 0 && path.filename() == "numbers.toml"))) {
+            } else if (path.extension() == ".png" || path.extension() == ".toml") {
                 files.push_back(path);
             }
         }
@@ -757,6 +756,15 @@ TomlTable with_facts(const NamedSprite &sprite, const std::string &part, const S
         }
     }
     return own;
+}
+
+bool has_sprites(const std::string &folder)
+{
+    return std::ranges::any_of(SPRITE_KINDS, [&folder](const char *kind) {
+        std::error_code ec;
+
+        return std::filesystem::is_directory(std::filesystem::path(folder) / kind, ec);
+    });
 }
 
 std::string character_place_name(int place)

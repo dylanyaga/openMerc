@@ -32,7 +32,7 @@ std::vector<SDL_Surface *> read_sheet(const std::string &file, int cols, int row
 /* the pictures first .. first + count - 1 of another client's graphics pack */
 std::vector<SDL_Surface *> read_pack(const std::string &folder, int first, int count, std::string &err);
 
-/* makes a sprite of the pictures, in the folder of its kind and with a run of new numbers; several walls are a sprite each.
+/* makes a sprite of the pictures, in the folder of its kind; several walls are a sprite each.
    `art` says what it is and what somebody typed as its name. All or none. The first number, or -1 with err.
    `each_wall`: 2 if a lowered picture comes after each wall's own, 1 if they have none (tables). */
 int add_art(SpriteFiles &files, ArtLibrary &library, const Art &art, const std::vector<SDL_Surface *> &pics,
@@ -51,7 +51,7 @@ bool add_things(SpriteFiles &files, const std::vector<Import> &things, std::vect
 std::map<int, std::string> offset_files(const std::vector<std::string> &files, std::string &err);
 /* the pictures another client's pack has of the character whose first picture is `first` */
 std::map<int, SDL_Surface *> read_pack_character(const std::string &folder, int first, std::string &err);
-/* saves a character's pictures (by offset) into a set of its own and adds it to the library. Pictures may be missing
+/* saves a character's pictures (by offset) as a sprite of its own and adds it to the library. Pictures may be missing
    (the game draws nothing for those). The first number, or -1 with err. */
 int add_character(SpriteFiles &files, ArtLibrary &library, const std::string &name,
                   const std::map<int, SDL_Surface *> &pics, std::string &err);

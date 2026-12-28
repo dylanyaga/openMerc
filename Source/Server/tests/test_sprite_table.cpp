@@ -139,53 +139,59 @@ TEST_CASE("sprite table: the pictures the code names are found by it, and none i
     CHECK_FALSE(t.is(71, Picture::bless));
 }
 
-TEST_SUITE_BEGIN("content");
-
-TEST_CASE("the folder of sprites is the same to the client, which counts its pictures itself")
+TEST_CASE("sprite table: a picture keeps its number when others come and go, and a new one gets none that another had")
 {
-    const std::string folder = (source_dir() / "../../Resources/Sprites").string();
-    NumberedSprites listed, counted;
-    std::string err;
-    int wrong = 0;
+    SpriteTable t;
 
-    REQUIRE_MESSAGE(listed.load(folder, err), err);
-    REQUIRE_MESSAGE(counted.load_counted(folder, err), err);
-    const auto ours = [&](int number) {
-        return number ? counted.number_of(listed.file(number)) : 0;
-    };
-
-    for (const auto &[number, name] : listed.names()) {
-        const int mine = counted.number_of(name);
-        const int places = listed.is_character(number) ? CHARACTER_PLACES : 1;
-
-        for (int n = 0; n < places; n++) {
-            const bool same = mine && counted.file(mine + n) == listed.file(number + n) &&
-                              counted.facts(mine + n) == listed.facts(number + n) &&
-                              (places > 1 || counted.low(mine) == ours(listed.low(number)));
-
-            if (!same && ++wrong < 10) {
-                MESSAGE(name, " picture ", n);
-            }
-        }
-    }
-    CHECK(wrong == 0);
+    REQUIRE(t.take({"characters/ape", "items/ring", "things/lamp"}));
+    CHECK(t.names() == std::map<int, std::string>{{1, "characters/ape"}, {2, "items/ring"}, {3, "things/lamp"}});
+    REQUIRE(t.take({"characters/ape", "characters/imp", "items/axe", "things/lamp"}));
+    CHECK(t.names() == std::map<int, std::string>{
+                               {1, "characters/ape"}, {3, "things/lamp"}, {4, "characters/imp"}, {5, "items/axe"}});
+    REQUIRE(t.take({"items/axe"}));
+    CHECK(t.names() == std::map<int, std::string>{{5, "items/axe"}});
 }
+
+TEST_CASE("sprite table: when the last number is given, those that are free are, and what does not fit is refused")
+{
+    SpriteTable t;
+    std::vector<std::string> all;
+
+    t.add(65534, "items/ring");
+    t.add(1, "items/axe");
+    REQUIRE(t.take({"items/axe", "items/bow", "items/gem", "items/ring"}));
+    CHECK(t.names() ==
+          std::map<int, std::string>{{1, "items/axe"}, {2, "items/gem"}, {65534, "items/ring"}, {65535, "items/bow"}});
+
+    for (int n = 1; n <= 65535; n++) {
+        all.push_back("items/i" + std::to_string(n));
+    }
+    REQUIRE(t.take(all));
+    CHECK(t.names().size() == 65535);
+    all.push_back("items/one_too_many");
+    CHECK_FALSE(t.take(all));
+    CHECK(t.names().size() == 65535); /* it has what it had */
+}
+
+TEST_SUITE_BEGIN("content");
 
 TEST_CASE("the pictures the code names are in the folder of sprites")
 {
-    NumberedSprites folder;
-    SpriteTable t;
+    SpriteBook folder;
     std::string err;
 
     REQUIRE_MESSAGE(folder.load((source_dir() / "../../Resources/Sprites").string(), err), err);
-    t.take(folder);
     for (const char *name : PICTURE_NAMES) {
         INFO(name);
-        CHECK(t.number(name) != 0);
+        CHECK(folder.find(name) >= 0);
     }
-    for (const char *name : WINDOW_PICTURES) { /* the client's own; not all have a number */
+    for (const char *name : WINDOW_PICTURES) { /* the client's own */
         INFO(name);
-        CHECK(folder.book().find(name) >= 0);
+        CHECK(folder.find(name) >= 0);
+    }
+    for (const char *name : STUDIO_PICTURES) {
+        INFO(name);
+        CHECK(folder.find(name) >= 0);
     }
 }
 

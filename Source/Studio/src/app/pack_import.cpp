@@ -217,11 +217,6 @@ int import_ticked(const SpriteChoice &choice, PackImport &ui)
     ui.note = "Imported " + counted(made.size(), "sprite") + ": " + sprite_name(choice.files->sprites(), made.front()) +
               (made.size() > 1 ? " to " + sprite_name(choice.files->sprites(), made.back()) : "");
     ui.picked.clear();
-    for (int nr : made) {
-        if (choice.imported) {
-            choice.imported(nr);
-        }
-    }
     return made.front();
 }
 

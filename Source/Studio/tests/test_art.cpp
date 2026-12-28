@@ -24,14 +24,14 @@ TEST_CASE("the sprite files are found and a sprite's size and colour are read")
     CHECK(files.all().size() > 10000);
     CHECK(files.path(0) == "");
     CHECK(files.path(99999) == "");
-    const SpriteInfo floor = read_sprite_info(files.path(1008));
+    const SpriteInfo floor = read_sprite_info(files.path(files.sprites().number_of("ground/plain")));
 
     REQUIRE(floor.ok);
     CHECK(floor.w == 32);
     CHECK(floor.h == 32);
     CHECK(floor.coverage > 0.2f); /* the diamond: a quarter of the box */
     CHECK(floor.coverage < 0.3f);
-    const SpriteInfo tall = read_sprite_info(files.path(1156));
+    const SpriteInfo tall = read_sprite_info(files.path(files.sprites().number_of("scenery/walls/marble")));
 
     CHECK(tall.w == 32);
     CHECK(tall.h == 64);
@@ -207,15 +207,17 @@ TEST_CASE("a character's frames: 392 pictures at the offsets the client draws")
     REQUIRE(offsets.size() == 392);
     CHECK(offsets.back() == 447);
     CHECK(std::adjacent_find(offsets.begin(), offsets.end()) == offsets.end());
-    /* the ratling warrior's pictures in the game are exactly these */
+    /* the ratling's pictures in the game are exactly these */
     SpriteFiles files;
     std::string err;
 
     REQUIRE(files.scan(GFX, err));
+    const int ratling = files.sprites().number_of("characters/ratling");
     std::vector<int> have;
 
-    for (int k = 0; k < CHARACTER_BLOCK; k++) {
-        if (files.has_file(14288 + k)) {
+    REQUIRE(ratling);
+    for (int k = 0; k < CHARACTER_PLACES; k++) {
+        if (files.has_file(ratling + k)) {
             have.push_back(k);
         }
     }
@@ -288,66 +290,118 @@ TEST_CASE("the art library: a sprite is an asset with the numbers its pictures h
     CHECK(o.art("spell").kind == ArtKind::Screen);
 }
 
-TEST_CASE("the numbers of the sprites that are there are not given out")
+TEST_CASE("a picture keeps its number as long as Studio runs, and nobody else gets it")
 {
     const SpriteFolder f("studio-test-art-numbers");
 
-    f.sprite(FIRST_NEW_SPRITE, "things/lamp");
-    f.sprite(FIRST_NEW_SPRITE + 2, "things/rug"); /* a gap of one number is too small for two pictures */
-    f.sprite(63440, "characters/ghost/stand/up");
-    const Opened o(f);
+    f.picture("things/rug");
+    f.picture("things/vase");
+    f.picture("characters/ghost/stand/up");
+    Opened o(f);
+    const auto number = [&o](const char *name) {
+        return o.files.sprites().number_of(name);
+    };
+    const int rug = number("things/rug"), vase = number("things/vase"), ghost = number("characters/ghost");
 
-    CHECK(o.files.next_run(1) == FIRST_NEW_SPRITE + 1);
-    CHECK(o.files.next_run(2) == FIRST_NEW_SPRITE + 3);
-    CHECK(o.files.next_character() == 64464);
-    f.sprite(64464, "characters/golem/stand/up");
-    CHECK(Opened(f).files.next_character() == 62416);
+    f.picture("things/lamp"); /* before both of them by its name */
+    f.picture("characters/dwarf/stand/up");
+    REQUIRE_MESSAGE(o.files.scan(f.dir.string(), o.err), o.err);
+    CHECK(number("things/rug") == rug);
+    CHECK(number("things/vase") == vase);
+    CHECK(number("characters/ghost") == ghost);
+    const int lamp = number("things/lamp"), dwarf = number("characters/dwarf");
+
+    CHECK(std::set<int>{rug, vase, ghost, lamp, dwarf}.size() == 5);
+    CHECK(std::abs(dwarf - ghost) >= CHARACTER_PLACES);
+
+    REQUIRE_MESSAGE(o.files.rename("things/rug", "things/old/carpet", o.err), o.err);
+    CHECK(number("things/old/carpet") == rug);
+    REQUIRE_MESSAGE(o.files.remove("things/vase", o.err), o.err);
+    REQUIRE_MESSAGE(o.files.remove("characters/dwarf", o.err), o.err);
+    CHECK_FALSE(o.files.has_file(vase)); /* a tile of the map may still have it */
+    f.picture("things/urn");
+    f.picture("characters/elf/stand/up");
+    REQUIRE_MESSAGE(o.files.scan(f.dir.string(), o.err), o.err);
+    CHECK_FALSE(o.files.has_file(vase));
+    CHECK_FALSE(o.files.has_file(dwarf));
+    f.picture("things/vase"); /* it is back */
+    REQUIRE_MESSAGE(o.files.scan(f.dir.string(), o.err), o.err);
+    CHECK(number("things/vase") == vase);
+    CHECK(number("things/lamp") == lamp);
+}
+
+TEST_CASE("Studio tells which numbers have another picture now, or none")
+{
+    const SpriteFolder f("studio-test-art-others");
+
+    f.sprite(700, "things/lamp");
+    f.sprite(701, "things/rug");
+    f.sprite(702, "things/vase");
+    f.sprite(5000, "characters/dwarf/stand/up");
+    Opened o(f);
+
+    CHECK(o.files.take_others().empty()); /* the first time there was nothing before it */
+    REQUIRE(o.files.scan(f.dir.string(), o.err));
+    CHECK_FALSE(o.files.has_others());
+    f.picture("things/lamp", 32, 32, 90);
+    f.picture("characters/dwarf/walk/up.1");
+    fs::remove(f.dir / "things/vase.png");
+    f.picture("things/urn");
+    REQUIRE(o.files.scan(f.dir.string(), o.err));
+    CHECK(o.files.has_others());
+    CHECK(o.files.take_others() ==
+          Numbers{700, 702, 5000 + 64, o.files.sprites().number_of("things/urn")}); /* and not the rug */
+    CHECK_FALSE(o.files.has_others());                                              /* once is enough */
 }
 
 TEST_CASE("Studio knows when another program has changed the sprites, and changes nothing by what it knew before")
 {
     const SpriteFolder f("studio-test-art-changed");
-    int minutes = 0;
-    const auto written = [&] { /* two writes at once can have the same time */
-                               fs::last_write_time(f.dir / SPRITE_NUMBERS_FILE,
-                                                   fs::file_time_type::clock::now() + std::chrono::minutes(++minutes));
-    };
 
     f.sprite(700, "things/lamp");
     Opened o(f);
 
     CHECK_FALSE(SpriteFiles().changed()); /* none was read */
-    CHECK_FALSE(o.files.changed());
-    f.sprite(701, "things/rug");
-    written();
+    CHECK_FALSE(o.files.changed(true));
+    f.picture("things/rug");
     CHECK(o.files.changed());
     CHECK_FALSE(rename_art(o.files, o.library, o.art("lamp"), "lantern", o.err));
     CHECK(o.err.find("Another program") != std::string::npos);
     CHECK(f.files() == Names{"things/lamp.png", "things/rug.png"});
     REQUIRE(o.files.scan(f.dir.string(), o.err));
+    o.library.read(o.files.sprites());
+    CHECK_FALSE(o.files.changed(true));
+    CHECK(rename_art(o.files, o.library, o.art("lamp"), "lantern", o.err));
+    CHECK_FALSE(o.files.changed(true)); /* its own writing is no news */
+
+    f.picture("things/rug", 32, 32, 90); /* painted over in its file: its folder says nothing of it */
     CHECK_FALSE(o.files.changed());
-    CHECK(rename_art(o.files, o.library, o.art("lamp"), "lantern", o.err)); /* its own writing is no news */
-    CHECK_FALSE(o.files.changed());
-    written();
+    CHECK(o.files.changed(true));
     o.files.known();
-    CHECK_FALSE(o.files.changed());
+    CHECK_FALSE(o.files.changed(true));
+
+    fs::create_directories(f.dir / ".removed/things"); /* no sprites */
+    o.files.known();
+    f.picture(".removed/things/old");
+    CHECK_FALSE(o.files.changed(true));
+    f.picture("scenery/trees/fir"); /* a folder that was not there */
+    CHECK(o.files.changed());
 }
 
-TEST_CASE("the sets of numbers that are free for a character")
+TEST_CASE("another program that is still writing is waited for")
 {
-    const std::vector<int> all = free_character_sets([](int) { return false; });
+    const SpriteFolder f("studio-test-art-quiet");
 
-    CHECK(all.size() == 30);
-    CHECK(all.front() == 64464);
-    CHECK(all.back() == 34768); /* the first of the new numbers */
-    CHECK(free_character_sets([](int nr) { return nr == 64464 + 1023 || nr == 62416; }) == [&] {
-        std::vector<int> two_less = all;
+    f.picture("things/lamp");
+    Opened o(f);
 
-        std::erase(two_less, 64464);
-        std::erase(two_less, 62416);
-        return two_less;
-    }());
-    CHECK(free_character_sets([](int) { return true; }).empty());
+    o.files.quiet();
+    CHECK(o.files.quiet());
+    f.picture("things/rug");
+    CHECK_FALSE(o.files.quiet());
+    f.picture("things/rug", 64, 32);
+    CHECK_FALSE(o.files.quiet());
+    CHECK(o.files.quiet());
 }
 
 TEST_CASE("the game's scenery, doors and lamps are declared, so the light knows what they are")
@@ -403,12 +457,12 @@ TEST_CASE("the game's scenery, doors and lamps are declared, so the light knows 
     CHECK(dark == std::set<int>());  /* lamps whose flame has no place */
 }
 
-TEST_CASE("added art gets the name that was typed, numbers in a row, and can be taken out again")
+TEST_CASE("added art gets the name that was typed, and can be taken out again")
 {
     const SpriteFolder f("studio-test-art-add"), from("studio-test-art-add-from");
 
     f.sprite(1, "things/rug");
-    f.sprite(FIRST_NEW_SPRITE + 1, "things/vase");      /* a gap of one number is too small for two pictures */
+    f.sprite(2, "things/vase");
     write_test_png(from.dir / "sheet.png", 64, 32, 90); /* two 32 x 32 cells */
     Opened o(f);
     std::vector<SDL_Surface *> pics = read_sheet((from.dir / "sheet.png").string(), 2, 1, o.err);
@@ -418,18 +472,22 @@ TEST_CASE("added art gets the name that was typed, numbers in a row, and can be 
 
     art.name = "Lamps/Old Lamp!";
     art.status = ART_PAIR;
-    REQUIRE(add_art(o.files, o.library, art, pics, o.err) == FIRST_NEW_SPRITE + 2);
-    CHECK(o.name_of(FIRST_NEW_SPRITE + 2) == "things/lamps/old_lamp");
-    CHECK(o.name_of(FIRST_NEW_SPRITE + 3) == "things/lamps/old_lamp.active");
-    CHECK(o.art("lamps/old_lamp").numbers == Numbers{FIRST_NEW_SPRITE + 2, FIRST_NEW_SPRITE + 3});
+    const int lamp = add_art(o.files, o.library, art, pics, o.err);
+
+    REQUIRE_MESSAGE(lamp > 2, o.err);
+    CHECK(o.art("lamps/old_lamp").first() == lamp);
+    REQUIRE(o.art("lamps/old_lamp").numbers.size() == 2);
+    CHECK(o.name_of(lamp) == "things/lamps/old_lamp");
+    CHECK(o.name_of(o.art("lamps/old_lamp").numbers[1]) == "things/lamps/old_lamp.active");
     CHECK(o.art("lamps/old_lamp").status == ART_PAIR);
-    CHECK_FALSE(fs::exists(f.dir / "things/lamps/old_lamp.toml"));                  /* it is what every thing is */
-    REQUIRE(add_art(o.files, o.library, art, pics, o.err) == FIRST_NEW_SPRITE + 4); /* the name is taken */
-    CHECK(o.name_of(FIRST_NEW_SPRITE + 4) == "things/lamps/old_lamp_2");
+    CHECK_FALSE(fs::exists(f.dir / "things/lamps/old_lamp.toml")); /* it is what every thing is */
+    const int second = add_art(o.files, o.library, art, pics, o.err);
+
+    CHECK(o.name_of(second) == "things/lamps/old_lamp_2"); /* the name is taken */
     REQUIRE(remove_art(o.files, o.library, o.art("lamps/old_lamp"), o.err));
     CHECK(o.library.entries.size() == 3);
-    CHECK_FALSE(o.files.has_file(FIRST_NEW_SPRITE + 2));
-    CHECK(o.files.next_run(2) == FIRST_NEW_SPRITE + 2);
+    CHECK_FALSE(o.files.has_file(lamp));
+    CHECK(o.files.has_file(second));
     CHECK(fs::exists(f.dir / ".removed/things/lamps/old_lamp.active.png"));
     CHECK(add_art(o.files, o.library, art, {}, o.err) == -1);
     art.name = "!?";
@@ -558,7 +616,7 @@ TEST_CASE("a sprite that is renamed is called so in the content's files and thei
             "used = 1\ndescription = \"A \\\"things/lamp\\\"\"\nsprite = [\"things/lamp.out\", \"things/lamp.lit\"]\n");
     s.write("tables/special-armor.toml", "special_armor = [[1, \"things/lamp.lit\"]]\n");
     s.write(".studio-backup/1/items/000001-lamp.toml", "sprite = [\"things/lamp.lit\", \"\"]\n");
-    REQUIRE_MESSAGE(at.project.files.scan(f.dir.string(), err), err);
+    REQUIRE_MESSAGE(at.project.files.scan(f.dir.string(), err, f.numbers), err);
     at.project.art.read(at.project.files.sprites());
     at.project.content = s.dir.string();
     at.map().tables.special_armor = {{1, "things/lamp.lit"}, {2, "things/lamp_post"}};
@@ -613,7 +671,7 @@ TEST_CASE("a sprite is renamed with all its files; its numbers stay, so what is 
     CHECK(o.name_of(710) == "scenery/elm");
 }
 
-TEST_CASE("a character: exported, added back into a block of its own, the same pictures")
+TEST_CASE("a character: exported, added back as one of its own, the same pictures")
 {
     const SpriteFolder f("studio-test-art-character"), from("studio-test-art-set");
     const std::string set = (from.dir / "set").string();
@@ -621,13 +679,14 @@ TEST_CASE("a character: exported, added back into a block of its own, the same p
     std::string err;
 
     REQUIRE(real.scan(GFX, err));
-    REQUIRE(export_character(real, 14288, set, err) == 392);
-    CHECK(export_character(real, 14288, set, err) == -1); /* nothing is replaced */
+    const int ratling = real.sprites().number_of("characters/ratling");
+
+    REQUIRE(export_character(real, ratling, set, err) == 392);
+    CHECK(export_character(real, ratling, set, err) == -1); /* nothing is replaced */
 
     f.sprite(1, "things/rug");
     Opened o(f);
 
-    CHECK(o.files.next_character() == 64464); /* a set of the game's: 2000 + n * 1024 */
     const std::map<int, std::string> at = offset_files(folder_pictures(set), err);
 
     REQUIRE(at.size() == 392);
@@ -643,15 +702,16 @@ TEST_CASE("a character: exported, added back into a block of its own, the same p
     CHECK(add_character(o.files, o.library, "?", pics, err) == -1);
     SDL_DestroySurface(pics[447]); /* a set with one picture left out is taken as it is */
     pics.erase(447);
-    REQUIRE_MESSAGE(add_character(o.files, o.library, "Big Rat", pics, err) == 64464, err);
-    CHECK_FALSE(o.files.has_file(64464 + 447));
+    const int rat = add_character(o.files, o.library, "Big Rat", pics, err);
+
+    REQUIRE_MESSAGE(rat > 0, err);
+    CHECK_FALSE(o.files.has_file(rat + 447));
     CHECK(o.files.all().size() == 392);
-    CHECK(o.name_of(64464) == "characters/big_rat");
+    CHECK(o.name_of(rat) == "characters/big_rat");
     CHECK(fs::exists(f.dir / "characters/big_rat/stand/up.png")); /* it does not move while it stands */
     CHECK(o.art("Big Rat").numbers.size() == (size_t)CHARACTER_PLACES);
-    CHECK(o.files.next_character() == 63440);
     for (const int offset : {0, 66, 446}) {
-        const std::vector<SDL_Surface *> back = read_pictures({o.files.path(64464 + offset)}, err);
+        const std::vector<SDL_Surface *> back = read_pictures({o.files.path(rat + offset)}, err);
 
         REQUIRE(back.size() == 1);
         REQUIRE(back[0]->w == pics[offset]->w);
@@ -669,7 +729,10 @@ TEST_CASE("a character: exported, added back into a block of its own, the same p
     SDL_Surface *second = blank(32, 32); /* one that moves while it stands has all eight */
 
     REQUIRE(pics.emplace(1, second).second);
-    REQUIRE_MESSAGE(add_character(o.files, o.library, "Bat", pics, err) == 63440, err);
+    const int bat = add_character(o.files, o.library, "Bat", pics, err);
+
+    REQUIRE_MESSAGE(bat > 0, err);
+    CHECK(std::abs(bat - rat) >= CHARACTER_PLACES);
     CHECK(fs::exists(f.dir / "characters/bat/stand/up.1.png"));
     CHECK(fs::exists(f.dir / "characters/bat/stand/up.2.png"));
     CHECK(fs::exists(f.dir / "characters/bat/stand/down.png"));
@@ -679,7 +742,6 @@ TEST_CASE("a character: exported, added back into a block of its own, the same p
     REQUIRE(remove_art(o.files, o.library, o.art("Bat"), err));
     REQUIRE(remove_art(o.files, o.library, o.art("Big Rat"), err));
     CHECK(o.files.all().size() == 1);
-    CHECK(o.files.next_character() == 64464);
 }
 
 TEST_CASE("ground tiles from pictures of any width, keyed and cut to the diamond")
@@ -774,7 +836,7 @@ TEST_CASE("imported pictures are sprites of their own, called like their files")
     const SpriteFolder f("studio-test-import"), from("studio-test-import-from");
 
     f.sprite(1, "things/rug", 4, 4);
-    f.sprite(FIRST_NEW_SPRITE, "things/lamp", 4, 4, 20); /* the first new number is taken, and a name */
+    f.sprite(2, "things/lamp", 4, 4, 20);
     Opened o(f);
     std::vector<int> made;
 
@@ -786,8 +848,7 @@ TEST_CASE("imported pictures are sprites of their own, called like their files")
 
     REQUIRE(add_things(o.files, {{"Lamp", pic}, {"lamp", pic}, {"items/Potions/Blue", pic}, {"rug", pic}}, made,
                        o.err));
-    CHECK(made ==
-          std::vector<int>{FIRST_NEW_SPRITE + 1, FIRST_NEW_SPRITE + 2, FIRST_NEW_SPRITE + 3, FIRST_NEW_SPRITE + 4});
+    REQUIRE(made.size() == 4);
     CHECK(o.name_of(made[0]) == "things/lamp_2");
     CHECK(o.name_of(made[1]) != o.name_of(made[0]));
     CHECK(o.name_of(made[2]) == "items/potions/blue");
@@ -798,7 +859,7 @@ TEST_CASE("imported pictures are sprites of their own, called like their files")
     CHECK(info.w == 32); /* padded to whole 32 pixel blocks */
     CHECK(info.h == 32);
     CHECK(info.r == 200);
-    CHECK(Opened(f).files.all() == o.files.all()); /* the folder holds all there is to know */
+    CHECK(Opened(f).files.all().size() == 6); /* the folder holds all there is to know */
 
     /* refusals leave everything as it was */
     const Names before = f.files();
@@ -809,7 +870,7 @@ TEST_CASE("imported pictures are sprites of their own, called like their files")
     CHECK_FALSE(add_things(o.files, {{"a", pic}, {"...", pic}}, made, o.err));
     CHECK_FALSE(add_things(o.files, {}, made, o.err));
     CHECK(f.files() == before);
-    CHECK(o.files.next_run(1) == FIRST_NEW_SPRITE + 5);
+    CHECK(o.files.all().size() == 6);
     free_frames(pics);
     SDL_DestroySurface(huge);
 }
@@ -847,6 +908,23 @@ TEST_CASE("a sheet is cut into equal cells, refused when it does not divide")
 TEST_CASE("the original packaged graphics are read and match the converted sprites")
 {
     const fs::path pack = fs::path(STUDIO_SOURCE_DIR) / "../../Resources/Packaged Graphics";
+    /* what some of its numbers are called today: the first ones are from its later part, pnglib */
+    const std::map<int, const char *> names = {{16882, "things/chests/barrel"},
+                                               {16994, "things/lamps/campfire_flames.9"},
+                                               {17022, "things/lamps/campfire_flames.37"},
+                                               {32720, "characters/minor_god_m"},
+                                               {37, "items/money/silver_1"},
+                                               {186, "items/rings/golden_sapphire_medium"},
+                                               {308, "items/necklaces/lizard_teeth.9"},
+                                               {480, "things/water/small_pool"},
+                                               {558, "ground/earth"},
+                                               {761, "things/pentagrams/clan.grey"},
+                                               {1156, "scenery/walls/marble"},
+                                               {1226, "things/doors/dark_sockets.shut"},
+                                               {1481, "items/weapons/crystal_sword.2"},
+                                               {14288, "characters/ratling"},
+                                               {16391, "things/mine_walls/black.2"},
+                                               {17069, "items/rings/prophets.active.3"}};
     SpriteFiles converted;
 
     if (!fs::exists(pack / "gx00.idx") || !fs::exists(GFX)) {
@@ -867,14 +945,14 @@ TEST_CASE("the original packaged graphics are read and match the converted sprit
     CHECK(gx == 13099);
     CHECK(png == 854);
     for (const PackEntry &e : lp.entries()) {
-        if (e.number % 37 != 0 && e.kind == PackKind::Gx00) {
-            continue; /* a sample of the gx00 sprites, every pnglib one */
-        }
-        if (!converted.has_file(e.number) || e.w > 600) {
+        const auto named = names.find(e.number);
+
+        if (named == names.end()) {
             continue;
         }
+        CAPTURE(named->second);
         SDL_Surface *a = lp.load(e, err);
-        SDL_Surface *b = SDL_LoadPNG(converted.path(e.number).c_str());
+        SDL_Surface *b = SDL_LoadPNG(converted.path(converted.sprites().number_of(named->second)).c_str());
 
         REQUIRE(a);
         REQUIRE(b);
@@ -906,7 +984,7 @@ TEST_CASE("the original packaged graphics are read and match the converted sprit
         SDL_DestroySurface(b4);
         compared++;
     }
-    CHECK(compared > 300);
+    CHECK(compared == (int)names.size());
 }
 
 TEST_CASE("a pack with a bad index or a cut-short file is read without harm")
@@ -940,14 +1018,14 @@ TEST_CASE("a pack with a bad index or a cut-short file is read without harm")
 }
 
 /* three families of floors, numbered as they come */
-static void some_ground(const Scratch &folder, NumberedSprites &sprites)
+static void some_ground(const SpriteFolder &folder, NumberedSprites &sprites)
 {
     std::string err;
     const auto put = [&](const char *name, std::initializer_list<int> numbers, const char *paint) {
         int n = 1;
 
         for (int nr : numbers) {
-            std::ofstream(new_sprite(folder.dir, nr, name + ("." + std::to_string(n++)))) << "";
+            folder.sprite(nr, name + ("." + std::to_string(n++)));
         }
         if (*paint) {
             std::ofstream(folder.dir / (std::string(name) + ".toml")) << "paint = \"" << paint << "\"\n";
@@ -957,12 +1035,12 @@ static void some_ground(const Scratch &folder, NumberedSprites &sprites)
     put("ground/jungle", {1003, 1005, 1006, 700}, "random");
     put("ground/tiles", {959, 960, 961, 962, 963, 964, 965, 966, 967}, "pattern");
     put("ground/marble", {40, 41, 42}, "");
-    REQUIRE_MESSAGE(sprites.load(folder.dir.string(), err), err);
+    REQUIRE_MESSAGE(sprites.load(folder.dir.string(), err, folder.numbers), err);
 }
 
 TEST_CASE("ground families: painting the first picture puts down any of them, painting another one itself")
 {
-    Scratch folder("studio-ground");
+    const SpriteFolder folder("studio-ground");
     NumberedSprites sprites;
     std::set<int> seen;
 
@@ -995,7 +1073,7 @@ TEST_CASE("ground families: painting the first picture puts down any of them, pa
 
 TEST_CASE("ground families: a pattern goes with the tile")
 {
-    Scratch folder("studio-ground");
+    const SpriteFolder folder("studio-ground");
     NumberedSprites sprites;
     const auto never = [](int) {
         FAIL("nothing to roll");

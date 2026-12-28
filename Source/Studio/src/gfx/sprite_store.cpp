@@ -24,7 +24,7 @@ SpriteStore::~SpriteStore()
 
 void SpriteStore::forget(int nr)
 {
-    if (nr > 0 && nr < MAX_SPRITE) {
+    if (nr > 0 && (size_t)nr < sprites.size()) {
         Sprite &s = sprites[(size_t)nr];
 
         if (s.texture) {
@@ -36,8 +36,11 @@ void SpriteStore::forget(int nr)
 
 const Sprite *SpriteStore::get(int nr)
 {
-    if (nr <= 0 || nr >= MAX_SPRITE) {
+    if (nr <= 0 || nr >= files.sprites().end()) {
         return nullptr;
+    }
+    if ((size_t)nr >= sprites.size()) {
+        sprites.resize((size_t)files.sprites().end());
     }
     Sprite &s = sprites[(size_t)nr];
 

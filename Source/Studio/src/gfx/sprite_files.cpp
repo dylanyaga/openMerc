@@ -14,55 +14,106 @@
 #include "gfx/sprite_files.h"
 
 #include <SDL3/SDL_surface.h>
+#include <algorithm>
+#include <utility>
 #include "Common/sprite_change.h"
 #include "gfx/art_fit.h"
 
-static std::filesystem::file_time_type written(const std::string &folder)
-{
-    std::error_code ec;
-    const auto when = std::filesystem::last_write_time(std::filesystem::path(folder) / SPRITE_NUMBERS_FILE, ec);
+namespace fs = std::filesystem;
 
-    return ec ? std::filesystem::file_time_type::min() : when;
+SpriteFiles::Written SpriteFiles::look_at(const std::string &folder)
+{
+    const size_t above = folder.size() + 1;
+    Written found;
+    std::error_code ec;
+
+    found.folders[""] = fs::last_write_time(folder, ec);
+    for (fs::recursive_directory_iterator at(folder, ec), end; !ec && at != end; at.increment(ec)) {
+        const fs::path &path = at->path();
+        std::error_code gone;
+
+        if (at->is_directory(gone)) {
+            if (path.filename().string().starts_with(".")) {
+                at.disable_recursion_pending();
+            } else {
+                found.folders[path.generic_string().substr(above)] = at->last_write_time(gone);
+            }
+        } else if (path.extension() == ".png" || path.extension() == ".toml") {
+            found.files[path.generic_string().substr(above)] = at->last_write_time(gone);
+        }
+    }
+    return found;
 }
 
-bool SpriteFiles::scan(const std::string &folder, std::string &err)
+bool SpriteFiles::scan(const std::string &folder, std::string &err, const std::map<int, std::string> &known)
 {
-    const auto when = written(folder); /* before it is read: a change meanwhile is seen then */
+    const std::string path = folder.ends_with('/') ? folder.substr(0, folder.size() - 1) : folder;
+    Written when = look_at(path); /* before it is read: a change meanwhile is seen then */
+    std::map<int, std::string> had = numbers;
     NumberedSprites now;
 
-    if (!now.load(folder, err)) {
+    had.insert(known.begin(), known.end());
+    if (!now.load(path, err, had)) {
         return false;
     }
+    const auto time_of = [](const Times &files, const std::string &file) {
+        const auto at = files.find(file + ".png");
+
+        return at == files.end() ? fs::file_time_type::min() : at->second;
+    };
+
+    for (int nr = 1; nr < std::max(there.end(), now.end()) && there.folder() == path; nr++) {
+        const std::string &before = there.file(nr), &after = now.file(nr);
+
+        if (before != after || time_of(painted, before) != time_of(when.files, after)) {
+            others.push_back(nr);
+        }
+    }
+    for (const auto &[number, name] : now.names()) {
+        had[number] = name;
+    }
     there = std::move(now);
-    seen = when;
+    numbers = std::move(had);
+    painted = when.files;
+    seen = std::move(when);
     return true;
 }
 
-int SpriteFiles::next_run(int count) const
+std::vector<int> SpriteFiles::take_others()
 {
-    return free_run(count, [this](int nr) { return there.taken(nr); });
+    std::ranges::sort(others);
+    others.erase(std::ranges::unique(others).begin(), others.end());
+    return std::exchange(others, {});
 }
 
-int SpriteFiles::next_character() const
+bool SpriteFiles::changed(bool every_file) const
 {
-    const std::vector<int> free = free_character_sets([this](int nr) { return there.taken(nr); });
+    const auto is_other = [this](const auto &one) {
+        std::error_code ec;
 
-    return free.empty() ? -1 : free[0];
-}
+        return fs::last_write_time(there.folder() + "/" + one.first, ec) != one.second || ec;
+    };
 
-bool SpriteFiles::changed() const
-{
-    return written(there.folder()) != seen;
+    return std::ranges::any_of(seen.folders, is_other) || (every_file && std::ranges::any_of(seen.files, is_other));
 }
 
 void SpriteFiles::known()
 {
-    seen = written(there.folder());
+    seen = look_at(there.folder());
+}
+
+bool SpriteFiles::quiet()
+{
+    Written now = look_at(there.folder());
+    const bool same = now == last_look;
+
+    last_look = std::move(now);
+    return same;
 }
 
 bool SpriteFiles::may_change(std::string &err) const
 {
-    if (changed()) { /* what is known here is old: another number may be free, another name */
+    if (changed()) { /* what is known here is old: another name may be free */
         err = "Another program has just changed the pictures. Please try again.";
         return false;
     }
@@ -92,7 +143,6 @@ static bool write_pictures(SpriteChange &change, const std::map<std::string, SDL
 
 bool SpriteFiles::add(const NewSprites &made, std::string &err)
 {
-    std::map<int, std::string> numbers = there.names();
     SpriteChange change(there.folder());
 
     if (!may_change(err) || !write_pictures(change, made.pictures, err)) {
@@ -101,8 +151,6 @@ bool SpriteFiles::add(const NewSprites &made, std::string &err)
     for (const auto &[sprite, lines] : made.facts) {
         change.write_lines(sprite, lines);
     }
-    numbers.insert(made.numbers.begin(), made.numbers.end());
-    change.write(SPRITE_NUMBERS_FILE, sprite_numbers_text(numbers));
     return change.finish(err) && scan(there.folder(), err);
 }
 
@@ -114,21 +162,32 @@ bool SpriteFiles::replace(const std::map<std::string, SDL_Surface *> &pictures, 
         return false;
     }
     for (const auto &[file, picture] : pictures) {
-        if (std::filesystem::exists(there.folder() + "/" + file + ".png")) {
+        if (fs::exists(there.folder() + "/" + file + ".png")) {
             change.remove(file + ".png");
         }
     }
-    if (!write_pictures(change, pictures, err)) {
+    if (!write_pictures(change, pictures, err) || !change.finish(err) || !scan(there.folder(), err)) {
         return false;
     }
-    /* the numbers stay as they are, but by their file another program sees that something is new */
-    change.write(SPRITE_NUMBERS_FILE, sprite_numbers_text(there.names()));
-    return change.finish(err) && scan(there.folder(), err);
+    for (const int nr : there.all()) { /* also when the old file was written in the same moment */
+        if (pictures.contains(there.file(nr))) {
+            others.push_back(nr);
+        }
+    }
+    return true;
 }
 
 bool SpriteFiles::rename(const std::string &sprite, const std::string &to, std::string &err)
 {
-    return may_change(err) && rename_sprite(there, sprite, to, err) && scan(there.folder(), err);
+    if (!may_change(err) || !rename_sprite(there, sprite, to, err)) {
+        return false;
+    }
+    for (auto &[number, name] : numbers) { /* what the map holds stays that picture */
+        if (is_picture_of(name, sprite)) {
+            name = to + name.substr(sprite.size());
+        }
+    }
+    return scan(there.folder(), err);
 }
 
 bool SpriteFiles::remove(const std::string &sprite, std::string &err)

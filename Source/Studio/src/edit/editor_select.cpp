@@ -233,7 +233,7 @@ int Editor::set_layer(const Selection &sel, Layer layer, int value)
 
         switch (layer) {
         case Layer::Floor:
-            t.sprite = (uint16_t)value;
+            t.sprite = (int)value;
             break;
         case Layer::Fsprite:
             put_foreground(t, value);

@@ -19,7 +19,7 @@
 #include <cmath>
 
 #include "Common/char_motion.h"
-#include "Common/sprite_numbers.h"
+#include "Common/sprite_book.h"
 
 namespace {
 
@@ -98,23 +98,30 @@ double resemblance(const Picture &a, const Picture &b)
     return either ? alike / either : 1;
 }
 
-bool load_original(const std::string &graphics, int first, PictureSet &out, std::string &err)
+bool load_original(const std::string &graphics, const std::string &sprite, PictureSet &out, std::string &err)
 {
-    NumberedSprites sprites;
+    SpriteBook sprites;
 
     out.clear();
     if (!sprites.load(graphics, err)) {
         return false;
     }
+    const auto at = std::ranges::find(sprites.sprites(), sprite, &NamedSprite::name);
+
+    if (at == sprites.sprites().end() || at->set.empty()) {
+        err = "There is no " + sprite + " in " + graphics;
+        return false;
+    }
     for (const SetPicture &p : plan()) {
         Picture picture;
 
-        if (const std::string path = sprites.path(first + p.offset); !path.empty() && read_picture(path, picture)) {
+        if (p.offset < CHARACTER_PLACES && !at->set[(size_t)p.offset].empty() &&
+            read_picture(graphics + "/" + at->set[(size_t)p.offset] + ".png", picture)) {
             out[p.offset] = picture;
         }
     }
     if (out.empty()) {
-        err = "No character starts at picture " + std::to_string(first) + " in " + graphics;
+        err = "The pictures of " + sprite + " are not 64 x 64 pixels large";
     }
     return !out.empty();
 }

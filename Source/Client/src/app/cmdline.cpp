@@ -16,8 +16,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <filesystem>
-#include "Common/sprite_numbers.h"
+#include "Common/sprite_book.h"
 #include "core/common.h"
 #include "app/cmdline.h"
 #include "app/app.h"
@@ -102,10 +101,8 @@ std::string sprites_folder(void)
 {
     /* from Source/Client/build/linux, which is the current folder of the running game */
     static const char *const source = "../../../../Resources/Sprites";
-    std::error_code ec;
 
-    if (!app().data_dir[0] &&
-        std::filesystem::is_regular_file(std::filesystem::path(source) / SPRITE_NUMBERS_FILE, ec)) {
+    if (!app().data_dir[0] && has_sprites(source)) {
         return source;
     }
     return std::string(app().data_dir) + "sprites";

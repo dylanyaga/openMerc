@@ -12,7 +12,8 @@
  **************************************************************************/
 
 /* The game's sprites as PNG files (Resources/Sprites, Common/sprite_book.h): where each number's is, new ones, and what a
-   sprite looks like on average (for the overview). */
+   sprite looks like on average (for the overview). The numbers are Studio's own (Common/sprite_numbers.h): a picture keeps
+   its as long as Studio runs, also under another name. */
 #ifndef STUDIO_SPRITE_FILES_H
 #define STUDIO_SPRITE_FILES_H
 
@@ -24,7 +25,6 @@
 
 struct SDL_Surface;
 
-constexpr int MAX_SPRITE = 100000;
 constexpr int NEW_SPRITE_SIZE_MAX = 512; /* the longest side of an imported picture */
 
 struct SpriteInfo {
@@ -37,14 +37,14 @@ struct SpriteInfo {
 /* sprites to be added in one go */
 struct NewSprites {
     std::map<std::string, SDL_Surface *> pictures; /* by their files below the folder, without .png */
-    std::map<int, std::string> numbers;            /* which number is for which picture (Common/sprite_numbers.h) */
     std::map<std::string, TomlTable> facts;        /* the lines of a sprite's text file */
 };
 
 class SpriteFiles {
   public:
-    /* reads the folder; false with the reason, and what was read before stays */
-    bool scan(const std::string &folder, std::string &err);
+    /* Reads the folder; false with the reason, and what was read before stays. A picture has the number it had here, or
+       else in `known`. */
+    bool scan(const std::string &folder, std::string &err, const std::map<int, std::string> &known = {});
     const NumberedSprites &sprites() const
     {
         return there;
@@ -63,13 +63,21 @@ class SpriteFiles {
     {
         return there.all();
     }
-    /* the first of `count` numbers in a row that are all free, or -1 */
-    int next_run(int count) const;
-    /* the first number of the set a new character gets, or -1 */
-    int next_character() const;
-    /* whether another program (Sprite Studio) has changed the sprites since they were read here, or since known() */
-    bool changed() const;
+    /* The numbers that have another picture, or none, since this was asked last: whatever changed it, and also if it was
+       painted over in its file. */
+    std::vector<int> take_others();
+    bool has_others() const
+    {
+        return !others.empty();
+    }
+    /* Whether another program has changed the sprites since they were read here, or since known(): Sprite Studio, or
+       somebody who puts files there. Files that are new, gone, or written as programs do that lose nothing (another file
+       takes the place) are seen by their folders. `every_file`: one that was painted over in place too, which takes
+       longer. */
+    bool changed(bool every_file = false) const;
     void known();
+    /* whether nothing has changed since this was asked last: whoever changes them is done */
+    bool quiet();
     /* Changes the folder and reads it again: all of it or nothing, false with the reason. Pictures are written as 8-bit
        RGBA, padded to whole 32 pixel blocks; one over NEW_SPRITE_SIZE_MAX on a side refuses them all. */
     bool add(const NewSprites &made, std::string &err);
@@ -82,9 +90,22 @@ class SpriteFiles {
     bool say(const std::string &sprite, const TomlTable &lines, std::string &err);
 
   private:
-    NumberedSprites there;
-    std::filesystem::file_time_type seen = std::filesystem::file_time_type::min(); /* of the file of numbers */
+    using Times = std::map<std::string, std::filesystem::file_time_type>;
 
+    /* when the folders of the sprites and their files were written last, by their paths below it */
+    struct Written {
+        Times folders, files;
+
+        bool operator==(const Written &) const = default;
+    };
+
+    NumberedSprites there;
+    std::map<int, std::string> numbers; /* all that were given, also those of pictures that are gone */
+    Times painted;                      /* the files when they were read */
+    Written seen, last_look;            /* what changed() and quiet() go by */
+    std::vector<int> others;
+
+    static Written look_at(const std::string &folder);
     bool may_change(std::string &err) const;
 };
 

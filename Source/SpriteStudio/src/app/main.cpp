@@ -35,9 +35,9 @@ namespace {
 int usage(bool asked = false)
 {
     fprintf(asked ? stdout : stderr,
-            "openmerc-sprite-studio [FIGURE.toml] [--graphics FOLDER] [--beside FIRST] [--screenshot FILE.png]\n"
+            "openmerc-sprite-studio [FIGURE.toml] [--graphics FOLDER] [--beside CHARACTER] [--screenshot FILE.png]\n"
             "    opens the window, where you change a character and see it move\n"
-            "    --beside        shows the game's character with this first picture next to it\n"
+            "    --beside        shows this character of the game next to it, by its folder: templar_m\n"
             "    --screenshot    saves a picture of the window and exits\n"
             "openmerc-sprite-studio draw FIGURE.toml FOLDER [--replace]\n"
             "    saves all pictures of the character in the folder as NNN.png, ready to import on Studio's Art page\n"
@@ -46,11 +46,11 @@ int usage(bool asked = false)
             "    adds the character to the game or updates its pictures there; Studio then offers it as a look\n"
             "    --in-chains     adds the character in chains as an object, with one picture for a wall to the north\n"
             "                    and one for a wall to the east; it is among the objects on Studio's Art page\n"
-            "openmerc-sprite-studio compare FIGURE.toml FIRST [--graphics FOLDER] [--sheet MOTION FILE.png]\n"
-            "    shows how similar the figure is to the game's character whose first picture is FIRST\n"
+            "openmerc-sprite-studio compare FIGURE.toml CHARACTER [--graphics FOLDER] [--sheet MOTION FILE.png]\n"
+            "    shows how similar the figure is to a character of the game, named by its folder: templar_m\n"
             "    --graphics      folder with the game's pictures (default: Resources/Sprites of this checkout)\n"
             "    --sheet         also saves a picture of both in one motion: stand, walk, turn, attack, pick_up, ...\n"
-            "openmerc-sprite-studio fit FIGURE.toml FIRST WHAT [--graphics FOLDER] [--rounds N]\n"
+            "openmerc-sprite-studio fit FIGURE.toml CHARACTER WHAT [--graphics FOLDER] [--rounds N]\n"
             "    changes the figure's files to make it more similar to that character. WHAT is one of\n"
             "    stand           the body and the standing pose, from the pictures of standing and turning\n"
             "    body            the same, also from half of the pictures of walking (fit the walk first)\n"
@@ -111,6 +111,12 @@ Resources find_resources()
     return resources_in(remembered_folder(settings_file(SETTINGS)), err).value_or(Resources{});
 }
 
+/* the sprite of the character somebody named: templar_m is characters/templar_m */
+std::string character(const std::string &word)
+{
+    return word.find('/') == std::string::npos ? "characters/" + word : word;
+}
+
 /* what was asked for: the words that are left, and the options any command may have been given */
 struct Asked {
     std::vector<std::string> words;
@@ -118,8 +124,8 @@ struct Asked {
     CastAs as = CastAs::Character;
     std::string figures, graphics;              /* empty: not found */
     std::vector<std::string> sheet, screenshot; /* empty: not given */
-    int rounds = 3, beside = 0;
-    int first = 0; /* the first picture of the game's character a command is about */
+    int rounds = 3;
+    std::string beside; /* a character of the game: its sprite, or empty */
 };
 
 /* false with err if an option says something it can't */
@@ -136,12 +142,12 @@ bool read_options(std::vector<std::string> args, Asked &a, std::string &err)
     }
     a.sheet = take(args, "--sheet", 2);
     a.screenshot = take(args, "--screenshot", 1);
-    for (const auto &[name, value] : {std::pair("--rounds", &a.rounds), std::pair("--beside", &a.beside)}) {
-        const std::vector<std::string> given = take(args, name, 1);
-
-        if (!given.empty() && !read_number(given[0], name, *value, err)) {
-            return false;
-        }
+    if (const std::vector<std::string> beside = take(args, "--beside", 1); !beside.empty()) {
+        a.beside = character(beside[0]);
+    }
+    if (const std::vector<std::string> n = take(args, "--rounds", 1);
+        !n.empty() && !read_number(n[0], "--rounds", a.rounds, err)) {
+        return false;
     }
     a.words = args;
     return true;
@@ -189,11 +195,7 @@ int put(const Asked &a, Subject &subject)
     if (!put_in_game(pictures, a.graphics, file, a.as, cast_name(subject.figure, a.as), place, err)) {
         return failed(err);
     }
-    if (a.as == CastAs::InChains) {
-        printf("%s: object %d of the game\n", place.name.c_str(), place.first);
-        return 0;
-    }
-    printf("%s: character %d of the game, room for %d more\n", place.name.c_str(), place.first, place.places);
+    printf("%s is in the game: %s\n", place.name.c_str(), place.sprite.c_str());
     return 0;
 }
 
@@ -202,7 +204,7 @@ int compare(const Asked &a, Subject &subject)
     PictureSet original;
     std::string err;
 
-    if (!load_original(a.graphics, a.first, original, err)) {
+    if (!load_original(a.graphics, character(a.words[2]), original, err)) {
         return failed(err);
     }
     const PictureSet copy = draw_set(subject.figure, subject.poses);
@@ -219,7 +221,7 @@ int fit(const Asked &a, Subject &subject)
     PictureSet original;
     std::string err;
 
-    if (!load_original(a.graphics, a.first, original, err)) {
+    if (!load_original(a.graphics, character(a.words[2]), original, err)) {
         return failed(err);
     }
     if (subject.figure.kind == BodyKind::Spider) {
@@ -261,12 +263,8 @@ constexpr struct {
     const char *name;
     size_t words;  /* with it */
     bool graphics; /* it needs the game's pictures */
-    bool original; /* its third word is FIRST */
     int (*run)(const Asked &a, Subject &subject);
-} COMMANDS[] = {{"draw", 3, false, false, draw},
-                {"put", 2, true, false, put},
-                {"compare", 3, true, true, compare},
-                {"fit", 4, true, true, fit}};
+} COMMANDS[] = {{"draw", 3, false, draw}, {"put", 2, true, put}, {"compare", 3, true, compare}, {"fit", 4, true, fit}};
 
 } // namespace
 
@@ -289,10 +287,6 @@ int main(int argc, char **argv)
         if (a.words[0] == command.name && a.words.size() == command.words) {
             Subject subject;
 
-            if (command.original && !read_number(a.words[2], "FIRST", a.first, err)) {
-                failed(err);
-                return 2;
-            }
             if (command.graphics && a.graphics.empty()) {
                 return failed("Cannot find the game's pictures. Use --graphics FOLDER to say where they are");
             }

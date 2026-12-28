@@ -43,9 +43,7 @@ void plan(Facing facing)
     };
 
     for (const ShrineTile &t : s.tiles) {
-        const bool wall = t.fsprite != 0;
-
-        diamond(t.dx, t.dy, wall ? IM_COL32(95, 95, 110, 255) : IM_COL32(190, 170, 120, 255),
+        diamond(t.dx, t.dy, t.wall ? IM_COL32(95, 95, 110, 255) : IM_COL32(190, 170, 120, 255),
                 IM_COL32(30, 30, 40, 255));
     }
     for (const ShrineItem &i : s.items) {
@@ -202,7 +200,7 @@ void shrine_overlay(const MapData &map, MapView &view)
     }
 }
 
-void shrine_ghosts(Facing facing, int x, int y, MapView &view)
+void shrine_ghosts(Facing facing, const ShrineLook &look, int x, int y, MapView &view)
 {
     const ShrineStamp s = shrine_stamp(facing);
     struct Standing {
@@ -211,18 +209,18 @@ void shrine_ghosts(Facing facing, int x, int y, MapView &view)
     std::vector<Standing> up;
 
     for (const ShrineTile &t : s.tiles) { /* the floor of a tile first, the map draws all floors before objects */
-        if (t.sprite) {
-            view.ghosts.push_back({x + t.dx, y + t.dy, t.sprite});
+        if (t.floor) {
+            view.ghosts.push_back({x + t.dx, y + t.dy, look.floor});
         }
-        if (t.fsprite) {
-            up.push_back({x + t.dx, y + t.dy, t.fsprite});
+        if (t.wall) {
+            up.push_back({x + t.dx, y + t.dy, look.wall});
         }
     }
     for (const ShrineItem &i : s.items) {
         up.push_back({x + i.dx, y + i.dy,
-                      i.role == ShrineItem::Role::Shrine ? SHRINE_SPRITE
-                      : i.role == ShrineItem::Role::Door ? SHRINE_DOOR_SPRITE
-                                                         : SHRINE_CANDLE_SPRITE});
+                      i.role == ShrineItem::Role::Shrine ? look.shrine
+                      : i.role == ShrineItem::Role::Door ? look.door
+                                                         : look.candle});
     }
     std::stable_sort(up.begin(), up.end(),
                      [](const Standing &a, const Standing &b) { return a.y != b.y ? a.y > b.y : a.x < b.x; });

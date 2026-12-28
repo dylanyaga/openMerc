@@ -80,13 +80,12 @@ void HandOver::what_will_happen(const std::string &name) const
 {
     const bool character = as == CastAs::Character;
 
-    if (place.first) {
+    if (!place.sprite.empty()) {
         ImGui::Text("%s is already in the game. Its pictures will be replaced,\n"
                     "and every %s that uses them will change.",
                     name.c_str(), character ? "character" : "object");
     } else if (character) {
-        ImGui::Text("%s will be added to the game as a character.\nThere is room for %d more.", name.c_str(),
-                    place.places);
+        ImGui::Text("%s will be added to the game as a character.", name.c_str());
     } else {
         ImGui::Text("%s will be added to the game as an object with two pictures:\n"
                     "one for a wall to the north and one for a wall to the east.",
@@ -109,7 +108,7 @@ void HandOver::what_now() const
 
 bool HandOver::game(Document &document)
 {
-    const std::string name = place.first ? place.name : cast_name(document.figure(), as);
+    const std::string name = !place.sprite.empty() ? place.name : cast_name(document.figure(), as);
 
     if (done) {
         ImGui::TextColored(GOOD, "%s is in the game.", name.c_str());
@@ -124,8 +123,8 @@ bool HandOver::game(Document &document)
     const PictureSet *pictures = drawn();
     bool put = false;
 
-    ImGui::BeginDisabled(!pictures || (!place.first && !place.places));
-    if (ImGui::Button(place.first ? "Update" : "Export")) {
+    ImGui::BeginDisabled(!pictures);
+    if (ImGui::Button(place.sprite.empty() ? "Export" : "Update")) {
         problem.clear();
         put = done = (!document.dirty() || document.save(problem)) &&
                      put_in_game(*pictures, graphics, figure_of(document), as, name, place, problem);

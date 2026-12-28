@@ -107,11 +107,11 @@ void west_room(std::vector<ShrineTile> &tiles, std::vector<ShrineItem> &items)
             const bool wall = y == -4 || y == 1 || x == -3 || x == 3;
 
             if (x == 0 && y == -4) {
-                tiles.push_back({x, y, SHRINE_FLOOR, 0, DOOR_TILE_BITS | INDOORS, MOVEBLOCK | SIGHTBLOCK});
+                tiles.push_back({x, y, true, false, DOOR_TILE_BITS | INDOORS, MOVEBLOCK | SIGHTBLOCK});
             } else if (wall) {
-                tiles.push_back({x, y, 0, SHRINE_WALL, MOVEBLOCK | SIGHTBLOCK | INDOORS, 0});
+                tiles.push_back({x, y, false, true, MOVEBLOCK | SIGHTBLOCK | INDOORS, 0});
             } else {
-                tiles.push_back({x, y, SHRINE_FLOOR, 0, INDOORS, MOVEBLOCK | SIGHTBLOCK});
+                tiles.push_back({x, y, true, false, INDOORS, MOVEBLOCK | SIGHTBLOCK});
             }
         }
     }

@@ -23,24 +23,24 @@ constexpr CutOut NARROW = {{0.12f, 0}, {0.88f, 1}}; /* most of them are, the way
 
 } // namespace
 
-bool Comparison::with(int first, std::string &err)
+bool Comparison::with(const std::string &sprite, std::string &err)
 {
-    if (!first) {
+    if (sprite.empty()) {
         original.clear();
-        compared = 0;
+        compared.clear();
         return true;
     }
     PictureSet loaded;
 
-    if (!load_original(graphics, first, loaded, err)) {
+    if (!load_original(graphics, sprite, loaded, err)) {
         return false;
     }
     std::string unlisted;
     const std::vector<GameCharacter> listed = characters_of_game(graphics, unlisted);
-    const auto at = std::ranges::find(listed, first, &GameCharacter::first);
+    const auto at = std::ranges::find(listed, sprite, &GameCharacter::sprite);
 
     original = std::move(loaded);
-    compared = first;
+    compared = sprite;
     name = at == listed.end() ? "Character" : at->name;
     return true;
 }
@@ -48,7 +48,7 @@ bool Comparison::with(int first, std::string &err)
 bool Comparison::panel(Textures &textures, std::string &err)
 {
     ImGui::SeparatorText("Compare with");
-    if (!compared) {
+    if (compared.empty()) {
         return ImGui::Button("Choose a game character...");
     }
     bool another = picture_button("##compared", textures.sprite(compared).id, ImVec2(96, 124), false, NARROW);
@@ -56,10 +56,9 @@ bool Comparison::panel(Textures &textures, std::string &err)
     ImGui::SameLine();
     ImGui::BeginGroup();
     ImGui::TextUnformatted(name.c_str());
-    ImGui::TextDisabled("Picture %d", compared); /* the commands go by this number */
     another |= ImGui::Button("Change...");
     if (ImGui::Button("None")) {
-        with(0, err);
+        with("", err);
     }
     ImGui::EndGroup();
     return another;
@@ -81,7 +80,7 @@ void Comparison::choose(Textures &textures, std::string &err)
 
     if (ImGui::BeginChild("all", ImVec2(IN_ROW * 78 + ImGui::GetStyle().ScrollbarSize, 460))) {
         for (const GameCharacter &a : all) {
-            const Textures::Loaded t = textures.sprite(a.first);
+            const Textures::Loaded t = textures.sprite(a.sprite);
 
             if (!t.id) {
                 continue;
@@ -89,9 +88,9 @@ void Comparison::choose(Textures &textures, std::string &err)
             if (shown++ % IN_ROW) {
                 ImGui::SameLine();
             }
-            if (picture_button(std::to_string(a.first).c_str(), t.id, ImVec2(70, 96), a.first == compared, NARROW)) {
+            if (picture_button(a.sprite.c_str(), t.id, ImVec2(70, 96), a.sprite == compared, NARROW)) {
                 err.clear();
-                with(a.first, err);
+                with(a.sprite, err);
                 ImGui::CloseCurrentPopup();
             }
             help(a.name.c_str());

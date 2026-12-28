@@ -304,8 +304,8 @@ bool ContentFiles::read(const fs::path &dir, std::string &err)
 bool ContentFiles::read_sprites(const fs::path &dir, std::string &err)
 {
     const fs::path folder = sprites_folder(dir);
-
-    NumberedSprites pictures;
+    std::vector<std::string> names;
+    SpriteBook pictures;
 
     if (folder.empty() && known_sprites().names().empty()) {
         return fail(dir, "there is no folder of sprites beside it (server.conf can name one: sprites)", err);
@@ -316,7 +316,14 @@ bool ContentFiles::read_sprites(const fs::path &dir, std::string &err)
     if (!pictures.load(folder.string(), err)) {
         return false;
     }
-    sprites.emplace().take(pictures);
+    for (const SpritePicture &p : pictures.pictures()) {
+        names.push_back(p.name);
+    }
+    sprites = game().sprites; /* those the world knows keep their numbers */
+    if (!sprites->take(names)) {
+        return fail(folder, "there are more pictures than the " + std::to_string(SPRITE_ID_MAX) + " a world can number",
+                    err);
+    }
     return true;
 }
 

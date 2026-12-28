@@ -12,6 +12,7 @@
  **************************************************************************/
 
 /* What the map's drawing puts on the screen: small pictures of one colour each, and the pixel over a tile's middle. */
+#include "open_sprites.h"
 #include "village.h"
 
 #include "gfx/sprite_store.h"
@@ -42,7 +43,7 @@ constexpr int FLOOR = 1008, WALL_SPRITE = 1156, LOW_SPRITE = 1100, SHIELD_SPRITE
 struct Paper {
     static constexpr int AT = 500;
 
-    Scratch folder{"studio-map-drawing"};
+    SpriteFolder folder{"studio-map-drawing"};
     MapData map;
     SDL_Surface *paper = SDL_CreateSurface(320, 240, SDL_PIXELFORMAT_RGBA32);
     SDL_Renderer *renderer = SDL_CreateSoftwareRenderer(paper);
@@ -68,7 +69,7 @@ struct Paper {
             t = Tile();
         }
         REQUIRE(renderer);
-        REQUIRE(files.scan(folder.dir.string(), err));
+        REQUIRE(files.scan(folder.dir.string(), err, folder.numbers));
         store = std::make_unique<SpriteStore>(renderer, files);
         view = std::make_unique<MapView>(map, *store, overview);
         view->camera.zoom = 1;
@@ -81,12 +82,14 @@ struct Paper {
         SDL_DestroyRenderer(renderer);
         SDL_DestroySurface(paper);
     }
-    void picture(int nr, Colour c, const char *name = "")
+    void picture(int nr, Colour c, std::string name = "")
     {
+        name = name.empty() ? "things/s" + std::to_string(nr) : name;
+        folder.numbers[nr] = name;
         SDL_Surface *s = SDL_CreateSurface(32, 32, SDL_PIXELFORMAT_RGBA32);
 
         SDL_FillSurfaceRect(s, nullptr, SDL_MapSurfaceRGBA(s, (Uint8)c.r, (Uint8)c.g, (Uint8)c.b, 255));
-        REQUIRE(SDL_SavePNG(s, new_sprite(folder.dir, nr, name).c_str()));
+        REQUIRE(SDL_SavePNG(s, new_sprite(folder.dir, name).c_str()));
         SDL_DestroySurface(s);
     }
     Tile &tile(int dx = 0, int dy = 0)

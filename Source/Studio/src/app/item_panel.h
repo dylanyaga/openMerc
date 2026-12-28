@@ -134,6 +134,6 @@ void template_list(const MapData &map, ItemUi &ui);
    the camera to go to it */
 void placed_item_list(const MapData &map, ItemUi &ui);
 /* the list of NPCs on the map or of the kinds, filtered; returns the index of the one clicked; a kind is armed too */
-int npc_list(const MapData &map, NpcUi &ui);
+int npc_list(const MapData &map, NpcUi &ui, const NumberedSprites &sprites);
 
 #endif

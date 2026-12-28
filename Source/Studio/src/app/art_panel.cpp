@@ -128,14 +128,9 @@ void name_box(ArtUi &ui, const ArtEnv &env, const Art &a)
     }
 }
 
-/* tells of the pictures of a new asset, and chooses it */
+/* chooses a new asset */
 void is_new(ArtUi &ui, const ArtEnv &env, int first)
 {
-    for (const int nr : env.wizard.library->at(first)->numbers) {
-        if (env.wizard.files->has_file(nr)) {
-            env.added(nr);
-        }
-    }
     ui.filter[0] = 0; /* the list shows it */
     choose_again(ui, env, first);
 }
@@ -479,14 +474,7 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
     if (ImGui::BeginPopupModal("Remove this art?", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::Text("Its pictures are moved to the folder .removed among the sprites.");
         if (ImGui::Button("Remove")) {
-            const std::vector<int> before = env.wizard.files->all();
-
             if (remove_art(*env.wizard.files, *env.wizard.library, Art(*a), ui.note)) {
-                for (const int nr : before) {
-                    if (!env.wizard.files->has_file(nr)) {
-                        env.removed(nr);
-                    }
-                }
                 ui.run = -1;
                 ui.selected = ui.name_for = -1;
                 use = nullptr;

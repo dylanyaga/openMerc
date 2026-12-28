@@ -31,10 +31,10 @@ class HandOver {
     /* what the question's window shows. True once when the pictures of the game are others now. */
     bool game(Document &document);
     void folder(const Document &document);
-    /* the number of its first picture in the game; 0: it is not there */
-    int first() const
+    /* what it is in the game; "": it is not there */
+    const std::string &sprite() const
     {
-        return place.first;
+        return place.sprite;
     }
 
   private:

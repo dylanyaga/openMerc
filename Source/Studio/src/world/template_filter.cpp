@@ -17,15 +17,29 @@
 #include <cstring>
 #include "Common/flags.h"
 #include "Common/labels.h"
+#include "Common/pictures.h"
 #include "world/list_order.h"
 #include "world/record_file.h"
 #include "world/text_search.h"
 
 namespace {
 
-bool monster_sprite(int sprite)
+bool is_one_of(const std::string &sprite, std::initializer_list<const char *> names)
 {
-    return sprite == 12240 || sprite == 18384 || sprite == 21456;
+    return std::ranges::any_of(names, [&sprite](const char *name) { return sprite == name; });
+}
+
+bool is_monster(const std::string &sprite)
+{
+    return is_one_of(sprite, {studio_picture("characters/grolm"), studio_picture("characters/gargoyle"),
+                              studio_picture("characters/ice_gargoyle")});
+}
+
+/* they are many, and none has a name of his own */
+bool is_of_a_crowd(const std::string &sprite)
+{
+    return is_monster(sprite) ||
+           is_one_of(sprite, {studio_picture("characters/ratling"), studio_picture("characters/greenling")});
 }
 
 bool generic_name(const std::string &name)
@@ -48,19 +62,22 @@ const char *char_group_name(CharGroup g)
     return names[(int)g];
 }
 
-bool in_char_group(const Npc &n, CharGroup g, bool placed)
+bool in_char_group(const Npc &n, CharGroup g, bool placed, const NumberedSprites &sprites)
 {
+    const SpritePicture *const picture = sprites.picture(n.sprite);
+    const std::string look = picture ? picture->name : "";
+
     switch (g) {
     case CharGroup::All:
         return true;
     case CharGroup::Monsters:
-        return monster_sprite(n.sprite);
+        return is_monster(look);
     case CharGroup::NonMonsters:
         return (table_int(n.table, "kindred") & KIN_MONSTER) == 0;
     case CharGroup::Named:
-        return !monster_sprite(n.sprite) && n.sprite != 14288 && n.sprite != 31696 && !generic_name(n.name);
+        return !is_of_a_crowd(look) && !generic_name(n.name);
     case CharGroup::Good:
-        return !monster_sprite(n.sprite) && table_int(n.table, "alignment") >= 0;
+        return !is_monster(look) && table_int(n.table, "alignment") >= 0;
     case CharGroup::Placed:
         return placed;
     case CharGroup::Unplaced:

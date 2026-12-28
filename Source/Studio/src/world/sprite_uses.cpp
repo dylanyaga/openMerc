@@ -42,7 +42,8 @@ bool drawn_by_the_game(const std::string &sprite)
         return is_picture_of(picture, sprite);
     };
 
-    return std::ranges::any_of(PICTURE_NAMES, is_of_it) || std::ranges::any_of(WINDOW_PICTURES, is_of_it);
+    return std::ranges::any_of(PICTURE_NAMES, is_of_it) || std::ranges::any_of(WINDOW_PICTURES, is_of_it) ||
+           std::ranges::any_of(STUDIO_PICTURES, is_of_it);
 }
 
 void SpriteUses::count(const MapData &map, const NumberedSprites &sprites)

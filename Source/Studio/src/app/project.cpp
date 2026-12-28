@@ -16,15 +16,10 @@
 
 bool Project::load_art(std::string &err)
 {
-    SpriteFiles there;
-    ArtLibrary library;
-
-    if (!there.scan(gfx, err)) {
+    if (!files.scan(gfx, err)) {
         return false;
     }
-    library.read(there.sprites());
-    files = std::move(there);
-    art = std::move(library);
+    art.read(files.sprites());
     return true;
 }
 

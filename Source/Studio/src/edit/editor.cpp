@@ -109,9 +109,9 @@ void Editor::paint_tile(int x, int y)
         }
         break;
     case Layer::Floor:
-        t.sprite = (uint16_t)(brush.variants ? ground_variant(*sprites, chosen, x, y,
-                                                              [this](int n) { return (int)(rng() % (unsigned)n); })
-                                             : chosen);
+        t.sprite = (int)(brush.variants ? ground_variant(*sprites, chosen, x, y,
+                                                         [this](int n) { return (int)(rng() % (unsigned)n); })
+                                        : chosen);
         break;
     case Layer::Fsprite:
         put_foreground(t, chosen);

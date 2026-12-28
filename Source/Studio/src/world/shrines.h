@@ -61,15 +61,12 @@ const char *facing_name(Facing f);
 /* the item templates the room is made of (numbers in the content) */
 inline constexpr int SHRINE_DOOR_TEMPLATE = 559;   /* the Seyan'Du door */
 inline constexpr int SHRINE_CANDLE_TEMPLATE = 296; /* a black candle */
-inline constexpr int SHRINE_FLOOR = 558, SHRINE_WALL = 556;
-inline constexpr int SHRINE_SPRITE = 914, SHRINE_DOOR_SPRITE = 915, SHRINE_CANDLE_SPRITE = 460;
 
-/* what the room does to one tile: the background (0 = the tile keeps its own), the foreground, the flags set and
-   cleared. Offsets are from the tile the shrine stands on. */
+/* What the room does to one tile: it gets the room's floor or keeps its own, a wall or nothing stands on it, and flags
+   are set and cleared. Offsets are from the tile the shrine stands on. */
 struct ShrineTile {
     int dx, dy;
-    int sprite;
-    int fsprite;
+    bool floor, wall;
     uint32_t set, clear;
 };
 struct ShrineItem {
@@ -87,6 +84,10 @@ struct ShrineStamp {
     std::vector<ShrineItem> items;
 };
 ShrineStamp shrine_stamp(Facing f);
+/* what a shrine, its room and the things in it look like, by number */
+struct ShrineLook {
+    int floor = 0, wall = 0, shrine = 0, door = 0, candle = 0;
+};
 
 /* why the room cannot be built with the shrine on (x, y): off the map, or an item or an NPC stands in the way;
    empty when it can */

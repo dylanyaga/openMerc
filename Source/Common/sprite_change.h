@@ -69,7 +69,7 @@ std::string free_sprite_name(const SpriteBook &book, const std::string &name);
 
 /* the picture belongs to the sprite: things/door and things/door.open to things/door, things/doorbell does not */
 bool is_picture_of(const std::string &picture, const std::string &sprite);
-/* The sprite is called `to`: its files, the numbers of its pictures, and the lines of other sprites that name it. */
+/* The sprite is called `to`: its files, and the lines of other sprites that name it. */
 bool rename_sprite(const NumberedSprites &sprites, const std::string &from, const std::string &to, std::string &err);
-/* Its files go to the folder .removed, its numbers are free. Not while another sprite needs it. */
+/* Its files go to the folder .removed. Not while another sprite needs it. */
 bool remove_sprite(const NumberedSprites &sprites, const std::string &name, std::string &err);

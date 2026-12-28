@@ -140,8 +140,8 @@ bool legend_from_toml(const TomlTable &t, MapLegend &legend, std::string &err)
         const bool digits = key.size() <= 5 && std::ranges::all_of(key, [](char c) { return c >= '0' && c <= '9'; });
         const int number = digits ? std::atoi(key.c_str()) : 0;
 
-        if (number < 1 || number > ITEM_SPRITE_MAX || !is_text(value) || value.string.empty()) {
-            err = at_line(value) + key + ": expected a number from 1 to " + std::to_string(ITEM_SPRITE_MAX) +
+        if (number < 1 || number > SPRITE_ID_MAX || !is_text(value) || value.string.empty()) {
+            err = at_line(value) + key + ": expected a number from 1 to " + std::to_string(SPRITE_ID_MAX) +
                   " and the name of a sprite";
             return false;
         }
@@ -155,7 +155,7 @@ bool legend_from_toml(const TomlTable &t, MapLegend &legend, std::string &err)
 
 bool MapReader::use(const MapLegend &legend, const SpriteIds &ids, std::string &err)
 {
-    number_.assign(ITEM_SPRITE_MAX + 1, 0);
+    number_.assign(SPRITE_ID_MAX + 1, 0);
     for (const auto &[number, name] : legend) {
         const int ours = ids.number(name);
 
@@ -218,15 +218,6 @@ bool MapWriter::use(const std::vector<int> &used, const MapLegend &was, const Sp
             fresh.push_back(ours);
         }
     }
-    /* first those that can have their own number, or another might take it */
-    std::erase_if(fresh, [&](int ours) {
-        const bool can = !legend_.contains(ours);
-
-        if (can) {
-            give(ours, ours);
-        }
-        return can;
-    });
     for (const int ours : fresh) {
         while (legend_.contains(lowest)) {
             lowest++;

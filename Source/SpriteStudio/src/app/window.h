@@ -37,8 +37,8 @@ class Window {
     Window(SDL_Renderer *renderer, std::string figures, std::string graphics);
 
     bool open(const std::string &path, std::string &err);
-    /* the game's character that stands beside ours, by its first picture; 0 for nobody */
-    bool compare_with(int first, std::string &err);
+    /* the game's character that stands beside ours, by its sprite (characters/templar_m); "" for nobody */
+    bool compare_with(const std::string &sprite, std::string &err);
     /* everything of one frame */
     void frame(double seconds);
     /* the window is to be closed: asks first if something is not saved */
@@ -135,7 +135,8 @@ class Window {
    after a moment as that PNG and ends. */
 struct WindowOptions {
     std::string figures, graphics, open, screenshot;
-    int compare = 0, motion = -1, width = 1400, height = 900;
+    std::string compare; /* a character of the game that stands beside him, or empty */
+    int motion = -1, width = 1400, height = 900;
 };
 int run_window(WindowOptions options);
 

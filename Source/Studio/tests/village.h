@@ -34,6 +34,21 @@
 #include "Common/placed_item.h"
 #include "Common/placed_npc.h"
 
+/* what somebody saves of it needs a name among the game's sprites: the fire's */
+inline const std::map<int, std::string> VILLAGE_SPRITES = {{16510, "things/lamps/fire_bowl.lit.1"}};
+inline SpriteIds village_ids()
+{
+    static const NumberedSprites sprites = [] {
+        NumberedSprites s;
+        std::string err;
+
+        REQUIRE_MESSAGE(s.load(GFX, err, VILLAGE_SPRITES), err);
+        return s;
+    }();
+
+    return ids_in(sprites);
+}
+
 /* the table of a record written as its file holds it */
 inline TomlTable record(const std::string &text)
 {

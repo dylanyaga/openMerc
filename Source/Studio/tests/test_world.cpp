@@ -12,6 +12,7 @@
  **************************************************************************/
 
 /* Zones, areas, recipes, Go to, Check the map. */
+#include "open_sprites.h"
 #include "sitting.h"
 
 TEST_CASE("zones: edit, add, delete, undo, and save writes the changed files and removes the old name")
@@ -240,7 +241,7 @@ TEST_CASE("the check says who looks like something that is not a character, once
 
     village(map);
     SpriteFiles files;
-    Scratch s("studio-test-check-looks");
+    const SpriteFolder s("studio-test-check-looks");
     const auto wrong = [&] {
         std::vector<std::string> found;
 
@@ -252,9 +253,9 @@ TEST_CASE("the check says who looks like something that is not a character, once
         return found;
     };
 
-    write_test_png(new_sprite(s.dir, 1, "ground/grass"), 4, 4, 10);
-    write_test_png(new_sprite(s.dir, 3024, "characters/guard/stand/up"), 4, 4, 10);
-    REQUIRE(files.scan(s.dir.string(), err));
+    s.sprite(1, "ground/grass", 4, 4, 10);
+    s.sprite(3024, "characters/guard/stand/up", 4, 4, 10);
+    REQUIRE(files.scan(s.dir.string(), err, s.numbers));
     for (Npc &n : map.npcs) {
         n.sprite = 3024;
     }
@@ -278,10 +279,10 @@ TEST_CASE("map check: missing pictures, unknown zones, NPCs in walls and doubled
 
     village(map);
     SpriteFiles files;
-    Scratch s("studio-test-check");
+    const SpriteFolder s("studio-test-check");
 
-    write_test_png(new_sprite(s.dir, 1), 4, 4, 10);
-    REQUIRE(files.scan(s.dir.string(), err));
+    s.sprite(1, "things/lamp", 4, 4);
+    REQUIRE(files.scan(s.dir.string(), err, s.numbers));
     map.tiles[(size_t)(10 + 10 * MAP_SIZE)].sprite = 12345; /* no such picture */
     map.tiles[(size_t)(11 + 10 * MAP_SIZE)].zone = 4242;    /* no such zone */
     map.areas.push_back(map.areas.front());                 /* the same name twice */

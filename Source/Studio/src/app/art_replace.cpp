@@ -176,12 +176,9 @@ bool replace_window(ArtReplace &ui, const ArtEnv &env, const Art &art)
     }
     ImGui::BeginDisabled(pictures.empty());
     if (ImGui::Button(pictures.empty() ? "Replace" : ("Replace " + counted(pictures.size(), "picture")).c_str())) {
-        std::vector<int> others;
-
         ui.note.clear();
-        done = replace_pictures(*env.wizard.files, *env.wizard.library, Art(art), pictures, others, ui.note);
+        done = replace_pictures(*env.wizard.files, *env.wizard.library, Art(art), pictures, ui.note);
         if (done) {
-            env.repainted(others);
             ImGui::CloseCurrentPopup();
         }
     }

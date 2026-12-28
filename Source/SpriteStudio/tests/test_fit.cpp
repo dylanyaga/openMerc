@@ -87,18 +87,21 @@ TEST_CASE("resemblance falls with a different outline and with different colours
     CHECK(far > 0);
 }
 
-TEST_CASE("the game's pictures of a character are read by its first number")
+TEST_CASE("the game's pictures of a character are read by its name")
 {
     const Scratch s;
     const PictureSet set = draw_set(two_balls(), PoseSet::still({}));
     PictureSet back;
     std::string err;
 
-    CHECK_FALSE(load_original(s.dir.string(), 2000, back, err));
-    CHECK(err == s.dir.string() + "/numbers.toml: it cannot be read");
-    REQUIRE(save_png(set.at(0), new_sprite(s.dir, 2000, "characters/one/stand/up"), err));
-    CHECK_FALSE(load_original(s.dir.string(), 3024, back, err));
-    CHECK(err == "No character starts at picture 3024 in " + s.dir.string());
+    CHECK_FALSE(load_original(s.file("nowhere"), "characters/one", back, err));
+    CHECK_FALSE(err.empty());
+    REQUIRE(save_png(set.at(0), new_sprite(s.dir, "characters/one/stand/up"), err));
+    REQUIRE(save_png(set.at(0), new_sprite(s.dir, "things/lamp"), err));
+    for (const std::string no : {"characters/two", "things/lamp"}) {
+        CHECK_FALSE(load_original(s.dir.string(), no, back, err));
+        CHECK(err == "There is no " + no + " in " + s.dir.string());
+    }
     std::filesystem::create_directories(s.dir / "characters/one/skill");
     REQUIRE(save_png(set.at(447), s.file("characters/one/skill/right.8.png"), err));
     SDL_Surface *small = SDL_CreateSurface(32, 64, SDL_PIXELFORMAT_RGBA32);
@@ -106,7 +109,7 @@ TEST_CASE("the game's pictures of a character are read by its first number")
     REQUIRE(small);
     REQUIRE(SDL_SavePNG(small, s.file("characters/one/stand/down.png").c_str()));
     SDL_DestroySurface(small);
-    REQUIRE_MESSAGE(load_original(s.dir.string(), 2000, back, err), err);
+    REQUIRE_MESSAGE(load_original(s.dir.string(), "characters/one", back, err), err);
     CHECK(back == PictureSet{{0, set.at(0)}, {447, set.at(447)}});
 }
 

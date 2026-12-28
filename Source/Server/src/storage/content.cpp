@@ -272,7 +272,7 @@ TableNames table_names()
 /* the numbers that the map's files in <dir> get for the world's: those they have now stay */
 bool map_numbers(const fs::path &dir, MapWriter &numbers, std::string &err)
 {
-    std::vector<bool> on_map(ITEM_SPRITE_MAX + 1);
+    std::vector<bool> on_map(SPRITE_ID_MAX + 1);
     std::vector<int> used;
     MapLegend was;
 
@@ -281,7 +281,7 @@ bool map_numbers(const fs::path &dir, MapWriter &numbers, std::string &err)
 
         on_map[at->sprite] = on_map[at->fsprite] = on_map[at->decor] = true;
     }
-    for (int n = 1; n <= ITEM_SPRITE_MAX; n++) {
+    for (int n = 1; n <= SPRITE_ID_MAX; n++) {
         if (on_map[(size_t)n]) {
             used.push_back(n);
         }

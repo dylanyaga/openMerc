@@ -84,7 +84,6 @@ TEST_CASE("a picture in the place of another: the sprite keeps its name, its fac
 {
     const SpriteFolder f("studio-test-replace");
     const Plain big(40, 40), small(32, 32, 100), huge(NEW_SPRITE_SIZE_MAX + 1, 32);
-    std::vector<int> others;
 
     f.sprite(700, "things/lamp");
     f.sprite(701, "things/rug");
@@ -93,11 +92,11 @@ TEST_CASE("a picture in the place of another: the sprite keeps its name, its fac
     f.sprite(711, "scenery/brick.low");
     Opened o(f);
     const auto replace = [&](const std::string &name, const Pictures &pictures) {
-        return replace_pictures(o.files, o.library, Art(o.art(name)), pictures, others, o.err);
+        return replace_pictures(o.files, o.library, Art(o.art(name)), pictures, o.err);
     };
 
     REQUIRE_MESSAGE(replace("lamp", {{700, big.surface}}), o.err);
-    CHECK(others == std::vector<int>{700});
+    CHECK(o.files.take_others() == std::vector<int>{700});
     CHECK(f.files() == Names{".removed/things/lamp.png", "scenery/brick.low.png", "scenery/brick.png",
                              "things/lamp.png", "things/lamp.toml", "things/rug.png"});
     CHECK(red_of(f.dir / "things/lamp.png") == 200);
@@ -111,14 +110,9 @@ TEST_CASE("a picture in the place of another: the sprite keeps its name, its fac
     CHECK(red_of(f.dir / ".removed/things/lamp.png") == 10);
     CHECK(red_of(f.dir / ".removed/things/lamp.png.2") == 200);
 
-    const auto long_ago = fs::file_time_type::clock::now() - std::chrono::hours(1);
-
-    fs::last_write_time(f.dir / SPRITE_NUMBERS_FILE, long_ago);
-    o.files.known();
-
+    o.files.take_others();
     REQUIRE_MESSAGE(replace("brick", {{711, small.surface}}), o.err); /* one of several */
-    CHECK(others == std::vector<int>{711});
-    CHECK(fs::last_write_time(f.dir / SPRITE_NUMBERS_FILE) > long_ago); /* another program sees it by that */
+    CHECK(o.files.take_others() == std::vector<int>{711});
     CHECK(red_of(f.dir / "scenery/brick.png") == 10);
     CHECK(red_of(f.dir / "scenery/brick.low.png") == 100);
 
@@ -126,7 +120,7 @@ TEST_CASE("a picture in the place of another: the sprite keeps its name, its fac
 
     CHECK_FALSE(replace("rug", {{701, huge.surface}}));
     CHECK(o.err.find("the limit is") != std::string::npos);
-    CHECK(others.empty());
+    CHECK_FALSE(o.files.has_others());
     CHECK(f.files() == before);
 }
 
@@ -134,18 +128,16 @@ TEST_CASE("another picture of the ground is cut to the tile, and one of another 
 {
     const SpriteFolder f("studio-test-replace-ground");
     const Plain square, wide(64, 32);
-    std::vector<int> others;
 
     f.sprite(700, "ground/moss.1");
     f.sprite(701, "ground/moss.2");
     Opened o(f);
     const Art moss = o.art("moss");
 
-    CHECK_FALSE(
-            replace_pictures(o.files, o.library, moss, {{700, square.surface}, {701, wide.surface}}, others, o.err));
+    CHECK_FALSE(replace_pictures(o.files, o.library, moss, {{700, square.surface}, {701, wide.surface}}, o.err));
     CHECK(o.err.starts_with("A floor picture must be 32 x 32"));
     CHECK(f.files() == Names{"ground/moss.1.png", "ground/moss.2.png"});
-    REQUIRE_MESSAGE(replace_pictures(o.files, o.library, moss, {{701, square.surface}}, others, o.err), o.err);
+    REQUIRE_MESSAGE(replace_pictures(o.files, o.library, moss, {{701, square.surface}}, o.err), o.err);
     CHECK(read_sprite_info(o.files.path(701)).coverage < 0.3f);
     CHECK(read_sprite_info(o.files.path(700)).coverage == 1);
 }
@@ -154,7 +146,6 @@ TEST_CASE("a character's pictures by the numbers in their files' names: one it h
 {
     const SpriteFolder f("studio-test-replace-character");
     const Plain picture;
-    std::vector<int> others;
 
     f.sprite(64464, "characters/dwarf/stand/up");
     fs::create_directories(f.dir / "characters/dwarf/walk");
@@ -165,15 +156,15 @@ TEST_CASE("a character's pictures by the numbers in their files' names: one it h
 
     CHECK(files == std::map<int, std::string>{{64464 + 64, "/tmp/dwarf 064.png"}, {64464 + 65, "/tmp/065.png"}});
     REQUIRE_MESSAGE(replace_pictures(o.files, o.library, dwarf,
-                                     {{64464 + 64, picture.surface}, {64464 + 65, picture.surface}}, others, o.err),
+                                     {{64464 + 64, picture.surface}, {64464 + 65, picture.surface}}, o.err),
                     o.err);
-    CHECK(others == std::vector<int>{64464 + 64, 64464 + 65});
+    CHECK(o.files.take_others() == std::vector<int>{64464 + 64, 64464 + 65});
     CHECK(f.files() == Names{".removed/characters/dwarf/walk/up.1.png", "characters/dwarf/stand/up.png",
                              "characters/dwarf/walk/up.1.png", "characters/dwarf/walk/up.2.png"});
     CHECK(o.files.has_file(64464 + 65));
-    CHECK_FALSE(replace_pictures(o.files, o.library, dwarf, {{64464 + 3, picture.surface}}, others, o.err));
+    CHECK_FALSE(replace_pictures(o.files, o.library, dwarf, {{64464 + 3, picture.surface}}, o.err));
     CHECK(o.err.starts_with("Picture 3 has no place"));
-    REQUIRE(replace_pictures(o.files, o.library, dwarf, {{64464, picture.surface}}, others, o.err));
+    REQUIRE(replace_pictures(o.files, o.library, dwarf, {{64464, picture.surface}}, o.err));
     CHECK(red_of(f.dir / "characters/dwarf/stand/up.png") == 200);
 }
 
@@ -181,7 +172,6 @@ TEST_CASE("a variant has the pictures and the facts of its base, and new ones of
 {
     const SpriteFolder f("studio-test-variant");
     const Plain red, dark(32, 32, 100);
-    std::vector<int> others;
 
     f.sprite(700, "scenery/brick");
     f.sprite(701, "scenery/brick.low");
@@ -196,6 +186,7 @@ TEST_CASE("a variant has the pictures and the facts of its base, and new ones of
     const int first = add_variant(o.files, o.library, Art(o.art("brick")), "Old/Snowy brick", o.err);
 
     REQUIRE_MESSAGE(first > 0, o.err);
+    CHECK(o.files.take_others() == std::vector<int>{first, first + 1});
     CHECK(f.files() ==
           Names{"scenery/brick.low.png", "scenery/brick.png", "scenery/brick.toml", "scenery/old/snowy_brick.toml"});
     CHECK(f.text("scenery/old/snowy_brick") == "variant_of = \"scenery/brick\"\n");
@@ -204,18 +195,17 @@ TEST_CASE("a variant has the pictures and the facts of its base, and new ones of
     CHECK(o.files.sprites().file(first + 1) == "scenery/brick.low");
     CHECK(o.art("old/snowy_brick").blocks == MF_MOVEBLOCK);
 
-    REQUIRE_MESSAGE(
-            replace_pictures(o.files, o.library, Art(o.art("old/snowy_brick")), {{first, red.surface}}, others, o.err),
-            o.err);
-    CHECK(others == std::vector<int>{first});
+    REQUIRE_MESSAGE(replace_pictures(o.files, o.library, Art(o.art("old/snowy_brick")), {{first, red.surface}}, o.err),
+                    o.err);
+    CHECK(o.files.take_others() == std::vector<int>{first});
     CHECK(red_of(f.dir / "scenery/old/snowy_brick.png") == 200);
     CHECK(red_of(f.dir / "scenery/brick.png") == 10);
     CHECK_FALSE(fs::exists(f.dir / ".removed"));
 
     /* what it has from its base changes with it */
     REQUIRE(replace_pictures(o.files, o.library, Art(o.art("brick")), {{700, dark.surface}, {701, dark.surface}},
-                             others, o.err));
-    CHECK(others == std::vector<int>{700, 701, first + 1});
+                             o.err));
+    CHECK(o.files.take_others() == std::vector<int>{700, 701, first + 1});
 
     Art own = o.art("old/snowy_brick");
 
@@ -237,7 +227,6 @@ TEST_CASE("a character's variant is a character with a title of its own, and not
 {
     const SpriteFolder f("studio-test-variant-character");
     const Plain red;
-    std::vector<int> others;
 
     f.sprite(64464, "characters/dwarf/stand/up");
     f.facts("characters/dwarf/dwarf", "title = \"Old dwarf\"\nfigure = \"old_dwarf\"\n");
@@ -246,14 +235,14 @@ TEST_CASE("a character's variant is a character with a title of its own, and not
     CHECK(variant_name(o.files, o.art("Old dwarf")) == "Old dwarf 2");
     const int first = add_variant(o.files, o.library, Art(o.art("Old dwarf")), "Old dwarf 2", o.err);
 
-    REQUIRE_MESSAGE(first == 63440, o.err);
+    REQUIRE_MESSAGE(first > 0, o.err);
     CHECK(f.text("characters/old_dwarf_2/old_dwarf_2") ==
           "variant_of = \"characters/dwarf\"\ntitle = \"Old dwarf 2\"\n");
     CHECK(o.files.sprites().file(first) == "characters/dwarf/stand/up");
     CHECK(o.art("Old dwarf 2").figure.empty());
     CHECK(o.art("Old dwarf").figure == "old_dwarf");
     CHECK(variant_name(o.files, o.art("Old dwarf")) == "Old dwarf 3");
-    REQUIRE(replace_pictures(o.files, o.library, Art(o.art("Old dwarf 2")), {{first, red.surface}}, others, o.err));
+    REQUIRE(replace_pictures(o.files, o.library, Art(o.art("Old dwarf 2")), {{first, red.surface}}, o.err));
     CHECK(o.files.sprites().file(first) == "characters/old_dwarf_2/stand/up");
     CHECK(o.files.sprites().file(64464) == "characters/dwarf/stand/up");
 }
@@ -274,8 +263,7 @@ TEST_CASE("the Art page: files are chosen for pictures, seen beside the old ones
     f.facts("things/gate", "shows = \"shut\"\n");
     write_test_png(one, 32, 32, 100);
     write_test_png(two, 64, 32, 200);
-    s.project.gfx = f.dir.string();
-    REQUIRE(s.project.load_art(err));
+    open_art(s.project, f);
     s.screen->frame();
     REQUIRE(s.desk->store.get(701));
     CHECK(s.desk->store.get(701)->w == 32);
@@ -333,8 +321,7 @@ TEST_CASE("the Art page: a character's files go to the pictures their names tell
     f.sprite(63440, "characters/elf/stand/up");
     f.facts("characters/elf/elf", "title = \"Elf\"\nfigure = \"elf\"\n");
     write_test_png(chosen.dir / "064.png", 32, 32, 200);
-    s.project.gfx = f.dir.string();
-    REQUIRE(s.project.load_art(err));
+    open_art(s.project, f);
     s.screen->frame();
     s.screen->click("Elf");
     s.screen->click("Replace pictures..."); /* Sprite Studio draws it: its next export would take them back */
@@ -359,8 +346,7 @@ TEST_CASE("the Art page: a variant is made, chosen and offered for the map")
     std::string err;
 
     f.sprite(700, "things/lamp");
-    s.project.gfx = f.dir.string();
-    REQUIRE(s.project.load_art(err));
+    open_art(s.project, f);
     s.screen->frame();
     s.screen->type("##artfilter", "lam");
     s.screen->click("lamp");
@@ -382,8 +368,8 @@ TEST_CASE("the Art page: a variant is made, chosen and offered for the map")
     CHECK(s.screen->shows("the pictures of things/lamp stay as they are"));
     s.screen->click("Cancel");
     s.screen->frame();
-    CHECK(s.desk->panels.shelf.folder_of(FIRST_NEW_SPRITE) == "things"); /* the pickers have it */
-    s.desk->art.uses_at = 0;                                             /* it looks twice a second */
+    CHECK(s.desk->panels.shelf.folder_of(s.project.files.sprites().number_of("things/blue_torch")) == "things");
+    s.desk->art.uses_at = 0; /* it looks twice a second */
     s.screen->click("lamp");
     s.screen->frame();
     CHECK(s.screen->shows("The sprite things/blue_torch, its variant"));
@@ -397,8 +383,7 @@ TEST_CASE("the Art page: a character is copied, and nothing there calls the copy
 
     f.sprite(64464, "characters/dwarf/stand/up");
     f.facts("characters/dwarf/dwarf", "title = \"Dwarf\"\n");
-    s.project.gfx = f.dir.string();
-    REQUIRE(s.project.load_art(err));
+    open_art(s.project, f);
     s.screen->frame();
     s.screen->click("Dwarf");
     CHECK_FALSE(s.screen->has("Create variant..."));
@@ -425,29 +410,31 @@ TEST_CASE("a replaced picture is drawn to the end of the frame, the new one from
 {
     const SpriteFolder f("studio-test-replace-frame");
     const Painter painter;
+    const Plain wide(64, 32);
     Project project;
     std::string err;
 
     f.sprite(700, "things/lamp");
     f.sprite(701, "things/rug");
-    project.gfx = f.dir.string();
-    REQUIRE(project.load_art(err));
+    open_art(project, f);
     village(project.map);
     Desk desk(project, nullptr, painter.renderer);
 
     while (!desk.overview.done()) {
         SDL_Delay(1);
     }
+    desk.follow_art();
     REQUIRE(desk.store.get(700)->w == 32);
     const SDL_Texture *const rug = desk.store.get(701)->texture;
 
-    write_test_png(f.dir / "things/lamp.png", 64, 32, 10);
-    desk.art_env().repainted({700});
+    REQUIRE_MESSAGE(replace_pictures(project.files, project.art, Art(*project.art.at(700)), {{700, wide.surface}}, err),
+                    err);
     CHECK(desk.store.get(700)->w == 32);
     desk.follow_art();
     CHECK(desk.store.get(700)->w == 64);
     CHECK(desk.store.get(701)->texture == rug); /* the others are not read again */
-    write_test_png(f.dir / "things/lamp.png", 32, 32, 10);
+    const SDL_Texture *const lamp = desk.store.get(700)->texture;
+
     desk.follow_art();
-    CHECK(desk.store.get(700)->w == 64); /* nor is this one, once is enough */
+    CHECK(desk.store.get(700)->texture == lamp); /* nor is this one, once is enough */
 }

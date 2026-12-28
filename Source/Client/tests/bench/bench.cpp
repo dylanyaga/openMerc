@@ -312,7 +312,7 @@ int main(int argc, char **argv)
     const char *const only = getenv("ONLY");                       /* the scenes with this in their name */
 
     app().platform = &platform;
-    if (std::string err; !app().sprites.load_counted(std::string(argv[1]) + "/sprites", err)) {
+    if (std::string err; !app().sprites.load(std::string(argv[1]) + "/sprites", err)) {
         fprintf(stderr, "bench: %s\n", err.c_str());
         return 1;
     }

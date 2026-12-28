@@ -13,8 +13,9 @@
 
 /*
  * What this world calls its sprites. People and files say a name (things/lamps/torch.lit.2: Common/sprite_book.h). Records,
- * the map and the wire say a number, which is shorthand and means nothing by itself. The table is filled from the folder of
- * sprites when content is loaded, and kept in world.db: a running server needs no pictures.
+ * the map and the wire say a number, which is shorthand and means nothing by itself; a character has one, whatever he does.
+ * The table is filled from the folder of sprites when content is loaded, and kept in world.db: a running server needs no
+ * pictures.
  */
 #ifndef OPENMERC_SPRITE_TABLE_H
 #define OPENMERC_SPRITE_TABLE_H
@@ -25,13 +26,14 @@
 #include <vector>
 
 #include "Common/pictures.h"
+#include "Common/sprite_book.h"
 #include "Common/sprite_ids.h"
-#include "Common/sprite_numbers.h"
 
 class SpriteTable {
   public:
-    /* those of a folder, instead of what it had */
-    void take(const NumberedSprites &sprites);
+    /* The pictures of a folder, instead of what it had. One it knows keeps its number, which records hold; a new one gets a
+       number after all of them, or a free one when there are none left. False: there are more than a world can number. */
+    bool take(const std::vector<std::string> &pictures);
     /* false: the number or the name is there already, or cannot be one */
     bool add(int number, const std::string &name);
 

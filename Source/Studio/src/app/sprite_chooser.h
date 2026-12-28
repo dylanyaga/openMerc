@@ -16,7 +16,6 @@
 #ifndef STUDIO_SPRITE_CHOOSER_H
 #define STUDIO_SPRITE_CHOOSER_H
 
-#include <functional>
 #include <string>
 #include <vector>
 #include "Common/file_dialog.h"
@@ -52,10 +51,9 @@ struct SpriteChooser {
 struct SpriteChoice {
     SpriteStore *store = nullptr;
     const SpriteShelf *shelf = nullptr;
-    SpriteFiles *files = nullptr;      /* where a new sprite is imported to */
-    SDL_Window *window = nullptr;      /* the file dialog's parent */
-    std::function<void(int)> imported; /* told the number of a sprite just imported */
-    SDL_Renderer *renderer = nullptr;  /* for the previews of the graphics pack import */
+    SpriteFiles *files = nullptr;     /* where a new sprite is imported to */
+    SDL_Window *window = nullptr;     /* the file dialog's parent */
+    SDL_Renderer *renderer = nullptr; /* for the previews of the graphics pack import */
     SpriteChooser *chooser = nullptr;
     const MapData *map = nullptr;    /* who wears which look ... */
     const ArtLibrary *art = nullptr; /* ... and what the looks are called */

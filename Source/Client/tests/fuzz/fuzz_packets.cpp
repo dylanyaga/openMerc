@@ -202,11 +202,11 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
 
     /* the server means by a number what this client does: whatever comes is something that can be drawn */
     std::string err;
-    if (!app().sprites.load_counted(MERC_CLIENT_DIR "/../../Resources/Sprites", err)) {
+    if (!app().sprites.load(MERC_CLIENT_DIR "/../../Resources/Sprites", err)) {
         fprintf(stderr, "fuzz_packets: %s\n", err.c_str());
         abort();
     }
-    for (int n = 1; n <= CLIENT_SPRITE_MAX; n++) {
+    for (int n = 1; n <= SPRITE_ID_MAX; n++) {
         all_told.means((uint32_t)n, n);
     }
 

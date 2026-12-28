@@ -63,9 +63,9 @@ bool Window::open(const std::string &path, std::string &err)
     return document.open(path, err);
 }
 
-bool Window::compare_with(int first, std::string &err)
+bool Window::compare_with(const std::string &sprite, std::string &err)
 {
-    return comparison.with(first, err);
+    return comparison.with(sprite, err);
 }
 
 void Window::quit()
@@ -399,8 +399,8 @@ void Window::frame(double seconds)
     if (game_changed) { /* now, while no picture of theirs waits to be drawn */
         game_changed = false;
         textures.forget_files();
-        if (comparison.first() == hand_over.first()) { /* the character beside ours is itself */
-            comparison.with(comparison.first(), problem);
+        if (comparison.sprite() == hand_over.sprite()) { /* the character beside ours is itself */
+            comparison.with(std::string(comparison.sprite()), problem);
         }
     }
     menus();

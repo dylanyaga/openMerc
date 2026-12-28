@@ -35,8 +35,8 @@ struct Checkout {
             fs::create_directories(p);
         }
         std::ofstream(content / "map" / "00-00.toml") << ONE_CHUNK;
-        std::ofstream(content / "map" / MAP_LEGEND_FILE) << legend_toml({{7, "things/s1"}});
-        std::ofstream(new_sprite(gfx, 1)) << "a picture";
+        std::ofstream(content / "map" / MAP_LEGEND_FILE) << legend_toml({{7, "things/lamp"}});
+        std::ofstream(new_sprite(gfx, "things/lamp")) << "a picture";
     }
 };
 
@@ -91,7 +91,7 @@ TEST_CASE("the nearest content and pictures count")
 
     fs::create_directories(copy / "content" / "map");
     CHECK(folders_in(copy.string()) == Folders{(copy / "content").string(), c.both.gfx});
-    std::ofstream(new_sprite(copy / "Sprites", 1)) << "a picture";
+    std::ofstream(new_sprite(copy / "Sprites", "things/lamp")) << "a picture";
     CHECK(folders_in(copy.string()) == Folders{(copy / "content").string(), (copy / "Sprites").string()});
     fs::remove_all(copy / "content");
     CHECK(folders_in(copy.string()) == Folders{c.both.content, (copy / "Sprites").string()});
@@ -118,7 +118,7 @@ TEST_CASE("a folder that was named before counts only while it is there")
     CHECK(still_there(c.both) == c.both);
     fs::remove_all(c.content);
     CHECK(still_there(c.both) == Folders{"", c.both.gfx});
-    fs::remove(c.gfx / SPRITE_NUMBERS_FILE);
+    fs::remove_all(c.gfx / "things");
     CHECK(still_there(c.both) == Folders{});
 }
 
@@ -207,7 +207,7 @@ TEST_CASE("the question: a folder that was given stays, whatever is found beside
     std::string err;
 
     fs::create_directories(given.elsewhere / "world" / "map");
-    std::ofstream(given.elsewhere / "world" / "map" / MAP_LEGEND_FILE) << legend_toml({{7, "things/s1"}});
+    std::ofstream(given.elsewhere / "world" / "map" / MAP_LEGEND_FILE) << legend_toml({{7, "things/lamp"}});
     std::ofstream(given.elsewhere / "world" / "map" / "00-00.toml") << ONE_CHUNK;
 
     AskProject question(project, known, nullptr);
@@ -223,7 +223,7 @@ TEST_CASE("the question: a project that can't be read is refused with the reason
     Question q;
 
     fs::create_directories(q.elsewhere / "broken" / "map");
-    std::ofstream(q.elsewhere / "broken" / "map" / MAP_LEGEND_FILE) << legend_toml({{7, "things/s1"}});
+    std::ofstream(q.elsewhere / "broken" / "map" / MAP_LEGEND_FILE) << legend_toml({{7, "things/lamp"}});
     std::ofstream(q.elsewhere / "broken" / "map" / "00-00.toml") << layer("sprite", 7, 32, 31);
     q.project.content = "as before";
     CHECK_FALSE(q.named(q.elsewhere / "broken"));

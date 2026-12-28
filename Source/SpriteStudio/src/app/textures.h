@@ -22,7 +22,7 @@
 #include <string>
 
 #include "imgui.h"
-#include "Common/sprite_numbers.h"
+#include "Common/sprite_book.h"
 #include "draw/picture.h"
 
 /* While it is there, what goes into the draw list keeps its pixels sharp: ImGui's renderer smooths every picture, whatever
@@ -57,7 +57,7 @@ class Textures {
         ImTextureID id = 0;
         float w = 0, h = 0;
     };
-    Loaded sprite(int number);
+    Loaded sprite(const std::string &name);
     /* the files may be others now. Not while a picture of them is still to be drawn. */
     void forget_files()
     {
@@ -81,8 +81,8 @@ class Textures {
     SDL_Renderer *renderer;
     std::string graphics;
     std::map<std::string, Place> places;
-    std::optional<NumberedSprites> sprites; /* the names of the files, read when the first is asked for */
-    std::map<int, std::pair<Texture, Loaded>> files;
+    std::optional<SpriteBook> sprites; /* read when the first is asked for */
+    std::map<std::string, std::pair<Texture, Loaded>> files;
 };
 
 #endif

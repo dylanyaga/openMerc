@@ -50,6 +50,8 @@ struct Art {
     std::string figure = {};
     std::string sprite = {}; /* its name in the folder: things/doors/orange */
 
+    bool operator==(const Art &) const = default;
+
     int first() const
     {
         return numbers.empty() ? 0 : numbers.front();

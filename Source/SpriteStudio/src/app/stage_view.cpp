@@ -22,14 +22,23 @@ namespace {
 /* what the character stands on: the game's floors, a few pictures each */
 struct Floor {
     const char *name;
-    std::vector<int> pictures;
+    std::vector<std::string> pictures;
 };
+std::vector<std::string> numbered(const std::string &sprite, const std::vector<int> &pictures)
+{
+    std::vector<std::string> out;
+
+    for (const int n : pictures) {
+        out.push_back(sprite + "." + std::to_string(n));
+    }
+    return out;
+}
 const std::vector<Floor> &floors()
 {
-    static const std::vector<Floor> all = {{"Grass", {551, 552, 554}},
-                                           {"Cobblestones", {542, 543, 544, 545, 546, 547, 548, 549}},
-                                           {"Wood", {133, 134, 135, 136, 137, 139, 140, 141}},
-                                           {"Stone", {1100}},
+    static const std::vector<Floor> all = {{"Grass", numbered("ground/grass", {1, 2, 4})},
+                                           {"Cobblestones", numbered("ground/street", {1, 2, 3, 4, 5, 6, 7, 8})},
+                                           {"Wood", numbered("ground/parquet_red", {1, 2, 3, 4, 5, 7, 8, 9})},
+                                           {"Stone", {"ground/grey"}},
                                            {"None", {}}};
     return all;
 }
@@ -72,7 +81,7 @@ void StageView::floor_menu()
 /* the floor all over the stage, a tile's middle at `centre` */
 void StageView::ground(ImVec2 centre, float zoom, Textures &textures) const
 {
-    const std::vector<int> &tiles = floors()[(size_t)floor].pictures;
+    const std::vector<std::string> &tiles = floors()[(size_t)floor].pictures;
     ImDrawList *d = ImGui::GetWindowDrawList();
     const ImVec2 a = d->GetClipRectMin(), b = d->GetClipRectMax();
     const Sharp sharp(d);

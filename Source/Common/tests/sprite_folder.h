@@ -16,20 +16,13 @@
 #pragma once
 
 #include <filesystem>
-#include <fstream>
 #include <string>
 
-/* Another sprite of the folder, "things/s700" if it is not named: its line in numbers.toml is there then, the file whose
-   path comes back is still to be written. */
-inline std::string new_sprite(const std::filesystem::path &folder, int number, std::string name = "")
+/* The path of another picture of the folder, whose file is still to be written. */
+inline std::string new_sprite(const std::filesystem::path &folder, const std::string &name)
 {
-    if (name.empty()) {
-        name = "things/s" + std::to_string(number);
-    }
     const std::filesystem::path file = folder / (name + ".png");
 
     std::filesystem::create_directories(file.parent_path());
-    std::ofstream(folder / "numbers.toml", std::ios::app)
-            << number << " = \"" << name.substr(0, name.find("/stand/")) << "\"\n";
     return file.string();
 }

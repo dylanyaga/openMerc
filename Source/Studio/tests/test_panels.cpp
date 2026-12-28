@@ -12,6 +12,7 @@
  **************************************************************************/
 
 /* The item workflows' panels, used through their widgets: the lists on the left and the form on the right. */
+#include "open_sprites.h"
 #include "village.h"
 
 #include "app/item_form.h"
@@ -377,18 +378,18 @@ TEST_CASE("the wizard does not go on while the spawner calls up nothing")
 
 TEST_CASE("a sprite is chosen from a file: the dialog's answer, a new sprite, the item's picture")
 {
-    Scratch gfx("studio-chooser-gfx"), from("studio-chooser-from");
+    const SpriteFolder gfx("studio-chooser-gfx");
+    const Scratch from("studio-chooser-from");
     SpriteFiles files;
     std::string err;
 
-    write_test_png(new_sprite(gfx.dir, 402), 32, 32, 90);
+    gfx.sprite(402, "things/jug");
     write_test_png(from.dir / "vase.png", 32, 32, 10);
-    REQUIRE(files.scan(gfx.dir.string(), err));
+    REQUIRE(files.scan(gfx.dir.string(), err, gfx.numbers));
     SpriteStore store(nullptr, files);
     SpriteChooser chooser;
     SpriteShelf shelf;
-    int told = 0;
-    const SpriteChoice choice = {&store, &shelf, &files, nullptr, [&](int nr) { told = nr; }, nullptr, &chooser};
+    const SpriteChoice choice = {&store, &shelf, &files, nullptr, nullptr, &chooser};
     TomlValue sprites = record("sprite = [7, 0]")[0].second;
     bool changed = false;
     UiScreen screen([&] { changed |= sprite_field(sprites, choice); }, 600);
@@ -402,12 +403,10 @@ TEST_CASE("a sprite is chosen from a file: the dialog's answer, a new sprite, th
     screen.frame();
     CHECK(std::string(chooser.import.path) == path);
     screen.click("Import and use");
-    CHECK(told == FIRST_NEW_SPRITE);
     CHECK(changed);
-    CHECK(sprites.array[1].integer == FIRST_NEW_SPRITE);
+    CHECK(sprites.array[1].integer == files.sprites().number_of("things/vase")); /* called like the file */
     CHECK(sprites.array[0].integer == 7);
-    CHECK(files.sprites().picture(told)->name == "things/vase"); /* called like the file */
-    CHECK_FALSE(screen.has("Use no picture"));                   /* the chooser is closed */
+    CHECK_FALSE(screen.has("Use no picture")); /* the chooser is closed */
     screen.click("Choose...");
     screen.click("Use no picture");
     CHECK(sprites.array[0].integer == 0);

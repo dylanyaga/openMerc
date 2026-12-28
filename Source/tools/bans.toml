@@ -6,3 +6,9 @@ name = "goto"
 files = ["src/**/*.cpp", "src/**/*.h", "tests/**/*.cpp", "tests/**/*.h", "../Common/*.h", "../Common/*.cpp", "../Common/proto/*.h", "../Common/tests/*.h", "../Common/tests/*.cpp"]
 pattern = '(?<![#"\w])goto\s+\*?\w+\s*;'
 instead = "a function that returns early, or a loop's own condition"
+
+[[rule]]
+name = "a sprite by its number"
+files = ["src/**/*.cpp", "src/**/*.h", "../Common/*.h", "../Common/*.cpp"]
+pattern = '(?i)\b(?!\w*(?:_MAX|SIZE|WIDTH|HEIGHT)\b)\w*(?:sprite|decor|SPRITE)s?(?:\[\d\]|_SPRITE)?\s*(?:=|==|!=|<|>|<=|>=|\{|\()\s*[1-9]\d{1,4}\b'
+instead = "its name: Common/pictures.h, or a line of the content"

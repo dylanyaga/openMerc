@@ -11,6 +11,7 @@
 
  **************************************************************************/
 
+#include "open_sprites.h"
 #include "studio_test.h"
 
 #include "Common/tests/sprite_folder.h"
@@ -22,7 +23,7 @@ constexpr const char *THINGS_FIRST[] = {"things", "items"}, *GROUND[] = {"ground
 
 /* a folder of sprites, and a map that uses some of them */
 struct Shelf {
-    Scratch folder{"studio-shelf"};
+    SpriteFolder folder{"studio-shelf"};
     SpriteFiles files;
     MapData map;
     SpriteNames called;
@@ -43,9 +44,9 @@ struct Shelf {
                                                                      {40, "ground/grass"},
                                                                      {50, "interface/frame"},
                                                                      {2000, "characters/rat/stand/up"}}) {
-            write_test_png(new_sprite(folder.dir, number, name), 32, 32, 10);
+            folder.sprite(number, name);
         }
-        REQUIRE_MESSAGE(files.scan(folder.dir.string(), err), err);
+        REQUIRE_MESSAGE(files.scan(folder.dir.string(), err, folder.numbers), err);
         read();
     }
     void read()

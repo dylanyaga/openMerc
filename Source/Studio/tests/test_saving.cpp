@@ -79,7 +79,7 @@ TEST_CASE("the numbers in the map's files are their own: a save keeps them and g
     ed.paint_rect(4, 4, 4, 4);
     REQUIRE_MESSAGE(ed.history.save(s.dir.string(), plain_ids(), err, written), err);
     CHECK(written == 1); /* the legend is not told */
-    CHECK(map.legend == MapLegend{{1, "things/s5"}, {5, "things/s11"}, {40, "things/s40"}});
+    CHECK(map.legend == MapLegend{{1, "things/s5"}, {2, "things/s40"}, {5, "things/s11"}});
     CHECK(slurp(s.dir / "map" / MAP_LEGEND_FILE) == legend_toml(map.legend));
     CHECK(slurp(s.dir / "map" / "01-00.toml") == other);
     REQUIRE_MESSAGE(again.load(s.dir.string(), plain_ids(), err), err);

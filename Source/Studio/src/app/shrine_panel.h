@@ -38,6 +38,6 @@ ItemPanelResult shrine_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi
 /* a label on every shrine: its bit */
 void shrine_overlay(const MapData &map, MapView &view);
 /* the room as it would stand with the shrine on (x, y): the ghosts, floors first, then what stands up from the back */
-void shrine_ghosts(Facing facing, int x, int y, MapView &view);
+void shrine_ghosts(Facing facing, const ShrineLook &look, int x, int y, MapView &view);
 
 #endif

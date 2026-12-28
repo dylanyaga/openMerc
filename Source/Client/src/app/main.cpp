@@ -57,7 +57,7 @@ int game_main(char *cmdline)
     load_windows();
     client().world.start();
 
-    if (std::string err; !app().sprites.load_counted(sprites_folder(), err)) {
+    if (std::string err; !app().sprites.load(sprites_folder(), err)) {
         app().platform->message("No pictures", err.c_str(), 1);
         app().system->exit(1);
     }

@@ -12,6 +12,7 @@
  **************************************************************************/
 
 /* Decorations, tables and the Terrain Builder's Decoration tab. */
+#include "open_sprites.h"
 #include "sitting.h"
 #include "village.h"
 #include "app/scenery_panel.h"
@@ -65,8 +66,8 @@ TEST_CASE("decorations: painted at the brush's shift, one undo step, picked up a
     MapWriter numbers;
     std::string err;
     REQUIRE(map_numbers(map, plain_ids(), numbers, err));
-    CHECK(chunk_text(map, numbers, 600 / CHUNK, 596 / CHUNK, empty).find(std::to_string(SHIELD) + ", -16, 8]") !=
-          std::string::npos);
+    CHECK(chunk_text(map, numbers, 600 / CHUNK, 596 / CHUNK, empty)
+                  .find(std::to_string(numbers.translate({.decor = SHIELD}).decor) + ", -16, 8]") != std::string::npos);
     ed.brush.sprite = 0;
     ed.brush.right = 3;
     ed.pick(600, 596);
@@ -267,12 +268,12 @@ TEST_CASE("decorations: their pictures count as used, and a missing one is repor
     REQUIRE(decors.size() == 1);
     CHECK(decors[0].sprite == CUP);
     CHECK(decors[0].count == 1);
-    const Scratch pictures("studio-test-cup");
+    const SpriteFolder pictures("studio-test-cup");
     SpriteFiles files;
     std::string err;
 
-    write_test_png(new_sprite(pictures.dir, CUP, "things/cup"), 32, 32, 10);
-    REQUIRE(files.scan(pictures.dir.string(), err));
+    pictures.sprite(CUP, "things/cup");
+    REQUIRE(files.scan(pictures.dir.string(), err, pictures.numbers));
     SpriteUses uses;
 
     uses.count(map, files.sprites());

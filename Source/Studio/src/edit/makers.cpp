@@ -13,6 +13,7 @@
 
 #include "edit/makers.h"
 
+#include "Common/pictures.h"
 #include "world/kind_draft.h"
 #include "world/loot.h"
 #include "world/poles.h"
@@ -43,7 +44,42 @@ int template_index(const MapData &map, int number)
     return t ? (int)(t - map.item_templates.data()) : -1;
 }
 
+/* how the kind with this index looks on the ground */
+int look_of(const MapData &map, int index)
+{
+    const TomlValue *const v = index < 0 ? nullptr : toml_find(map.item_templates[(size_t)index].table, "sprite");
+
+    return v && !v->array.empty() ? (int)v->array[0].integer : 0;
+}
+
+constexpr const char *ROOM_FLOOR = studio_picture("ground/earth");
+constexpr const char *ROOM_WALL = studio_picture("scenery/walls/brown_stone");
+
+/* false with err if there are no pictures for the room */
+bool can_build(const ShrineLook &look, std::string &err)
+{
+    if (!look.floor || !look.wall) {
+        err = std::string("The room needs the sprites ") + ROOM_FLOOR + " and " + ROOM_WALL + ".";
+        return false;
+    }
+    return true;
+}
+
 } // namespace
+
+int pole_sprite(const MapData &map)
+{
+    return look_of(map, template_with_driver(map, IDR_EXPLORERPOINT));
+}
+
+ShrineLook shrine_look(const MapData &map, const NumberedSprites &sprites)
+{
+    return {.floor = sprites.number_of(ROOM_FLOOR),
+            .wall = sprites.number_of(ROOM_WALL),
+            .shrine = look_of(map, template_with_driver(map, IDR_SEYANSHRINE)),
+            .door = look_of(map, template_index(map, SHRINE_DOOR_TEMPLATE)),
+            .candle = look_of(map, template_index(map, SHRINE_CANDLE_TEMPLATE))};
+}
 
 int add_pole(Editor &ed, int x, int y, int64_t exp, std::string &err)
 {
@@ -77,17 +113,17 @@ int add_pole(Editor &ed, int x, int y, int64_t exp, std::string &err)
     return made;
 }
 
-static void build_room(Editor &ed, const ShrineStamp &stamp, int x, int y)
+static void build_room(Editor &ed, const ShrineStamp &stamp, const ShrineLook &look, int x, int y)
 {
     const MapData &map = ed.content();
 
     for (const ShrineTile &t : stamp.tiles) {
         Tile now = map.at(x + t.dx, y + t.dy);
 
-        if (t.sprite) {
-            now.sprite = (uint16_t)t.sprite;
+        if (t.floor) {
+            now.sprite = look.floor;
         }
-        now.fsprite = (uint16_t)t.fsprite;
+        now.fsprite = t.wall ? look.wall : 0;
         now.flags = (now.flags & ~t.clear) | t.set;
         ed.history.change_tile(x + t.dx, y + t.dy, now);
     }
@@ -97,9 +133,10 @@ int add_shrine(Editor &ed, Facing facing, int x, int y, const std::string &name,
 {
     const MapData &map = ed.content();
     const ShrineStamp stamp = shrine_stamp(facing);
+    const ShrineLook look = shrine_look(map, *ed.sprites);
 
     err = shrine_blocked(map, stamp, x, y);
-    if (!err.empty()) {
+    if (!err.empty() || !can_build(look, err)) {
         return -1;
     }
     if (name.empty()) {
@@ -125,7 +162,7 @@ int add_shrine(Editor &ed, Facing facing, int x, int y, const std::string &name,
     };
 
     ed.history.begin();
-    build_room(ed, stamp, x, y);
+    build_room(ed, stamp, look, x, y);
     int shrine = -1;
     bool ok = true;
 
@@ -192,11 +229,15 @@ bool rebuild_shrine_room(Editor &ed, int item, Facing facing, std::string &err)
     }
     const int x = map.items[(size_t)item].x, y = map.items[(size_t)item].y;
     const ShrineStamp stamp = shrine_stamp(facing);
+    const ShrineLook look = shrine_look(map, *ed.sprites);
     const int door = template_index(map, SHRINE_DOOR_TEMPLATE), candle = template_index(map, SHRINE_CANDLE_TEMPLATE);
     std::vector<int> old; /* the doors and candles of the old room: replaced */
 
     if (door < 0 || candle < 0) {
         err = "The content has no door or candle to copy.";
+        return false;
+    }
+    if (!can_build(look, err)) {
         return false;
     }
     for (const ShrineTile &t : stamp.tiles) {
@@ -232,7 +273,7 @@ bool rebuild_shrine_room(Editor &ed, int item, Facing facing, std::string &err)
         gone.deleted = true;
         ed.history.change_item(i, gone);
     }
-    build_room(ed, stamp, x, y);
+    build_room(ed, stamp, look, x, y);
     bool ok = true;
 
     for (const ShrineItem &i : stamp.items) {

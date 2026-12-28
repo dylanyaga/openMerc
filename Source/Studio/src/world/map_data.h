@@ -37,10 +37,10 @@ constexpr int MAP_SIZE = MAPX; /* tiles per side: the map is square */
 constexpr int CHUNK = 32;      /* tiles per chunk side */
 
 struct Tile {
-    uint16_t sprite = 0;             /* floor */
-    uint16_t fsprite = 0;            /* foreground object */
+    int sprite = 0;                  /* floor */
+    int fsprite = 0;                 /* foreground object */
     uint16_t zone = 0;               /* weather zone, 0 = none */
-    uint16_t decor = 0;              /* decoration drawn over the foreground, 0 = none */
+    int decor = 0;                   /* decoration drawn over the foreground, 0 = none */
     int8_t decor_x = 0, decor_y = 0; /* how far it is moved from the tile's own place: pixels right and down */
     int8_t item_x = 0, item_y = 0;   /* the same for whatever item is on the tile (on a table: up) */
     uint32_t flags = 0;              /* bits 0-31 */

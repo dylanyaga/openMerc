@@ -24,7 +24,6 @@
 
 inline constexpr size_t POLE_WORDS = 4, POLE_EXP = 4; /* data slots 0..3: the bit's word, slot 4: the experience */
 inline constexpr int POLE_BITS = 128;
-inline constexpr int POLE_SPRITE = 1090;
 
 /* the bit a pole's item or template holds: 0..127, -1 when it holds none, -2 when it holds several */
 int pole_bit(const TomlTable &item);

@@ -91,34 +91,62 @@ Picks Desk::fresh_picks()
     Picks p;
 
     /* the item form's sprite chooser: it can import a PNG as a new sprite, which then shows up everywhere */
-    p.items.choice = {&store,   &panels.shelf, &project.files, window,      [this](int nr) { sprite_added(nr); },
-                      renderer, &chooser,      &map,           &project.art};
+    p.items.choice = {&store, &panels.shelf, &project.files, window, renderer, &chooser, &map, &project.art};
     return p;
 }
 
-void Desk::sprite_added(int nr)
+/* the sprites that have another picture now: they were drawn to the end of the last frame */
+void Desk::take_pictures()
 {
-    const Art *has = project.art.at(nr);
+    const std::vector<int> others = project.files.take_others();
 
-    store.forget(nr);
-    view.forget_sprite(nr);
-    if (has && has->kind == ArtKind::Character) { /* a character's pictures are not offered for items or tiles */
-        sprite_names().name(has->first(), has->name);
+    if (others.empty()) {
         return;
     }
-    if (!has) { /* the sprite chooser made it */
-        project.art.read(project.files.sprites());
+    for (const int nr : others) {
+        store.forget(nr);
+        view.forget_sprite(nr);
+        overview.forget_sprite(nr);
     }
-    overview.forget_sprite(nr);
+    const int chosen = art.selected >= 0 && art.selected < (int)project.art.entries.size()
+                               ? project.art.entries[(size_t)art.selected].first()
+                               : 0;
+
+    project.art.read(project.files.sprites()); /* a picker may have added one */
+    for (size_t i = 0; i < project.art.entries.size(); i++) {
+        const Art &a = project.art.entries[i];
+
+        if (a.kind == ArtKind::Character) {
+            sprite_names().name(a.first(), a.name);
+        }
+        if (a.first() == chosen) {
+            art.selected = (int)i;
+        }
+    }
     panels.shelf.read(project.files.sprites(), sprite_names());
 }
 
-void Desk::sprite_removed(int nr)
+/* whether it has, and is done */
+bool Desk::another_program_changed_art()
 {
-    store.forget(nr);
-    view.forget_sprite(nr);
-    overview.forget_sprite(nr);
-    panels.shelf.read(project.files.sprites(), sprite_names());
+    const bool here = window && (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS);
+
+    every_file |= here && !was_here;
+    was_here = here;
+    if (seconds() < look_again && !every_file) {
+        return false;
+    }
+    if (!project.files.changed(every_file)) {
+        look_again = seconds() + 1;
+        every_file = false;
+        return false;
+    }
+    if (!project.files.quiet()) {
+        look_again = seconds() + 0.3;
+        return false;
+    }
+    every_file = false;
+    return true;
 }
 
 void Desk::follow_art()
@@ -126,13 +154,8 @@ void Desk::follow_art()
     if (!overview.done()) { /* it is told of new pictures once it is done */
         return;
     }
-    for (const int nr : repainted) {
-        store.forget(nr);
-        view.forget_sprite(nr);
-        overview.forget_sprite(nr);
-    }
-    repainted.clear();
-    if (!project.files.changed()) {
+    take_pictures();
+    if (!another_program_changed_art()) {
         return;
     }
     const ArtLibrary before = project.art;
@@ -143,38 +166,28 @@ void Desk::follow_art()
         say("Another program changed the art, but it could not be reloaded: " + err, 14);
         return;
     }
-    const auto same = [](const ArtLibrary &in, const Art &a) {
-        const Art *there = in.at(a.first());
-
-        return there && there->first() == a.first();
+    const std::vector<Art> now = project.art.entries;
+    const auto is_in = [](const std::vector<Art> &in, int first) {
+        return std::ranges::any_of(in, [first](const Art &a) { return a.first() == first; });
     };
 
-    for (const Art &a : before.entries) {
-        for (const int nr : same(project.art, a) ? std::vector<int>() : a.numbers) {
-            sprite_removed(nr);
-        }
-    }
-    for (const Art &a : project.art.entries) {
-        const bool is_new = !same(before, a);
-
-        if (is_new) {
+    for (const Art &a : now) {
+        if (!is_in(before.entries, a.first())) {
             added += (added.empty() ? "" : ", ") + a.name;
         }
-        for (const int nr : is_new || !a.figure.empty() ? a.numbers : std::vector<int>()) {
-            if (project.files.has_file(nr)) { /* a figure's pictures may be others now */
-                sprite_added(nr);
-            }
-        }
     }
-    if (art.selected >= 0 && art.selected < (int)before.entries.size()) { /* the list may be in another order */
-        const int first = before.entries[(size_t)art.selected].first();
-        const auto now = std::find_if(project.art.entries.begin(), project.art.entries.end(),
-                                      [first](const Art &a) { return a.first() == first; });
+    const int chosen = art.selected >= 0 && art.selected < (int)before.entries.size()
+                               ? before.entries[(size_t)art.selected].first()
+                               : 0;
+    const auto at = std::ranges::find_if(now, [chosen](const Art &a) { return a.first() == chosen; });
+    const bool is_other = !(now == before.entries) || project.files.has_others();
 
-        art.selected = now == project.art.entries.end() ? -1 : (int)(now - project.art.entries.begin());
-        art.name_for = -1;
+    art.selected = at == now.end() ? -1 : (int)(at - now.begin());
+    art.name_for = -1;
+    take_pictures();
+    if (is_other) {
+        say(added.empty() ? "Another program changed the art" : "New art: " + added);
     }
-    say(added.empty() ? "Another program changed the art" : "New art: " + added);
 }
 
 bool Desk::rename_art(const Art &a, const std::string &typed, std::string &err)
@@ -222,15 +235,6 @@ ArtEnv Desk::art_env()
     env.unsaved = editor.history.dirty();
     env.rename = [this](const Art &a, const std::string &typed, std::string &err) {
         return rename_art(a, typed, err);
-    };
-    env.added = [this](int nr) {
-        sprite_added(nr);
-    };
-    env.removed = [this](int nr) {
-        sprite_removed(nr);
-    };
-    env.repainted = [this](const std::vector<int> &numbers) {
-        repainted.insert(repainted.end(), numbers.begin(), numbers.end());
     };
     return env;
 }

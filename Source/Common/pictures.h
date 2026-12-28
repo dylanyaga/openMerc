@@ -11,7 +11,7 @@
 
  **************************************************************************/
 
-/* The sprites that the code of the server and of the client shows, by name. All others are named by the content: a kind of
+/* The sprites that the code of the programs knows, by name. All others are named by the content: a kind of
    item says itself what it looks like. A name here has to be in the folder of sprites (a test looks), so Studio renames
    and removes none of these. */
 #pragma once
@@ -109,13 +109,27 @@ inline constexpr const char *WINDOW_PICTURES[] = {
         "interface/border_left", "interface/border_right", "interface/divider",    "interface/stone_navy",
         "interface/stone_red",   "interface/mark_answer",  "interface/mark_offer"};
 
-/* the name of one of them; another one does not compile, so nothing the client draws is missing from the list */
-consteval const char *window_picture(std::string_view name)
+/* What Studio knows: the room it builds around a shrine, and who is no person with a name of their own. */
+inline constexpr const char *STUDIO_PICTURES[] = {
+        "ground/earth",        "scenery/walls/brown_stone", "characters/grolm",
+        "characters/gargoyle", "characters/ice_gargoyle",   "characters/ratling",
+        "characters/greenling"};
+
+/* the name of one of a list; another one does not compile, so nothing that is drawn by its name is missing from it */
+template <size_t N> consteval const char *picture_in(const char *const (&list)[N], std::string_view name)
 {
-    for (const char *const one : WINDOW_PICTURES) {
+    for (const char *const one : list) {
         if (name == one) {
             return one;
         }
     }
-    throw "a picture that WINDOW_PICTURES does not have";
+    throw "a picture that the list does not have";
+}
+consteval const char *window_picture(std::string_view name)
+{
+    return picture_in(WINDOW_PICTURES, name);
+}
+consteval const char *studio_picture(std::string_view name)
+{
+    return picture_in(STUDIO_PICTURES, name);
 }

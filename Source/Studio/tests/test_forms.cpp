@@ -12,6 +12,7 @@
  **************************************************************************/
 
 /* What the forms and lists show: names, groups, help, order; the workspaces' table; Studio's settings. */
+#include "open_sprites.h"
 #include "village.h"
 
 TEST_CASE("flag names list the set bits, named or not")
@@ -82,13 +83,32 @@ TEST_CASE("the template lists are cut into groups")
     std::string err;
 
     village(map);
+    const NumberedSprites &sprites = known_by_studio();
+    const auto in = [&sprites](const Npc &n, CharGroup g) {
+        return in_char_group(n, g, false, sprites);
+    };
+    Npc rat = map.npcs[0];
+
+    rat.name = "Squeak";
+    rat.sprite = 0;
+    CHECK(in(rat, CharGroup::Named));
+    rat.sprite = sprites.number_of("characters/ratling"); /* one of many */
+    CHECK_FALSE(in(rat, CharGroup::Named));
+    CHECK_FALSE(in(rat, CharGroup::Monsters));
+    for (const char *monster : {"characters/grolm", "characters/gargoyle", "characters/ice_gargoyle"}) {
+        rat.sprite = sprites.number_of(monster);
+        CHECK(in(rat, CharGroup::Monsters));
+        CHECK_FALSE(in(rat, CharGroup::Named));
+        CHECK_FALSE(in(rat, CharGroup::Good));
+    }
+    map.npcs.push_back(rat);
     size_t monsters = 0, named = 0, plain = 0;
 
     for (const Npc &n : map.npcs) {
-        monsters += in_char_group(n, CharGroup::Monsters, false);
-        named += in_char_group(n, CharGroup::Named, false);
-        plain += in_char_group(n, CharGroup::All, false);
-        const bool both = in_char_group(n, CharGroup::Monsters, false) && in_char_group(n, CharGroup::Named, false);
+        monsters += in(n, CharGroup::Monsters);
+        named += in(n, CharGroup::Named);
+        plain += in(n, CharGroup::All);
+        const bool both = in(n, CharGroup::Monsters) && in(n, CharGroup::Named);
         CHECK_FALSE(both);
     }
     CHECK(plain == map.npcs.size());

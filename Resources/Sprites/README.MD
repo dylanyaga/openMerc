@@ -59,13 +59,10 @@ those of the map: `up` is down and to the left on the screen. Where a picture is
 2,265 pictures of the original's characters were repaired in December 2026: arms that came through a cape, jagged edges of
 capes, a blade that went through the body. The originals are in git history, before `2c0f2016a`.
 
-## numbers.toml
-
-The game's files say a sprite's name; the running programs and the worlds still know it by a number. `numbers.toml` says
-which number is whose, and a sprite has one; a character's line is for the first of its 1,024 numbers. New sprites get
-numbers from 34768 up; Studio and Sprite Studio write the line.
-
 ## Changing them
+
+There is no list to keep: a picture that lies in its folder is a sprite of the game, and its name is all that the game's
+files say of it. There can be 65,535, and a character counts as one.
 
 Studio's Art workspace adds, renames and removes sprites and sets what they are to the light, and Sprite Studio puts its
 characters here. What they remove goes to `.removed/`, which is not committed. To repaint a picture, save over its file.

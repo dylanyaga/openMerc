@@ -22,6 +22,7 @@
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
+#include <map>
 #include <string>
 
 #include "Common/tests/sprite_folder.h"
@@ -34,7 +35,8 @@ class KnownSprites {
     /* a picture with this number; a character is there with "characters/who/stand/up" */
     KnownSprites &add(int number, const std::string &name)
     {
-        std::ofstream(new_sprite(".", number, name)) << "";
+        std::ofstream(new_sprite(".", name)) << "";
+        numbers_[number] = name.substr(0, name.find("/stand/"));
         return *this;
     }
     /* the lines of a sprite's text file */
@@ -51,7 +53,7 @@ class KnownSprites {
         for (const std::string name : PICTURE_NAMES) {
             if (name.starts_with("characters/")) {
                 add(character, name + "/stand/up");
-                character += CHARACTER_BLOCK;
+                character += CHARACTER_PLACES;
             } else if (name.ends_with(".1")) {
                 for (int n = 1; n <= steps; n++) {
                     add(number++, name.substr(0, name.size() - 1) + std::to_string(n));
@@ -73,7 +75,7 @@ class KnownSprites {
     {
         std::string err;
 
-        REQUIRE_MESSAGE(app().sprites.load(".", err), err);
+        REQUIRE_MESSAGE(app().sprites.load(".", err, numbers_), err);
     }
     ~KnownSprites()
     {
@@ -82,6 +84,7 @@ class KnownSprites {
 
   private:
     TempFolder folder_;
+    std::map<int, std::string> numbers_;
 };
 
 /* the server means by these numbers what this client does: for a case that looks where a sprite in a message goes */

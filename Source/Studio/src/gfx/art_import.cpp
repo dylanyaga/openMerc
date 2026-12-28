@@ -228,16 +228,12 @@ int add_art(SpriteFiles &files, ArtLibrary &library, const Art &art, const std::
             std::string &err, int each_wall)
 {
     const std::string wanted = sprite_path(art_folder(art.kind), art.name);
-    const int count = (int)pics.size(), first = files.next_run(count);
+    const int count = (int)pics.size();
     std::map<std::string, std::vector<PartFacts>> facts;
     NewSprites made;
 
     if (pics.empty() || wanted.empty()) {
         err = pics.empty() ? "There are no pictures." : "Enter a name.";
-        return -1;
-    }
-    if (first < 0) {
-        err = "There is no run of " + std::to_string(count) + " free sprite numbers left.";
         return -1;
     }
     const std::vector<std::string> names = names_for(files.sprites().book(), art, wanted, count, each_wall);
@@ -246,7 +242,6 @@ int add_art(SpriteFiles &files, ArtLibrary &library, const Art &art, const std::
         const std::string &name = names[(size_t)i], part = picture_part(name);
 
         made.pictures[name] = pics[(size_t)i];
-        made.numbers[first + i] = name;
         if (!is_low_part(part)) {
             facts[name.substr(0, name.find('.'))].push_back(
                     {part, facts_of(art, {.plays = std::max(art.status, 0)}, i == 0)});
@@ -262,14 +257,14 @@ int add_art(SpriteFiles &files, ArtLibrary &library, const Art &art, const std::
         return -1;
     }
     library.read(files.sprites());
-    return first;
+    return files.sprites().number_of(names[0]);
 }
 
 bool add_things(SpriteFiles &files, const std::vector<Import> &things, std::vector<int> &made, std::string &err)
 {
-    const NumberedSprites &there = files.sprites();
+    const SpriteBook &book = files.sprites().book();
     NewSprites all;
-    std::set<std::string> given;
+    std::vector<std::string> names;
 
     made.clear();
     for (const Import &one : things) {
@@ -277,32 +272,34 @@ bool add_things(SpriteFiles &files, const std::vector<Import> &things, std::vect
         const size_t slash = names_folder ? one.name.find('/') + 1 : 0;
         const std::string wanted = sprite_path(names_folder ? one.name.substr(0, slash) : art_folder(ArtKind::Object),
                                                one.name.substr(slash));
-        const int number = free_run(1, [&](int nr) { return there.taken(nr) || all.numbers.contains(nr); });
 
-        if (wanted.empty() || number < 0) {
-            err = wanted.empty() ? "Enter a name." : "There are no free sprite numbers left.";
+        if (wanted.empty()) {
+            err = "Enter a name.";
             return false;
         }
-        std::string name = free_sprite_name(there.book(), wanted);
+        std::string name = free_sprite_name(book, wanted);
 
-        for (int n = 2; given.contains(name); n++) { /* two of them have the same name */
-            name = free_sprite_name(there.book(), wanted + "_" + std::to_string(n));
+        for (int n = 2; all.pictures.contains(name); n++) { /* two of them have the same name */
+            name = free_sprite_name(book, wanted + "_" + std::to_string(n));
         }
-        given.insert(name);
         all.pictures[name] = one.picture;
-        all.numbers[number] = name;
-        made.push_back(number);
+        names.push_back(name);
     }
     if (things.empty() || !files.add(all, err)) {
         err = things.empty() ? "There are no pictures." : err;
-        made.clear();
         return false;
+    }
+    for (const std::string &name : names) {
+        made.push_back(files.sprites().number_of(name));
     }
     return true;
 }
 
 std::map<int, std::string> offset_files(const std::vector<std::string> &files, std::string &err)
 {
+    /* the pictures of the original client: characters from 2000 on, 1,024 numbers each */
+    constexpr int FIRST_SET = 2000, SET_NUMBERS = 1024;
+
     const std::vector<int> &offsets = character_offsets();
     std::vector<std::pair<int, std::string>> numbered;
     std::map<int, std::string> out;
@@ -331,9 +328,9 @@ std::map<int, std::string> offset_files(const std::vector<std::string> &files, s
     int base = 0;
 
     if (least > offsets.back()) {
-        const int set = least - (least - CHARACTER_SET_FIRST) % CHARACTER_BLOCK;
+        const int set = least - (least - FIRST_SET) % SET_NUMBERS;
 
-        base = least >= CHARACTER_SET_FIRST && least - set <= offsets.back() ? set : least;
+        base = least >= FIRST_SET && least - set <= offsets.back() ? set : least;
     }
 
     for (const auto &n : numbered) {
@@ -383,11 +380,10 @@ int add_character(SpriteFiles &files, ArtLibrary &library, const std::string &na
                   const std::map<int, SDL_Surface *> &pics, std::string &err)
 {
     const std::string word = sprite_word(name);
-    const int first = files.next_character();
     NewSprites made;
 
-    if (word.empty() || first < 0) {
-        err = word.empty() ? "Enter a name." : "There is no free block of numbers for another character.";
+    if (word.empty()) {
+        err = "Enter a name.";
         return -1;
     }
     NamedSprite sprite;
@@ -411,13 +407,12 @@ int add_character(SpriteFiles &files, ArtLibrary &library, const std::string &na
         err = "There are no pictures.";
         return -1;
     }
-    made.numbers[first] = sprite.name;
     made.facts[sprite.name] = with_facts(sprite, "", {.title = name});
     if (!files.add(made, err)) {
         return -1;
     }
     library.read(files.sprites());
-    return first;
+    return files.sprites().number_of(sprite.name);
 }
 
 int export_character(const SpriteFiles &files, int first, const std::string &folder, std::string &err)

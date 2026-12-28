@@ -421,7 +421,7 @@ TEST_CASE("items: saving writes, renames and removes the item files and nothing 
     REQUIRE(copy >= 0);
     int written = 0;
 
-    REQUIRE(ed.history.save(s.dir.string(), real_ids(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), village_ids(), err, written));
     CHECK(written == 2);
     CHECK_FALSE(ed.history.dirty());
     CHECK_FALSE(fs::exists(s.dir / "items" / "000003-fire-in-bowl.toml")); /* renamed */
@@ -436,15 +436,15 @@ TEST_CASE("items: saving writes, renames and removes the item files and nothing 
     /* the folder loads again, with the edits */
     MapData again;
 
-    REQUIRE(again.load(s.dir.string(), real_ids(), err));
+    REQUIRE(again.load(s.dir.string(), village_ids(), err));
     CHECK(again.items.size() == 3);
     CHECK(again.item_at(809, 791) >= 0);
     /* deleting removes the file */
     REQUIRE(ed.delete_item(fire));
-    REQUIRE(ed.history.save(s.dir.string(), real_ids(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), village_ids(), err, written));
     CHECK_FALSE(fs::exists(s.dir / "items" / "000003-big-fire.toml"));
     CHECK(ed.history.undo()); /* the delete comes back and is written again */
-    REQUIRE(ed.history.save(s.dir.string(), real_ids(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), village_ids(), err, written));
     CHECK(fs::exists(s.dir / "items" / "000003-big-fire.toml"));
 }
 

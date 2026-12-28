@@ -47,16 +47,17 @@ void Overview::start(const MapData &map, const SpriteFiles &files)
     finished = false;
     handled = 0;
     image.assign((size_t)MAP_SIZE * MAP_SIZE, 0xff000000u);
-    infos.assign(MAX_SPRITE, SpriteInfo());
-    tried.assign(MAX_SPRITE, 0);
     map_ = &map;
     files_ = &files;
 
     /* the sprites the map uses; with their paths, as a picture may be added while the threads read */
     std::vector<std::pair<int, std::string>> used;
-    std::vector<bool> seen(MAX_SPRITE, false);
+    std::vector<bool> seen;
     auto note = [&](int nr) {
-        if (nr > 0 && nr < MAX_SPRITE && !seen[(size_t)nr]) {
+        if (nr > 0 && (size_t)nr >= seen.size()) {
+            seen.resize((size_t)nr + 1);
+        }
+        if (nr > 0 && !seen[(size_t)nr]) {
             seen[(size_t)nr] = true;
             used.emplace_back(nr, files.path(nr));
         }
@@ -70,6 +71,8 @@ void Overview::start(const MapData &map, const SpriteFiles &files)
         note(it.sprite);
     }
     total = (int)used.size();
+    infos.assign(std::max<size_t>(seen.size(), 1), SpriteInfo());
+    tried.assign(infos.size(), 0);
 
     worker = std::thread([this, &map, used]() {
         std::atomic<size_t> next{0};
@@ -103,7 +106,7 @@ void Overview::start(const MapData &map, const SpriteFiles &files)
                 const Tile &t = map.at(x, y);
                 const int it = map.item_at(x, y);
                 const int object = t.fsprite ? t.fsprite : it >= 0 ? map.items[(size_t)it].sprite : 0;
-                const SpriteInfo &floor = infos[t.sprite];
+                const SpriteInfo &floor = infos[(size_t)t.sprite];
 
                 image[(size_t)x + (size_t)y * MAP_SIZE] = blend(floor, object ? &infos[(size_t)object] : nullptr);
             }
@@ -119,7 +122,11 @@ void Overview::update_tile(int x, int y)
         return;
     }
     auto info = [&](int nr) -> const SpriteInfo & {
-        if (nr > 0 && nr < MAX_SPRITE && !tried[(size_t)nr]) {
+        if ((size_t)nr >= infos.size()) {
+            infos.resize((size_t)nr + 1);
+            tried.resize(infos.size());
+        }
+        if (nr > 0 && !tried[(size_t)nr]) {
             infos[(size_t)nr] = read_sprite_info(files_->path(nr));
             tried[(size_t)nr] = 1;
         }
@@ -129,6 +136,8 @@ void Overview::update_tile(int x, int y)
     const int it = map_->item_at(x, y);
     const int object = t.fsprite ? t.fsprite : it >= 0 ? map_->items[(size_t)it].sprite : 0;
 
-    image[(size_t)x + (size_t)y * MAP_SIZE] = blend(info(t.sprite), object ? &info(object) : nullptr);
+    const SpriteInfo floor = info(t.sprite); /* (reading the other may move it) */
+
+    image[(size_t)x + (size_t)y * MAP_SIZE] = blend(floor, object ? &info(object) : nullptr);
     changes++;
 }

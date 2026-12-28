@@ -33,17 +33,30 @@ std::string row_of(const std::string &name)
 
 } // namespace
 
-void SpriteTable::take(const NumberedSprites &sprites)
+bool SpriteTable::take(const std::vector<std::string> &pictures)
 {
-    *this = {};
-    for (const auto &[number, name] : sprites.names()) {
-        add(number, name);
+    if (pictures.size() > (size_t)SPRITE_ID_MAX) {
+        return false;
     }
+    const SpriteTable was = std::move(*this);
+    int last = was.names_.empty() ? 0 : was.names_.rbegin()->first;
+
+    *this = {};
+    for (const std::string &name : pictures) {
+        add(was.number(name), name); /* (not if it is new) */
+    }
+    for (const std::string &name : pictures) {
+        while (!numbers_.contains(name)) {
+            last = last % SPRITE_ID_MAX + 1;
+            add(last, name);
+        }
+    }
+    return true;
 }
 
 bool SpriteTable::add(int number, const std::string &name)
 {
-    if (number < 1 || number > ITEM_SPRITE_MAX || name.empty() || names_.contains(number) || numbers_.contains(name)) {
+    if (number < 1 || number > SPRITE_ID_MAX || name.empty() || names_.contains(number) || numbers_.contains(name)) {
         return false;
     }
     names_[number] = name;

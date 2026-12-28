@@ -17,6 +17,7 @@
 
 #include <SDL3/SDL.h>
 #include <cstdint>
+#include <deque>
 #include <vector>
 #include "gfx/sprite_files.h"
 
@@ -35,7 +36,7 @@ struct Sprite {
 
 class SpriteStore {
   public:
-    SpriteStore(SDL_Renderer *r, const SpriteFiles &f) : renderer(r), files(f), sprites(MAX_SPRITE)
+    SpriteStore(SDL_Renderer *r, const SpriteFiles &f) : renderer(r), files(f)
     {}
     ~SpriteStore();
     /* nullptr for a sprite with no file */
@@ -51,7 +52,7 @@ class SpriteStore {
   private:
     SDL_Renderer *renderer;
     const SpriteFiles &files;
-    std::vector<Sprite> sprites;
+    std::deque<Sprite> sprites; /* by number (a deque: those that were given out stay where they are) */
 };
 
 #endif

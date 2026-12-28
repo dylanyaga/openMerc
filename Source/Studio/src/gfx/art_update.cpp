@@ -70,21 +70,15 @@ std::map<std::string, SDL_Surface *> by_file(const SpriteFiles &files, const Art
 } // namespace
 
 bool replace_pictures(SpriteFiles &files, ArtLibrary &library, const Art &art,
-                      const std::map<int, SDL_Surface *> &pictures, std::vector<int> &others, std::string &err)
+                      const std::map<int, SDL_Surface *> &pictures, std::string &err)
 {
     std::vector<SDL_Surface *> cut;
     const std::map<std::string, SDL_Surface *> made = by_file(files, art, pictures, cut, err);
-    const std::vector<int> before = files.all();
     const bool good = !made.empty() && files.replace(made, err);
 
     free_frames(cut);
-    others.clear();
     if (good) {
         library.read(files.sprites());
-        std::ranges::copy_if(before, std::back_inserter(others),
-                             [&](int nr) { return !files.has_file(nr) || made.contains(files.sprites().file(nr)); });
-        std::ranges::copy_if(files.all(), std::back_inserter(others),
-                             [&](int nr) { return !std::ranges::binary_search(before, nr); });
     }
     return good;
 }
@@ -123,7 +117,6 @@ int add_variant(SpriteFiles &files, ArtLibrary &library, const Art &art, const s
     const std::string name = sprite_path(kind, is_character              ? sprite_word(typed)
                                                : typed.starts_with(kind) ? typed.substr(kind.size())
                                                                          : typed);
-    std::vector<std::string> pictures; /* those of the base that have a number, in their order */
 
     if (name.empty()) {
         err = "Enter a name.";
@@ -133,18 +126,6 @@ int add_variant(SpriteFiles &files, ArtLibrary &library, const Art &art, const s
         err = "There is already a sprite " + name + ".";
         return -1;
     }
-    for (const auto &[number, picture] : files.sprites().names()) {
-        if (is_picture_of(picture, art.sprite)) {
-            pictures.push_back(picture);
-        }
-    }
-    const int first = is_character ? files.next_character() : files.next_run((int)pictures.size());
-
-    if (first < 0) {
-        err = is_character ? "There is no free block of numbers for another character."
-                           : "There is no room for " + std::to_string(pictures.size()) + " more pictures.";
-        return -1;
-    }
     NewSprites made;
 
     if (!toml_parse("variant_of = " + toml_quote(art.sprite) + "\n" +
@@ -152,12 +133,9 @@ int add_variant(SpriteFiles &files, ArtLibrary &library, const Art &art, const s
                     made.facts[name], err)) {
         return -1;
     }
-    for (size_t i = 0; i < pictures.size(); i++) {
-        made.numbers[first + (int)i] = name + pictures[i].substr(art.sprite.size());
-    }
     if (!files.add(made, err)) {
         return -1;
     }
     library.read(files.sprites());
-    return first;
+    return files.sprites().number_of(name);
 }

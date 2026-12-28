@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "Common/sprite_numbers.h"
 #include "world/map_data.h"
 
 enum class CharGroup {
@@ -32,7 +33,7 @@ enum class CharGroup {
 inline constexpr int CHAR_GROUPS = 7;
 const char *char_group_name(CharGroup g);
 /* `placed`: NPCs of this kind are on the map */
-bool in_char_group(const Npc &n, CharGroup g, bool placed);
+bool in_char_group(const Npc &n, CharGroup g, bool placed, const NumberedSprites &sprites);
 
 /* the drivers some template uses, by number (0 = none is left out) */
 std::vector<int> drivers_in_use(const std::vector<ItemTemplate> &templates);

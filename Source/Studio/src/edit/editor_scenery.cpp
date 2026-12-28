@@ -19,7 +19,7 @@
 
 void Editor::put_decor(Tile &t, int sprite, int right, int down)
 {
-    t.decor = (uint16_t)sprite;
+    t.decor = sprite;
     t.decor_x = sprite ? (int8_t)std::clamp(right, -MAX_SHIFT, MAX_SHIFT) : (int8_t)0;
     t.decor_y = sprite ? (int8_t)std::clamp(down, -MAX_SHIFT, MAX_SHIFT) : (int8_t)0;
 }
@@ -44,7 +44,7 @@ void Editor::put_foreground(Tile &t, int sprite) const
     if (t.fsprite == sprite) {
         return;
     }
-    t.fsprite = (uint16_t)sprite;
+    t.fsprite = sprite;
     if (table_look.table) {
         t.flags |= MF_SURFACE;
         t.item_x = table_look.right;

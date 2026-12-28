@@ -204,7 +204,8 @@ $(OBJDIR)/tests/world_rules.o $(OBJDIR)/tests/test_random_play.o $(OBJDIR)/tests
 #   testworld  the seed after the test world script's ten game minutes (NPCs up,
 #              two players): the unit tests and the web tests
 CONTENT_FILES := $(shell find content -name '*.toml' 2>/dev/null)
-SPRITE_NAMES  = ../../Resources/Sprites/numbers.toml
+# the names of the sprites: a folder is newer than the worlds when a picture was added, renamed or removed
+SPRITE_NAMES := $(shell find ../../Resources/Sprites -name '.*' -prune -o -type d -print 2>/dev/null)
 SEED_DIR      = ./$(OBJDIR)/seed
 TESTWORLD_DIR = ./$(OBJDIR)/testworld
 SEED      = $(SEED_DIR)/world.db

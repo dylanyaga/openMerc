@@ -101,7 +101,6 @@ TEST_CASE("every character of the game wears a look that has a name and all its 
     }
     for (const Look &look : looks(map, art)) {
         CAPTURE(look.sprite);
-        CHECK((look.sprite - 2000) % 1024 == 0); /* the server counts in sets */
         const bool named = std::any_of(art.entries.begin(), art.entries.end(), [&](const Art &a) {
             return a.kind == ArtKind::Character && a.first() == look.sprite && a.name == look.name;
         });

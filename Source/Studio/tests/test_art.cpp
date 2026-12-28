@@ -315,7 +315,7 @@ TEST_CASE("the art library: a sprite is an asset with the numbers its pictures h
     for (const Art &a : o.library.entries) {
         names.push_back(a.name);
     }
-    CHECK(names == Names{"brick", "fire", "gate", "lamps/old", "moss", "Old Dwarf", "ring", "ring.active"});
+    CHECK(names == Names{"brick", "fire", "gate", "lamps/old", "moss", "Old Dwarf", "ring", "ring.active", "spell"});
     CHECK(o.art("brick").kind == ArtKind::Wall);
     CHECK(o.art("brick").count == 2);
     CHECK(o.art("brick").blocks == MF_MOVEBLOCK);
@@ -336,7 +336,8 @@ TEST_CASE("the art library: a sprite is an asset with the numbers its pictures h
     CHECK(o.art("ring.active").status == 0); /* its pictures are a row, not a pair */
     CHECK(o.library.at(711) == &o.art("gate"));
     CHECK(o.library.at(64464 + 1023) == &o.art("Old Dwarf"));
-    CHECK_FALSE(o.library.at(796));
+    CHECK(o.art("spell").kind == ArtKind::Screen);
+    CHECK_FALSE(o.library.at(795));
 }
 
 TEST_CASE("the numbers of the sprites that are there are not given out")
@@ -818,25 +819,6 @@ TEST_CASE("added art on an item: the picture, the second one and the animation s
     art.status = 0;
     apply_art(fields, art); /* a second picture the draft had follows the first */
     CHECK(numbers(fields, "sprite") == std::vector<int64_t>{40000, 40000});
-}
-
-TEST_CASE("what uses added art")
-{
-    MapData map;
-    std::string err;
-
-    village(map);
-    const SpriteFolder f("studio-test-art-uses");
-    const int ground = map.at(0, 0).sprite;
-
-    f.sprite(FIRST_NEW_SPRITE, "things/lamp");
-    f.sprite(ground, "ground/moss.1");
-    const Opened o(f);
-
-    CHECK(art_uses(map, o.files.sprites(), "things/lamp").empty());
-    REQUIRE(art_uses(map, o.files.sprites(), "ground/moss").size() == 1);
-    map.tiles[0].decor = FIRST_NEW_SPRITE;
-    CHECK(art_uses(map, o.files.sprites(), "things/lamp") == Names{"1 map tile"});
 }
 
 TEST_CASE("imported pictures are sprites of their own, called like their files")

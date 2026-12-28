@@ -158,8 +158,10 @@ see new pictures in the game.
 becomes `things/lamps/old_lantern.png`. The Art page's *Name* box renames any sprite with all its files, and what is on
 the map keeps its picture. A character's name there is what Studio calls it; its folder stays.
 
-**Removing**: a sprite you added can be removed when nothing uses it: its files move to `Resources/Sprites/.removed/`. The
-game's own cannot, because the game itself may draw them.
+**Removing**: a sprite can be removed when nothing uses it: its files move to `Resources/Sprites/.removed/`. *Used by* lists the
+map, the items, the NPCs, other sprites and the game itself, which draws some by name (coins, blood, spell icons). Tick
+*Only sprites without a known use* to see what is left over. A look that a god has given somebody in a running world
+with `#sprite` is not known to Studio.
 
 ## Bringing in graphics
 
@@ -230,7 +232,7 @@ are the row at the top of the left panel, the same everywhere.
 | Quests | what NPCs ask for and give | none: the quest's form fills the middle | the quests, New, Duplicate, Delete | what is wrong with it, its NPCs on the map |
 | Dialogue | what NPCs answer, the riddles, the notes on the labyrinth's switches | none: the answers fill the middle | Words, Riddles, Switch notes; the topics, New, Delete, a search box | what is wrong with it, who knows it, a sentence to try |
 | Recipes | crafting | none: a table editor fills the middle | the books and the soulstone's list | what the book is for |
-| Art | pictures that have a name (see [Adding new art](#adding-new-art)) | none: the pictures fill the middle | the art, Add new art, Export a character | its name, what it is to the light, use it, remove it |
+| Art | pictures that have a name (see [Adding new art](#adding-new-art)) | none: the pictures fill the middle | the art, Add art, Export character, only those without a known use | its name, what it is to the light, what uses it; use it, remove it |
 | Players | the players of a server's world | none: the player's record fills the middle | which server, and its players | who it is, the login file, new login keys |
 
 ### Controls
@@ -256,9 +258,8 @@ are the row at the top of the left panel, the same everywhere.
 
 ### Editing
 
-The sprite grid offers only sprites a tile or an item uses (tick "every sprite" for all but the characters'); an
-item's sprite fields have a chooser with those and the numbers kept for new sprites (tick "also the sprites nothing
-uses yet" for the rest, the interface pictures too). Every picker shows its sprites in cells of one size, 64 x 96
+The sprite grid starts with the sprites the map uses in that layer; pick a folder from its menu, or type words, for the
+others. An item's sprite fields have a chooser that works the same way. Every picker shows its sprites in cells of one size, 64 x 96
 pixels at zoom 1, at the game's scale (a floor is as small next to a lamp post as in the game, both standing on the
 cell's bottom middle; the few bigger sprites shrink to fit); the zoom slider enlarges them all. Tool icons can
 be replaced by PNGs in `icons/`. A sprite clicked in the grid goes into the brush and never changes the
@@ -387,7 +388,7 @@ Quitting or reloading with unsaved changes asks first.
 ### More tools
 
 - **Zones workspace**: the chosen zone's name, always-on effects and each season's weather (chance, hours, effects) are edited in the right panel; Apply makes it the zone (one undo step, refused unless the server reads the file back), New zone adds one, Delete zone removes one nothing is painted with. A save writes the changed zone files and removes the old file of a renamed or removed zone.
-- **Right-click menus** also on sprite cells (use as brush, copy the number, select all tiles that use it, replace all uses with the brush sprite), rows of item and NPC kinds (place, copy the number) and recipe rows (copy into the new row, delete).
+- **Right-click menus** also on sprite cells (use as brush, copy the name, select all tiles that use it, replace all uses with the brush sprite), rows of item and NPC kinds (place, copy the number) and recipe rows (copy into the new row, delete).
 - The minimap shows the map as the main view turned a quarter, not skewed: y across, x down (a Grid | Isometric switch in its corner chooses the drawing: the diamond is what the main view uses); the yellow box is what the main view shows.
 - **File > Unsaved changes** lists the files a save would write; **Edit > Check map** lists missing pictures, unknown zones, NPCs in walls or sharing a tile and doubled area names (click one to go there); **View > Minimap** shows the whole map in a corner (click or drag to go there).
 - Sprites are chosen by name: type words (`blue potion`) to search all folders, or pick a folder from the menu. The brush paints the background with sprites of `ground/` and the foreground with those of `scenery/`. *Show every stage* adds the later pictures of an animation or of wear.

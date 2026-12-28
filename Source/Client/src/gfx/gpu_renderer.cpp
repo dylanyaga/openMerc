@@ -15,6 +15,7 @@
 
 #include <cmath>
 #include "app/app.h"
+#include "Common/pictures.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -297,14 +298,16 @@ void GpuRenderer::showbar(int xf, int yf, int xs, int ys, color_t col)
 /* the interface's lines and stone are pictures of their own: one repeat each */
 void GpuRenderer::border_rect(Border border, int dx, int dy, int w, int h)
 {
-    static const char *const name[] = {"interface/border_top", "interface/border_bottom", "interface/border_left",
-                                       "interface/border_right", "interface/divider"};
+    static const char *const name[] = {window_picture("interface/border_top"),
+                                       window_picture("interface/border_bottom"),
+                                       window_picture("interface/border_left"),
+                                       window_picture("interface/border_right"), window_picture("interface/divider")};
     picture_repeat(textures.named(name[(int)border]), dx, dy, w, h);
 }
 
 static const char *stone_name(Stone stone)
 {
-    return stone == Stone::Navy ? "interface/stone_navy" : "interface/stone_red";
+    return stone == Stone::Navy ? window_picture("interface/stone_navy") : window_picture("interface/stone_red");
 }
 
 void GpuRenderer::stone_rect(Stone stone, int dx, int dy, int w, int h)
@@ -462,7 +465,8 @@ void GpuRenderer::mark(char what, color_t colour, Foot foot)
     finish_far();
 
     const float zoom = quads.zoom;
-    const Texture &t = textures.named(what == '?' ? "interface/mark_answer" : "interface/mark_offer");
+    const Texture &t = textures.named(what == '?' ? window_picture("interface/mark_answer")
+                                                  : window_picture("interface/mark_offer"));
     float x = (float)foot.x, y = (float)(foot.y - 64);
 
     quads.zoomed(&x, &y);

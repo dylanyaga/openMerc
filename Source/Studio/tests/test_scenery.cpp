@@ -273,5 +273,8 @@ TEST_CASE("decorations: their pictures count as used, and a missing one is repor
 
     write_test_png(new_sprite(pictures.dir, CUP, "things/cup"), 32, 32, 10);
     REQUIRE(files.scan(pictures.dir.string(), err));
-    CHECK(art_uses(map, files.sprites(), "things/cup").size() == 1);
+    SpriteUses uses;
+
+    uses.count(map, files.sprites());
+    CHECK(uses.of("things/cup") == std::vector<std::string>{"1 map tile"});
 }

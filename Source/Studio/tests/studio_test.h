@@ -54,6 +54,7 @@
 #include "world/map_flags.h"
 #include "world/record_file.h"
 #include "world/sprite_shelf.h"
+#include "world/sprite_uses.h"
 #include "world/template_filter.h"
 #include "world/item_family.h"
 #include "world/item_draft.h"

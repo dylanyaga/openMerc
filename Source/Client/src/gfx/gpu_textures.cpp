@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "app/app.h"
+#include "Common/pictures.h"
 #include "gfx/gpu_textures.h"
 
 void GpuTextures::open(SDL_GPUDevice *device)
@@ -233,7 +234,7 @@ const Texture &GpuTextures::unknown()
     Slot &slot = others_["unknown"];
 
     if (!slot.tried) {
-        load(slot, "interface/unknown", false);
+        load(slot, window_picture("interface/unknown"), false);
         slot.texture.shape = {};
     }
     return slot.texture;
@@ -252,7 +253,7 @@ const Texture &GpuTextures::font(int font, bool grey)
     Slot &slot = fonts_[grey][(size_t)font];
 
     if (!slot.tried) {
-        load(slot, "interface/font." + std::to_string(font + 1), grey);
+        load(slot, window_picture("interface/font") + ("." + std::to_string(font + 1)), grey);
     }
     return slot.texture;
 }

@@ -11,7 +11,7 @@
 
  **************************************************************************/
 
-/* The game's art by name: its characters, things, scenery (walls, trees, tables) and ground, read from the folder of
+/* The game's art by name: its characters, things, scenery (walls, trees, tables), ground and icons, read from the folder of
    sprites (Common/sprite_book.h). The map and the items still know a picture by its number: an asset is a sprite with the
    numbers its pictures have. */
 #ifndef STUDIO_ART_LIBRARY_H
@@ -27,6 +27,7 @@ enum class ArtKind {
     Object,   /* an item or a thing standing on a tile */
     Floor,    /* a ground picture */
     Wall,     /* a wall or a tree: the full picture, then the lowered one */
+    Screen,   /* a spell's icon, an effect, a part of the client's windows: nothing that is put on the map */
     Character /* an animation set: a block of CHARACTER_BLOCK numbers */
 };
 
@@ -63,7 +64,7 @@ bool is_low_part(const std::string &part);
 struct ArtLibrary {
     std::vector<Art> entries;
 
-    /* the art of a folder, by name. What is no art for the map is left out: icons, effects, the interface. */
+    /* the art of a folder, by name */
     void read(const NumberedSprites &sprites);
     /* the asset holding sprite nr, else nullptr */
     const Art *at(int nr) const;
@@ -80,9 +81,5 @@ struct Scenery {
 std::vector<Scenery> scenery(const ArtLibrary &art, const std::string &want);
 /* "blocks the way and the sight" */
 const char *blocks_text(uint32_t blocks);
-
-struct MapData;
-/* what draws one of the sprite's pictures: tiles, placed items, item templates, characters; empty = nothing does */
-std::vector<std::string> art_uses(const MapData &map, const NumberedSprites &sprites, const std::string &sprite);
 
 #endif

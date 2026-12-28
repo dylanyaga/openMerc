@@ -31,11 +31,10 @@ struct KindFolder {
     const char *folder;
 };
 /* the first of a kind is where its new ones go */
-constexpr KindFolder FOLDERS[] = {{ArtKind::Object, "things/"},
-                                  {ArtKind::Object, "items/"},
-                                  {ArtKind::Floor, "ground/"},
-                                  {ArtKind::Wall, "scenery/"},
-                                  {ArtKind::Character, "characters/"}};
+constexpr KindFolder FOLDERS[] = {{ArtKind::Object, "things/"},    {ArtKind::Object, "items/"},
+                                  {ArtKind::Floor, "ground/"},     {ArtKind::Wall, "scenery/"},
+                                  {ArtKind::Screen, "icons/"},     {ArtKind::Screen, "effects/"},
+                                  {ArtKind::Screen, "interface/"}, {ArtKind::Character, "characters/"}};
 
 /* the 2 of "lit.2"; 0: it has none */
 int number_in(const std::string &part)
@@ -138,60 +137,6 @@ const Art *ArtLibrary::at(int nr) const
         }
     }
     return nullptr;
-}
-
-std::vector<std::string> art_uses(const MapData &map, const NumberedSprites &sprites, const std::string &sprite)
-{
-    std::vector<std::string> out;
-    const int picture = sprites.book().find(sprite),
-              wanted = picture < 0 ? -1 : sprites.book().picture_of(sprite).sprite;
-    const auto ours = [&sprites, wanted](int64_t nr) {
-        const SpritePicture *p = sprites.picture((int)nr);
-
-        return p && p->sprite == wanted;
-    };
-    const auto draws = [&ours](const TomlTable &t) {
-        const TomlValue *const s = toml_find(t, "sprite");
-
-        if (ours(table_int(t, "sprite")) || ours(table_int(t, "sprite_override"))) {
-            return true;
-        }
-        return s && std::ranges::any_of(s->array, [&ours](const TomlValue &v) { return ours(v.integer); });
-    };
-    int tiles = 0, items = 0;
-
-    for (int y = 0; y < MAP_SIZE; y++) {
-        for (int x = 0; x < MAP_SIZE; x++) {
-            const Tile &t = map.at(x, y);
-
-            tiles += ours(t.sprite) || ours(t.fsprite) || ours(t.decor);
-        }
-    }
-    if (tiles) {
-        out.push_back(counted((size_t)tiles, "map tile"));
-    }
-    for (const PlacedItem &it : map.items) {
-        items += draws(it.table);
-    }
-    if (items) {
-        out.push_back(counted((size_t)items, "placed item"));
-    }
-    for (const ItemTemplate &t : map.item_templates) {
-        if (draws(t.table)) {
-            out.push_back("Item kind " + std::to_string(t.number) + "  " + t.name);
-        }
-    }
-    for (const Npc &n : map.npcs) {
-        if (draws(n.table)) {
-            out.push_back("NPC " + std::to_string(n.number) + "  " + n.name);
-        }
-    }
-    for (const SpecialArmor &a : map.tables.special_armor) {
-        if (ours(sprites.number_of(a.sprite))) {
-            out.push_back("The table of special armor, for item kind " + std::to_string(a.item));
-        }
-    }
-    return out;
 }
 
 std::vector<Scenery> scenery(const ArtLibrary &art, const std::string &want)

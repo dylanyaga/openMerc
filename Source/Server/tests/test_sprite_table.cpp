@@ -183,6 +183,10 @@ TEST_CASE("the pictures the code names are in the folder of sprites")
         INFO(name);
         CHECK(t.number(name) != 0);
     }
+    for (const char *name : WINDOW_PICTURES) { /* the client's own; not all have a number */
+        INFO(name);
+        CHECK(folder.book().find(name) >= 0);
+    }
 }
 
 TEST_SUITE_END();

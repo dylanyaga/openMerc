@@ -13,10 +13,11 @@
 
 /* The sprites that the code of the server and of the client shows, by name. All others are named by the content: a kind of
    item says itself what it looks like. A name here has to be in the folder of sprites (a test looks), so Studio renames
-   none of these. */
+   and removes none of these. */
 #pragma once
 
 #include <cstddef>
+#include <string_view>
 
 #define PICTURES(X)                                                                                                    \
     /* worn things a player is too far away to see */                                                                  \
@@ -99,4 +100,22 @@ inline constexpr const char *PICTURE_NAMES[] = {
 constexpr const char *name_of(Picture p)
 {
     return PICTURE_NAMES[(size_t)p];
+}
+
+/* What the client draws itself with, a letter as much as a border: the server never speaks of these. "interface/font"
+   stands for all of its pictures. */
+inline constexpr const char *WINDOW_PICTURES[] = {
+        "interface/font",        "interface/unknown",      "interface/border_top", "interface/border_bottom",
+        "interface/border_left", "interface/border_right", "interface/divider",    "interface/stone_navy",
+        "interface/stone_red",   "interface/mark_answer",  "interface/mark_offer"};
+
+/* the name of one of them; another one does not compile, so nothing the client draws is missing from the list */
+consteval const char *window_picture(std::string_view name)
+{
+    for (const char *const one : WINDOW_PICTURES) {
+        if (name == one) {
+            return one;
+        }
+    }
+    throw "a picture that WINDOW_PICTURES does not have";
 }

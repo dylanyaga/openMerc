@@ -22,6 +22,7 @@
 #include "Common/file_dialog.h"
 #include "gfx/sprite_store.h"
 #include "world/map_data.h"
+#include "world/sprite_uses.h"
 
 struct ArtUi {
     ArtWizard wizard;
@@ -42,11 +43,11 @@ struct ArtUi {
     char export_folder[512] = {};
     FileDialog export_dialog;
     std::string export_note;
-    std::string note; /* why the last action was refused */
-    /* what uses the chosen one: looking goes over the whole map, so it is done twice a second */
-    std::vector<std::string> uses;
-    int uses_for = -1;
-    unsigned long long uses_at = 0;
+    std::string note;         /* why the last action was refused */
+    bool only_unused = false; /* the list shows those that nothing uses */
+    /* what uses which: looking goes over the whole map, so it is done twice a second */
+    SpriteUses uses;
+    unsigned long long uses_at = 0; /* 0: not yet */
     /* chooses an entry of the library */
     void show(int entry)
     {

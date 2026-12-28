@@ -642,7 +642,7 @@ TEST_CASE("an object with several pictures: the one the Art page shows is used f
     CHECK(s.project.art.at(700)->first == 700);
 }
 
-TEST_CASE("the Art page: a sprite gets another name and stays the chosen one; only added ones can be removed")
+TEST_CASE("the Art page: a sprite gets another name and stays the chosen one; one that nothing uses can be removed")
 {
     const Scratch graphics("studio-test-art-page");
     Sitting s(Workspace::Art);
@@ -655,9 +655,8 @@ TEST_CASE("the Art page: a sprite gets another name and stays the chosen one; on
     REQUIRE(s.project.load_art(err));
     s.screen->frame();
     s.screen->type("##artfilter", "lam");
-    CHECK_FALSE(s.screen->has("rug  (710)"));
+    CHECK_FALSE(s.screen->has("rug"));
     s.screen->click("lamp");
-    CHECK(s.screen->shows("cannot be removed: the game itself may draw it"));
     s.screen->type("##name", "Zoo/Big Lamp");
     s.screen->click("Zoom"); /* the box is left */
     s.screen->frame();
@@ -669,7 +668,30 @@ TEST_CASE("the Art page: a sprite gets another name and stays the chosen one; on
     s.screen->frame();
     CHECK(s.screen->shows("already"));
     CHECK(fs::exists(graphics.dir / "things/zoo/big_lamp.png"));
-    s.screen->type("##artfilter", "vase");
+
+    /* the game shows gold by itself, and somebody carries the vase */
+    write_test_png(new_sprite(graphics.dir, 720, "items/money/gold_1"), 32, 32, 10);
+    REQUIRE(s.project.load_art(err));
+    ItemTemplate kind;
+
+    kind.table = record("sprite = [" + std::to_string(FIRST_NEW_SPRITE) + ", 0]");
+    s.desk->map.item_templates.push_back(kind);
+    s.desk->art.selected = -1;
+    s.desk->art.uses_at = 0;
+    s.screen->type("##artfilter", "gold");
+    s.screen->click("money/gold_1");
+    CHECK(s.screen->shows("The game itself, by this name"));
+    CHECK(s.screen->shows("cannot be removed"));
+    s.screen->type("##artfilter", "s"); /* all are in things/ or items/ */
+    CHECK(s.screen->has("vase"));
+    s.screen->click("Only sprites without a known use");
+    s.screen->frame();
+    CHECK(s.screen->has("rug"));
+    CHECK_FALSE(s.screen->has("vase"));
+    CHECK_FALSE(s.screen->has("money/gold_1"));
+    s.desk->map.item_templates.pop_back();
+    s.desk->art.uses_at = 0;
+    s.screen->frame();
     s.screen->click("vase");
     CHECK_FALSE(s.screen->shows("cannot be removed"));
     s.screen->click("Remove");

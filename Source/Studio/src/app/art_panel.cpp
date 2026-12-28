@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <map>
 #include "app/char_grid.h"
+#include "app/help_marker.h"
 #include "gfx/art_import.h"
 #include "world/anim.h"
 #include "world/words.h"
@@ -158,10 +159,14 @@ void facts_boxes(ArtUi &ui, const ArtEnv &env, const Art &a)
     }
 }
 
-/* the game's own pictures are also drawn by the server and the client themselves: spells, worn armor, ranks */
-bool is_of_the_game(const Art &a)
+/* what uses each sprite, as it is now or was half a second ago */
+const SpriteUses &uses_now(ArtUi &ui, const ArtEnv &env)
 {
-    return a.first < FIRST_NEW_SPRITE;
+    if (!ui.uses_at || SDL_GetTicks() - ui.uses_at > 500) {
+        ui.uses.count(*env.map, env.wizard.files->sprites());
+        ui.uses_at = std::max<Uint64>(SDL_GetTicks(), 1);
+    }
+    return ui.uses;
 }
 
 /* what the art is, in words */
@@ -176,6 +181,9 @@ std::string what_it_is(const Art &a)
     if (a.kind == ArtKind::Wall) {
         return a.count <= 2 ? "Scenery" : std::to_string(a.count / 2) + " pieces of scenery";
     }
+    if (a.kind == ArtKind::Screen) {
+        return a.count == 1 ? "Picture on the screen" : std::to_string(a.count) + " pictures on the screen";
+    }
     if (a.status == ART_PAIR) {
         return "Object with two states";
     }
@@ -189,7 +197,7 @@ std::string what_it_is(const Art &a)
 
 int still_pictures(const Art &art)
 {
-    return art.kind == ArtKind::Object && !art.status ? art.count : 1;
+    return (art.kind == ArtKind::Object && !art.status) || art.kind == ArtKind::Screen ? art.count : 1;
 }
 
 void art_list(ArtUi &ui, const ArtEnv &env)
@@ -222,13 +230,19 @@ void art_list(ArtUi &ui, const ArtEnv &env)
     }
     ImGui::SetNextItemWidth(-1);
     ImGui::InputTextWithHint("##artfilter", "Search names", ui.filter, sizeof(ui.filter));
+    ImGui::Checkbox("Only sprites without a known use", &ui.only_unused);
+    ImGui::SameLine();
+    help_marker("No tile, no item, no NPC and no other sprite has them, and the game does not draw them by name. "
+                "A look that a god has given somebody with #sprite is not known here.");
+    const SpriteUses *const uses = ui.only_unused ? &uses_now(ui, env) : nullptr;
     const auto is_wanted = [&](const Art &a) {
-        return has_words(search_text(a.name + " " + a.sprite), ui.filter);
+        return has_words(search_text(a.name + " " + a.sprite), ui.filter) && (!uses || uses->of(a.sprite).empty());
     };
     static constexpr std::pair<ArtKind, const char *> GROUPS[] = {{ArtKind::Character, "Characters"},
                                                                   {ArtKind::Object, "Objects"},
                                                                   {ArtKind::Wall, "Scenery: walls, trees, tables"},
-                                                                  {ArtKind::Floor, "Ground"}};
+                                                                  {ArtKind::Floor, "Ground"},
+                                                                  {ArtKind::Screen, "Icons, effects, interface"}};
 
     for (const auto &[kind, title] : GROUPS) {
         const bool any = std::ranges::any_of(all, [&, k = kind](const Art &a) { return a.kind == k && is_wanted(a); });
@@ -343,10 +357,10 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
     ImGui::TextWrapped("%s%s", sprite_name(sprites, a->first).c_str(),
                        is_one ? "" : (" to " + sprite_name(sprites, a->first + a->count - 1)).c_str());
     ImGui::Spacing();
-    if (ImGui::Button(a->kind == ArtKind::Character ? "Create NPC..."
-                      : a->kind == ArtKind::Object  ? "Create item..."
-                                                    : "Paint in Terrain Builder",
-                      ImVec2(-1, 0))) {
+    if (a->kind != ArtKind::Screen && ImGui::Button(a->kind == ArtKind::Character ? "Create NPC..."
+                                                    : a->kind == ArtKind::Object  ? "Create item..."
+                                                                                  : "Paint in Terrain Builder",
+                                                    ImVec2(-1, 0))) {
         use = a;
     }
     facts_boxes(ui, env, *a);
@@ -356,31 +370,27 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
     }
     ImGui::Spacing();
     ImGui::SeparatorText("Used by");
-    if (ui.uses_for != a->first || SDL_GetTicks() - ui.uses_at > 500) {
-        ui.uses = art_uses(*env.map, env.wizard.files->sprites(), a->sprite);
-        ui.uses_for = a->first;
-        ui.uses_at = SDL_GetTicks();
-    }
-    const std::vector<std::string> &uses = ui.uses;
+    const std::vector<std::string> &uses = uses_now(ui, env).of(a->sprite);
 
     if (uses.empty()) {
-        ImGui::TextDisabled(is_of_the_game(*a) ? "Nothing on the map and no kind." : "Nothing yet.");
+        ImGui::TextDisabled("Nothing");
     }
     for (size_t i = 0; i < uses.size() && i < 20; i++) {
         ImGui::Bullet();
         ImGui::SameLine();
         ImGui::TextWrapped("%s", uses[i].c_str());
     }
+    if (uses.size() > 20) {
+        ImGui::TextDisabled("and %zu more", uses.size() - 20);
+    }
     ImGui::Spacing();
-    ImGui::BeginDisabled(!uses.empty() || env.unsaved || is_of_the_game(*a));
+    ImGui::BeginDisabled(!uses.empty() || env.unsaved);
     if (ImGui::Button("Remove")) {
         ImGui::OpenPopup("Remove this art?");
     }
     ImGui::EndDisabled();
     if (!uses.empty()) {
         ImGui::TextDisabled("It cannot be removed while something uses it.");
-    } else if (is_of_the_game(*a)) {
-        ImGui::TextWrapped("One of the game's own pictures cannot be removed: the game itself may draw it.");
     } else if (env.unsaved) {
         ImGui::TextDisabled("Save your changes before removing art.");
     }

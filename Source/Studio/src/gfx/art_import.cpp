@@ -16,11 +16,11 @@
 #include <cctype>
 #include <filesystem>
 #include <set>
-#include "Common/pictures.h"
 #include "Common/sprite_change.h"
 #include "gfx/art_fit.h"
 #include "gfx/legacy_pack.h"
 #include "world/anim.h"
+#include "world/sprite_uses.h"
 
 namespace fs = std::filesystem;
 
@@ -493,9 +493,7 @@ bool new_art_name(const Art &art, const std::string &typed, std::string &name, s
         err = "Enter a name.";
         return false;
     }
-    if (to != art.sprite && std::ranges::any_of(PICTURE_NAMES, [&art](const char *picture) {
-            return is_picture_of(picture, art.sprite);
-        })) {
+    if (to != art.sprite && drawn_by_the_game(art.sprite)) {
         err = "The game itself draws " + art.sprite + " by this name. It cannot be renamed.";
         return false;
     }

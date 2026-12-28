@@ -21,6 +21,17 @@ openMerc runs Mercenaries of Astonia v2, the online role playing game by Daniel 
 ## News
 
 <ul class="news">
+<li><time datetime="2026-12-24">2026-12-24</time>
+<p>The game goes on: December's changes in short.</p>
+<ul>
+<li>Quests: a golden "!" over somebody's name means that they have a quest for you. The quest log shows how far along you are.</li>
+<li>Light and shadows: the sun moves, lamps, fires and spells light what they reach, and mirrors show who stands in front of them.</li>
+<li>Weather: rain, snow, fog and clouds, by region and season.</li>
+<li>The interface is a set of windows you can move, resize, roll up and close.</li>
+<li>People and the world move smoothly, and you can zoom with the mouse wheel.</li>
+<li>You need the new client: the original one and older versions can no longer connect.</li>
+<li>Passwords set before this version are gone. Set yours again with #password.</li>
+</ul></li>
 <li><time datetime="2026-11-23">2026-11-23</time>
 <ul>
 <li>Town guards and townspeople calling for help now reach all three nearest helpers.</li>

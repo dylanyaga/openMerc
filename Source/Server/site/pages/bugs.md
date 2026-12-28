@@ -1,11 +1,10 @@
 title: Bugs
 description: Known bugs in openMerc.
 
-# Buglist for Mercenaries of Astonia v2.13.09
+# Known bugs
 
-This list is up to date as of August, 2017. Bugs are listed in no particular order. Please do not report bugs already on this list.
+Bugs are listed in no particular order. Please do not report bugs already on this list. It goes back to August 2017; what has not been looked into again since may be fixed by now.
 
-- Mine wall, when dug, has a grammatical error in the description.
 - A grave appearing just behind the entrance to the Arena is invisible, and a player may not know it's there to loot it.
 - Coins from the Black Stronghold do not age.
 - Victims of NPCs in the Random Dungeon do not bear the name of their killer.

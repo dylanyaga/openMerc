@@ -48,7 +48,8 @@ item to put on the map.
 
 ## Getting it
 
-Linux:
+The quickest way is a package from the [releases page](https://github.com/dylanyaga/openMerc/releases), for Windows or
+Linux: unpack it, and its `README.txt` says how to start. To build the program yourself on Linux:
 
     sudo apt install libsdl3-dev
     cd Source/SpriteStudio

@@ -19,7 +19,7 @@ done = [
   "Now, locks. Every lock wants to open. You only have to find out how it wants to be asked.",
 ]
 objectives = [
-  ["collect", "Barbarian sword", 1, "item", 1325, "npc", 98], # Barbarian Sword (1325), Outlaw
+  ["collect", "Barbarian sword", 1, "item", 1325, "instead_of", 129, "npc", 98], # Barbarian Sword (1325), Barbarian Sword (129), Outlaw
 ]
 rewards = [
   ["skill", 7], # Lock-Picking

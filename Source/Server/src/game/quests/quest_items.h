@@ -23,7 +23,8 @@
 #include "Common/quest_data.h"
 
 /* killer killed victim, who left this body: into it goes one for each who shares the kill and lacks it. Without room in
-   it he gets it at once */
+   it he gets it at once. The ordinary item a quest's stands for (instead_of) is not in it when the killer is on that
+   quest: the grave is his */
 void quest_loot(Character killer, Character victim, Character body);
 /* he takes this quest: he gets what he is to deliver (there is room for it) */
 void give_parcels(Character player, const Quest &quest);

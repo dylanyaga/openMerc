@@ -19,7 +19,7 @@ done = [
   "Well then. Stand still. That is exactly what this lesson is about.",
 ]
 objectives = [
-  ["collect", "Ingrid's potion", 1, "item", 1324, "npc", 89], # Ingrid's Potion, Skeleton
+  ["collect", "Ingrid's potion", 1, "item", 1324, "instead_of", 127, "npc", 89], # Ingrid's Potion, Greater Healing Potion (127), Skeleton
 ]
 rewards = [
   ["skill", 19, 32], # Stun, or Immunity

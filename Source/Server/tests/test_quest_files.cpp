@@ -123,7 +123,8 @@ TEST_CASE("a quest's file: everything it can say reads the same again when it is
                      .kinds = {100},
                      .area = "The Cellar",
                      .things = {5000, 5001},
-                     .chance = 30},
+                     .chance = 30,
+                     .instead_of = 200},
                     {.goal = QuestGoal::deliver, .text = "Letter", .count = 1, .item = 211},
                     {.goal = QuestGoal::talk, .text = "Speak with Jamil", .npcs = {4}},
                     {.goal = QuestGoal::explore, .text = "Cellar found", .area = "The Cellar"},
@@ -142,8 +143,9 @@ TEST_CASE("a quest's file: everything it can say reads the same again when it is
     has(text, "giver = 1 # Jamil\n");
     has(text, "\"kind\", 100, \"kind\", 101, \"npc\", 3, \"class\", 2, \"group\", 27, \"area\", \"The Cellar\"], # "
               "Rat, Rat, Jamil");
-    has(text, "[\"collect\", \"Tails\", 4, \"item\", 210, \"kind\", 100, \"area\", \"The Cellar\", \"chest\", 5000, "
-              "\"chest\", 5001, \"chance\", 30], # Amulet, Rat");
+    has(text,
+        "[\"collect\", \"Tails\", 4, \"item\", 210, \"instead_of\", 200, \"kind\", 100, \"area\", \"The Cellar\", "
+        "\"chest\", 5000, \"chest\", 5001, \"chance\", 30], # Amulet, Amulet, Rat");
     has(text, "[\"skill\", 12], # Bartering\n");
 }
 
@@ -194,6 +196,12 @@ TEST_CASE("a quest's file: what is wrong is refused, and the reason names it")
     has(objective("[\"collect\", \"Tail\", 1, \"item\", 210, \"chest\", 9]"), "no such placed item");
     has(objective("[\"collect\", \"Tail\", 1, \"item\", 210, \"npc\", 3, \"chance\", 0]"), "no such chance");
     has(objective("[\"collect\", \"Tail\", 1, \"item\", 210, \"npc\", 3, \"chance\", 101]"), "no such chance");
+
+    REQUIRE(objective("[\"collect\", \"Tail\", 1, \"item\", 210, \"instead_of\", 200, \"npc\", 3]") == "");
+    has(objective("[\"collect\", \"Tail\", 1, \"item\", 210, \"instead_of\", 211, \"npc\", 3]"),
+        "no such item"); /* a quest's */
+    has(objective("[\"collect\", \"Tail\", 1, \"item\", 210, \"instead_of\", 200, \"chest\", 5000]"), "needs who");
+    has(objective("[\"bring\", \"Amulet\", 1, \"item\", 200, \"instead_of\", 201]"), "says nothing about bring");
 
     REQUIRE(reward("[\"item\", 200, 2]") == "");
     has(reward("[\"fame\", 5]"), "no reward \"fame\"");

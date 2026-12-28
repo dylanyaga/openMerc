@@ -19,7 +19,7 @@ done = [
   "Identify tells you what a thing really is, and sometimes what a person is. Try it on this potion first.",
 ]
 objectives = [
-  ["collect", "Jane's potion", 1, "item", 1327, "npc", 106], # Jane's Potion, Jane
+  ["collect", "Jane's potion", 1, "item", 1327, "instead_of", 131, "npc", 106], # Jane's Potion, Greater Mana Potion (131), Jane
 ]
 rewards = [
   ["skill", 22], # Identify

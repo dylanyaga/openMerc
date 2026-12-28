@@ -332,8 +332,10 @@ stays unsaved) and writes the others; when quests contradict each other (two
 that wait for each other), none is written until that is put right.
 
 Quests that collect or deliver need a quest item: "Create quest item" makes
-one that looks like an item there is. "Check map" lists the quests whose
-NPC, item or area is gone.
+one that looks like an item there is. If the NPC also carries that ordinary item,
+choose it under "Instead of": a player on the quest finds only the quest item, and
+everyone else the ordinary one. "Check map" lists the quests whose NPC, item or area
+is gone.
 
 #### Dialogue
 

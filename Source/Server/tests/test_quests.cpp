@@ -1237,6 +1237,63 @@ TEST_CASE("quest items: each of the group who is on the quest finds his own, and
     CHECK(tails_of(r.kill(RAT_KIND), bob).empty());
 }
 
+TEST_CASE("quest items: whose grave it is does not find the ordinary item in it while he is on the quest")
+{
+    QuestWorldRig r;
+    Quest q = collect_tails();
+    int row = 0;
+    /* one with two ordinary hats, in the pack and worn, and a cheese; what of it lies in his grave */
+    struct Left {
+        int hats = 0, cheese = 0;
+        size_t tails = 0;
+        bool operator==(const Left &) const = default;
+    };
+    const auto killed_by = [&](Character killer, int temp = RAT_KIND) {
+        const Character victim = r.npc("Rat", temp, 4, ++row);
+        Left left;
+
+        carry_item(victim, Carried::pack, 0, {.name = "Hat"})->temp = HAT;
+        carry_item(victim, Carried::pack, 1, {.name = "Cheese"})->temp = CHEESE;
+        carry_item(victim, Carried::worn, WN_HEAD, {.name = "Hat"})->temp = HAT;
+        victim.die(killer);
+        for (auto [slot, it] : victim.inventory()) {
+            left.hats += it->temp == HAT;
+            left.cheese += it->temp == CHEESE;
+        }
+        for (auto [slot, it] : victim.worn()) {
+            left.hats += it->temp == HAT;
+        }
+        left.tails = tails_of(victim, r.me.c).size();
+        return left;
+    };
+
+    q.objectives[0].instead_of = HAT;
+    r.quests({q});
+    CHECK(killed_by(r.me.c) == Left{2, 1, 0}); /* not on the quest */
+    r.accept(1);
+    CHECK(killed_by(r.me.c) == Left{0, 1, 1});
+    CHECK(killed_by(r.me.c, OTHER) == Left{2, 1, 0}); /* not one of those the quest is about */
+    const Character pet = r.npc("Ghost Companion", OTHER, 1, 3);
+    pet->npc_state.master = r.me.c.nr();
+    CHECK(killed_by(pet) == Left{0, 1, 1});
+
+    /* the grave of a friend's kill is the friend's, who is not on the quest */
+    ClientPlayer friend_{{.name = "Bob", .x = ARENA_X, .y = ARENA_Y + 2}, MAXPLAYER - 2};
+    join(r.me.c, friend_.c);
+    REQUIRE(friend_.c.group_in_sight().size() == 1);
+    CHECK(killed_by(friend_.c) == Left{2, 1, 1});
+
+    /* he has what he needs, and is still on the quest */
+    const Item tail = carry_item(r.me.c, Carried::pack, 5, {.name = "Tail", .driver = IDR_QUESTITEM});
+    tail->temp = TAIL;
+    QuestItemData(tail).set_owner(r.me.c.nr());
+    REQUIRE(r.mark() == merc_QuestMark_QUEST_READY);
+    CHECK(killed_by(r.me.c) == Left{0, 1, 0});
+    r.complete(1);
+    REQUIRE_FALSE(r.underway(1));
+    CHECK(killed_by(r.me.c) == Left{2, 1, 0});
+}
+
 TEST_CASE("quest items: a member of the group fetches his own from the killer's grave, and nothing else")
 {
     QuestWorldRig r;

@@ -74,6 +74,16 @@ constexpr ObjectiveKey KEY_QUEST_ITEM = {"item", "quest item",
                                              return o.item && world.quest_item(o.item);
                                          },
                                          KEY_ITEM.write};
+constexpr ObjectiveKey KEY_INSTEAD_OF = {
+        "instead_of", "item",
+        [](const TomlValue &v, const QuestWorld &world, QuestObjective &o) {
+            o.instead_of = toml_is_number(v, 1, QUEST_AMOUNT_MAX) ? (int)v.integer : 0;
+            return o.instead_of && world.item(o.instead_of);
+        },
+        [](const QuestObjective &o, const QuestWorld &world, std::string &names) {
+            add_name(names, o.instead_of && world.item_name ? world.item_name(o.instead_of) : "");
+            return write_number("instead_of", o.instead_of);
+        }};
 constexpr ObjectiveKey KEY_KIND = {"kind", "kind",
                                    [](const TomlValue &v, const QuestWorld &world, QuestObjective &o) {
                                        o.kinds.push_back(toml_is_number(v, 1, QUEST_AMOUNT_MAX) ? (int)v.integer : 0);
@@ -179,9 +189,11 @@ const GoalRules goals[] = {
         {QuestGoal::bring, "bring", {&KEY_ITEM}, [](const QuestObjective &o) { return o.item != 0; }, "\"item\""},
         {QuestGoal::collect,
          "collect",
-         {&KEY_QUEST_ITEM, &KEY_KIND, &KEY_NPC, &KEY_CLASS, &KEY_GROUP, &KEY_AREA, &KEY_CHEST, &KEY_CHANCE},
-         [](const QuestObjective &o) { return o.item && (names_someone(o) || !o.things.empty()); },
-         "\"item\", and who (\"kind\", \"npc\", \"class\", \"group\") or what (\"chest\") has it"},
+         {&KEY_QUEST_ITEM, &KEY_INSTEAD_OF, &KEY_KIND, &KEY_NPC, &KEY_CLASS, &KEY_GROUP, &KEY_AREA, &KEY_CHEST,
+          &KEY_CHANCE},
+         [](const QuestObjective &o) { return o.item && (names_someone(o) || (!o.things.empty() && !o.instead_of)); },
+         "\"item\", and who (\"kind\", \"npc\", \"class\", \"group\") or what (\"chest\") has it; "
+         "\"instead_of\" needs who"},
         {QuestGoal::deliver,
          "deliver",
          {&KEY_QUEST_ITEM},

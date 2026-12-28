@@ -277,6 +277,11 @@ bool objective_form(QuestObjective &o, const MapData &map, const Offers &offers)
         keep |= pick_template("##item", is_quest_items(o.goal) ? offers.quest_items : offers.items, o.item,
                               is_quest_items(o.goal) ? "(Choose a quest item)" : "(Choose an item)");
     }
+    if (takes("instead_of")) {
+        setting_row("Instead of");
+        keep |= pick_template("##instead", offers.items, o.instead_of, "(No ordinary item)");
+        cell_hint("While the killer is on the quest, this ordinary item is not in the grave");
+    }
     if (takes("kind")) {
         setting_row("Any of these kinds");
         keep |= number_list("kinds", o.kinds, offers.kinds, "(Add a kind)");

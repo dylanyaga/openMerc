@@ -68,7 +68,11 @@
 * While Hide lowers walls, the pillars, trees and other things it cuts down keep their whole shadow. The shadows
   used to come and go as you walked about.
 * The amulet and the ruby you can wear are back. The thief who has Jamil's amulet and the skeleton who has Inga's
-  ruby drop them for everybody, besides the ones Jamil and Inga want.
+  ruby drop them again.
+* While you are on a quest that asks for such a thing, you find only the one the quest wants: Jamil's amulet, the
+  golden belt, Inga's ruby, Jefferson's armor, Ingrid's and Jane's potions, the Barbarian Sword, Cirrus's amulet, the
+  Amulet of Resistance and the Ghost King's soul. The ordinary one drops before you take the quest and after it is
+  done.
 
 ## 2026.12.23
 * Fog, rain, snow, cloud shadows, embers and ice crystals stay behind the walls, trees and people that stand

@@ -19,7 +19,7 @@ done = [
   "Bless raises all your abilities at once. You can cast it on your friends, too. Listen.",
 ]
 objectives = [
-  ["collect", "Cirrus's amulet", 1, "item", 1326, "npc", 23], # Cirrus's Amulet, Thief
+  ["collect", "Cirrus's amulet", 1, "item", 1326, "instead_of", 107, "npc", 23], # Cirrus's Amulet, Ruby Amulet, Thief
 ]
 rewards = [
   ["skill", 21], # Bless

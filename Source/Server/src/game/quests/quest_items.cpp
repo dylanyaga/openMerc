@@ -44,24 +44,55 @@ int still_lacking(Character player, const QuestObjective &o)
     return n;
 }
 
+/* every objective of the quests he is on */
+template <class Do> void each_objective(Character player, Do what)
+{
+    for (const QuestState &s : game().quests->log.of(player)) {
+        const Quest *q = s.underway ? game().quests->book.find(s.quest) : nullptr;
+
+        for (size_t n = 0; q && n < q->objectives.size(); n++) {
+            what(q->objectives[n]);
+        }
+    }
+}
+
 /* the quest items he still lacks where `here` says they are, one of each */
 template <class Here> std::vector<int> lacking(Character player, Here here)
 {
     std::vector<int> items;
 
-    for (const QuestState &s : game().quests->log.of(player)) {
-        const Quest *q = s.underway ? game().quests->book.find(s.quest) : nullptr;
-
-        for (size_t n = 0; q && n < q->objectives.size(); n++) {
-            const QuestObjective &o = q->objectives[n];
-
-            if (goal_rules(o.goal).personal && here(o) && still_lacking(player, o) > 0 &&
-                (o.chance >= 100 || RANDOM(100) < o.chance)) {
-                items.push_back(o.item);
-            }
+    each_objective(player, [&](const QuestObjective &o) {
+        if (goal_rules(o.goal).personal && here(o) && still_lacking(player, o) > 0 &&
+            (o.chance >= 100 || RANDOM(100) < o.chance)) {
+            items.push_back(o.item);
         }
-    }
+    });
     return items;
+}
+
+/* whose grave it is finds the quest's item there, and as long as he is on the quest not the ordinary one like it */
+void take_out_ordinary(Character owner, Character victim, Character body)
+{
+    each_objective(owner, [&](const QuestObjective &o) {
+        if (!o.instead_of || !who_fits(o, victim)) {
+            return;
+        }
+        std::vector<Item> ordinary;
+        const auto look_through = [&](const auto &things) {
+            for (auto [slot, it] : things) {
+                if (it->temp == o.instead_of) {
+                    ordinary.push_back(it);
+                }
+            }
+        };
+
+        look_through(body.inventory());
+        look_through(body.worn());
+        for (Item it : ordinary) {
+            body.release(it);
+            it->used = USE_EMPTY;
+        }
+    });
 }
 
 Item make_for(Character player, int item_template)
@@ -94,7 +125,12 @@ void quest_loot(Character killer, Character victim, Character body)
     if (victim.is_player()) {
         return;
     }
-    for (Character player : quest_sharers(killer)) {
+    const std::vector<Character> sharers = quest_sharers(killer);
+
+    if (!sharers.empty()) {
+        take_out_ordinary(sharers.front(), victim, body);
+    }
+    for (Character player : sharers) {
         for (int item : lacking(player, [victim](const QuestObjective &o) { return who_fits(o, victim); })) {
             const Item it = make_for(player, item);
 

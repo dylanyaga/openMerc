@@ -304,6 +304,32 @@ TEST_CASE("the Quests workspace: a monster class goes by its name")
     CHECK(s.screen->shows("2  Thief"));
 }
 
+TEST_CASE("the Quests workspace: the ordinary item a quest's stands for is shown, for what is collected only")
+{
+    Sitting s(Workspace::Quests);
+    Quest q = s.map().quests.at(3);
+
+    REQUIRE(q.objectives[0].goal == QuestGoal::collect);
+    CHECK(s.screen->shows("Instead of"));
+    CHECK(s.screen->shows("(No ordinary item)"));
+    const auto ordinary =
+            std::find_if(s.map().item_templates.begin(), s.map().item_templates.end(),
+                         [&](const auto &t) { return !t.deleted && quest_world(s.map()).item(t.number); });
+    REQUIRE(ordinary != s.map().item_templates.end());
+    q.objectives[0].instead_of = ordinary->number;
+    s.desk->editor.put_quest(q);
+    s.screen->frame();
+    CHECK_FALSE(s.screen->shows("(No ordinary item)"));
+    CHECK(s.screen->shows(ordinary->name + " (" + std::to_string(ordinary->number) + ")"));
+    CHECK(s.screen->shows("No problems found."));
+    s.screen->type("##line", "His ring"); /* another field, and it stays */
+    CHECK(s.map().quests.at(3).objectives[0].instead_of == ordinary->number);
+    turn_into(q.objectives[0], QuestGoal::deliver);
+    s.desk->editor.put_quest(q);
+    s.screen->frame();
+    CHECK_FALSE(s.screen->shows("Instead of"));
+}
+
 TEST_CASE("quests: another type of objective keeps only what fits it")
 {
     QuestObjective o = {.goal = QuestGoal::collect,
@@ -314,7 +340,8 @@ TEST_CASE("quests: another type of objective keeps only what fits it")
                         .group = 7,
                         .area = "Temple",
                         .things = {20},
-                        .chance = 50};
+                        .chance = 50,
+                        .instead_of = 901};
 
     turn_into(o, QuestGoal::kill);
     CHECK(o ==

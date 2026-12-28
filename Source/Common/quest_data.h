@@ -55,6 +55,7 @@ struct QuestObjective {
     std::string area;        /* only there: the name of an area (areas.toml); empty = anywhere */
     std::vector<int> things; /* placed items: the chests that hold a quest item, or what is to be used */
     int chance = 100;        /* percent: how often one of those who count has it */
+    int instead_of = 0;      /* the ordinary item (a template) that nobody on the quest finds in their graves */
 
     bool operator==(const QuestObjective &) const = default;
 };

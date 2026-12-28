@@ -20,7 +20,7 @@ done = [
   "I keep my word. Take the emerald. And use the door, not the web.",
 ]
 objectives = [
-  ["collect", "Ghost King's soul", 1, "item", 1329, "npc", 1145], # Ghost King's Soul (1329), Ghost King
+  ["collect", "Ghost King's soul", 1, "item", 1329, "instead_of", 1295, "npc", 1145], # Ghost King's Soul (1329), Ghost King's Soul (1295), Ghost King
 ]
 rewards = [
   ["item", 344], # Big Emerald

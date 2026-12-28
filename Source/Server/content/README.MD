@@ -44,8 +44,9 @@ rules: `src/storage/content.h`, `Common/toml.h`.
   "kind", 100]`, and for each reward, `["exp", 68]`. What it asks to `collect`
   is a quest item, a kind with driver 71: `["collect", "Rat tails", 4,
   "item", 1316, "kind", 100, "chance", 50]`, or `"chest"` and a placed item's
-  number. It is only there for players on the quest. Rules:
-  `Common/quest_text.h`.
+  number. It is only there for players on the quest. `"instead_of", 105` after
+  the item: whoever is on the quest does not find this ordinary item in the
+  graves of his kills. Rules: `Common/quest_text.h`.
   - Objectives: `kill` (`"kind"`, `"npc"`, `"class"`, `"group"`, `"area"`),
     `bring` (ordinary items, `"item"`), `collect`, `deliver` (a quest item the
     player gets when he takes the quest; needs an `ender`), `talk` (`"npc"`),

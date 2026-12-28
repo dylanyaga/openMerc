@@ -19,7 +19,7 @@ done = [
   "Now show me that arm. You will do it yourself this time, and I'll tell you when you do it wrong.",
 ]
 objectives = [
-  ["collect", "Amulet of Resistance", 1, "item", 1328, "npc", 362], # Amulet of Resistance (1328), Outlaw
+  ["collect", "Amulet of Resistance", 1, "item", 1328, "instead_of", 191, "npc", 362], # Amulet of Resistance (1328), Amulet of Resistance (191), Outlaw
 ]
 rewards = [
   ["skill", 26], # Heal

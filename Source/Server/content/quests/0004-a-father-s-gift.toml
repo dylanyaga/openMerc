@@ -19,7 +19,7 @@ done = [
   "In fact, come here and watch. This is how you begin...",
 ]
 objectives = [
-  ["collect", "Jefferson's armor", 1, "item", 1323, "npc", 63], # Jefferson's Armor, Joe
+  ["collect", "Jefferson's armor", 1, "item", 1323, "instead_of", 118, "npc", 63], # Jefferson's Armor, Bronze Armor (118), Joe
 ]
 rewards = [
   ["skill", 13], # Repair

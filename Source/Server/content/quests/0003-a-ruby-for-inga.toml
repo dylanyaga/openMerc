@@ -19,7 +19,7 @@ done = [
   "Now think of the Temple of Skua. The floor, the light, the smell of it. Hold on to that, and speak after me. It takes a moment to work, so don't wait until it's too late.",
 ]
 objectives = [
-  ["collect", "The ruby for Inga", 1, "item", 1332, "npc", 52], # Ruby for Inga, Skeleton
+  ["collect", "The ruby for Inga", 1, "item", 1332, "instead_of", 115, "npc", 52], # Ruby for Inga, Ruby, Skeleton
 ]
 rewards = [
   ["skill", 15], # Recall

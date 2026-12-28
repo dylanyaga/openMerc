@@ -1213,6 +1213,60 @@ TEST_CASE("picture: the side of a wall that looks to the lamp is the bright one"
     CHECK(right2 > left2 * 3 / 2);
 }
 
+TEST_CASE(
+        "picture: the side of a wall that looks into a room nobody sees has no light, of the sun or of a lamp outside")
+{
+    for (const bool by_sun : {false, true}) {
+        LitField f;
+        const auto side = [&] {
+            const Frame p = f.picture({}, [&](Renderer &r) {
+                WorldSprite wall = {BLOCK, FX_LIGHTED};
+
+                wall.block = 44;
+                r.sprite(wall, f.w.foot());
+            });
+            return p.bright(f.w.mid.x - 8, f.w.mid.y - 25);
+        };
+
+        INFO("the sun: ", by_sun);
+        f.wall(28, 28);
+        const int none = side();
+        if (by_sun) {
+            f.sun = 60, f.sun_x = 0, f.sun_y = -1;
+        } else {
+            f.lamps = {{28.5f, 22.5f, 5, 200, 0xFFFFFF}};
+        }
+        CHECK(side() > none + 20); /* open ground before it */
+        for (int y = 24; y <= 27; y++) {
+            for (int x = 25; x <= 31; x++) {
+                f.wall(x, y);
+                f.tiles[(size_t)(x + y * TILEX) * 4 + 3] = TILE_ROOF | TILE_HIDDEN;
+            }
+        }
+        CHECK(side() == none);
+    }
+}
+
+TEST_CASE("picture: the light from everywhere goes over smoothly between the hidden tiles of a room")
+{
+    LitField f;
+
+    for (int y = 20; y <= 36; y++) {
+        for (int x = 20; x <= 36; x++) {
+            const size_t n = (size_t)(x + y * TILEX) * 4;
+
+            f.wall(x, y);
+            f.tiles[n] = x < 28 ? 0 : 128;
+            f.tiles[n + 3] = TILE_ROOF | TILE_HIDDEN;
+        }
+    }
+    const Frame p = f.picture();
+    const int dark = f.ground(p, 27.1f, 28.5f), edge = f.ground(p, 27.9f, 28.5f), bright = f.ground(p, 28.9f, 28.5f);
+
+    CHECK(edge > dark + 10);
+    CHECK(bright > edge + 10);
+}
+
 TEST_CASE("picture: a light somebody has on himself does not light him, but others")
 {
     LitField f;

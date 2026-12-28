@@ -567,10 +567,12 @@ TEST_CASE("light: a room nobody sees into is as a wall, open ground that is not 
     s.tile(20, 22).ba_sprite = 0;
     s.go();
     CHECK(s.told(20, 22, 1) == 0);
+    CHECK((s.told(20, 22, 3) & TILE_HIDDEN) == 0);
     CHECK(s.shadows() == std::multiset<int>{0});
     s.tile(20, 22).flags = ROOFED;
     s.go();
     CHECK(s.told(20, 22, 1) > 60);
+    CHECK((s.told(20, 22, 3) & TILE_HIDDEN) != 0);
     CHECK(s.shadows().empty());
 }
 

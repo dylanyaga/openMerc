@@ -294,6 +294,34 @@ TEST_CASE("view: a tile indoors is sent with the roofed flag, one outdoors witho
     CHECK((c.smap[no].flags & ROOFED) == 0);
 }
 
+TEST_CASE("view: of a tile in the dark nothing is told but whether it is indoors")
+{
+    constexpr int x = 500, y = 500;
+    Window win(x, y);
+    Connection &c = win.c;
+    const int room = XY2M(x + 2, y), open = XY2M(x - 2, y);
+    const auto at = [&](int dx) -> const cmap & {
+        return c.smap[(dx + TILEX / 2) + (TILEY / 2) * TILEX];
+    };
+
+    globals()->dlight = 0;
+    for (const int m : {room, open}) {
+        world.map[m].light = 0;
+        world.map[m].fsprite = 777;
+        world.map[m].flags |= MF_SIGHTBLOCK | MF_UWATER | MF_GFX_TOMB;
+    }
+    world.map[room].flags |= MF_INDOORS;
+    game().view.update(c);
+
+    CHECK(v(at(2).flags) == ROOFED);
+    CHECK(v(at(-2).flags) == 0);
+    for (const int dx : {2, -2}) {
+        CHECK(v(at(dx).ba_sprite) == 0);
+        CHECK(v(at(dx).fg_sprite) == 0);
+        CHECK(v(at(dx).tomb) == 0);
+    }
+}
+
 TEST_CASE("view: an item that gives light is sent with the warm flag, one that does not without")
 {
     constexpr int x = 500, y = 500;

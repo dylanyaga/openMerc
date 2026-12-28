@@ -950,7 +950,8 @@ static void show_item(struct cmap &t, Character viewer, Item it)
     }
 }
 
-/* what a tile of the map shows him: nothing in the dark; of a tile he cannot see only that it is there and how bright;
+/* what a tile of the map shows him: nothing in the dark but whether it is indoors (the client's sun would shine in
+   through a room it knows nothing of); of a tile he cannot see only that it is there and how bright;
    its ground, walls, items and people appear when he sees it */
 static struct cmap shown_tile(Character viewer, int m, bool visible)
 {
@@ -963,6 +964,7 @@ static struct cmap shown_tile(Character viewer, int m, bool visible)
         light = 1; /* everybody sees himself */
     }
     if (light == 0) {
+        t.flags = tile.has(MF_INDOORS) ? ROOFED : 0;
         return t;
     }
     show_marks(t, tile, infrared);

@@ -103,6 +103,7 @@
 #define TILE_ROOF   1
 #define TILE_WINDOW 2  /* light gets through the hole in it */
 #define TILE_HOLE   16 /* and its sides show that hole: the light on them is worked out (an arch has it painted) */
+#define TILE_HIDDEN 32 /* a room nobody sees into: it stops light as a wall does, and no light falls on it */
 /* a shut door: it stands in the middle of its tile, along x or along y of the map */
 #define TILE_DOOR_X 4
 #define TILE_DOOR_Y 8

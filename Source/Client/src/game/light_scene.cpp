@@ -134,7 +134,8 @@ void LightScene::read_tiles(const ClientMap &map, const ArtForms &art, Renderer 
         const SpriteShape item = t.obj1 ? renderer.shape(t.obj1) : SpriteShape();
         const bool roof = t.flags & ROOFED;
         /* of a room nobody sees into it is not known what stands there: the sun does not shine out of it */
-        const int block = !t.seen() && roof ? 44 : std::max(art.box(t.fg_sprite, wall), art.box(t.obj1, item));
+        const bool hidden = !t.seen() && roof;
+        const int block = hidden ? 44 : std::max(art.box(t.fg_sprite, wall), art.box(t.obj1, item));
 
         const ArtForm of_item = t.obj1 ? art.form(t.it_sprite) : ArtForm::Thing;
         const ArtForm of_wall = t.fg_sprite ? art.form(t.fg_sprite) : ArtForm::Thing;
@@ -145,7 +146,7 @@ void LightScene::read_tiles(const ClientMap &map, const ArtForms &art, Renderer 
 
         solid_[n] = (block > 30 && !hole) || shut;
         tiles[n * 4 + 1] = (unsigned char)std::min(255.0f, (float)block / PIXELS_HIGH / (float)HEIGHT_UNIT * 255.0f);
-        tiles[n * 4 + 3] = (unsigned char)((roof ? TILE_ROOF : 0) | hole | shut);
+        tiles[n * 4 + 3] = (unsigned char)((roof ? TILE_ROOF : 0) | (hidden ? TILE_HIDDEN : 0) | hole | shut);
         if (t.it_light) {
             sources.push_back(lamp_of(t, n, item, art, sky_));
         }

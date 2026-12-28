@@ -11,7 +11,7 @@
 // lit (sprite.frag, weather.frag). Positions are tiles of the window with their fractions, heights are tiles too.
 
 // the tiles (GpuRenderer::light): red the light that comes from everywhere, green how high what fills the tile is,
-// blue how much of the sun the clouds leave, alpha what it is (TILE_ROOF, TILE_WINDOW)
+// blue how much of the sun the clouds leave, alpha what it is (TILE_ROOF, TILE_WINDOW ...)
 layout(set = 2, binding = 6) uniform sampler2DArray tiles;
 
 // the sources; the first one is the sun (the moon): where it is as a direction, and how steep it stands
@@ -38,8 +38,10 @@ int what_is(vec4 tile)
 // from tile to tile in smooth steps, but a wall's top has its own and gives none to the floor beside it
 float ambient_at(vec2 p)
 {
+    const int ROOM = TILE_ROOF | TILE_HIDDEN;
     vec4 here = tile_at(ivec2(floor(p)));
-    if (here.g > 0.1) {
+    int room = what_is(here) & ROOM;
+    if (here.g > 0.1 && (room & TILE_HIDDEN) == 0) {
         return LIGHT_UNIT * here.r;
     }
     vec2 i = floor(p - 0.5), f = p - 0.5 - i;
@@ -47,7 +49,8 @@ float ambient_at(vec2 p)
     for (int k = 0; k < 4; k++) {
         ivec2 o = ivec2(k & 1, k >> 1);
         vec4 t = tile_at(ivec2(i) + o);
-        if (t.g <= 0.1 && ((what_is(t) ^ what_is(here)) & TILE_ROOF) == 0) { // (a room's light ends at its door)
+        // (a room's light ends at its door, and where nobody sees into it)
+        if ((t.g <= 0.1 || (room & TILE_HIDDEN) != 0) && (what_is(t) & ROOM) == room) {
             sum += vec2(t.r, 1.0) * (o.x == 0 ? 1.0 - f.x : f.x) * (o.y == 0 ? 1.0 - f.y : f.y);
         }
     }

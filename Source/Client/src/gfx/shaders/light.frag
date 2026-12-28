@@ -20,8 +20,10 @@ layout(location = 1) out vec4 out_from;
 
 void main()
 {
-    float z = tile_at(ivec2(floor(v_tile))).g * HEIGHT_UNIT; // on top of what fills the tile
-    float part = falloff(v_light, v_tile);
+    vec4 here = tile_at(ivec2(floor(v_tile)));
+    float z = here.g * HEIGHT_UNIT; // on top of what fills the tile
+    // (none on a room nobody sees into: the side of a wall that looks there would be bright)
+    float part = (what_is(here) & TILE_HIDDEN) != 0 ? 0.0 : falloff(v_light, v_tile);
     if (part > 0.0) {
         part *= gets_there(v_light, v_tile, z);
     }

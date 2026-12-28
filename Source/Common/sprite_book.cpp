@@ -380,7 +380,11 @@ class Reader {
 
     static void take_over(const Draft &base, Draft &d)
     {
-        d.inherited = d.lines = base.lines;
+        d.inherited = base.lines;
+        /* Sprite Studio draws the base, not the variant */
+        std::erase_if(d.inherited,
+                      [](const auto &line) { return line.first == "figure" || line.first.ends_with(".figure"); });
+        d.lines = d.inherited;
         for (const auto &[key, value] : d.own) {
             toml_set(d.lines, key, value);
         }

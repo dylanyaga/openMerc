@@ -384,6 +384,7 @@ TEST_CASE("sprite book: a variant of a character has the pictures it does not br
 
     folder.character("characters/imp")
             .pictures({"characters/red_imp/stand/up"})
+            .file("characters/imp/imp.toml", "title = \"Imp\"\nfigure = \"imp\"\n")
             .file("characters/red_imp/red_imp.toml", "variant_of = \"characters/imp\"\n");
     const SpriteBook book = read(folder);
     const std::vector<std::string> &set = book.sprites()[1].set;
@@ -392,6 +393,9 @@ TEST_CASE("sprite book: a variant of a character has the pictures it does not br
     REQUIRE(set.size() == (size_t)CHARACTER_PLACES);
     CHECK(set[8] == "characters/imp/stand/down");
     CHECK(set[64] == "characters/imp/walk/up.1");
+    CHECK(picture(book, "characters/red_imp").facts.title == "Imp");
+    CHECK(picture(book, "characters/imp").facts.figure == "imp");
+    CHECK(picture(book, "characters/red_imp").facts.figure.empty()); /* nobody draws it from there */
 }
 
 TEST_CASE("sprite book: a variant that brings one picture of standing does not move while it stands")

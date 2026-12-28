@@ -42,6 +42,20 @@ struct HeldPlatform : NullPlatform {
     }
 };
 
+/* two things have a picture: a stick and a wall */
+struct Pictures : WithRenderer {
+    enum : int {
+        CANDLE = 100, /* four pixels wide and 45 high */
+        WALL = 101    /* a tile wide and 64 high */
+    };
+    bool on_sprite(int nr, int right, int below, int beside) override
+    {
+        const int half = nr == CANDLE ? 2 : nr == WALL ? 16 : -100, high = nr == CANDLE ? 45 : 64;
+
+        return right >= -half - beside && right < half + beside && below >= -high - beside && below < beside;
+    }
+};
+
 /* an empty world whose tile (x, y) of the window lies at (100 + x, 200 + y) of the map, the default windows */
 struct GameScene {
     WithRenderer rr;

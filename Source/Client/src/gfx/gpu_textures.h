@@ -39,6 +39,8 @@ class GpuTextures {
 
     /* the picture of a number (app().sprites), or one by its name ("interface/divider"); a missing one is looked for once */
     const Texture &sprite(int nr);
+    /* whether its pixel x, y, or one at most `beside` from there, is between the first and the last that its row has */
+    bool covers(int nr, int x, int y, int beside);
     const Texture &named(const std::string &name);
     /* one of the four fonts, 0..3; grey: its shading only, for text in a chosen colour */
     const Texture &font(int font, bool grey);
@@ -55,9 +57,13 @@ class GpuTextures {
 
   private:
     SDL_GPUDevice *device_ = nullptr;
+    struct Row {
+        short first, last; /* the columns with a pixel; first > last: there is none */
+    };
     struct Slot {
         Texture texture;
         bool tried = false;
+        std::vector<Row> rows;
     };
     std::vector<Slot> sprites_;
     std::map<std::string, Slot> others_;
@@ -80,7 +86,8 @@ class GpuTextures {
     std::vector<Waiting> waiting_;
     std::vector<unsigned char> bytes_;
 
-    const Texture &unknown();
+    Slot &slot_of(int nr);
+    Slot &unknown();
     void load(Slot &slot, const std::string &file, bool grey);
     SDL_GPUTexture *make_layers(int w, int h, int layers);
     SDL_GPUTexture *kept(const SDL_GPUTextureCreateInfo &info);

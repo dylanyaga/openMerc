@@ -20,6 +20,8 @@
 #include "doctest.h"
 #include "game_scene.h"
 #include "Common/envelope.h"
+#include "game/draw_list.h"
+#include "game/iso.h"
 #include "game/item_tip.h"
 #include "net/commands.h"
 #include "net/server_packets.h"
@@ -289,16 +291,19 @@ TEST_CASE("item tip: what the highlight means")
 TEST_CASE("item tip: a thing on the ground is asked for by its place, but not by a god who builds")
 {
     GameScene s;
+    Pictures pictures;
     int x, y;
     cmap &there = s.tile(TILEX / 2 + 3, TILEY / 2);
 
     there.it_sprite = 900;
-    there.obj1 = 900;
+    there.obj1 = Pictures::WALL; /* what it looks like in this tick */
     there.flags = ISITEM;
     s.point_of(TILEX / 2 + 3, TILEY / 2, &x, &y);
     client().input.mx = x;
     client().input.my = y;
     client().input.hightlight = HL_MAP;
+    client().screen.xoff = WORLD_XOFF;
+    gather_world(client().screen.draw_list, 1);
     const TipTarget t = tip_target();
     CHECK(t.place == merc_Describe_Place_GROUND);
     CHECK(t.x == there.x);

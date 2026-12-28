@@ -26,20 +26,26 @@
 #include "app/app.h"
 #include "platform/sound.h"
 
+/* the canvas point as it was before the world was drawn zoomed */
+static ui_point unzoomed(int x, int y)
+{
+    const float zoom = client().layout.world_zoom;
+    int cx, cy;
+
+    if (zoom == 1.0f) {
+        return {x, y};
+    }
+    ui_zoom_centre(&cx, &cy);
+    return {cx + (int)std::lround((float)(x - cx) / zoom), cy + (int)std::lround((float)(y - cy) / zoom)};
+}
+
 /* the tile (tx, ty of the TILEX x TILEY grid) under the canvas point x, y; false outside the world's box. For what is
    drawn right and down pixels from its tile's place: the tile it would stand on if the point were on it */
 static bool tile_under(int x, int y, int *tile_x, int *tile_y, int right = 0, int down = 0)
 {
     int tx, ty;
 
-    if (client().layout.world_zoom != 1.0f) { /* the world was drawn zoomed: ask where that point was unzoomed */
-        int cx, cy;
-
-        ui_zoom_centre(&cx, &cy);
-        x = cx + (int)std::lround((float)(x - cx) / client().layout.world_zoom);
-        y = cy + (int)std::lround((float)(y - cy) / client().layout.world_zoom);
-    }
-    const ui_point at = iso_tile32(client().layout, x - right, y - down);
+    const ui_point point = unzoomed(x, y), at = iso_tile32(client().layout, point.x - right, point.y - down);
 
     tx = at.x;
     ty = at.y;
@@ -60,7 +66,6 @@ static constexpr int near_tiles[][2] = {{0, 0},   {1, -1}, {2, -2}, {1, 0},  {0,
                                         {-2, 0},  {0, -2}, {1, 2},  {-1, 2}, {-1, -2}, {2, 1},  {-2, 1},
                                         {-2, -1}, {2, 2},  {-2, 2}, {-2, -2}};
 static constexpr int NEAR_ALL = sizeof(near_tiles) / sizeof(near_tiles[0]);
-static constexpr int NEAR_HOVER = 9; /* the tooltip looks as far as a picture as wide as its tile reaches */
 
 /* the nearest of the first `count` tiles round tx, ty that has the flag: its place in the map, -1 for none */
 static int nearest_with(unsigned flag, int tx, int ty, int count)
@@ -76,9 +81,9 @@ static int nearest_with(unsigned flag, int tx, int ty, int count)
 }
 
 /* the same for the items about the canvas point, each where it is drawn: one on a table is above its tile */
-static int nearest_item(int x, int y, int count)
+static int nearest_item(int x, int y)
 {
-    int best = -1, tx, ty;
+    int best = -1, tx, ty, count = NEAR_ALL;
 
     for (int m = 0; m < TILEX * TILEY; m++) {
         const cmap &t = client().world.map[m];
@@ -119,11 +124,28 @@ static bool clicked_tile(int x, int y, int *tx, int *ty)
     return tile_under(x, y, tx, ty) && *tx >= l.map_x0 && *tx <= l.map_x1 && *ty >= l.map_y0 && *ty <= l.map_y1;
 }
 
+/* the item that was there in the last frame: a tick may have come since, the player gone on or the item been taken */
+static int item_now_at(int map_x, int map_y)
+{
+    const ClientMap &map = client().world.map;
+    const int x = map_x - map[0].x, y = map_y - map[0].y;
+
+    return x >= 0 && x < TILEX && y >= 0 && y < TILEY && (map[x + y * TILEX].flags & ISITEM) ? x + y * TILEX : -1;
+}
+
+/* the item whose picture is under the point in the last frame; a wall, a tree or a table hides what is behind it, people
+   do not */
 int world_item_under(int x, int y)
 {
+    const ui_point point = unzoomed(x, y);
     int tx, ty;
 
-    return clicked_tile(x, y, &tx, &ty) ? nearest_item(x, y, NEAR_HOVER) : -1;
+    if (!clicked_tile(x, y, &tx, &ty)) {
+        return -1;
+    }
+    const DrawItem *thing = thing_drawn_at(client().screen.draw_list, *app().renderer, point.x, point.y);
+
+    return thing && thing->item ? item_now_at(thing->map_x, thing->map_y) : -1;
 }
 
 /* what the tile marked under the mouse is there for (screen.tile_type) */
@@ -171,7 +193,8 @@ static void walk_to(int m, int state)
 static void item_at(int x, int y, int m, int state)
 {
     const bool holding = client().world.pl.citem != 0;
-    const int near = holding ? table_under(x, y) : nearest_item(x, y, NEAR_ALL);
+    const int pointed = holding ? table_under(x, y) : world_item_under(x, y);
+    const int near = holding || pointed >= 0 ? pointed : nearest_item(x, y);
 
     if (near >= 0) {
         m = near;

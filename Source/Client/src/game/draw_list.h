@@ -46,6 +46,8 @@ struct DrawItem {
     int effect = 0;                       /* its light level and marks (gfx/fx_bits.h) */
     bool on_wall = false;                 /* Sprite: it hangs on the wall that fills the tile */
     int casts = 0;                        /* Sprite: it stands there and throws this one's shadows, 0 = none */
+    bool item = false;                    /* Sprite: an item that can be pointed at, */
+    int map_x = 0, map_y = 0;             /* and where it is on the map */
     unsigned char alpha = 0;              /* Sprite: how opaque (1..255, 0 = fully) */
     unsigned int tint = 0;                /* Sprite: 0xRRGGBB the sprite is multiplied by, 0 = none */
     int shift_x = 0, shift_y = 0;         /* Sprite: the picture's own shift from where it stands (WorldSprite) */
@@ -89,6 +91,10 @@ struct DrawList {
 /* init = 0: the empty world (no map yet); otherwise the map from client().world and client().screen's offset */
 void gather_world(DrawList &list, int init);
 void submit_draw_list(const DrawList &list, Renderer &renderer);
+
+/* the thing (no person) whose picture is at that point of the unzoomed canvas, the one in front of the others; an item
+   also when the point is at most two pixels beside it: a candle's stick is thin. nullptr = none */
+const DrawItem *thing_drawn_at(const DrawList &list, Renderer &renderer, int x, int y);
 /* what the tiles in the window show goes onto the minimap: the colour of the thing there, else of the floor where
    nothing was known yet; the player's own tile is marked. Once per tick */
 void colour_minimap(Renderer &renderer);

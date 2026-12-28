@@ -67,6 +67,7 @@ class GpuRenderer final : public Renderer {
                         int high) override;
     void light(const WorldLight &light) override;
     SpriteShape shape(int nr) override;
+    bool on_sprite(int nr, int right, int below, int beside) override;
     void spell(int kind, int age16, bool front, Foot foot, int body) override;
     void reflection(const WorldSprite &what, Foot foot, int wet) override;
     void mirror(const WorldSprite &what, Foot image, const Glass &glass, Foot foot, Foot own) override;

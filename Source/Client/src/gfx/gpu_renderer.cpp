@@ -842,6 +842,13 @@ SpriteShape GpuRenderer::shape(int nr)
     return textures.sprite(nr).shape;
 }
 
+bool GpuRenderer::on_sprite(int nr, int right, int below, int beside)
+{
+    const Foot at = corner_of(textures.sprite(nr), {0, 0});
+
+    return textures.covers(nr, right - at.x, below - at.y, beside);
+}
+
 bool GpuRenderer::make_light_maps(void)
 {
     for (LightMap *map : {&still_map_, &all_map_}) {

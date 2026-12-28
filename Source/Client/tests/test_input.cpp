@@ -23,7 +23,9 @@
 #include <cstdint>
 
 #include "platform/keys.h"
+#include "game/draw_list.h"
 #include "game/equipment.h"
+#include "game/iso.h"
 #include "game/mouse.h"
 #include "game/panel_draw.h"
 #include "game/purse.h"
@@ -159,7 +161,6 @@ TEST_CASE("world: what lies on a table is taken where it is drawn, and a held th
     GameScene::point_of(MX, MY, &x, &y);
     mouse(x, y - 20, MS_LB_UP);
     CHECK(s.sent() == "take " + table);
-    CHECK(world_item_under(x, y - 20) == MX + MY * TILEX);
     /* what lies on the floor there is behind the table */
     int fx = MX - 1, fy = MY + 1;
     s.tile(fx, fy).flags = ISITEM;
@@ -265,36 +266,73 @@ TEST_CASE("world: two keys at once mean nothing, and a god who builds needs none
     app().platform = &s.keys;
 }
 
-TEST_CASE("world: the tooltip finds the item under the mouse and the one drawn over the tile, not those further off")
+TEST_CASE("world: the tooltip is of the item whose picture is under the mouse, not of one near it")
 {
     GameScene s;
+    Pictures pictures;
+    const int candle = MX + MY * TILEX;
     int x, y;
 
+    client().screen.xoff = WORLD_XOFF;
     GameScene::point_of(MX, MY, &x, &y);
-    CHECK(world_item_under(x, y) == -1);
-    s.tile(MX + 1, MY + 1).flags = ISITEM; /* a click would take this one */
-    CHECK(world_item_under(x, y) == -1);
-    s.tile(MX + 2, MY - 2).flags = ISITEM;
-    CHECK(world_item_under(x, y) == (MX + 2) + (MY - 2) * TILEX);
+    y += 8; /* where it stands: the tile's lower edge */
     s.tile(MX, MY).flags = ISITEM;
-    CHECK(world_item_under(x, y) == MX + MY * TILEX);
+    s.tile(MX, MY).obj1 = Pictures::CANDLE;
+    const auto under = [](int at_x, int at_y) {
+        gather_world(client().screen.draw_list, 1);
+        return world_item_under(at_x, at_y);
+    };
+
+    CHECK(under(x, y - 1) == candle);
+    CHECK(under(x, y - 44) == candle);     /* the flame, over another tile */
+    CHECK(under(x + 3, y - 20) == candle); /* the stick is thin: two pixels beside it will do */
+    CHECK(under(x + 6, y - 20) == -1);
+    CHECK(under(x - 12, y - 4) == -1); /* its own tile, but not the candle */
+    CHECK(under(x, y - 50) == -1);
+    client().layout.world_zoom = 2.0f;
+    int cx, cy;
+    ui_zoom_centre(&cx, &cy);
+    CHECK(under(cx + 2 * (x - cx), cy + 2 * (y - 44 - cy)) == candle);
+    CHECK(under(cx + 2 * (x + 6 - cx), cy + 2 * (y - 20 - cy)) == -1);
+    client().layout.world_zoom = 1.0f;
+
+    s.tile(MX, MY).it_y = -20; /* on a table */
+    CHECK(under(x, y - 60) == candle);
+    CHECK(under(x, y - 10) == -1);
+    s.tile(MX, MY).it_y = 0;
+
+    s.tile(MX + 1, MY - 1).fg_sprite = Pictures::WALL; /* in front of it: 16 pixels lower */
+    CHECK(under(x, y - 20) == -1);
+    s.tile(MX + 1, MY - 1).fg_sprite = 0;
+    s.tile(MX + 1, MY - 1).obj2 = Pictures::WALL; /* somebody steps aside, or is looked past */
+    s.tile(MX + 1, MY - 1).ch_nr = 7;
+    CHECK(under(x, y - 20) == candle);
+
+    s.tile(MX, MY).obj1 = 0; /* a tick came since the last frame: it burns with another picture */
+    CHECK(world_item_under(x, y - 20) == candle);
+    s.tile(MX, MY).flags = 0; /* it was taken */
+    CHECK(world_item_under(x, y - 20) == -1);
+    s.tile(MX - 1, MY).flags = ISITEM; /* it is there, but the player has gone a tile south */
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        s.tiles[n].x++;
+    }
+    CHECK(world_item_under(x, y - 20) == candle - 1);
 }
 
-TEST_CASE("world: the tooltip finds a tall thing wherever its picture is, a barrel's opening too")
+TEST_CASE("world: with Shift the item under the mouse is taken before one that is only nearer to its tile")
 {
     GameScene s;
+    Pictures pictures;
     int x, y;
 
+    client().screen.xoff = WORLD_XOFF;
+    s.keys.held = VK_SHIFT;
     GameScene::point_of(MX, MY, &x, &y);
-    s.tile(MX, MY).flags = ISITEM;
-    for (int up = 0; up <= 30; up++) {
-        for (int side = -14; side <= 14; side++) {
-            INFO("side ", side, " up ", up);
-            REQUIRE(world_item_under(x + side, y - up) == MX + MY * TILEX);
-        }
-    }
-    CHECK(world_item_under(x + 40, y) == -1);
-    CHECK(world_item_under(x, y - 60) == -1);
+    s.tile(MX, MY).flags = s.tile(MX - 2, MY + 2).flags = ISITEM;
+    s.tile(MX, MY).obj1 = Pictures::CANDLE;
+    gather_world(client().screen.draw_list, 1);
+    mouse(x, y + 8 - 40, MS_LB_UP); /* over the other's tile */
+    CHECK(s.sent() == "take " + std::to_string(100 + MX) + "," + std::to_string(200 + MY));
 }
 
 TEST_CASE("backpack: a click uses the slot's item, with Shift it is taken, swapped or put down")

@@ -79,6 +79,10 @@ class NullRenderer : public Renderer {
     {
         return {};
     }
+    bool on_sprite(int, int, int, int) override
+    {
+        return false;
+    }
     void spell(int, int, bool, Foot, int) override
     {}
     void reflection(const WorldSprite &, Foot, int) override

@@ -168,6 +168,7 @@ constexpr color_t TOP_LEFT = 0xC02010, TOP_RIGHT = 0x10A030, BOTTOM_LEFT = 0x203
 /* the sprites: QUARTERS has a colour in each quarter, the last one is not there; the others are plain */
 enum : int {
     QUARTERS = 100,
+    SIGN = 105,  /* a board on two posts */
     PLAIN = 101, /* grey */
     TALL = 102,  /* grey, six tiles high: a wall or a tree */
     BLOCK = 103, /* grey, as large as a wall */
@@ -185,6 +186,11 @@ void write_pictures()
     write_sprite(TALL, 32, 192, [](int, int) { return SOLID | GREY; });
     write_sprite(BLOCK, 32, 64, [](int, int) { return SOLID | GREY; });
     write_sprite(SHORT, 32, 64, [](int, int y) { return y >= 27 ? SOLID | GREY : 0u; });
+    write_sprite(SIGN, 32, 64, [](int x, int y) { /* the board's rows 20..29, the posts to row 63 */
+                                                  return y >= 20 && x >= 4 && x < 28 && (y < 30 || x < 7 || x >= 25)
+                                                                 ? SOLID | GREY
+                                                                 : 0u;
+    });
     write_sprite(PERSON, 64, 64, [](int, int) { return SOLID | GREY; });
     for (int font = 1; font <= 4; font++) { /* glyph 'A' is a full block, every other one empty; half bright */
         write_png("interface/font." + std::to_string(font), 96 * 6, 11,
@@ -948,6 +954,26 @@ struct LitField {
 };
 
 } // namespace
+
+TEST_CASE("picture: a point is on a sprite where its picture is, and between the posts of a sign")
+{
+    shot([](Renderer &r) {
+        CHECK(r.on_sprite(SIGN, 0, -40, 0)); /* the board */
+        CHECK(r.on_sprite(SIGN, 0, -5, 0));  /* between the posts */
+        CHECK(r.on_sprite(SIGN, -12, -1, 0));
+        CHECK(!r.on_sprite(SIGN, -13, -1, 0));
+        CHECK(r.on_sprite(SIGN, -14, -1, 2));
+        CHECK(!r.on_sprite(SIGN, -15, -1, 2));
+        CHECK(r.on_sprite(SIGN, 11, -1, 0));
+        CHECK(!r.on_sprite(SIGN, 12, -1, 0));
+        CHECK(!r.on_sprite(SIGN, 0, 0, 0)); /* below it */
+        CHECK(!r.on_sprite(SIGN, 0, -45, 0));
+        CHECK(r.on_sprite(SIGN, 0, -46, 2));
+        CHECK(!r.on_sprite(SIGN, 0, -47, 2));
+        CHECK(r.on_sprite(PERSON, -32, -64, 0)); /* two tiles wide: its middle is over the foot */
+        CHECK(!r.on_sprite(0, 0, -5, 2));
+    });
+}
 
 TEST_CASE("picture: the ground is as bright as the server's level for so much light says")
 {

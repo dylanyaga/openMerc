@@ -202,6 +202,9 @@ class Renderer {
     virtual void minimap(const Minimap &map, int x, int y, int w, int h) = 0;
     virtual color_t get_avgcol(int nr) = 0; /* the sprite's average colour, 0 = none */
     virtual SpriteShape shape(int nr) = 0;
+    /* whether a point so far right of and below its foot is on the sprite's picture, or at most `beside` pixels from it;
+       what is open to both sides (between the posts of a sign) is part of it */
+    virtual bool on_sprite(int nr, int right, int below, int beside) = 0;
 
     /* ---- text ---- */
     virtual void put_char(int xpos, int ypos, char font, int c) = 0;

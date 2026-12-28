@@ -331,6 +331,9 @@ void Gatherer::on_top(int x, int y)
         DrawItem &it = sprite(nr, t.light | (lit ? FX_LIT : 0) | object_effect(m) | (int)sway_bits(nr, t.x, t.y), x, y,
                               xo, yo);
 
+        it.item = t.flags & ISITEM;
+        it.map_x = t.x;
+        it.map_y = t.y;
         it.casts = t.obj1;            /* (in full too) */
         it.effect |= (int)FX_LIGHTED; /* and what it was told to look like */
         it.alpha = t.it_alpha;
@@ -503,6 +506,23 @@ void gather_world(DrawList &list, int init)
     const cmap &me = client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX];
 
     g.add(DrawItem::Mask, 0, 0, 0, 0, client().screen.xoff + me.obj_xoff, client().screen.yoff + me.obj_yoff);
+}
+
+const DrawItem *thing_drawn_at(const DrawList &list, Renderer &renderer, int x, int y)
+{
+    static constexpr int BESIDE = 2; /* pixels */
+
+    for (auto it = list.items.rbegin(); it != list.items.rend(); ++it) {
+        if (it->kind != DrawItem::Sprite || it->ch || !it->casts) {
+            continue;
+        }
+        const ui_point foot = iso_foot(client().layout, it->x, it->y, it->xoff + it->shift_x, it->yoff + it->shift_y);
+
+        if (renderer.on_sprite(it->nr, x - foot.x, y - foot.y, it->item ? BESIDE : 0)) {
+            return &*it;
+        }
+    }
+    return nullptr;
 }
 
 void submit_draw_list(const DrawList &list, Renderer &renderer)

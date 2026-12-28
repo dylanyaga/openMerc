@@ -21,8 +21,10 @@
   closes when you walk away.
 * A shop stays open when its keeper has a quest for you too. It used to go back to "shop or quests" after two
   seconds.
-* The box that tells you what a thing in the world is comes up wherever you point at it, also at the sides of a
-  barrel, and also when you first pointed at it from too far away to make it out.
+* The box that tells you what a thing in the world is comes up wherever you point at its picture, from the foot of a
+  candle to its flame, and no longer when the mouse is only near it. It also comes up when you first pointed at the
+  thing from too far away to make it out.
+* Shift-click takes or uses the thing under the mouse, even when another one is closer to it on the floor.
 * The janitor and the people of Aston tell you which bank they mean: the First Astonian Bank on Temple Street,
   near the city gate.
 * Traps tell you what they did, as before, but no longer add nonsense: "You killed ." when you wore the armor of Fire

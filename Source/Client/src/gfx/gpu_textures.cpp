@@ -153,19 +153,10 @@ void GpuTextures::upload(SDL_GPUCommandBuffer *cmd)
     bytes_.clear();
 }
 
-static SpriteShape shape_of(const std::vector<unsigned char> &pixels, int w, int h)
+/* a pixel that can be seen: what is fainter is the soft edge of a picture */
+static bool is_there(const std::vector<unsigned char> &pixels, int w, int x, int y)
 {
-    SpriteShape s = {w, h, -1, -1, h};
-
-    for (int y = 0; y < h; y++) {
-        for (int x = 0; x < w; x++) {
-            if (pixels[((size_t)y * (size_t)w + (size_t)x) * 4 + 3] > 127) {
-                s.left = min(s.left, x), s.right = max(s.right, x);
-                s.top = min(s.top, y), s.bottom = max(s.bottom, y);
-            }
-        }
-    }
-    return s;
+    return pixels[((size_t)y * (size_t)w + (size_t)x) * 4 + 3] > 127;
 }
 
 void GpuTextures::load(Slot &slot, const std::string &file, bool grey)
@@ -205,18 +196,27 @@ void GpuTextures::load(Slot &slot, const std::string &file, bool grey)
     t.h = s->h;
     t.average = n ? rgb((int)(r / n), (int)(g / n), (int)(b / n)) : 0;
     SDL_DestroySurface(s);
-    t.shape = shape_of(pixels, t.w, t.h);
+    t.shape = {t.w, t.h, -1, -1, t.h};
+    slot.rows.assign((size_t)t.h, {(short)t.w, -1});
+    for (int y = 0; y < t.h; y++) {
+        Row &row_of = slot.rows[(size_t)y];
+
+        for (int x = 0; x < t.w; x++) {
+            if (is_there(pixels, t.w, x, y)) {
+                row_of = {min(row_of.first, (short)x), (short)x};
+            }
+        }
+        if (row_of.first <= row_of.last) {
+            t.shape.left = min(t.shape.left, (int)row_of.first), t.shape.right = max(t.shape.right, (int)row_of.last);
+            t.shape.top = min(t.shape.top, y), t.shape.bottom = y;
+        }
+    }
     place(t);
     send(t.gpu, t.layer, t.w, t.h, pixels.data(), 4);
 }
 
-const Texture &GpuTextures::sprite(int nr)
+GpuTextures::Slot &GpuTextures::slot_of(int nr)
 {
-    static const Texture none;
-
-    if (nr <= 0) {
-        return none;
-    }
     if (nr >= (int)sprites_.size()) { /* the server shows what this client has no picture of (ToldSprites) */
         return unknown();
     }
@@ -225,11 +225,35 @@ const Texture &GpuTextures::sprite(int nr)
     if (!slot.tried) {
         load(slot, app().sprites.file(nr), false);
     }
-    return slot.texture;
+    return slot;
+}
+
+const Texture &GpuTextures::sprite(int nr)
+{
+    static const Texture none;
+
+    return nr <= 0 ? none : slot_of(nr).texture;
+}
+
+bool GpuTextures::covers(int nr, int x, int y, int beside)
+{
+    if (nr <= 0) {
+        return false;
+    }
+    const std::vector<Row> &rows = slot_of(nr).rows;
+
+    for (int at = max(0, y - beside); at <= min((int)rows.size() - 1, y + beside); at++) {
+        const Row &row = rows[(size_t)at];
+
+        if (row.first <= row.last && x >= row.first - beside && x <= row.last + beside) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /* a frame with a question mark; it is no thing, so it throws no shadow */
-const Texture &GpuTextures::unknown()
+GpuTextures::Slot &GpuTextures::unknown()
 {
     Slot &slot = others_["unknown"];
 
@@ -237,7 +261,7 @@ const Texture &GpuTextures::unknown()
         load(slot, window_picture("interface/unknown"), false);
         slot.texture.shape = {};
     }
-    return slot.texture;
+    return slot;
 }
 
 const Texture &GpuTextures::named(const std::string &name)

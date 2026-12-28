@@ -16,7 +16,7 @@ underway = [
 done = [
   "Look how it glows! Now my set is complete.",
   "",
-  "And now sit down. No, not like that. Shoulders. Breathe...",
+  "And now relax. No, not like that. Shoulders. Breathe...",
 ]
 objectives = [
   ["bring", "Ratling Fighter's eye", 1, "item", 255], # Ratling Fighters's Eye

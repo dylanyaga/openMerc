@@ -4,7 +4,7 @@ giver = 518 # Cityguard
 rank = 0
 repeat = "trade"
 offer = [
-  "Sit down. I'll tell you what the Stronghold's monsters have taught us, the hard way.",
+  "Listen. I'll tell you what the Stronghold's monsters have taught us, the hard way.",
 ]
 done = [
   "Remember it. Thank you for your help!",

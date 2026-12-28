@@ -4,7 +4,7 @@ giver = 90 # Ingrid
 rank = 4
 repeat = "until_known"
 offer = [
-  "I once brewed a potion for the lord on Merchant's Way, the strongest healing potion I ever made. It did not save him. He is a skeleton now, and still sits in that dark house with his guards around him.",
+  "I once brewed a potion for the lord on Merchant's Way, the strongest healing potion I ever made. It did not save him. He is a skeleton now, and still haunts that dark house with his guards around him.",
   "",
   "He has no more use for it. I have. Look for a hidden room.",
   "",

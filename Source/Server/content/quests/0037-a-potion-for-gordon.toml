@@ -4,7 +4,7 @@ giver = 9 # Barkeeper
 ender = 111 # Gordon
 rank = 0
 offer = [
-  "Gordon used to sit right there, every evening. Now he is sick, and his chair is empty.",
+  "Gordon used to stand right there, every evening. Now he is sick, and his place at the bar is empty.",
   "",
   "I have a healing potion for him. He will say that it doesn't help. Give it to him anyway. He should know that somebody thinks of him.",
   "",
@@ -16,7 +16,7 @@ underway = [
 done = [
   "A healing potion. From the Blue Ogre? It won't help, you know. Nothing from the shops does.",
   "",
-  "But he kept my chair free, did he? Thank you. That helps a little.",
+  "But he kept my place free, did he? Thank you. That helps a little.",
 ]
 objectives = [
   ["deliver", "The potion for Gordon", 1, "item", 1330], # Potion for Gordon

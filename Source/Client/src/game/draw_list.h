@@ -45,7 +45,7 @@ struct DrawItem {
     int nr = 0;                           /* the sprite; Spell: of the character the picture is round, 0 = nobody */
     int effect = 0;                       /* its light level and marks (gfx/fx_bits.h) */
     bool on_wall = false;                 /* Sprite: it hangs on the wall that fills the tile */
-    bool casts = false;                   /* Sprite: it stands there and throws shadows */
+    int casts = 0;                        /* Sprite: it stands there and throws this one's shadows, 0 = none */
     unsigned char alpha = 0;              /* Sprite: how opaque (1..255, 0 = fully) */
     unsigned int tint = 0;                /* Sprite: 0xRRGGBB the sprite is multiplied by, 0 = none */
     int shift_x = 0, shift_y = 0;         /* Sprite: the picture's own shift from where it stands (WorldSprite) */

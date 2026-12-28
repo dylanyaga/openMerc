@@ -269,7 +269,7 @@ void Gatherer::scenery(const cmap &t, int effect, int x, int y)
         effect |= lit ? FX_LIT : 0;
         const int nr = low ? app().sprites.low(t.fg_sprite) : t.fg_sprite;
         DrawItem &it = sprite(nr, t.light | effect | (int)(FX_LIGHTED | sway_bits(nr, t.x, t.y)), x, y, xo, yo);
-        it.casts = true;
+        it.casts = t.fg_sprite; /* in full, lowered or not: no shadow comes and goes as he walks about */
     }
 }
 
@@ -324,8 +324,8 @@ void Gatherer::on_top(int x, int y)
         DrawItem &it = sprite(nr, t.light | (lit ? FX_LIT : 0) | object_effect(m) | (int)sway_bits(nr, t.x, t.y), x, y,
                               xo, yo);
 
-        it.casts = true; /* and what it was told to look like */
-        it.effect |= (int)FX_LIGHTED;
+        it.casts = t.obj1;            /* (in full too) */
+        it.effect |= (int)FX_LIGHTED; /* and what it was told to look like */
         it.alpha = t.it_alpha;
         it.tint = t.it_tint;
         it.shift_x = t.it_x;
@@ -385,7 +385,7 @@ void Gatherer::object(int x, int y)
 
         who.alpha = t.ch_alpha;
         who.tint = t.ch_tint;
-        who.casts = !t.ch_noshadow;
+        who.casts = t.ch_noshadow ? 0 : t.obj2;
     }
     if (t.obj2 && t.ch_nr && client().world.puddles.at(m) > 8 && !(t.flags & ROOFED)) {
         DrawItem &image = cadd(DrawItem::Reflection, t.obj2, t.light | tmp | (int)FX_LIGHTED, x, y, cxo, cyo);

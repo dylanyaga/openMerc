@@ -65,6 +65,8 @@
 * The poles that reward explorers are called "Exploration Point" when you point at them, no longer "Explotation Point".
 * Inside a dark house or a mine the sun no longer shines in through walls you cannot see. It used to leave bright
   patches with straight edges on the floor and on walls, most of all in the evening.
+* While Hide lowers walls, the pillars, trees and other things it cuts down keep their whole shadow. The shadows
+  used to come and go as you walked about.
 
 ## 2026.12.23
 * Fog, rain, snow, cloud shadows, embers and ice crystals stay behind the walls, trees and people that stand

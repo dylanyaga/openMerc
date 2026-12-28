@@ -300,12 +300,12 @@ void LightScene::place(DrawList &list, int xoff, int yoff, const ArtForms &art, 
         if (!it.casts || (it.alpha > 0 && it.alpha < 255)) { /* what can be seen through throws none */
             continue;
         }
-        const Caster thing = art.caster(it.nr);
+        const Caster thing = art.caster(it.casts);
 
-        if (!thing.fence && art.form(it.nr) != ArtForm::Thing) {
+        if (!thing.fence && art.form(it.casts) != ArtForm::Thing) {
             continue; /* walls and doors throw theirs in the light map */
         }
-        const SpriteShape s = renderer.shape(it.nr);
+        const SpriteShape s = renderer.shape(it.casts);
 
         if (s.bottom - s.top < 12) {
             continue;

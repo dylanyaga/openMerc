@@ -179,13 +179,13 @@ TEST_CASE("draw list: one busy tile gives its items in the original's order")
     CHECK(mine[0].effect == (3 | (int)FX_LIGHTED));
     CHECK(mine[0].xoff == 10);
     CHECK(mine[1].nr == 200);
-    CHECK(mine[1].casts);
+    CHECK(mine[1].casts == 200);
     CHECK(mine[2].kind == DrawItem::Sprite);
     CHECK(mine[2].nr == 300);
     CHECK((mine[2].effect & (int)FX_SELECTED) != 0);
     CHECK(mine[2].xoff == 14);
     CHECK(mine[2].yoff == 26);
-    CHECK(mine[2].casts);
+    CHECK(mine[2].casts == 300);
     CHECK(l.selected_visible);
 }
 
@@ -475,6 +475,34 @@ TEST_CASE("draw list: Hide lowers a wall and what hangs on it goes, a table keep
     table.fg_sprite = 500;
     CHECK(at_tile(mx + 5, my) == "450 400 200"); /* an item does not keep the foreground up */
     CHECK(at_tile(mx - 3, my + 3) == "500 400"); /* behind the player nothing is in the way */
+}
+
+TEST_CASE("draw list: what Hide lowers keeps the shadow of its full picture, so none comes and goes as he walks about")
+{
+    KnownSprites sprites;
+    cmap *t = fresh_map();
+    const int x = TILEX / 2 + 3, y = TILEY / 2;
+    cmap &here = t[x + y * MAPX];
+
+    sprites.add(200, "things/pillar").add(150, "things/pillar.low");
+    sprites.add(500, "scenery/trees/oak").add(450, "scenery/trees/oak.low").read();
+    here.fg_sprite = 500;
+    here.obj1 = 200;
+    for (const bool hide : {false, true}) {
+        DrawList l;
+        std::string drawn, throws;
+
+        client().settings.pdata.hide = hide;
+        gather_world(l, 1);
+        for (const DrawItem &it : l.items) {
+            if (it.x == x && it.y == y && it.kind == DrawItem::Sprite) {
+                drawn += std::to_string(it.nr) + " ";
+                throws += std::to_string(it.casts) + " ";
+            }
+        }
+        CHECK(drawn == (hide ? "450 150 " : "500 200 "));
+        CHECK(throws == "500 200 ");
+    }
 }
 
 TEST_CASE("draw list: a floor that twinkles does so for a moment, each tile in its own time")

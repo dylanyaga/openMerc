@@ -90,7 +90,7 @@ struct Lit : GameScene {
         DrawItem it;
 
         it.x = x, it.y = y, it.ch = ch, it.nr = nr;
-        it.casts = true;
+        it.casts = nr;
         it.effect = (int)FX_LIGHTED;
         tile(x, y).ch_nr = (unsigned short)ch;
         tile(x, y).obj2 = nr;
@@ -310,7 +310,7 @@ TEST_CASE("light: what can be seen through, lies flat or must have none throws n
 
     s.lamp(20, 20);
     s.stand(20, 24).alpha = 100;
-    s.stand(21, 24, 8).casts = false;
+    s.stand(21, 24, 8).casts = 0;
     s.stand(22, 24, 9, CARPET);
     s.stand(23, 24, 10, WALL); /* (the light map has its shadow) */
     s.go();
@@ -318,6 +318,17 @@ TEST_CASE("light: what can be seen through, lies flat or must have none throws n
     s.stand(24, 24, 11).alpha = 255;
     s.go();
     CHECK(s.shadows() == std::multiset<int>{0});
+}
+
+TEST_CASE("light: what Hide has lowered throws the shadow of its full picture")
+{
+    Lit s;
+
+    s.lamp(20, 20);
+    s.stand(20, 24, 0, CARPET).casts = PERSON;
+    s.go();
+    REQUIRE(s.shadows() == std::multiset<int>{0});
+    CHECK(s.list.shadows[0].thing.nr == PERSON);
 }
 
 TEST_CASE("light: the sun throws shadows in the open only, and a lamp there hardly shows by day")
@@ -455,7 +466,7 @@ TEST_CASE("light: who carries a light has it where he is drawn, and no shadow fr
     REQUIRE(s.list.shadows.size() == 1);
     CHECK(s.list.shadows[0].x == 24);
 
-    s.list.items[0].casts = false; /* also who throws no shadow himself, a ghost say */
+    s.list.items[0].casts = 0; /* also who throws no shadow himself, a ghost say */
     s.list.items[0].xoff = 8, s.list.items[0].yoff = 4;
     s.go();
     CHECK(s.lights.light().sources[0].x == doctest::Approx(21));

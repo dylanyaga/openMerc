@@ -51,6 +51,22 @@ struct Scratch {
     }
 };
 
+/* started from another folder, until the case is over */
+struct Elsewhere {
+    std::filesystem::path before = std::filesystem::current_path();
+
+    explicit Elsewhere(const std::filesystem::path &dir)
+    {
+        std::filesystem::current_path(dir);
+    }
+    ~Elsewhere()
+    {
+        std::filesystem::current_path(before);
+    }
+    Elsewhere(const Elsewhere &) = delete;
+    Elsewhere &operator=(const Elsewhere &) = delete;
+};
+
 /* a ball of this radius around the place `at` percent along the bone */
 inline Part ball(Bone bone, Side side, double at, double radius, size_t material = 0)
 {

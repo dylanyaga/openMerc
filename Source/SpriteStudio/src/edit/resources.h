@@ -27,6 +27,11 @@ struct Resources {
    err, which says what is missing. */
 std::optional<Resources> resources_in(const std::string &folder, std::string &err);
 
+/* Those of a program that lies in this folder: beside it (the package others download), else those of its checkout (it lies
+   in Source/SpriteStudio/build/linux there), else in the folder it was started from, else the ones chosen before. Empty
+   names if there are none. */
+Resources find_resources(const std::string &program_folder, const std::string &chosen);
+
 /* the character to begin with: the mercenary, else the first by name; empty if there is none */
 std::string first_character(const std::string &figures);
 

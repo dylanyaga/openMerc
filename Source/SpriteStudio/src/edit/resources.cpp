@@ -46,6 +46,20 @@ std::optional<Resources> resources_in(const std::string &folder, std::string &er
     return std::nullopt;
 }
 
+Resources find_resources(const std::string &program_folder, const std::string &chosen)
+{
+    const fs::path program(program_folder);
+    std::string err;
+
+    for (const std::string &folder : {(program / "Resources").string(), (program / "../../../../Resources").string(),
+                                      std::string("Resources"), chosen}) {
+        if (const auto found = resources_in(folder, err)) {
+            return *found;
+        }
+    }
+    return {};
+}
+
 std::string first_character(const std::string &figures)
 {
     std::error_code ec;

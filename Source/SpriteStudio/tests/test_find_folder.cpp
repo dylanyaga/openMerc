@@ -16,26 +16,6 @@
 
 namespace fs = std::filesystem;
 
-namespace {
-
-/* started from another folder, until the case is over */
-struct Elsewhere {
-    fs::path before = fs::current_path();
-
-    explicit Elsewhere(const fs::path &dir)
-    {
-        fs::current_path(dir);
-    }
-    ~Elsewhere()
-    {
-        fs::current_path(before);
-    }
-    Elsewhere(const Elsewhere &) = delete;
-    Elsewhere &operator=(const Elsewhere &) = delete;
-};
-
-} // namespace
-
 TEST_CASE("a folder beside the program is found from wherever it was started")
 {
     const Scratch s;

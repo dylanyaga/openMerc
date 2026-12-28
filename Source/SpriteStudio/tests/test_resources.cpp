@@ -101,6 +101,25 @@ TEST_CASE("a folder that is not the Resources folder is refused, with the reason
     }
 }
 
+TEST_CASE("a program finds the folder beside it first, then its checkout's, then where it was started, then the chosen "
+          "one")
+{
+    const Checkout package, checkout, started, chosen;
+    const fs::path bin = checkout.top / "Source" / "SpriteStudio" / "build" / "linux";
+
+    fs::create_directories(bin);
+    const Elsewhere there(started.top);
+
+    CHECK(find_resources(package.top.string(), chosen.top.string()) == package.its);
+    CHECK(find_resources(bin.string(), chosen.top.string()) == checkout.its);
+    fs::copy(package.resources, bin / "Resources", fs::copy_options::recursive);
+    CHECK(find_resources(bin.string(), "").figures == (bin / "Resources" / "Figures").string());
+    CHECK(find_resources((chosen.top / "elsewhere").string(), chosen.top.string()) == started.its);
+    fs::current_path(started.top / "elsewhere");
+    CHECK(find_resources((chosen.top / "elsewhere").string(), chosen.top.string()) == chosen.its);
+    CHECK(find_resources((chosen.top / "elsewhere").string(), "") == Resources{});
+}
+
 TEST_CASE("it begins with the mercenary, else with the first character by name")
 {
     Checkout c;

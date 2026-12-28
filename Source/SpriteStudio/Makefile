@@ -23,6 +23,9 @@
 #   make PLATFORM=windows run    build, then run it under Wine
 #   Needs: sudo apt install g++-mingw-w64-x86-64 curl
 
+# what Windows shows in the file's properties: three numbers
+VERSION  := 0.1.0
+
 PLATFORM ?= linux
 IMGUI    := ../third_party/imgui
 
@@ -42,6 +45,7 @@ SDL_CFLAGS := $(shell pkg-config --cflags sdl3)
 SDL_LIBS   := $(shell pkg-config --libs sdl3)
 PLAT_LIBS  := -pthread
 PLAT_DEPS  :=
+PLAT_OBJS  :=
 else ifeq ($(PLATFORM),windows)
 TARGET   ?= x86_64-w64-mingw32
 CXX      := $(TARGET)-g++
@@ -49,9 +53,10 @@ BUILD    := build/obj-windows
 PROGRAM  := build/windows/openmerc-sprite-studio.exe
 SDL_CFLAGS := -I$(SDL_DIR)/include -DNOMINMAX
 SDL_LIBS   := -L$(SDL_DIR)/lib -lSDL3
-# SDL3 is a DLL; libgcc, libstdc++ and winpthreads are linked statically
-PLAT_LIBS  := -static-libstdc++ -static-libgcc -Wl,-Bstatic -lwinpthread -Wl,-Bdynamic
+# SDL3 is a DLL; libgcc, libstdc++ and winpthreads are linked statically. No console window opens beside the program
+PLAT_LIBS  := -mwindows -static-libstdc++ -static-libgcc -Wl,-Bstatic -lwinpthread -Wl,-Bdynamic
 PLAT_DEPS  := $(SDL_STAMP)
+PLAT_OBJS   = $(BUILD)/windows.res.o
 else
 $(error PLATFORM must be linux (the default) or windows)
 endif
@@ -76,12 +81,17 @@ IMGUI_OBJS   = $(patsubst $(IMGUI)/%.cpp,$(BUILD)/imgui/%.o,$(IMGUI_SRCS))
 
 all: $(PROGRAM)
 
-$(PROGRAM): $(MAIN_OBJ) $(FIGURES_OBJS) $(IMGUI_OBJS)
+$(PROGRAM): $(MAIN_OBJ) $(FIGURES_OBJS) $(IMGUI_OBJS) $(PLAT_OBJS)
 	@mkdir -p $(dir $@)
 	$(CXX) -o $@ $^ $(SDL_LIBS) $(PLAT_LIBS) $(EXTRA_LDFLAGS)
 ifeq ($(PLATFORM),windows)
 	cp -u $(SDL_DIR)/bin/SDL3.dll $(dir $@)
 endif
+
+comma := ,
+$(BUILD)/windows.res.o: res/windows.rc res/windows.manifest ../Client/res/tlb.ico Makefile
+	@mkdir -p $(dir $@)
+	$(TARGET)-windres -DVERSION_TEXT='\"$(VERSION)\"' -DVERSION_NUMBERS=$(subst .,$(comma),$(VERSION)),0 -O coff -o $@ $<
 
 $(BUILD)/imgui/%.o: $(IMGUI)/%.cpp | $(PLAT_DEPS)
 	@mkdir -p $(dir $@)

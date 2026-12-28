@@ -1,0 +1,43 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+/* What Windows shows of the program: its icon, and its name and version in the file's properties. The two VERSION_ words
+   are the Makefile's. */
+#include <windows.h>
+
+1 ICON "../Client/res/tlb.ico"
+CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "res/windows.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION VERSION_NUMBERS
+PRODUCTVERSION VERSION_NUMBERS
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+{
+    BLOCK "StringFileInfo"
+    {
+        BLOCK "040904B0"
+        {
+            VALUE "FileDescription", "openMerc Sprite Studio"
+            VALUE "FileVersion", VERSION_TEXT
+            VALUE "InternalName", "openmerc-sprite-studio"
+            VALUE "LegalCopyright", "Based on the Mercenaries of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga"
+            VALUE "OriginalFilename", "openmerc-sprite-studio.exe"
+            VALUE "ProductName", "openMerc Sprite Studio"
+            VALUE "ProductVersion", VERSION_TEXT
+        }
+    }
+    BLOCK "VarFileInfo"
+    {
+        VALUE "Translation", 0x409, 1200
+    }
+}

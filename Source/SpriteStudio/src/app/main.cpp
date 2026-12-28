@@ -12,6 +12,7 @@
  **************************************************************************/
 
 /* The program: makes a character's pictures from a figure's file, and holds a figure against a character of the game. */
+#include <SDL3/SDL_filesystem.h>
 #include <algorithm>
 #include <charconv>
 #include <cstdio>
@@ -20,6 +21,7 @@
 #include <vector>
 
 #include "Common/find_folder.h"
+#include "app/terminal.h"
 #include "app/window.h"
 #include "draw/character_set.h"
 #include "draw/parallel.h"
@@ -48,7 +50,8 @@ int usage(bool asked = false)
             "                    and one for a wall to the east; it is among the objects on Studio's Art page\n"
             "openmerc-sprite-studio compare FIGURE.toml CHARACTER [--graphics FOLDER] [--sheet MOTION FILE.png]\n"
             "    shows how similar the figure is to a character of the game, named by its folder: templar_m\n"
-            "    --graphics      folder with the game's pictures (default: Resources/Sprites of this checkout)\n"
+            "    --graphics      folder with the game's pictures (default: Resources/Sprites, which it finds by "
+            "itself)\n"
             "    --sheet         also saves a picture of both in one motion: stand, walk, turn, attack, pick_up, ...\n"
             "openmerc-sprite-studio fit FIGURE.toml CHARACTER WHAT [--graphics FOLDER] [--rounds N]\n"
             "    changes the figure's files to make it more similar to that character. WHAT is one of\n"
@@ -99,18 +102,6 @@ std::vector<std::string> take(std::vector<std::string> &args, const std::string 
     return out;
 }
 
-/* The checkout's own (the program lies in Source/SpriteStudio/build/linux), the one in the folder it was started from, or
-   the one that was chosen before; empty names if there is none. */
-Resources find_resources()
-{
-    std::string err;
-
-    if (const auto near = resources_in(find_folder("../../../../Resources", "Resources"), err)) {
-        return *near;
-    }
-    return resources_in(remembered_folder(settings_file(SETTINGS)), err).value_or(Resources{});
-}
-
 /* the sprite of the character somebody named: templar_m is characters/templar_m */
 std::string character(const std::string &word)
 {
@@ -131,7 +122,8 @@ struct Asked {
 /* false with err if an option says something it can't */
 bool read_options(std::vector<std::string> args, Asked &a, std::string &err)
 {
-    const Resources found = find_resources();
+    const char *const base = SDL_GetBasePath();
+    const Resources found = find_resources(base ? base : "", remembered_folder(settings_file(SETTINGS)));
 
     a.figures = found.figures;
     a.graphics = found.graphics;
@@ -273,6 +265,7 @@ int main(int argc, char **argv)
     Asked a;
     std::string err;
 
+    print_to_terminal();
     if (!read_options({argv + 1, argv + argc}, a, err)) {
         failed(err);
         return 2;

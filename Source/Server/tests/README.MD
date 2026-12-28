@@ -32,7 +32,7 @@ from `content/`:
   makes the server send, and would differ in every comparison of whole
   character records.
 
-Tests do not depend on what `content/` holds (a map paint, a template's
+Tests do not depend on what `content/` holds (a map paint, a kind's
 values, a zone, where a character stands):
 - A test of a mechanism starts from `BlankWorld` (`tests/fixture.h`): plain
   ground with nothing on it, and `make_player`, `make_npc`, `make_item`,
@@ -50,7 +50,7 @@ values, a zone, where a character stands):
   painted tile has its zone), never counts or ids.
 - `tests/content_shake.py` (`make check-shake`; in `make check` after the unit tests): copies
   `content/`, makes harmless edits (rewords descriptions, changes values,
-  moves items, adds a zone with a painted patch and two templates), builds a
+  moves items, adds a zone with a painted patch and two kinds), builds a
   world from the copy (`.obj/shake`, made again when `content/` or the server changes) and runs the unit tests outside the content suite on it
   (`MERC_TEST_WORLD`), shuffled into 12 groups with one process each. A test
   that fails there leans on content, or on the tests before it; the command it
@@ -81,7 +81,7 @@ values, a zone, where a character stands):
   `test_skills.cpp`.
 - `tests/bans.toml` says what the code and the tests may not contain (a hash of what happened, a player of the
   shipped world, a raw record access ...), what to use instead, and which few places are left; `make check-bans`.
-  `../tools/bans.toml` has what no program's code may contain (`goto`).
+  `../tools/bans.toml` has what no program's code may contain (`goto`, a sprite by its number).
 
 | What | Run | Checks |
 |---|---|---|

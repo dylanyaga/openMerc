@@ -1,7 +1,7 @@
 # doctest (vendored)
 
-Single-header C++ test framework used by the server and client unit tests
-(`make test` in Source/Server and Source/Client).
+Single-header C++ test framework used by the unit tests of the server, the client, Studio and
+Sprite Studio (`make test` in each folder).
 
 - Version: 2.4.11 (https://github.com/doctest/doctest, tag v2.4.11)
 - Licence: MIT (LICENSE.txt)

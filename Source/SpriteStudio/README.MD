@@ -90,9 +90,12 @@ Emblems are such files too (`star.toml`, for example): the picture is drawn in t
 
     openmerc-sprite-studio draw FIGURE.toml FOLDER            exports the 392 pictures to a folder
     openmerc-sprite-studio put FIGURE.toml                    exports the character to the game
-    openmerc-sprite-studio compare FIGURE.toml FIRST          shows how similar it is to one of the game's characters
-    openmerc-sprite-studio fit FIGURE.toml FIRST WHAT         changes the figure to make it more similar
+    openmerc-sprite-studio put FIGURE.toml --in-chains        exports it as a prisoner on a wall
+    openmerc-sprite-studio compare FIGURE.toml CHARACTER      shows how similar it is to one of the game's characters
+    openmerc-sprite-studio fit FIGURE.toml CHARACTER WHAT     changes the figure to make it more similar
     openmerc-sprite-studio --help                             lists all commands and options
+
+`CHARACTER` is the name of the character's folder in `Resources/Sprites/characters`, for example `templar_m`.
 
 The same file gives the same pictures on every machine. `make test` runs the unit tests, `make test-deep` runs them with
 AddressSanitizer and UndefinedBehaviorSanitizer.

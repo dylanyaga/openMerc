@@ -2,15 +2,16 @@
 
 The world's built content, what a new world is made from (`merc-server
 init`: these files loaded into a new world.db, then populated): every
-character and item template in use, every NPC and every placed item (in use, not carried,
+kind of character and item in use (`char_templates/`, `item_templates/`), every NPC and every placed item (in use, not carried,
 on the map: doors, chests, torches, signs), and the map's built layers per
 32x32 chunk (`map/CC-RR.toml`: sprite, fsprite, flag bits 0-31, and `zone`, the
 weather zone of each tile, only in chunks that have one; `decor`, a row `[x, y,
 sprite, right, down]` for each decoration, and `item_shift`, a row `[x, y,
 right, down]` for each tile that draws its item elsewhere than on the floor),
 and the weather zones
-themselves (`zones/NNNNN-<name>.toml`: a name and a list of effects, each a kind and a
-strength in percent; zone 1 is the Strange Forest). First
+themselves (`zones/NNNNN-<name>.toml`: a name, a list of effects that are always there, each a kind and a
+strength in percent, and what weather each season may bring; zone 1 is the Strange Forest), the named areas
+(`areas.toml`) and the crafting recipes (`recipes/`, one file for each book of them). First
 written by `merc-server dump-content` from the old `.dat` world. Format and
 rules: `src/storage/content.h`, `Common/toml.h`.
 
@@ -22,7 +23,7 @@ rules: `src/storage/content.h`, `Common/toml.h`.
   is (`551 = "ground/grass.1"`). Studio and `dump-content` write its lines; a
   sprite renamed in Studio is renamed in all these files. Rules:
   `Common/sprite_ids.h`.
-- An NPC on the map is a file in `npcs/`: its kind (`temp`, a template in
+- An NPC on the map is a file in `npcs/`: its kind (`temp`, a number of
   `char_templates/`), its place (`x`, `y`, `npc_rest_dir`, the doors and lights
   it looks after, its patrol; `npc_rest_pos` only when it goes back to another
   tile than it stands on) and the values that are its own: name and texts,
@@ -31,7 +32,7 @@ rules: `src/storage/content.h`, `Common/toml.h`.
   is the kind's. `char_templates/` has the kinds, the players' classes and the
   characters the game calls up; the two folders share the numbers. Rules:
   `Common/placed_npc.h`.
-- An item template is a kind of thing. A placed item's file holds its kind
+- A file in `item_templates/` is a kind of thing. A placed item's file holds its kind
   (`temp`), its place (`x`, `y`) and the values that are its own, nothing else:
   `name`, `reference`, `description`, `sprite`, `active`, and `own_data`, a row
   `[slot, value]` for each data slot. Everything else is the kind's, so a change
@@ -41,7 +42,7 @@ rules: `src/storage/content.h`, `Common/toml.h`.
   `npcs/`; the texts (`offer`, `underway`, `done`), the suggested `rank`, the
   quests it comes `after`; a row for each objective, `["kill", "Rats killed", 8,
   "kind", 100]`, and for each reward, `["exp", 68]`. What it asks to `collect`
-  is a quest item, a template with driver 71: `["collect", "Rat tails", 4,
+  is a quest item, a kind with driver 71: `["collect", "Rat tails", 4,
   "item", 1316, "kind", 100, "chance", 50]`, or `"chest"` and a placed item's
   number. It is only there for players on the quest. Rules:
   `Common/quest_text.h`.

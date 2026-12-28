@@ -6,4 +6,4 @@ Optional PNG pictures for the icons in Studio. Put them in this folder under the
 For example `pencil.png` or `npcs.png`. Any size; white or light grey line art on a transparent background works best,
 because Studio tints them (they light up when chosen). Tools are drawn about 28 pixels square, workspaces about 36.
 A missing file leaves that icon drawn with lines, so you can replace them one at a time. Studio reads the folder at
-start-up; *View > Reload the icons* picks up changed files while it runs.
+start-up; *View > Reload icons* picks up changed files while it runs.

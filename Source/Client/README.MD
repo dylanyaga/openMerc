@@ -1,10 +1,9 @@
 # openMerc Client
 
 The client runs natively on Linux and Windows. Both builds use the same code
-and an SDL3 backend. It previously built as a 32-bit Windows program with
-Borland C++ 5.5 and DirectDraw (see the `v2-legacy` tag). It draws on the graphics card (SDL_GPU,
-which needs Vulkan) and talks to the server in Protocol Buffers, so it needs a server built from the
-same sources.
+and an SDL3 backend. It draws on the graphics card (SDL_GPU,
+which needs a Vulkan driver) and talks to the server in Protocol Buffers, so it needs a server built from the
+same version. (The original, a 32-bit Windows program for Borland C++ 5.5 and DirectDraw, is in the `v2-legacy` tag.)
 
 ## Build folders
 * `build/linux/` and `build/windows/`: the runnable games. The program is linked
@@ -55,10 +54,10 @@ from `src/` (`#include "gfx/render.h"`):
 | Folder | What is in it |
 |---|---|
 | `src/core/` | `common.h` (game constants and structs, the server address), `client.h` (the client-wide declarations: `pdata`, `key`, the shared state), `compat.h` (the Borland runtime) |
-| `src/app/` | `main.cpp` (start-up), `settings.cpp` (`merc.toml`, `.moa` files), `window_store.cpp` (`layout.toml`), `setup_screen.cpp`, `setup_form.h` and `setup_view.cpp` (the setup screen: what it does, where things are, its picture), `races.cpp` |
-| `src/game/` | the game: `frame_loop.cpp` (a frame's steps), `frame_view.cpp` and `draw_list.cpp` (what it shows), `game_screen.cpp` (keys and the wheel), `chat.cpp`, `known_names.cpp`, `stat_sheet.cpp`, `layout.cpp` (where each window and panel sits) and `layout_view.cpp` (their pictures), `windows.cpp` (moving, closing and locking windows), the panels (`stats`, `inventory`, `spells`, `shop`, `purse`, `autowalk`, `buttons`, `quest_log`, `quest_page`, each with its `*_view.cpp` drawing), `world_mouse.cpp` (clicks on the world), weather and spell pictures (`weather_layer`, `zone_weather.h`, `spell_fx.h`) |
-| `src/gfx/` | `render.h` (what the game draws through), `gpu_renderer.cpp` (the renderer: SDL_GPU, shaders in `shaders/`) and its parts: `gpu_textures.cpp` (loading the graphics), `quad_batch.cpp`, `spell_pictures.cpp` |
-| `src/net/` | `connection.cpp` (connecting and logging in), `server_packets.cpp` (applying the server's messages to the world copy), `commands.cpp` (what the client sends) |
+| `src/app/` | `main.cpp` and `cmdline.cpp` (start-up, the options), `events.cpp` and `screen.h` (keys and mouse go to the setup screen or the game), `settings.cpp` (`merc.toml`, `.moa` files), `window_store.cpp` (`layout.toml`), `setup_screen.cpp`, `setup_form.h` and `setup_view.cpp` (the setup screen: what it does, where things are, its picture), `races.cpp` |
+| `src/game/` | the game: `world_copy.cpp` and `client_map.h` (what the server has told), `frame_loop.cpp` (a frame's steps), `frame_view.cpp` and `draw_list.cpp` (what it shows), `interp.cpp` (smooth movement between two ticks), `light_scene.cpp` (sun and lamps), `art_forms.cpp` (what a picture is to the light), `mirror.cpp`, `sway.h` (plants in the wind), `game_screen.cpp` (keys and the wheel), `chat.cpp`, `known_names.cpp`, `stat_sheet.cpp`, `layout.cpp` (where each window and panel sits) and `layout_view.cpp` (their pictures), `windows.cpp` (moving, closing and locking windows), the panels (`stats`, `inventory`, `spells`, `shop`, `purse`, `autowalk`, `buttons`, `quest_log`, `quest_page`, each with its `*_view.cpp` drawing), `minimap_view.cpp`, `item_tip.cpp` (what is said about an item), `world_mouse.cpp` (clicks on the world), weather and spell pictures (`weather_layer`, `zone_weather.h`, `spell_fx.h`) |
+| `src/gfx/` | `render.h` (what the game draws through), `gpu_renderer.cpp` (the renderer: SDL_GPU, shaders in `shaders/`) and its parts: `gpu_pipelines.cpp`, `gpu_textures.cpp` (loading the graphics), `quad_batch.cpp`, `shadow_pictures.cpp` (where shadows fall), `spell_pictures.cpp` |
+| `src/net/` | `connection.cpp` (connecting and logging in), `server_packets.cpp` (applying the server's messages to the world copy), `told_sprites.cpp` (the server's sprites as this client's own), `commands.cpp` (what the client sends) |
 | `src/platform/` | the OS layer (below) and `keys.h` (key codes) |
 
 `res/` holds the files that go into the game folder or the Windows exe: cursors, icons,
@@ -71,7 +70,8 @@ scale (so the pixel art stays sharp: 1x on a 1080p or 1440p screen, 2x on 4K; th
 is 1024x768) and presents it once per frame. The setup screen (800x600) starts in a window; the
 game goes borderless fullscreen after login; **Alt+Enter** toggles a resizable window.
 
-The world fills the whole canvas and shows everything the server sends. The interface is a set of
+The world fills the whole canvas and shows everything the server sends. The mouse wheel over it zooms: half size, 1x,
+2x or 3x. The interface is a set of
 floating windows drawn from the original frame's stone and gold lines:
 
 - **Stats** (Attributes, Skills and Spells with a Base and a Mod column; the lists grow as skills are
@@ -87,11 +87,26 @@ floating windows drawn from the original frame's stone and gold lines:
 - Every window but the Menu can be closed, rolled up to its title bar, locked and dragged by its
   title; the corner resizes it. Where windows are, and which are closed or rolled up, is kept in
   `layout.toml`. Delete that file to put every window back.
+- Rest the mouse on an item, in a window or on the ground, and a box says what it is, what it needs and how it
+  compares with what you wear.
 - A click that starts on a window or panel never walks the character, even if the button moves or
   closes the window before you let go.
 
 `src/game/layout.cpp` places the windows (`layout_modern`); the draw code and the hit tests work
 relative to them.
+
+| Key | What it does |
+|---|---|
+| F1, F2, F3 | fast, normal, slow |
+| F4, F6, F7 | switch health in percent, hiding walls, and names on and off |
+| F9 | save a picture of the screen |
+| F10 | change the brightness |
+| F11 | the versions of client and server |
+| F12 | leave the game |
+| Shift or Ctrl + F1 to F12 | the twelve buttons of the Hotkeys window |
+| Esc | stop what the character is doing, close the shop, the quest page and the chat line |
+| Page Up, Page Down | scroll the chat |
+| Alt + Enter | window or fullscreen |
 
 ## Platform layer
 Everything OS-specific goes through four interfaces in `src/platform/`: `platform.h` (window, display,
@@ -141,8 +156,9 @@ shortcut). A second client at the same time is allowed only for a server on 127.
 `../third_party/doctest`): packet field helpers, the Borland `random()`, `merc.toml` and `.moa`
 saving/loading (including the Borland byte layout), the setup screen's Name rule, and the
 server packet parser (`server_packets.cpp`, linked as it is: what a broken server sends is rejected).
-It also checks the code style (`Source/.clang-format`, the same as the server's); `make format`
-fixes it.
+It also checks the code style (`Source/.clang-format`, the same as the server's; `make format`
+fixes it), the licence banners, that the generated shaders and protocol code are up to date and that the code has
+nothing `tests/bans.toml` forbids. With MinGW-w64 installed it builds the Windows program too.
 
 `make test` also runs the picture tests (`make check-picture`, `tests/picture/`): the client's own
 renderer and SDL platform on a screen that isn't there, with Mesa's software Vulkan (package
@@ -169,6 +185,9 @@ replays one. The harness stubs the network and the machine ID, so a run touches 
 `make fuzz-check` replays `tests/fuzz/regressions/` (one input per bug the fuzzer found, named
 after it) through the fuzz build, a second time from a long game folder path: none may crash or
 hang. `make test` runs it too when clang is installed (and says so when it isn't).
+
+`make test-deep` (needs clang) is for before a push: the unit and picture tests under AddressSanitizer and
+UndefinedBehaviorSanitizer, then two minutes of `make fuzz`.
 
 ## Credit and licence
 

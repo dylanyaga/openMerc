@@ -32,6 +32,7 @@ or `--data-dir DIR`, or `$MERC_DATA_DIR` (so e.g. `export MERC_DATA_DIR=/home/me
 | `reset-password <player>` | new login keys for a player (while the server runs, through its console; else in `world.db`) |
 | `respawn <number\|name>` | reset an NPC now, or list the NPCs and kinds matching a name |
 | `init <dir> [--from DIR]` | create a new world in `<dir>`: `content/` and the sprites' names (`Resources/Sprites`, or `sprites` in `server.conf`) loaded into a new `world.db` and populated (the NPCs appear about ten seconds after the server starts), badnames/badwords and `server.conf` (default source: the source tree next to `merc-server`) |
+| `reload-content` | the content files into the world and all NPCs made again, what lies loose on the ground cleared away; players keep what they have (the server must be stopped) |
 | `dump-content [dir]`, `load-content [dir]` | the kinds, NPCs, placed items and map as text files (`content/`, committed), and back. `load-content` also works while the server runs: the game stops for about two seconds, NPCs that changed come back after ten, doors and switches are as the files have them, and what players dropped stays. It also tells the world the names of the sprites, which it needs to show an item's wear |
 | `migrate` | create `world.db` or bring its schema up to date (`serve` does it too) |
 | `api <path>` | print what the web API answers for a path (`status`, `who`, `top`, `char/<n>`, ...) on this world, without a running server |
@@ -112,6 +113,10 @@ creates `server.conf` from it if there is none. Currently:
 * `export_dir`: where the god command `#save <player>` exports a player's login file
   (`<name>.moa`, the file the client opens with "Load") for account recovery.
   Default `.save`; created if missing.
+* `sight_scale` (1): how far sight reaches in the game, as a multiple of the original 15 tiles: 1, or 2
+  (monsters notice you, and you see characters and items, twice as far; stealth, perception and light count as before).
+* `sprites` (empty): the folder of the sprites, whose names `load-content` brings into the world. Empty:
+  `sprites/` beside the content folder, or `Resources/Sprites` of the checkout the content is in.
 * `db_file` (`world.db`): the database, relative to the server's directory.
 * `web_port` / `web_bind` / `web_root` / `web_timeout_ms` (8080 / `127.0.0.1` / `web` / 3000):
   the web port for the site and the API (0 = off; keep `127.0.0.1` unless the
@@ -133,8 +138,8 @@ creates `server.conf` from it if there is none. Currently:
 
 ## Code
 The server is C++20 (`g++`). The game works on the world in memory (records laid out as the
-compiler does it); it is stored in `world.db` (SQLite), and the world's content (templates, map,
-placed items, weather zones, areas, recipes, quests, what the NPCs know) is also kept as text in `content/`, which
+compiler does it); it is stored in `world.db` (SQLite), and the world's content (the kinds of characters and items, the map, the
+placed NPCs and items, weather zones, areas, recipes, quests, what the NPCs know) is also kept as text in `content/`, which
 `merc-server load-content` and `reload-content` bring into a world and Studio edits. The network
 protocol is Protocol Buffers (`Source/Common/proto/merc.proto`); it is no longer the original's,
 so only a client built from the same sources connects.
@@ -153,7 +158,10 @@ The sources are in `src/`, one folder per part of the program; includes are writ
 | `src/game/quests/` | quests: the ones there are (`quest_book`), each player's own (`quest_log`), when one is offered or done (`quest_rules`), the kinds of objectives and rewards (`quest_goals`, `quest_gifts`), things only a player on a quest finds (`quest_items`), what the client is told (`quest_view`) |
 | `src/game/skills/` | skills and spells |
 | `src/game/commands/` | the `#` commands said in the game, one file per `#help` section, and the parser and help that run them |
-| `src/game/characters/` | what a character does, has and shows: actions (`act.cpp`, `do.cpp`), combat, stats, inventory, depot, shops, looks, creation; and the rules that differ between players, companions and NPCs (`character_rules.h`) |
+| `src/game/characters/` | what a character does, has and shows: `act.cpp`, `do.cpp`, combat, stats, inventory, depot, shops, looks, creation; and the rules that differ between players, companions and NPCs (`character_rules.h`) |
+| `src/game/actions/` | the actions a character can be busy with (attack, pick up, give, use, bow, ...), one class each |
+| `src/game/motions/` | what a character's body is doing, frame by frame: standing, walking, turning, an action |
+| `src/game/effects/` | the effects: the mist of death and respawning, graves, and what a spell leaves on a tile |
 | `src/game/god/` | the work of the god/admin commands |
 | `src/net/` | client connections, the listening server, the protocol helpers |
 | `src/storage/` | the Storage (load at start-up, save), snapshots, checkpoints, `content/` (TOML) |
@@ -178,13 +186,14 @@ command line, settings, log, checkpoints and restore, the world files, entity ha
 admin/ban/console commands, the line editor, game helpers, and a deterministic simulated
 session. Most build a small world of their own; the rest work on temporary copies of the test world
 (`make testworld`: the fresh world from `content/` after ten simulated minutes). `make test-asan` runs them under
-AddressSanitizer. The client has its own `make test` (Source/Client).
+AddressSanitizer. The client, Studio and Sprite Studio have their own `make test`.
 
 `make check` runs everything to do before a commit, side by side: the unit tests (each case
 alone, then in shuffled groups), the web
-site, a real login over the network (also under AddressSanitizer), the code style and the
-list of what the code may not contain (`tests/bans.toml`). It needs gdb and python3. See
-[tests/README.MD](tests/README.MD).
+site, a real login over the network (also under AddressSanitizer), the unit tests on a changed copy of the
+content, the code style and the
+list of what the code may not contain (`tests/bans.toml`). It needs gdb and python3. `make test-deep` is
+for before a push: sanitizers, random play and fuzzing. See [tests/README.MD](tests/README.MD).
 
 The code style (K&R braces, 4 spaces, 120 columns) is in `Source/.clang-format`. `make format`
 formats everything; it uses a pinned clang-format that `Source/tools/clang-format` installs into
@@ -203,70 +212,3 @@ merc-server serves it on its web port (`web_port` in `server.conf`, default 8080
 The server is part of [openMerc](../../README.MD), which is based on the Mercenaries of Astonia engine by Daniel
 Brockhaus ([brockhaus.org](https://brockhaus.org)) and was modernized as openMerc by Dylan Yaga. If you use it, please
 credit both. Non-commercial use only, as [the original licence](LICENSE.MD) asks.
-
-# Old README Info:
-Please read the LICENSE
-
-There is a bug somewhere if the server finds lost items (garbage collection) or
-lost links!
-
-Take great care not to call `act_xxx()` twice from a driver!
-
-`MAXCHARS` may not exceed `0x7fff` since `0x8000` is used as a flag for
-`do_look_depot()` in `do.cpp` and `tick.cpp`
-
-usage of data for players:
-
-* `0:`      away from keyboard
-* `1-9:`    group with X,Y...
-* `10:`     following X
-* `11:`     no fightback
-* `12:`     follow suspension timeout
-* `13:`     money in bank
-* `14:`     number of deaths
-* `15:`     killed by X
-* `16:`      date
-* `17:`      area
-* `18:`     current experience for pentagramas
-* `19:`     lag timer
-* `20:`     highest gorge solved
-* `21:`     seyan'du sword: bits of shrines already used
-* `22:`     current monster in arena
-* `23:`     overall kill counter - below own rank
-* `24:`     overall kill counter - at own rank
-* `25:`     overall kill counter - above own rank
-* `26:`     black stronghold kill counter - below own rank
-* `27:`     black stronghold kill counter - at own rank
-* `28:`     black stronghold kill counter - above own rank
-* `29:`     other players killed outside of arena
-* `30-39:`  soft ignore list
-* `40:`     shopkeepers etc. killed
-* `41:`     black stronghold points already spent
-* `42:`     group
-* `43:`     black candles returned
-* `44:`     number of times X was saved by the gods
-* `45:`     level X got hp/end/mana bonus for
-* `46-49:`  Flags of explorer points we visited (1,2,4,8,16)
-* `50-59:`  hard ignore list
-* `60-63:`  Flags of killed NPC of certain class
-* `64:`     current ghost companion
-* `65:`     player #ALLOWed to search corpse
-* `66:`     Corpse's owner
-* `67:`     Riddle giver (lab 9)
-* `68:`     Date of last player attack (CHD_ATTACKTIME)
-* `69:`     Last player attacked       (CHD_ATTACKVICT)
-* `70:`	number of fire points
-* `71:`     number of says/tells/looks/lights
-* `72:`     bad word score
-* `80-89:`	seen logging in from these class C nets
-* `90:`     number in database
-* `92:`     reserved
-* `96:`     queued spells
-* `97:`     computation time used last action
-* `98:`     computation time used
-* `99:`     used by populate
-
-## Text:
-* (`0-2` are clobbered by login)
-* `0:`      afk message
-* `3:`      mark message

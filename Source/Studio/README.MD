@@ -42,6 +42,7 @@ Linux:
     sudo apt install libsdl3-dev
     cd Source/Studio
     make run
+    make install-desktop           # optional: adds Studio to the application menu
 
 Windows (built on Linux with MinGW; the first build downloads the SDL3 files):
 
@@ -124,7 +125,7 @@ those in the Flags workspace. For a table, take the tick from *Lower it while wa
 it then looks the same all the time. **Objects never get a lowered picture**: a lamp or a campfire looks the same, and
 goes on burning, while walls are hidden.
 
-*Paint in Terrain Builder* takes a new tile or wall into the brush; they also lead that tab's sprite grid.
+*Paint in Terrain Builder* takes a new tile or wall into the brush.
 
 **Light and shadow**: an object or a wall also says what it is to the light: a thing that throws its outline as a shadow,
 a wall, a window, an arch (a window with its shades painted in), a shut door, a fence (which way it runs), or something
@@ -255,7 +256,7 @@ are the row at the top of the left panel, the same everywhere.
 |---|---|
 | right or middle mouse drag | scroll (a right click that does not move opens the menu) |
 | mouse wheel | zoom around the cursor (1/16 to 4; below 1/2 the map is shown as one picture, a pixel per tile) |
-| hover a tile for half a second | a tooltip with its place, background, foreground, flags, zone and items |
+| hover over a tile for half a second | a tooltip with its place, background, foreground, flags, zone and items |
 | click | with the Select tool: an item or NPC (if the workspace selects them), else a tile; press and hold on a tile (floor, wall, flags), item or NPC and it follows the cursor, let go to drop it (a selected tile moves with the whole selection; one undo step) |
 | Esc | stops what is going on: a pencil stroke (taken back), a dragged rectangle, a grabbed tile, item, NPC or area edge (it stays where it was), a kind on the cursor, a paste; with nothing going on it deselects |
 | hold Q | with a paint tool or the wand: the Select tool while held, to grab and move a tile, item or NPC without changing tool |
@@ -272,8 +273,8 @@ are the row at the top of the left panel, the same everywhere.
 
 ### Editing
 
-The sprite grid starts with the sprites the map uses in that layer; pick a folder from its menu, or type words, for the
-others. An item's sprite fields have a chooser that works the same way. Every picker shows its sprites in cells of one size, 64 x 96
+The sprite grid has a folder menu, whose first entry is *On the map already* (what the map uses in that layer), and a box
+to search all folders by name. An item's sprite fields have a chooser that works the same way. Every picker shows its sprites in cells of one size, 64 x 96
 pixels at zoom 1, at the game's scale (a floor is as small next to a lamp post as in the game, both standing on the
 cell's bottom middle; the few bigger sprites shrink to fit); the zoom slider enlarges them all. Tool icons can
 be replaced by PNGs in `icons/`. A sprite clicked in the grid goes into the brush and never changes the
@@ -286,18 +287,18 @@ tool: pick Pencil, Rectangle or Fill to paint.
 | Rectangle | drag |
 | Fill | the connected tiles that hold what the clicked one holds (refused above 250,000 tiles) |
 | Flags | sets or clears one flag bit on the tiles; that flag is tinted on the map while you paint |
-| foreground 0 | removes the foreground |
-| Floor "Variants" | grass, street, parquet, stone, jungle and a few more grounds put down one of their look-alikes (`src/world/ground.h`); untick it for the exact sprite |
+| "No background (erase)", "No foreground (erase)", "No decoration (erase)" | the brush then removes what is there |
+| "Variants" (background) | grass, street, parquet, stone, jungle and a few more grounds put down one of their look-alikes; untick it for the exact sprite. Which grounds do, a `paint` line in the sprite's file says ([Sprites](../../Resources/Sprites/README.MD)) |
 | Ctrl+Z, Ctrl+Y (Ctrl+Shift+Z) | undo, redo (a drag is one step) |
 | Ctrl+S | writes every changed file into the content folder (chunks, items, NPCs, areas, quests, dialogue, recipes; a chunk that became empty loses its file) |
 | Ctrl+P | saves, and has the server load the content folder (*File > Push to server*) |
 
 #### Select by layer, the wand
 
-The selection tools take their layers from the checkboxes Tiles, Items and NPCs (each workspace starts
-with its own) and an optional flag filter (only tiles carrying the chosen flags); Shift adds, Ctrl
-removes (and never adds). The wand (W) selects connected tiles. The selection panel sets or clears flags, floor, object
-and zone for all selected tiles at once.
+The selection tools take their layers from the checkboxes Background, Foreground, Decoration, Items and NPCs (each
+workspace has those it can select) and an optional flag filter (only tiles carrying the chosen flags); Shift adds, Ctrl
+removes (and never adds). The wand (W) selects connected tiles. The selection panel changes all selected tiles at once: flags, background,
+foreground or zone, whichever the workspace is for.
 
 #### Areas
 
@@ -384,15 +385,13 @@ Drag an NPC to move it: it keeps its number, which the game may know it by.
 
 #### Placed items
 
-Click an item (Select or Items tool) to select it, drag it to another free tile to move it (the outline
+Click an item (Select or Place tool) to select it, drag it to another free tile to move it (the outline
 is green where it may go, red where not). The Item panel shows its fields: edit them and press
 Apply (one undo step); "Add a field..." lists every field the item files use. Delete removes the
-item, Duplicate puts a copy on a free tile nearby with the next free number, and the Items workspace lists the kinds: pick one, then click a free tile to place it (Esc stops). Walls, trees and tables are not items: they are painted in Terrain ("Ready-made objects") and belong to the Art library, which says what each blocks. A new pentagram gets the next pentagram number and the level set in the Pentagrams workspace. The list of kinds can be cut by item driver, that of NPC kinds by group (placed on the map, monsters, named people...). In the forms the attributes, skills, worn places, an NPC's phrases and data slots, and an item driver's data slots show their meaning.
-A new picture becomes a sprite in the item form: "Sprite 0..." (or the sprite button) opens the chooser, which starts with
-"Import a new sprite from a PNG file": give the file's path or press Browse, type a name and press "Import and
-use". The PNG is written to `Resources/Sprites` under that name (8-bit RGBA, at most 512 on a side; a sprite stands on its bottom
-middle, a floor sprite is 32 x 32 with the 32 x 16 diamond in its lower half), appears at once in the item chooser and the
-Terrain sprite grid, and is chosen. The client's package step copies it with the others.
+item, Duplicate puts a copy on a free tile nearby with the next free number, and the Items workspace lists the kinds: pick one, then click a free tile to place it (Esc stops). Walls, trees and tables are not items: they are painted in the Terrain Builder ("Ready-made objects": a sprite whose file says what it blocks is painted together with its flags). A new pentagram gets the next pentagram number and the level set in the Pentagrams workspace. The list of kinds can be cut by item driver, that of NPC kinds by group (placed on the map, monsters, named people...). In the forms the attributes, skills, worn places, an NPC's phrases and data slots, and an item driver's data slots show their meaning.
+A new picture becomes a sprite in the item form: *Choose...* below its picture opens the sprites, with *Import a new sprite*
+at the top (see [Bringing in graphics](#bringing-in-graphics)). It is written to `Resources/Sprites` at once, can be chosen
+everywhere and goes into the client's package with the others.
 Ctrl+S writes the item files as `merc-server dump-content` does (`items/NNNNNN-name.toml`,
 renamed when the name changes, removed when the item is deleted). One item per tile, none on
 tile 0,0: the server's `load-content` refuses anything else.

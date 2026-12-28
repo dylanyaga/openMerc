@@ -1,6 +1,6 @@
 # SQLite (vendored)
 
-The amalgamation, built into `merc-server` (Phase 5 storage: `world.db`).
+The amalgamation, built into `merc-server` (its storage, `world.db`).
 
 - Version: 3.54.1 (2026-10-16), https://sqlite.org/2026/sqlite-amalgamation-3540100.zip
   (SHA3-256 of the zip, as published on sqlite.org/download.html:

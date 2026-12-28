@@ -1,7 +1,7 @@
 # cpp-httplib (vendored)
 
-Single-header HTTP server/client, used for merc-server's web port (Phase 5:
-the JSON API and the web site, behind a reverse proxy).
+Single-header HTTP server/client, used for merc-server's web port (the
+JSON API and the web site, behind a reverse proxy).
 
 - Version: 0.65.0 (https://github.com/yhirose/cpp-httplib, tag v0.65.0, 2026-11-05)
 - Licence: MIT (LICENSE)

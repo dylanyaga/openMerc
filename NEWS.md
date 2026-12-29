@@ -85,6 +85,8 @@
 * By day your shadow, and those of trees and lamp posts near you, no longer fade when you carry a light or stand
   before the window of a lit house.
 * The low walls that Hide leaves have no dark spots any more where a window is.
+* The white mark that shows where you are walking to no longer appears near the edge of the world, in the Thieves
+  House for example, while you stand still or fight.
 
 ## 2026.12.23
 * Fog, rain, snow, cloud shadows, embers and ice crystals stay behind the walls, trees and people that stand

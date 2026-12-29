@@ -266,6 +266,24 @@ TEST_CASE("draw list: what the player is about to do is marked where he does it"
     CHECK(at_tile(x + 1, y) == "");
 }
 
+TEST_CASE("draw list: who walks nowhere has no mark at the map's edge, where his last target's row begins")
+{
+    cmap *t = fresh_map();
+    const int x = 5, y = 7;
+    cmap &edge = t[x + y * MAPX];
+    cplayer &pl = client().world.pl;
+    KnownSprites sprites;
+
+    sprites.own().read();
+    edge.x = 0, edge.y = 44;
+    pl.goto_x = 0, pl.goto_y = 44; /* what the server tells when a walk to 29, 44 is over */
+    CHECK(at_tile(x, y) == "");
+    edge.x = 1;
+    pl.goto_x = 1;
+    CHECK(at_tile(x, y) == std::to_string(picture(Picture::mark_goto)));
+    pl.goto_x = pl.goto_y = 0;
+}
+
 TEST_CASE("draw list: wounds, death and a tomb lie over the character, a death without one on the tile")
 {
     cmap *t = fresh_map();

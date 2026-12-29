@@ -244,7 +244,8 @@ void Gatherer::floor(int x, int y)
     }
     add(DrawItem::Floor, tile, t.light | tmp | (int)FX_LIGHTED, x, y, client().screen.xoff, client().screen.yoff);
 
-    if (client().world.pl.goto_x == t.x && client().world.pl.goto_y == t.y) {
+    /* he walks nowhere when goto_x is 0: goto_y keeps its last value then, and is no place at the map's edge */
+    if (const cplayer &pl = client().world.pl; pl.goto_x && pl.goto_x == t.x && pl.goto_y == t.y) {
         sprite(picture(Picture::mark_goto), 0, x, y, client().screen.xoff, client().screen.yoff);
     }
 }

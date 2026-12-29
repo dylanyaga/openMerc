@@ -136,6 +136,7 @@ struct cplayer {
     unsigned citem_money; // the gold on the cursor (0 = none)
 
     int attack_cn;
+    bool walking; /* to goto_x, goto_y: any tile, (0, 0) too */
     int goto_x, goto_y;
     int misc_action, misc_target1, misc_target2;
     int dir;

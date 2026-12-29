@@ -1254,6 +1254,7 @@ TEST_CASE("protocol: a status message changes only what it carries")
     pl = cplayer{};
     pl.a_end = 11;
     pl.gold = 12;
+    pl.walking = true;
     pl.goto_x = 13;
     client().world.load = 14;
     e.which_body = merc_Envelope_status_tag;
@@ -1271,6 +1272,7 @@ TEST_CASE("protocol: a status message changes only what it carries")
     CHECK(pl.kindred == 25);
     CHECK(pl.a_end == 11);
     CHECK(pl.gold == 12);
+    CHECK(pl.walking);
     CHECK(pl.goto_x == 13);
     CHECK(client().world.load == 14);
 
@@ -1280,8 +1282,8 @@ TEST_CASE("protocol: a status message changes only what it carries")
     st.load = 32;
     st.wealth = {33, 34, 35};
     st.target.attack_cn = 36;
-    st.target.goto_x = 37;
-    st.target.goto_y = 38;
+    st.target.has_walk = true;
+    st.target.walk = {37, 38};
     st.target.misc_action = DR_GIVE;
     st.target.misc_target1 = 39;
     st.target.misc_target2 = 40;
@@ -1292,6 +1294,7 @@ TEST_CASE("protocol: a status message changes only what it carries")
     CHECK(pl.armor == 34);
     CHECK(pl.weapon == 35);
     CHECK(pl.attack_cn == 36);
+    CHECK(pl.walking);
     CHECK(pl.goto_x == 37);
     CHECK(pl.goto_y == 38);
     CHECK(pl.misc_action == DR_GIVE);
@@ -1299,6 +1302,11 @@ TEST_CASE("protocol: a status message changes only what it carries")
     CHECK(pl.misc_target2 == 40);
     CHECK(pl.a_hp == 21);
     CHECK(pl.points == 23);
+
+    st.target.has_walk = false; /* the walk is over, the rest goes on */
+    feed_message(e);
+    CHECK_FALSE(pl.walking);
+    CHECK(pl.attack_cn == 36);
 }
 
 TEST_CASE("protocol: the speed mode is kept; an item on a tile has its own fields; a scroll past the eight is none")

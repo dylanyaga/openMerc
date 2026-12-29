@@ -14,7 +14,7 @@
  (Not the old 24-bit VERSION of the original wire.) */
 typedef enum _merc_Protocol {
     merc_Protocol_PROTOCOL_UNKNOWN = 0,
-    merc_Protocol_PROTOCOL_VERSION = 9
+    merc_Protocol_PROTOCOL_VERSION = 10
 } merc_Protocol;
 
 /* Quests. What an NPC has for a player, or a quest is to one. */
@@ -413,13 +413,19 @@ typedef struct _merc_Wealth {
     uint32_t weapon;
 } merc_Wealth;
 
+typedef struct _merc_Walk {
+    uint32_t x;
+    uint32_t y;
+} merc_Walk;
+
+/* What the character is about to do. */
 typedef struct _merc_Target {
     uint32_t attack_cn;
-    uint32_t goto_x;
-    uint32_t goto_y;
     uint32_t misc_action;
     uint32_t misc_target1;
     uint32_t misc_target2;
+    bool has_walk;
+    merc_Walk walk; /* the tile it walks to, (0, 0) too; absent = it walks nowhere */
 } merc_Target;
 
 /* What else changed in a tick, each part only when it did. */
@@ -833,6 +839,7 @@ extern "C" {
 
 
 
+
 #define merc_Tile_ch_mark_ENUMTYPE merc_QuestMark
 
 
@@ -902,7 +909,8 @@ extern "C" {
 #define merc_Hand_init_default                   {0, 0, 0}
 #define merc_Points_init_default                 {0, 0, 0}
 #define merc_Wealth_init_default                 {0, 0, 0}
-#define merc_Target_init_default                 {0, 0, 0, 0, 0, 0}
+#define merc_Walk_init_default                   {0, 0}
+#define merc_Target_init_default                 {0, 0, 0, 0, false, merc_Walk_init_default}
 #define merc_Status_init_default                 {false, 0, false, 0, false, 0, false, 0, false, 0, false, merc_Points_init_default, false, merc_Wealth_init_default, false, merc_Target_init_default}
 #define merc_PlaySound_init_default              {0, 0, 0}
 #define merc_TileCharacter_init_default          {0, 0, 0}
@@ -970,7 +978,8 @@ extern "C" {
 #define merc_Hand_init_zero                      {0, 0, 0}
 #define merc_Points_init_zero                    {0, 0, 0}
 #define merc_Wealth_init_zero                    {0, 0, 0}
-#define merc_Target_init_zero                    {0, 0, 0, 0, 0, 0}
+#define merc_Walk_init_zero                      {0, 0}
+#define merc_Target_init_zero                    {0, 0, 0, 0, false, merc_Walk_init_zero}
 #define merc_Status_init_zero                    {false, 0, false, 0, false, 0, false, 0, false, 0, false, merc_Points_init_zero, false, merc_Wealth_init_zero, false, merc_Target_init_zero}
 #define merc_PlaySound_init_zero                 {0, 0, 0}
 #define merc_TileCharacter_init_zero             {0, 0, 0}
@@ -1125,12 +1134,13 @@ extern "C" {
 #define merc_Wealth_gold_tag                     1
 #define merc_Wealth_armor_tag                    2
 #define merc_Wealth_weapon_tag                   3
+#define merc_Walk_x_tag                          1
+#define merc_Walk_y_tag                          2
 #define merc_Target_attack_cn_tag                1
-#define merc_Target_goto_x_tag                   2
-#define merc_Target_goto_y_tag                   3
 #define merc_Target_misc_action_tag              4
 #define merc_Target_misc_target1_tag             5
 #define merc_Target_misc_target2_tag             6
+#define merc_Target_walk_tag                     7
 #define merc_Status_a_hp_tag                     1
 #define merc_Status_a_end_tag                    2
 #define merc_Status_a_mana_tag                   3
@@ -1590,15 +1600,21 @@ X(a, STATIC,   SINGULAR, UINT32,   weapon,            3)
 #define merc_Wealth_CALLBACK NULL
 #define merc_Wealth_DEFAULT NULL
 
+#define merc_Walk_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   x,                 1) \
+X(a, STATIC,   SINGULAR, UINT32,   y,                 2)
+#define merc_Walk_CALLBACK NULL
+#define merc_Walk_DEFAULT NULL
+
 #define merc_Target_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, UINT32,   attack_cn,         1) \
-X(a, STATIC,   SINGULAR, UINT32,   goto_x,            2) \
-X(a, STATIC,   SINGULAR, UINT32,   goto_y,            3) \
 X(a, STATIC,   SINGULAR, UINT32,   misc_action,       4) \
 X(a, STATIC,   SINGULAR, UINT32,   misc_target1,      5) \
-X(a, STATIC,   SINGULAR, UINT32,   misc_target2,      6)
+X(a, STATIC,   SINGULAR, UINT32,   misc_target2,      6) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  walk,              7)
 #define merc_Target_CALLBACK NULL
 #define merc_Target_DEFAULT NULL
+#define merc_Target_walk_MSGTYPE merc_Walk
 
 #define merc_Status_FIELDLIST(X, a) \
 X(a, STATIC,   OPTIONAL, UINT32,   a_hp,              1) \
@@ -1952,6 +1968,7 @@ extern const pb_msgdesc_t merc_Slots_msg;
 extern const pb_msgdesc_t merc_Hand_msg;
 extern const pb_msgdesc_t merc_Points_msg;
 extern const pb_msgdesc_t merc_Wealth_msg;
+extern const pb_msgdesc_t merc_Walk_msg;
 extern const pb_msgdesc_t merc_Target_msg;
 extern const pb_msgdesc_t merc_Status_msg;
 extern const pb_msgdesc_t merc_PlaySound_msg;
@@ -2022,6 +2039,7 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Hand_fields &merc_Hand_msg
 #define merc_Points_fields &merc_Points_msg
 #define merc_Wealth_fields &merc_Wealth_msg
+#define merc_Walk_fields &merc_Walk_msg
 #define merc_Target_fields &merc_Target_msg
 #define merc_Status_fields &merc_Status_msg
 #define merc_PlaySound_fields &merc_PlaySound_msg
@@ -2102,8 +2120,8 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_StatValue_size                      36
 #define merc_Stat_size                           12
 #define merc_Stats_size                          382
-#define merc_Status_size                         108
-#define merc_Target_size                         36
+#define merc_Status_size                         110
+#define merc_Target_size                         38
 #define merc_TickReply_size                      6
 #define merc_TileCharacter_size                  18
 #define merc_TileDecor_size                      18
@@ -2114,6 +2132,7 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Turn_size                           12
 #define merc_Use_size                            12
 #define merc_UserData_size                       239
+#define merc_Walk_size                           12
 #define merc_Wealth_size                         18
 #define merc_Wind_size                           12
 #define merc_ZoneEffect_size                     12

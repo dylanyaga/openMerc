@@ -248,9 +248,9 @@ TEST_CASE("draw list: what the player is about to do is marked where he does it"
     here.ch_nr = 77;
     here.ch_id = 9;
     CHECK(at_tile(x, y) == "");
-    pl.goto_x = here.x, pl.goto_y = here.y;
+    pl.walking = true, pl.goto_x = here.x, pl.goto_y = here.y;
     CHECK(at_tile(x, y) == std::to_string(picture(Picture::mark_goto)));
-    pl.goto_x = pl.goto_y = 0;
+    pl.walking = false;
     pl.attack_cn = 77;
     CHECK(at_tile(x, y) == std::to_string(picture(Picture::mark_attack)));
     pl.attack_cn = 0;
@@ -266,22 +266,22 @@ TEST_CASE("draw list: what the player is about to do is marked where he does it"
     CHECK(at_tile(x + 1, y) == "");
 }
 
-TEST_CASE("draw list: who walks nowhere has no mark at the map's edge, where his last target's row begins")
+TEST_CASE("draw list: who walks nowhere has no mark, and the map's corner is a place to walk to like any other")
 {
     cmap *t = fresh_map();
     const int x = 5, y = 7;
-    cmap &edge = t[x + y * MAPX];
+    cmap &corner = t[x + y * MAPX];
     cplayer &pl = client().world.pl;
     KnownSprites sprites;
 
     sprites.own().read();
-    edge.x = 0, edge.y = 44;
-    pl.goto_x = 0, pl.goto_y = 44; /* what the server tells when a walk to 29, 44 is over */
-    CHECK(at_tile(x, y) == "");
-    edge.x = 1;
-    pl.goto_x = 1;
-    CHECK(at_tile(x, y) == std::to_string(picture(Picture::mark_goto)));
+    corner.x = corner.y = 0;
     pl.goto_x = pl.goto_y = 0;
+    pl.walking = false;
+    CHECK(at_tile(x, y) == "");
+    pl.walking = true;
+    CHECK(at_tile(x, y) == std::to_string(picture(Picture::mark_goto)));
+    pl.walking = false;
 }
 
 TEST_CASE("draw list: wounds, death and a tomb lie over the character, a death without one on the tile")

@@ -224,7 +224,7 @@ pattern = '(?:->|\.)(?:goto_[xy]|walking)\b'
 instead = "c.walk_to(x, y), c.stop_walking(), c.is_walking(); (0, 0) is a tile like any other. Left are the one place that takes the step and the client's copy"
 [rule.allowed]
 "src/game/npc/driver_generic.cpp" = 2
-"src/game/session/view_sync.cpp" = 10
+"src/game/session/view_sync.cpp" = 13
 
 # The tests say what a rule does on a small world of their own (tests/fixture.h).
 

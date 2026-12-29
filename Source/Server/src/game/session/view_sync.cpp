@@ -759,20 +759,24 @@ struct Delta {
     /* what it is doing: attack target, walk target, misc action */
     void target()
     {
-        if (ch->attack_cn != cpl->attack_cn || ch->goto_x != cpl->goto_x || ch->goto_y != cpl->goto_y ||
-            ch->misc_action != cpl->misc_action || ch->misc_target1 != cpl->misc_target1 ||
+        if (ch->attack_cn != cpl->attack_cn || ch.is_walking() != cpl->walking || ch->goto_x != cpl->goto_x ||
+            ch->goto_y != cpl->goto_y || ch->misc_action != cpl->misc_action || ch->misc_target1 != cpl->misc_target1 ||
             ch->misc_target2 != cpl->misc_target2) {
             /* cpl keeps the 16-bit values sent (as the old chained casts did) */
             cpl->attack_cn = (unsigned short)ch->attack_cn;
+            cpl->walking = ch.is_walking();
             cpl->goto_x = (unsigned short)ch->goto_x;
             cpl->goto_y = (unsigned short)ch->goto_y;
             cpl->misc_action = (unsigned short)ch->misc_action;
             cpl->misc_target1 = (unsigned short)ch->misc_target1;
             cpl->misc_target2 = (unsigned short)ch->misc_target2;
             status.has_target = true;
-            status.target = {(unsigned short)cpl->attack_cn,    (unsigned short)cpl->goto_x,
-                             (unsigned short)cpl->goto_y,       (unsigned short)cpl->misc_action,
-                             (unsigned short)cpl->misc_target1, (unsigned short)cpl->misc_target2};
+            status.target.attack_cn = (uint32_t)cpl->attack_cn;
+            status.target.has_walk = cpl->walking;
+            status.target.walk = {(uint32_t)cpl->goto_x, (uint32_t)cpl->goto_y};
+            status.target.misc_action = (uint32_t)cpl->misc_action;
+            status.target.misc_target1 = (uint32_t)cpl->misc_target1;
+            status.target.misc_target2 = (uint32_t)cpl->misc_target2;
             status_used = true;
         }
     }

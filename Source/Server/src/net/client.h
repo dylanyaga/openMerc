@@ -100,6 +100,7 @@ struct cplayer {
     int citem;
 
     int attack_cn;
+    bool walking;
     int goto_x, goto_y;
     int misc_action, misc_target1, misc_target2;
     int dir;

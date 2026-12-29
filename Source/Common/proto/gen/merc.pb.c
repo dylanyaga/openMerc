@@ -135,6 +135,9 @@ PB_BIND(merc_Points, merc_Points, AUTO)
 PB_BIND(merc_Wealth, merc_Wealth, AUTO)
 
 
+PB_BIND(merc_Walk, merc_Walk, AUTO)
+
+
 PB_BIND(merc_Target, merc_Target, AUTO)
 
 

@@ -20,7 +20,7 @@ package merc;
 // (Not the old 24-bit VERSION of the original wire.)
 enum Protocol {
     PROTOCOL_UNKNOWN = 0;
-    PROTOCOL_VERSION = 9;
+    PROTOCOL_VERSION = 10;
 }
 
 // Client -> server, the first message: who is logging in and what it speaks.
@@ -254,13 +254,15 @@ message Hand { uint32 sprite = 1; uint32 placement = 3; uint32 money = 4; reserv
 
 message Points { uint32 points = 1; uint32 total = 2; uint32 kindred = 3; }
 message Wealth { uint32 gold = 1; uint32 armor = 2; uint32 weapon = 3; }
+message Walk { uint32 x = 1; uint32 y = 2; }
+// What the character is about to do.
 message Target {
     uint32 attack_cn = 1;
-    uint32 goto_x = 2;
-    uint32 goto_y = 3;
+    optional Walk walk = 7; // the tile it walks to, (0, 0) too; absent = it walks nowhere
     uint32 misc_action = 4;
     uint32 misc_target1 = 5;
     uint32 misc_target2 = 6;
+    reserved 2, 3;
 }
 // What else changed in a tick, each part only when it did.
 message Status {

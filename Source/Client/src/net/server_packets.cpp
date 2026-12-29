@@ -366,8 +366,9 @@ void on_status(const merc_Status &st)
     }
     if (st.has_target) {
         pl.attack_cn = (unsigned short)st.target.attack_cn;
-        pl.goto_x = (unsigned short)st.target.goto_x;
-        pl.goto_y = (unsigned short)st.target.goto_y;
+        pl.walking = st.target.has_walk;
+        pl.goto_x = (unsigned short)st.target.walk.x;
+        pl.goto_y = (unsigned short)st.target.walk.y;
         pl.misc_action = (unsigned short)st.target.misc_action;
         pl.misc_target1 = (unsigned short)st.target.misc_target1;
         pl.misc_target2 = (unsigned short)st.target.misc_target2;

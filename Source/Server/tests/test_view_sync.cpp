@@ -718,8 +718,9 @@ TEST_CASE("view sync: the character's values go out when they change, each with 
     CHECK(s->wealth.weapon == 8);
     REQUIRE(s->has_target);
     CHECK(s->target.attack_cn == 55);
-    CHECK(s->target.goto_x == 501);
-    CHECK(s->target.goto_y == 502);
+    REQUIRE(s->target.has_walk);
+    CHECK(s->target.walk.x == 501);
+    CHECK(s->target.walk.y == 502);
     CHECK_FALSE(status_of(rig.step()).has_value()); /* nothing changed: no status */
 
     rig.me->a_hp = 31 * 1000; /* one change tells only itself */
@@ -730,6 +731,30 @@ TEST_CASE("view sync: the character's values go out when they change, each with 
     CHECK_FALSE(s->has_points);
     CHECK_FALSE(s->has_wealth);
     CHECK_FALSE(s->has_target);
+}
+
+TEST_CASE("view sync: a walk is told when it begins and when it is over, to the map's corner like to any other tile")
+{
+    Rig rig;
+
+    rig.step();
+    for (const auto &[x, y] : {std::pair{0, 0}, {0, 44}, {29, 44}}) {
+        INFO("to ", x, ",", y);
+        rig.me.walk_to(x, y);
+        std::optional<merc_Status> s = status_of(rig.step());
+
+        REQUIRE(s);
+        REQUIRE(s->has_target);
+        REQUIRE(s->target.has_walk);
+        CHECK(s->target.walk.x == (unsigned)x);
+        CHECK(s->target.walk.y == (unsigned)y);
+
+        rig.me.stop_walking();
+        s = status_of(rig.step());
+        REQUIRE(s);
+        REQUIRE(s->has_target);
+        CHECK_FALSE(s->target.has_walk);
+    }
 }
 
 TEST_CASE("view sync: an item's frame groups: 0, 1, 2-5, 6-7, 8-15 and 16-20 each stand alone, the rest singly")

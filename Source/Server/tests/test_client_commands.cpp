@@ -133,7 +133,7 @@ struct Messages {
                 {"attack", ask_attack(co), told_so, true, [this, co] { return me.c->attack_cn == co; }},
                 {"mode", ask_mode(2), told_so, true, [this] { return me.c->mode == 2; }},
                 {"move", ask_move(12, 34), told_so, true, [this] { return me.c->goto_x == 12; }},
-                {"reset", ask_reset(), told_so, true, [this] { return me.c->goto_x == 0; }},
+                {"reset", ask_reset(), told_so, true, [this] { return !me.c.is_walking(); }},
                 {"shop", ask_shop((unsigned)co, false, 0), never, true, says("You cannot afford that.")},
         };
     }
@@ -146,7 +146,7 @@ struct Messages {
         me.c->attrib[AT_WILL][ST_MAX] = 50;
         me.c->player.say_count = 0;
         me.c->attack_cn = 0;
-        me.c->goto_x = 99;
+        me.c.walk_to(99, ARENA_Y);
         me.c->skill_nr = 1;
         me.c->use_nr = 1;
         me.c->misc_action = DR_BOW;
@@ -248,22 +248,21 @@ namespace {
 
 /* what a character is about to do */
 struct Doing {
-    int attack, goto_x, action;
+    int attack, walking, goto_x, action;
     unsigned x, y; /* the action's target */
 };
 
 Doing doing(Character c)
 {
-    return {(int)c->attack_cn, (int)c->goto_x, (int)c->misc_action, (unsigned)c->misc_target1,
-            (unsigned)c->misc_target2};
+    return {(int)c->attack_cn,         c.is_walking(),           (int)c->goto_x, (int)c->misc_action,
+            (unsigned)c->misc_target1, (unsigned)c->misc_target2};
 }
 
 /* busy with everything at once, and following someone */
 void be_busy(Character c)
 {
     c->attack_cn = 77;
-    c->goto_x = 5;
-    c->goto_y = 6;
+    c.walk_to(5, 6);
     c->misc_action = DR_WAVE;
     c->misc_target1 = c->misc_target2 = 0;
     c->cerrno = 9;
@@ -285,14 +284,15 @@ TEST_CASE("orders: each one takes the place of what the player was doing, and st
         merc_Envelope m;
         Doing want;
     } rows[] = {
-            {"move", ask_move(12, 34), {0, 12, 0, 0, 0}},
-            {"reset", ask_reset(), {0, 0, 0, 0, 0}},
-            {"turn", ask_turn(12, 34), {0, 0, DR_TURN, 12, 34}},
-            {"drop", ask_drop(12, 34), {0, 0, DR_DROP, 12, 34}},
-            {"pick up", ask_pickup(12, 34), {0, 0, DR_PICKUP, 12, 34}},
-            {"use", ask_use(12, 34), {0, 0, DR_USE, 12, 34}},
-            {"give", ask_give(other.nr()), {0, 0, DR_GIVE, (unsigned)other.nr(), 0}},
-            {"attack", ask_attack(other.nr()), {other.nr(), 0, 0, 0, 0}},
+            {"move", ask_move(12, 34), {0, 1, 12, 0, 0, 0}},
+            {"move to the corner", ask_move(0, 0), {0, 1, 0, 0, 0, 0}},
+            {"reset", ask_reset(), {0, 0, 0, 0, 0, 0}},
+            {"turn", ask_turn(12, 34), {0, 0, 0, DR_TURN, 12, 34}},
+            {"drop", ask_drop(12, 34), {0, 0, 0, DR_DROP, 12, 34}},
+            {"pick up", ask_pickup(12, 34), {0, 0, 0, DR_PICKUP, 12, 34}},
+            {"use", ask_use(12, 34), {0, 0, 0, DR_USE, 12, 34}},
+            {"give", ask_give(other.nr()), {0, 0, 0, DR_GIVE, (unsigned)other.nr(), 0}},
+            {"attack", ask_attack(other.nr()), {other.nr(), 0, 0, 0, 0, 0}},
     };
 
     for (const auto &r : rows) {
@@ -301,6 +301,7 @@ TEST_CASE("orders: each one takes the place of what the player was doing, and st
         me.send(r.m);
         const Doing got = doing(me.c);
         CHECK(got.attack == r.want.attack);
+        CHECK(got.walking == r.want.walking);
         CHECK(got.goto_x == r.want.goto_x);
         CHECK(got.action == r.want.action);
         CHECK(got.x == r.want.x);

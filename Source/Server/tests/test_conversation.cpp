@@ -149,8 +149,7 @@ TEST_CASE("NPC chat: its stop word makes it forget its enemies and what it was d
             t.npc->npc_state.enemies[n] = 40 + n;
         }
         t.npc->attack_cn = 40;
-        t.npc->goto_x = 5;
-        t.npc->goto_y = 6;
+        t.npc.walk_to(5, 6);
         t.npc->misc_action = DR_USE;
         t.npc->npc_state.invisible_attack = 1;
         t.npc->npc_state.stop_time = 0;
@@ -172,7 +171,7 @@ TEST_CASE("NPC chat: its stop word makes it forget its enemies and what it was d
     CHECK(t.says("Peace").empty()); /* it has nothing to say to that */
     CHECK(enemies() == 0);
     CHECK(t.npc->attack_cn == 0);
-    CHECK(t.npc->goto_x == 0);
+    CHECK_FALSE(t.npc.is_walking());
     CHECK(t.npc->goto_y == 0);
     CHECK(t.npc->misc_action == 0);
     CHECK(t.npc->npc_state.invisible_attack == 0);
@@ -487,8 +486,7 @@ struct Companion : Chat {
             npc->npc_state.enemies[n] = 4000 + n;
         }
         npc->attack_cn = 4000;
-        npc->goto_x = 5;
-        npc->goto_y = 6;
+        npc.walk_to(5, 6);
         npc->misc_action = DR_USE;
         npc->npc_state.invisible_attack = 1;
         npc->npc_state.stop_time = 0;
@@ -508,7 +506,7 @@ struct Companion : Chat {
     }
     bool dropped_all()
     {
-        return enemies() == 0 && !npc->attack_cn && !npc->goto_x && !npc->goto_y && !npc->misc_action;
+        return enemies() == 0 && !npc->attack_cn && !npc.is_walking() && !npc->misc_action;
     }
     bool still_busy()
     {

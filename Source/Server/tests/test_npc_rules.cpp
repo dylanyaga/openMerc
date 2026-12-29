@@ -146,11 +146,10 @@ TEST_CASE("high driver: a panicking NPC with nobody to fight walks off a few ste
     CHECK(high(c));
     CHECK(abs(c->goto_x - c->x) <= 5);
     CHECK(abs(c->goto_y - c->y) <= 5);
-    CHECK(c->goto_x != 0);
+    CHECK(c.is_walking());
 
     /* already walking somewhere: it keeps going */
-    c->goto_x = 123;
-    c->goto_y = 456;
+    c.walk_to(123, 456);
     CHECK_FALSE(high(c));
     CHECK(c->goto_x == 123);
     CHECK(c->goto_y == 456);
@@ -198,8 +197,7 @@ TEST_CASE("a turn: an NPC whose time is up goes nowhere any more")
             c->npc.die_at = 49999;
         }
         c->dir = DX_RIGHT;
-        c->goto_x = ARENA_X + 5;
-        c->goto_y = ARENA_Y;
+        c.walk_to(ARENA_X + 5, ARENA_Y);
         c.follow_orders();
         CHECK(c->used == (ghost ? USE_ACTIVE : USE_EMPTY));
         CHECK(c.is_body() == ghost);
@@ -772,7 +770,7 @@ TEST_CASE("following: nobody to follow: a number out of range, a leader near the
 
     walking(far, ARENA_X + 90, ARENA_Y, DX_UP);
     CHECK_FALSE(c.follow_step(far));
-    CHECK(c->goto_x == 0);
+    CHECK_FALSE(c.is_walking());
 }
 
 TEST_CASE("following: a ghost companion follows its master even out of sight")
@@ -809,12 +807,12 @@ TEST_CASE("following: when the tile behind is taken it takes the next free one a
         CHECK(c.follow_step(leader));
         CHECK(c->goto_x == bx + o[0]);
         CHECK(c->goto_y == by + o[1]);
-        c->goto_x = c->goto_y = 0;
+        c.stop_walking();
         Tile::at(bx + o[0], by + o[1])->flags |= MF_MOVEBLOCK;
         n++;
     }
     CHECK_FALSE(c.follow_step(leader));
-    CHECK(c->goto_x == 0);
+    CHECK_FALSE(c.is_walking());
 }
 
 TEST_CASE("following: standing where it should, it turns to face as the leader does, then idles")
@@ -872,7 +870,7 @@ TEST_CASE("high driver: an NPC following someone walks after them and runs when 
     CHECK(c->goto_y == ARENA_Y + 12);
 
     CHECK(c->npc_state.job_priority == 2); /* |515 - 510| + |515 - 510| = 10: far, so it hurries */
-    c->goto_x = c->goto_y = 0;
+    c.stop_walking();
 
     /* nine tiles away along the row is far too */
     Character row = make_player({.name = "Row", .x = ARENA_X + 19, .y = ARENA_Y + 9});
@@ -884,13 +882,13 @@ TEST_CASE("high driver: an NPC following someone walks after them and runs when 
     CHECK(high(c));
     CHECK(c->npc_state.job_priority == 2);
 
-    c->goto_x = c->goto_y = 0;
+    c.stop_walking();
     row->x = ARENA_X + 13; /* near */
     walking(row, ARENA_X + 13, ARENA_Y + 9, DX_UP);
     CHECK(high(c));
     CHECK(c->npc_state.job_priority == 1);
 
-    c->goto_x = c->goto_y = 0;
+    c.stop_walking();
     c->attack_cn = (unsigned short)leader.nr();
     CHECK_FALSE(high(c));
 }
@@ -904,12 +902,12 @@ TEST_CASE("high driver: a daylight keeper switches its lamp on when it is dark a
 
     c->npc.daylight = FIXTURE_ITEM_TEMPLATE;
     globals()->dlight = 199;
-    c->goto_x = 5;
+    c.walk_to(5, ARENA_Y);
     CHECK(high(c));
     CHECK(c->misc_action == DR_USE);
     CHECK(c->misc_target1 == ARENA_X + 3);
     CHECK(c->misc_target2 == ARENA_Y + 2);
-    CHECK(c->goto_x == 0);
+    CHECK_FALSE(c.is_walking());
     CHECK(c->npc_state.job_priority == 1);
 
     c->misc_action = DR_IDLE;
@@ -999,12 +997,12 @@ TEST_CASE("high driver: a garbage collector goes for a loose item it can reach a
     Item stuff = make_item({.name = "stuff", .x = ARENA_X + 3, .y = ARENA_Y + 1});
 
     c->npc.garbage = 1;
-    c->goto_x = 9;
+    c.walk_to(9, ARENA_Y);
     CHECK(high(c));
     CHECK(c->misc_action == DR_PICKUP);
     CHECK(c->misc_target1 == ARENA_X + 3);
     CHECK(c->misc_target2 == ARENA_Y + 1);
-    CHECK(c->goto_x == 0);
+    CHECK_FALSE(c.is_walking());
     CHECK(c->npc_state.job_priority == 1);
 
     /* not something that cannot be taken */
@@ -1176,18 +1174,18 @@ TEST_CASE("low driver: after a call for help it goes to where the shout came fro
     CHECK(c->goto_y == ARENA_Y + 4 + frust_y(globals()->ticker));
     CHECK(c->npc_state.job_priority == 2);
 
-    c->goto_x = c->goto_y = 0;
+    c.stop_walking();
     c->npc_state.shout_time = 10000 - minutes(2); /* exactly two minutes: over */
     low(c);
-    CHECK(c->goto_x == 0);
+    CHECK_FALSE(c.is_walking());
 
     c->npc_state.shout_time = 0; /* never shouted */
     low(c);
-    CHECK(c->goto_x == 0);
+    CHECK_FALSE(c.is_walking());
     c->npc_state.shout_time = 9999;
     c->npc_state.shout_pos = 0; /* nowhere to go */
     low(c);
-    CHECK(c->goto_x == 0);
+    CHECK_FALSE(c.is_walking());
 }
 
 TEST_CASE("low driver: it goes to where it last saw an enemy for half a minute, at the offset its frustration gives")
@@ -1204,13 +1202,13 @@ TEST_CASE("low driver: it goes to where it last saw an enemy for half a minute, 
     CHECK(c->goto_x == ARENA_X + 2 + frust_x(3));
     CHECK(c->goto_y == ARENA_Y + 5 + frust_y(3));
 
-    c->goto_x = c->goto_y = 0;
+    c.stop_walking();
     c->npc_state.enemy_pos_time = 5000 - seconds(30);
     low(c);
-    CHECK(c->goto_x == 0);
+    CHECK_FALSE(c.is_walking());
     c->npc_state.enemy_pos_time = 0;
     low(c);
-    CHECK(c->goto_x == 0);
+    CHECK_FALSE(c.is_walking());
 }
 
 TEST_CASE("low driver: when hurt below three quarters it rests: nothing below that is done")
@@ -1221,7 +1219,7 @@ TEST_CASE("low driver: when hurt below three quarters it rests: nothing below th
     c->npc.rest_pos = (ARENA_Y + 4) * MAPX + ARENA_X + 4;
     c->a_hp = c->hp[ST_TOTAL] * 750 - 1;
     low(c);
-    CHECK(c->goto_x == 0); /* too tired to walk back */
+    CHECK_FALSE(c.is_walking()); /* too tired to walk back */
     c->a_hp = c->hp[ST_TOTAL] * 750;
     low(c);
     CHECK(c->goto_x == ARENA_X + 4);
@@ -1322,19 +1320,19 @@ TEST_CASE("low driver: a patrol goes to the first stop, then the next one after 
     CHECK(c->npc_state.next_stop == 0);
 
     /* near the stop (less than four tiles): on to the next */
-    c->goto_x = c->goto_y = 0;
+    c.stop_walking();
     game().map.remove(c);
     REQUIRE(c.place_at(ARENA_X + 9, ARENA_Y + 10));
     low(c);
     CHECK(c->npc_state.next_stop == 1);
-    CHECK(c->goto_x == 0);
+    CHECK_FALSE(c.is_walking());
     low(c);
     CHECK(c->goto_x == ARENA_X + 20);
 
     /* after the last one, back to the first */
     game().map.remove(c);
     REQUIRE(c.place_at(ARENA_X + 21, ARENA_Y + 10));
-    c->goto_x = 0;
+    c.stop_walking();
     low(c);
     CHECK(c->npc_state.next_stop == 0);
 }
@@ -1356,10 +1354,10 @@ TEST_CASE("low driver: at a stop it rests as long as the patrol says, and not at
     CHECK(c->npc_state.next_stop == 1);
 
     /* resting: nothing else is done */
-    c->goto_x = 0;
+    c.stop_walking();
     globals()->ticker = 1049;
     low(c);
-    CHECK(c->goto_x == 0);
+    CHECK_FALSE(c.is_walking());
     CHECK(c->npc_state.next_stop == 1);
     globals()->ticker = 1050;
     low(c);
@@ -1411,7 +1409,7 @@ TEST_CASE("low driver: a random walker picks a spot near itself, then waits its 
 
     c->npc.random_walk = 3;
     for (int round = 0; round < 6; round++) {
-        c->goto_x = c->goto_y = 0;
+        c.stop_walking();
         c->npc_state.elapsed = 0;
         low(c);
         CHECK(abs(c->goto_x - c->x) <= 5);
@@ -1421,10 +1419,10 @@ TEST_CASE("low driver: a random walker picks a spot near itself, then waits its 
     }
 
     /* waiting: the count goes down, nothing is chosen */
-    c->goto_x = c->goto_y = 0;
+    c.stop_walking();
     low(c);
     CHECK(c->npc_state.elapsed == 2);
-    CHECK(c->goto_x == 0);
+    CHECK_FALSE(c.is_walking());
 }
 
 TEST_CASE("low driver: a random walker goes only where it can stand and get to; finding nothing in five tries it stays")
@@ -1442,10 +1440,10 @@ TEST_CASE("low driver: a random walker goes only where it can stand and get to; 
     c->npc.random_walk = 3;
     for (int seed = 1; seed <= 200; seed++) {
         srandom(seed);
-        c->goto_x = c->goto_y = 0;
+        c.stop_walking();
         c->npc_state.elapsed = 0;
         low(c);
-        if (c->goto_x) {
+        if (c.is_walking()) {
             went++;
             CHECK(abs(c->goto_x - c->x) <= 1);
             CHECK(abs(c->goto_y - c->y) <= 1);
@@ -1470,10 +1468,10 @@ TEST_CASE("low driver: a random walker at the map's edge stays on the map")
         c->npc.random_walk = 3;
         for (int seed = 1; seed <= 2000; seed++) {
             srandom(seed);
-            c->goto_x = c->goto_y = 0;
+            c.stop_walking();
             c->npc_state.elapsed = 0;
             low(c);
-            if (c->goto_x || c->goto_y) { /* (it may find nothing) */
+            if (c.is_walking()) { /* (it may find nothing) */
                 outside += c->goto_x < 1 || c->goto_x >= MAPX || c->goto_y < 1 || c->goto_y >= MAPY;
                 last_row += c->goto_y == MAPY - 1;
                 last_column += c->goto_x == MAPX - 1;
@@ -1505,16 +1503,16 @@ TEST_CASE("low driver: a random walker too far from its place goes back there, o
     Tile::at(rx, ry)->flags |= MF_MOVEBLOCK;
     for (const auto &t : tries) {
         c->npc_state.elapsed = 0;
-        c->goto_x = c->goto_y = 0;
+        c.stop_walking();
         low(c);
         CHECK(c->goto_x == rx + t[0]);
         CHECK(c->goto_y == ry + t[1]);
         Tile::at(rx + t[0], ry + t[1])->flags |= MF_MOVEBLOCK;
     }
     c->npc_state.elapsed = 0;
-    c->goto_x = c->goto_y = 0;
+    c.stop_walking();
     low(c);
-    CHECK(c->goto_x == 0); /* nowhere free: it stays */
+    CHECK_FALSE(c.is_walking()); /* nowhere free: it stays */
 }
 
 TEST_CASE("low driver: it walks to its resting place and faces its direction there")
@@ -1530,7 +1528,7 @@ TEST_CASE("low driver: it walks to its resting place and faces its direction the
     CHECK(c->npc_state.job_priority == 0);
 
     /* with some frustration, the offset around the place */
-    c->goto_x = 0;
+    c.stop_walking();
     c->npc_state.frustration = 1;
     low(c);
     CHECK(c->goto_x == ARENA_X + 5 + frust_x(1));
@@ -1557,7 +1555,7 @@ TEST_CASE("low driver: at its place it turns to face the rest direction, and idl
         CHECK(c->misc_action == DR_TURN);
         CHECK(c->misc_target1 == ARENA_X + r.tx);
         CHECK(c->misc_target2 == ARENA_Y + r.ty);
-        CHECK(c->goto_x == 0);
+        CHECK_FALSE(c.is_walking());
     }
 
     BlankWorld w;
@@ -2723,7 +2721,7 @@ TEST_CASE("shouts: an NPC with the same help code runs to the call, forgetting w
     Character caller = make_npc({.name = "Caller", .x = ARENA_X + 6});
 
     npc->npc.help_code = 9;
-    npc->goto_x = 4;
+    npc.walk_to(4, ARENA_Y);
     npc->misc_action = DR_USE;
     copy_text(npc->npc.say_rescue, "I am coming, %s!");
     Listener ear(MAXPLAYER - 1);
@@ -2735,7 +2733,7 @@ TEST_CASE("shouts: an NPC with the same help code runs to the call, forgetting w
     CHECK(has(all_told(ear), "I am coming, Caller!"));
     CHECK(npc->npc_state.shout_pos == (ARENA_Y + 1) * MAPX + ARENA_X + 6);
     CHECK(npc->npc_state.shout_time == 777);
-    CHECK(npc->goto_x == 0);
+    CHECK_FALSE(npc.is_walking());
     CHECK(npc->misc_action == 0);
     CHECK(npc->any.awake == minutes(1));
 
@@ -2849,11 +2847,11 @@ TEST_CASE("seeing someone: an enemy it has noted is attacked at once, unless it 
 
         m.npc.as_npc().make_enemy(m.pl, 1);
         m.npc->attack_cn = 0;
-        m.npc->goto_x = 9;
+        m.npc.walk_to(9, ARENA_Y);
         m.npc->npc_state.job_priority = 0;
         CHECK(m.see() == 1);
         CHECK(m.npc->attack_cn == m.pl.nr());
-        CHECK(m.npc->goto_x == 0);
+        CHECK_FALSE(m.npc.is_walking());
         CHECK(m.npc->npc_state.job_priority == 2);
     }
     Meeting n;
@@ -3445,7 +3443,7 @@ TEST_CASE("Grolmy: all she does is decided in her high driver; the low one adds 
 
     g->npc.random_walk = 3; /* what any other NPC would do with this */
     npc_brain(NSP_STUNRUN).low(g.as_npc());
-    CHECK(g->goto_x == 0);
+    CHECK_FALSE(g.is_walking());
     CHECK(g->misc_action == 0);
 }
 
@@ -3457,8 +3455,7 @@ TEST_CASE("Grolmy: every turn she is awake and her old orders are cleared")
     g->use_nr = 3;
     g->skill_nr = 4;
     g->attack_cn = 5;
-    g->goto_x = 6;
-    g->goto_y = 7;
+    g.walk_to(6, 7);
     g->misc_action = 8;
     g->cerrno = 9;
     g->any.awake = 0;
@@ -3468,7 +3465,7 @@ TEST_CASE("Grolmy: every turn she is awake and her old orders are cleared")
     CHECK(g->use_nr == 0);
     CHECK(g->skill_nr == 0);
     CHECK(g->attack_cn == 0);
-    CHECK(g->goto_x == 0);
+    CHECK_FALSE(g.is_walking());
     CHECK(g->misc_action == 0);
     CHECK(g->cerrno == 0);
 }
@@ -3588,7 +3585,7 @@ TEST_CASE("Grolmy: a blocked way costs her, so she takes the free one")
     }
     stunrun_high(g);
     CHECK(g->goto_y != ARENA_Y + 9);
-    CHECK(g->goto_x + g->goto_y != 0);
+    CHECK(g.is_walking());
 }
 
 TEST_CASE("Grolmy: with nowhere to run she turns on whoever attacked her")
@@ -3608,7 +3605,7 @@ TEST_CASE("Grolmy: with nowhere to run she turns on whoever attacked her")
     }
     stunrun_high(g);
     CHECK(g->attack_cn == foe.nr());
-    CHECK(g->goto_x == 0);
+    CHECK_FALSE(g.is_walking());
 }
 
 TEST_CASE("Grolmy: she stuns the one she most wants to, with a delay before she helps or stuns again")
@@ -3703,7 +3700,7 @@ struct OpenField {
     std::pair<int, int> runs()
     {
         stunrun_high(g);
-        return g->goto_x ? std::pair{g->goto_x - X, g->goto_y - Y} : std::pair{0, 0};
+        return g.is_walking() ? std::pair{g->goto_x - X, g->goto_y - Y} : std::pair{0, 0};
     }
 };
 
@@ -3790,7 +3787,7 @@ TEST_CASE("Grolmy: an attacker she cannot stun makes her run, one she can she st
             f.attacked_by(foe);
             f.runs();
             CHECK(cast(f.g).skill == (resist ? 0 : SK_STUN));
-            CHECK((f.g->goto_x != 0) == (resist != 0));
+            CHECK(f.g.is_walking() == (resist != 0));
         }
     }
 }
@@ -3805,7 +3802,7 @@ TEST_CASE("Grolmy: an enemy right beside her she stuns when she can, else she ru
         f.knows(0, foe);
         f.runs();
         CHECK(cast(f.g).skill == (resist ? 0 : SK_STUN));
-        CHECK((f.g->goto_x != 0) == (resist != 0));
+        CHECK(f.g.is_walking() == (resist != 0));
     }
 }
 
@@ -3902,7 +3899,7 @@ TEST_CASE("Grolmy: without mana she thinks of running before anything else")
             f.g->a_mana = f.g->mana[ST_TOTAL] * 124;
         }
         f.runs();
-        CHECK((f.g->goto_x != 0) == tired);
+        CHECK(f.g.is_walking() == tired);
         CHECK((cast(f.g).skill == SK_STUN) == !tired);
     }
 }
@@ -3994,12 +3991,12 @@ TEST_CASE(
     /* beyond x = 232 she waits ten seconds between steps */
     game().map.remove(g);
     REQUIRE(g.place_at(240, 330));
-    g->goto_x = 0;
+    g.stop_walking();
     stunrun_high(g);
     CHECK(StunrunData(g).slowtime() == globals()->ticker);
-    g->goto_x = 0;
+    g.stop_walking();
     stunrun_high(g);
-    CHECK(g->goto_x == 0); /* waiting */
+    CHECK_FALSE(g.is_walking()); /* waiting */
 }
 
 TEST_CASE("Grolmy: near the entrance she turns for home, and home reached she counts a run survived")
@@ -4050,7 +4047,7 @@ TEST_CASE("city attackers: being hit or seeing a fight changes nothing; seeing s
     Character far = make_player({.name = "Far", .x = ARENA_X + 90});
 
     c->attack_cn = 0; /* placing the players beside it made it notice them */
-    c->goto_x = 0;
+    c.stop_walking();
     CHECK(npc_brain(NSP_CITYATTACK).on_got_hit(c.as_npc(), a, 5));
     CHECK(c->attack_cn == 0);
     CHECK(npc_brain(NSP_CITYATTACK).on_got_miss(c.as_npc(), a));
@@ -4060,10 +4057,10 @@ TEST_CASE("city attackers: being hit or seeing a fight changes nothing; seeing s
 
     CHECK(npc_brain(NSP_CITYATTACK).on_see(c.as_npc(), far));
     CHECK(c->attack_cn == 0);
-    c->goto_x = 8;
+    c.walk_to(8, ARENA_Y);
     CHECK(npc_brain(NSP_CITYATTACK).on_see(c.as_npc(), b));
     CHECK(c->attack_cn == b.nr());
-    CHECK(c->goto_x == 0);
+    CHECK_FALSE(c.is_walking());
     CHECK(npc_brain(NSP_CITYATTACK).on_see(c.as_npc(), a)); /* the nearer */
     CHECK(c->attack_cn == a.nr());
     CHECK(npc_brain(NSP_CITYATTACK).on_see(c.as_npc(), b)); /* the farther: no change */
@@ -4143,7 +4140,7 @@ TEST_CASE("city attackers: along their way each stop is walked to until they are
         /* there: on to the next, the failures forgotten */
         game().map.remove(c);
         REQUIRE(c.place_at(r.x + 2, r.y + 2));
-        c->goto_x = 0;
+        c.stop_walking();
         npc_brain(NSP_CITYATTACK).low(c.as_npc());
         CHECK(CityAttackData(c).state() == r.state + 1);
         CHECK(CityAttackData(c).failedmoves() == 0);
@@ -4175,10 +4172,10 @@ TEST_CASE("city attackers: a stop that is blocked is tried again at the tiles ro
         CHECK(c->goto_y == 356 + t[1]);
         Tile::at(447 + t[0], 356 + t[1])->flags |= MF_MOVEBLOCK;
     }
-    c->goto_x = 0;
+    c.stop_walking();
     CityAttackData(c).set_failedmoves(3);
     npc_brain(NSP_CITYATTACK).low(c.as_npc());
-    CHECK(c->goto_x == 0); /* none is free: it begins anew */
+    CHECK_FALSE(c.is_walking()); /* none is free: it begins anew */
     CHECK(CityAttackData(c).failedmoves() == 0);
 }
 
@@ -5070,10 +5067,10 @@ TEST_CASE("following: a player's own step suspends it for fifteen seconds")
     pl->any.follow_suspend = 1000;
     globals()->ticker = 1000 + seconds(15) - 1;
     pl.follow_orders();
-    CHECK(pl->goto_x == 0);
+    CHECK_FALSE(pl.is_walking());
     globals()->ticker = 1000 + seconds(15);
     pl.follow_orders();
-    CHECK(pl->goto_x != 0);
+    CHECK(pl.is_walking());
 }
 
 TEST_CASE("making an enemy: one of more than twenty-five times its experience and 500 is left alone unless he attacked")

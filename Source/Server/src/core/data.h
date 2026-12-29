@@ -319,7 +319,8 @@ struct character {
     unsigned short skill_nr;      // skill to use/spell to cast, will cast if set (prio 2)
     unsigned short skill_target1; // target for skills/spells
     unsigned short skill_target2; // target for skills/spells
-    unsigned short goto_x;        // will goto x,y if set (prio 3)
+    unsigned char walking;        // will walk to goto_x,goto_y if set (prio 3): walk_to(), stop_walking()
+    unsigned short goto_x;        // any tile, (0, 0) too; means nothing while walking is 0
     unsigned short goto_y;
     unsigned short use_nr; // will use worn item nr if set (prio 1)
 

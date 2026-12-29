@@ -171,7 +171,7 @@ bool Character::transfer_to(int x, int y) const
     cn->status = 0;
     cn->attack_cn = 0;
     cn->skill_nr = 0;
-    cn->goto_x = 0;
+    cn.stop_walking();
 
     game().map.remove(cn);
 

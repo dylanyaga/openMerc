@@ -43,7 +43,7 @@
 static void new_order(Character ch)
 {
     ch->attack_cn = 0;
-    ch->goto_x = 0;
+    ch.stop_walking();
     ch->misc_action = 0;
     ch->cerrno = 0;
     ch->any.follow_suspend = globals()->ticker;
@@ -65,8 +65,7 @@ static void do_move(Connection &c, int x, int y)
     Character ch(c.usnr);
 
     new_order(ch);
-    ch->goto_x = x;
-    ch->goto_y = y;
+    ch.walk_to(x, y);
 }
 
 static void do_reset(Connection &c)

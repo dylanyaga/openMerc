@@ -1004,7 +1004,8 @@ TEST_CASE("leaving: he is off the map with his light and forgets all he was doin
     c->escape_timer = 9;
     c->enemy[0] = c->enemy[3] = 77;
     c->attack_cn = 77;
-    c->skill_nr = c->goto_x = c->use_nr = c->misc_action = c->stunned = c->retry = 1;
+    c->skill_nr = c->use_nr = c->misc_action = c->stunned = c->retry = 1;
+    c.walk_to(1, 1);
     c->player.afk = 1;
     c->player.group_members[0] = c->player.group_members[GROUP_MEMBERS - 1] = 77;
     c->any.following = c->any.follow_suspend = c->any.queued_spells = 1;
@@ -1028,7 +1029,7 @@ TEST_CASE("leaving: he is off the map with his light and forgets all he was doin
     CHECK(c->enemy[3] == 0);
     CHECK(c->attack_cn == 0);
     CHECK(c->skill_nr == 0);
-    CHECK(c->goto_x == 0);
+    CHECK_FALSE(c.is_walking());
     CHECK(c->use_nr == 0);
     CHECK(c->misc_action == 0);
     CHECK(c->stunned == 0);

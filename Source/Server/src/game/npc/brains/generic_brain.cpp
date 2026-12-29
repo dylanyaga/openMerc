@@ -223,7 +223,7 @@ bool goes_for_known_enemy(Npc npc, Character other)
         return false;
     }
     npc->attack_cn = other.nr();
-    npc->goto_x = 0; /* no more patrol */
+    npc.stop_walking(); /* no more patrol */
     npc->npc_state.job_priority = 2;
     return true;
 }
@@ -446,7 +446,7 @@ int GenericBrain::on_shout(Npc npc, Character shouter, int code, int x, int y) c
     npc->npc_state.shout_pos = XY2M(x, y);
     npc->npc_state.shout_time = globals()->ticker;
     npc.say_text(SAY_RESCUE, shouter->name);
-    npc->goto_x = 0;
+    npc.stop_walking();
     npc->misc_action = 0;
     return 1;
 }
@@ -472,7 +472,7 @@ void set_out(Npc npc, int what, Tile where)
     npc->misc_action = what;
     npc->misc_target1 = where.x();
     npc->misc_target2 = where.y();
-    npc->goto_x = 0;
+    npc.stop_walking();
     npc->npc_state.job_priority = 1;
 }
 
@@ -634,11 +634,13 @@ bool help_friend(Npc npc)
 /* attacked by someone invisible: walk somewhere */
 bool panic_walk(Npc npc)
 {
-    if (!npc->npc_state.invisible_attack || npc->attack_cn || npc->goto_x) {
+    if (!npc->npc_state.invisible_attack || npc->attack_cn || npc.is_walking()) {
         return false;
     }
-    npc->goto_x = npc->x + 5 - RANDOM(10);
-    npc->goto_y = npc->y + 5 - RANDOM(10);
+    const int x = npc->x + 5 - RANDOM(10);
+    const int y = npc->y + 5 - RANDOM(10);
+
+    npc.walk_to(x, y);
     return true;
 }
 
@@ -804,8 +806,9 @@ bool answer_shout(Npc npc)
         !npc->npc_state.shout_pos) {
         return false;
     }
-    npc->goto_x = near_x(npc->npc_state.shout_pos, globals()->ticker);
-    npc->goto_y = near_y(npc->npc_state.shout_pos, globals()->ticker);
+    const int where = npc->npc_state.shout_pos;
+
+    npc.walk_to(near_x(where, globals()->ticker), near_y(where, globals()->ticker));
     npc->npc_state.job_priority = 2;
     return true;
 }
@@ -816,8 +819,9 @@ bool seek_enemy(Npc npc)
     if (!npc->npc_state.enemy_pos_time || npc->npc_state.enemy_pos_time + seconds(30) <= globals()->ticker) {
         return false;
     }
-    npc->goto_x = near_x(npc->npc_state.enemy_pos, npc->npc_state.frustration);
-    npc->goto_y = near_y(npc->npc_state.enemy_pos, npc->npc_state.frustration);
+    const int where = npc->npc_state.enemy_pos, frustration = npc->npc_state.frustration;
+
+    npc.walk_to(near_x(where, frustration), near_y(where, frustration));
     return true;
 }
 
@@ -879,8 +883,7 @@ bool patrol(Npc npc)
     const bool gives_up = npc->npc_state.frustration > 20;
 
     if (!gives_up && abs(npc->x - x) + abs(npc->y - y) >= 4) {
-        npc->goto_x = x;
-        npc->goto_y = y;
+        npc.walk_to(x, y);
         npc->npc_state.job_priority = 0;
         return true;
     }
@@ -900,8 +903,7 @@ bool go_home(Npc npc)
         const Tile t(npc->npc.rest_pos + beside);
 
         if (t.can_enter()) {
-            npc->goto_x = t.x();
-            npc->goto_y = t.y();
+            npc.walk_to(t.x(), t.y());
             return true;
         }
     }
@@ -936,8 +938,7 @@ bool random_walk(Npc npc)
             continue;
         }
         if (Tile::at(x, y).can_enter() && game().visibility.can_go(npc->x, npc->y, x, y)) {
-            npc->goto_x = x;
-            npc->goto_y = y;
+            npc.walk_to(x, y);
             return true;
         }
     }
@@ -956,8 +957,7 @@ bool go_to_rest(Npc npc)
 
     npc->npc_state.job_priority = 0;
     if (npc->x != x || npc->y != y) {
-        npc->goto_x = x;
-        npc->goto_y = y;
+        npc.walk_to(x, y);
         return true;
     }
     if (npc->dir != npc->npc.rest_dir) {

@@ -966,6 +966,14 @@ static const char *const migrations[] = {
         "  id   INTEGER PRIMARY KEY CHECK (id BETWEEN 1 AND 65535),"
         "  name TEXT NOT NULL UNIQUE CHECK (length(name)>0)"
         ") STRICT;",
+
+        /* 38: whether a character walks. Until now goto_x 0 said that it does not, and goto_y kept its last value */
+        "ALTER TABLE characters ADD COLUMN walking INTEGER NOT NULL DEFAULT 0;"
+        "ALTER TABLE char_templates ADD COLUMN walking INTEGER NOT NULL DEFAULT 0;"
+        "UPDATE characters SET walking = 1 WHERE goto_x <> 0;"
+        "UPDATE characters SET goto_y = 0 WHERE goto_x = 0;"
+        "UPDATE char_templates SET walking = 1 WHERE goto_x <> 0;"
+        "UPDATE char_templates SET goto_y = 0 WHERE goto_x = 0;",
 };
 
 int db_schema_version(void)

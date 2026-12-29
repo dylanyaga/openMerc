@@ -94,8 +94,7 @@ static int npc_moveto(Character cn, int x, int y)
             return false;
         }
         data.set_failedmoves(failed + 1);
-        cn->goto_x = to_x;
-        cn->goto_y = to_y;
+        cn.walk_to(to_x, to_y);
         return true;
     };
 

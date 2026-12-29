@@ -159,6 +159,7 @@ constexpr size_t elem_bytes(Elem e)
     X(skill_nr, skill_nr, num, u16, 1, 0)                                                                              \
     X(skill_target1, skill_target1, num, u16, 1, 0)                                                                    \
     X(skill_target2, skill_target2, num, u16, 1, 0)                                                                    \
+    X(walking, walking, num, u8, 1, 0)                                                                                 \
     X(goto_x, goto_x, num, u16, 1, 0)                                                                                  \
     X(goto_y, goto_y, num, u16, 1, 0)                                                                                  \
     X(use_nr, use_nr, num, u16, 1, 0)                                                                                  \

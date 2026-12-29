@@ -76,7 +76,7 @@ void forget_orders(Npc npc)
         enemy = 0;
     }
     npc->attack_cn = 0;
-    npc->goto_x = npc->goto_y = 0;
+    npc.stop_walking();
     npc->misc_action = 0;
 }
 
@@ -140,9 +140,11 @@ void Conversation::answer_stop(Npc npc, Character speaker, const char *text, con
 void Conversation::answer_move(Npc npc, Character speaker, const char *text, const KnowledgeAnswer &answer)
 {
     if (obeys(npc, speaker)) {
+        const int x = npc->x + 4 - RANDOM(9);
+        const int y = npc->y + 4 - RANDOM(9);
+
         npc->attack_cn = 0;
-        npc->goto_x = npc->x + 4 - RANDOM(9);
-        npc->goto_y = npc->y + 4 - RANDOM(9);
+        npc.walk_to(x, y);
         npc->misc_action = 0;
 
         npc.speak("Yes master %s!", speaker->name);

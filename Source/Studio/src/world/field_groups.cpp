@@ -160,6 +160,7 @@ const Row CHARACTER_ROWS[] = {
         {"toy", FieldGroup::Runtime},
         {"frx", FieldGroup::Runtime},
         {"fry", FieldGroup::Runtime},
+        {"walking", FieldGroup::Runtime},
         {"goto_x", FieldGroup::Runtime},
         {"goto_y", FieldGroup::Runtime},
         {"attack_cn", FieldGroup::Runtime},

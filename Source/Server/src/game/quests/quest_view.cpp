@@ -169,7 +169,7 @@ void window_at(Character player, Character npc)
     game().net.connection(player->connection).quest_npc = npc.nr();
     if (npc) {
         npc->npc.rest_time = globals()->ticker + minutes(1);
-        npc->goto_x = 0;
+        npc.stop_walking();
     }
 }
 

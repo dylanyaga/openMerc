@@ -216,6 +216,16 @@ instead = "c.hand(): item(), money(), empty(), hold(), clear() (core/entity/hand
 "src/game/characters/creation.cpp" = 4
 "src/game/session/view_sync.cpp" = 2
 
+[[rule]]
+name = "walk"
+files = ["src/**/*.cpp", "src/**/*.h"]
+home = ["src/game/characters/act.cpp"]
+pattern = '(?:->|\.)(?:goto_[xy]|walking)\b'
+instead = "c.walk_to(x, y), c.stop_walking(), c.is_walking(); (0, 0) is a tile like any other. Left are the one place that takes the step and the client's copy"
+[rule.allowed]
+"src/game/npc/driver_generic.cpp" = 2
+"src/game/session/view_sync.cpp" = 10
+
 # The tests say what a rule does on a small world of their own (tests/fixture.h).
 
 [[rule]]

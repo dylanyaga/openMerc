@@ -565,11 +565,11 @@ TEST_CASE("quests: an NPC on his rounds stands still for a minute while he talks
     QuestWorldRig r;
 
     r.quests({kill_rats()});
-    r.giver->goto_x = ARENA_X + 20;
-    r.other->goto_x = ARENA_X + 20;
+    r.giver.walk_to(ARENA_X + 20, ARENA_Y);
+    r.other.walk_to(ARENA_X + 20, ARENA_Y);
     r.me.answers(ask_look(r.giver.nr()));
     r.me.answers(ask_look(r.other.nr())); /* who has none walks on */
-    CHECK(r.giver->goto_x == 0);
+    CHECK_FALSE(r.giver.is_walking());
     CHECK(r.giver->npc.rest_time == globals()->ticker + minutes(1));
     CHECK(r.other->goto_x == ARENA_X + 20);
     CHECK(r.other->npc.rest_time == 0);

@@ -592,12 +592,12 @@ TEST_CASE("transferring characters: to the tile or beside it, else three tiles a
 
     c->status = 5;
     c->attack_cn = 9;
-    c->goto_x = 77;
+    c.walk_to(77, ARENA_Y);
     REQUIRE(c.transfer_to(ARENA_X + 30, ARENA_Y));
     CHECK(c->x == ARENA_X + 30);
     CHECK(c->status == 0);
     CHECK(c->attack_cn == 0);
-    CHECK(c->goto_x == 0);
+    CHECK_FALSE(c.is_walking());
     CHECK(world.map[ARENA_X + ARENA_Y * MAPX].ch == 0u);
     CHECK(world.map[(ARENA_X + 30) + ARENA_Y * MAPX].ch == (unsigned)c.nr());
 
@@ -807,6 +807,7 @@ TEST_CASE("creating characters: the number is the lowest free one, and what it w
     struct character &t = world.char_templates[TEMPLATE];
     t.attack_cn = 7;
     t.skill_nr = 8;
+    t.walking = 1;
     t.goto_x = 9;
     t.use_nr = 10;
     t.misc_action = 11;
@@ -825,7 +826,7 @@ TEST_CASE("creating characters: the number is the lowest free one, and what it w
     CHECK(again.nr() == 1); /* a free number inside the table is used before the end */
     CHECK(again->attack_cn == 0);
     CHECK(again->skill_nr == 0);
-    CHECK(again->goto_x == 0);
+    CHECK_FALSE(again.is_walking());
     CHECK(again->use_nr == 0);
     CHECK(again->misc_action == 0);
     CHECK(again->stunned == 0);

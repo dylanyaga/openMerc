@@ -39,7 +39,7 @@ void stand_still(Character c)
     Tile::at(ARENA_X, ARENA_Y)->ch = (unsigned)c.nr();
     c->status = 0;
     c->speed = 0;
-    c->goto_x = 0;
+    c.stop_walking();
     c->misc_action = DR_IDLE;
 }
 

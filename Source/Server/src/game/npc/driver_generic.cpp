@@ -62,8 +62,7 @@ int Character::follow_step(Character co) const
         return 0;
     }
 
-    cn->goto_x = m % MAPX;
-    cn->goto_y = m / MAPX;
+    cn.walk_to(m % MAPX, m / MAPX);
 
     return 1;
 }
@@ -90,7 +89,7 @@ static void drv_moveto(Character c, int x, int y)
     ret = c.go_to(x, y, 0, 0, 0);
 
     if (ret) {
-        c->goto_x = 0;
+        c.stop_walking();
     }
     if (ret == -1) {
         c->last_action = ERR_FAILED;
@@ -199,7 +198,7 @@ void Character::follow_orders() const
         game().profiler.stop(40, prof);
     }
 
-    if (cn->goto_x) {
+    if (cn.is_walking()) {
         prof = game().profiler.start();
         drv_moveto(cn, cn->goto_x, cn->goto_y);
         game().profiler.stop(36, prof);

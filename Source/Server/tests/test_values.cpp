@@ -826,7 +826,8 @@ TEST_CASE("spells: a recall takes him away when its time is over, and he stops w
         c->flags |= unseen ? CF_INVISIBLE : 0;
         c->status = 17;
         c->attack_cn = 5;
-        c->skill_nr = c->goto_x = c->use_nr = c->misc_action = 6;
+        c->skill_nr = c->use_nr = c->misc_action = 6;
+        c.walk_to(6, 6);
         c->dir = DX_LEFT;
         c.regenerate();
         CHECK(c->x == 700);
@@ -834,7 +835,7 @@ TEST_CASE("spells: a recall takes him away when its time is over, and he stops w
         CHECK(c->status == 0);
         CHECK(c->attack_cn == 0);
         CHECK(c->skill_nr == 0);
-        CHECK(c->goto_x == 0);
+        CHECK_FALSE(c.is_walking());
         CHECK(c->use_nr == 0);
         CHECK(c->misc_action == 0);
         CHECK(c->dir == DX_DOWN);

@@ -550,6 +550,7 @@ TEST_CASE("crystals: what is made comes with its sayings, its walk and its exper
     CHECK(std::string(m->npc.say_kill) == "Yes! Die, %s!");
     CHECK(std::string(m->npc.say_enemy) == "Yahoo! An enemy! Prepare to die, %s!");
     CHECK(std::string(m->npc.say_death) == "Thank you %s! Everything is better than being here.");
+    CHECK(m.is_walking());
     CHECK(m->goto_x >= 128);
     CHECK(m->goto_x < 192);
     CHECK(m->goto_y >= 64);

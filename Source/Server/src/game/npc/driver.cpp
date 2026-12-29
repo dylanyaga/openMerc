@@ -104,7 +104,7 @@ int Npc::make_enemy(Character co, int always) const
     if (!cn->attack_cn || (d1 > d2 && (globals()->flags & GF_CLOSEENEMY)) ||
         (d1 == d2 && (!cc || cc->attack_cn != cn.nr()) && co->attack_cn == cn.nr())) {
         cn->attack_cn = co.nr();
-        cn->goto_x = 0; // cancel goto (patrol) as well
+        cn.stop_walking(); // its patrol too
         cn->npc_state.job_priority = 2;
     }
 

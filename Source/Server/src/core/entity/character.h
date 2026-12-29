@@ -542,6 +542,11 @@ class Character : public Handle<Character, CharId, struct character> {
     void act_drop() const;
     /* doing nothing: others notice it now and then (was act_idle) */
     void act_idle() const;
+    /* from now on it walks to (x, y), a step at a time (go_to()), until it is there or the way is blocked. Every tile is
+       a place to walk to, (0, 0) too: whether it walks at all is asked with is_walking(), never read off the place */
+    void walk_to(int x, int y) const;
+    void stop_walking() const;
+    bool is_walking() const;
     /* it goes nowhere, fights nobody and does nothing from now on */
     void drop_orders() const;
     /* and it is not stunned and has no enemies any more: a body, or somebody who comes back from the dead */

@@ -387,7 +387,9 @@ bool drop_newest(Db &db)
 {
     return db.exec("ALTER TABLE items DROP COLUMN light_colour;"
                    "ALTER TABLE item_templates DROP COLUMN light_colour;" /* 36 */
-                   "DROP TABLE sprites;" /* 37 */);
+                   "DROP TABLE sprites;"                                  /* 37 */
+                   "ALTER TABLE characters DROP COLUMN walking;"
+                   "ALTER TABLE char_templates DROP COLUMN walking;" /* 38 */);
 }
 
 bool passwords_in_clear(Db &db)

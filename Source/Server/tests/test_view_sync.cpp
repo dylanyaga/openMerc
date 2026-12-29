@@ -699,8 +699,7 @@ TEST_CASE("view sync: the character's values go out when they change, each with 
     rig.me->armor = 7;
     rig.me->weapon = 8;
     rig.me->attack_cn = 55;
-    rig.me->goto_x = 501;
-    rig.me->goto_y = 502;
+    rig.me.walk_to(501, 502);
     std::optional<merc_Status> s = status_of(rig.step());
 
     REQUIRE(s);

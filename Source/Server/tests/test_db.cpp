@@ -357,6 +357,35 @@ TEST_CASE("db: a world from before the respawn time gets it: none of its own")
     CHECK(st.integer(0) == 0);
 }
 
+TEST_CASE("db: who was walking when x 0 still meant nowhere goes on, and who was not has no place left over")
+{
+    TempDir d;
+    Db db;
+    std::string msg;
+
+    REQUIRE(db.open((d.path / "world.db").string().c_str(), true));
+    REQUIRE(db_migrate(db, msg));
+    for (const std::string table : {"characters", "char_templates"}) {
+        add_blank_row(db, table.c_str());
+        for (const auto &[before, after] : {std::pair<const char *, const char *>{"29,44", "1:29,44"},
+                                            {"29,0", "1:29,0"},
+                                            {"0,44", "0:0,0"},
+                                            {"0,0", "0:0,0"}}) {
+            INFO(table, " ", before);
+            REQUIRE(db.exec(("UPDATE " + table + " SET (goto_x, goto_y) = (" + before + ");" +
+                             "ALTER TABLE characters DROP COLUMN walking;"
+                             "ALTER TABLE char_templates DROP COLUMN walking;")
+                                    .c_str()));
+            REQUIRE(db.set_user_version(37));
+            REQUIRE(db_migrate(db, msg));
+            Stmt st(db, ("SELECT walking || ':' || goto_x || ',' || goto_y FROM " + table).c_str());
+
+            REQUIRE(st.step());
+            CHECK(st.text(0) == after);
+        }
+    }
+}
+
 TEST_CASE("db: in a world from before the fields a greeting stays one, and a word for the server does not become one")
 {
     for (const auto &[slot, greeting] :

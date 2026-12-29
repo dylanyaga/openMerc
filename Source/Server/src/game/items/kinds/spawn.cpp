@@ -299,8 +299,7 @@ static int use_crystal_sub(Item it)
         m = RANDOM(64) + 128 + (RANDOM(64) + 64) * MAPX;
     } while (!Tile(m).can_enter());
 
-    monster->goto_x = m % MAPX;
-    monster->goto_y = m / MAPX;
+    monster.walk_to(m % MAPX, m / MAPX);
     monster->npc.random_walk = 18 * 20;
     monster->npc.make_light = 1;
 

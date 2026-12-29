@@ -150,10 +150,10 @@ TEST_CASE("#follow: whom one follows, how to stop, and who cannot be found")
     CHECK(has(s.say("follow Bob"), "Now following Bob."));
     CHECK(s.c->any.following == leader.nr());
     CHECK(has(s.say("follow"), "You're following Bob; type '#follow self' to stop."));
-    s.c->goto_x = 5;
+    s.c.walk_to(5, ARENA_Y);
     CHECK(has(s.say("follow Ann"), "Now following no one."));
     CHECK(s.c->any.following == 0);
-    CHECK(s.c->goto_x == 0);
+    CHECK_FALSE(s.c.is_walking());
 
     leader->flags |= CF_INVISIBLE | CF_STAFF; /* invisibility level 2, above the follower's 1 */
     CHECK(has(s.say("follow Bob"), "Sorry, I cannot find Bob."));

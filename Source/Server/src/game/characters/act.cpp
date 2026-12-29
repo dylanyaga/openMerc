@@ -309,6 +309,29 @@ void Character::act_idle() const
 // end of act library
 // ------------------
 
+void Character::walk_to(int x, int y) const
+{
+    const Character &c = *this;
+
+    c->walking = 1;
+    c->goto_x = x;
+    c->goto_y = y;
+}
+
+void Character::stop_walking() const
+{
+    const Character &c = *this;
+
+    c->walking = 0;
+    c->goto_x = 0;
+    c->goto_y = 0;
+}
+
+bool Character::is_walking() const
+{
+    return (*this)->walking;
+}
+
 void Character::drop_orders() const
 {
     const Character &c = *this;
@@ -316,8 +339,7 @@ void Character::drop_orders() const
     c->use_nr = 0;
     c->skill_nr = 0;
     c->attack_cn = 0;
-    c->goto_x = 0;
-    c->goto_y = 0;
+    c.stop_walking();
     c->misc_action = 0;
 }
 

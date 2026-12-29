@@ -89,7 +89,7 @@ void BrainBase::take_closer_enemy(Npc npc, Character co)
     if (npc.group() != co.group()) {
         if (!target || npc.distance_to(co) < npc.distance_to(target)) {
             npc->attack_cn = co.nr();
-            npc->goto_x = 0;
+            npc.stop_walking();
         }
     }
 }

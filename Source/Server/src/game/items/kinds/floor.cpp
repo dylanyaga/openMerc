@@ -184,7 +184,7 @@ static int floor_portal_step(Character c, Item it)
     c->status = 0;
     c->attack_cn = 0;
     c->skill_nr = 0;
-    c->goto_x = 0;
+    c.stop_walking();
 
     const Tile there(m3);
 

@@ -1129,8 +1129,7 @@ TEST_CASE("stunned or turned to stone he does not move on, whatever he was doing
         INFO("status ", status);
         c->dir = DX_DOWN;
         c->status2 = ACT_BOW;
-        c->goto_x = ARENA_X + 5;
-        c->goto_y = ARENA_Y;
+        c.walk_to(ARENA_X + 5, ARENA_Y);
         c->status = (short)status;
         c->stunned = 1;
         c.act();
@@ -1325,25 +1324,34 @@ TEST_CASE("orders: he goes where he was sent, and gives it up when there is no w
 {
     Doer t;
 
-    t.c->goto_x = ARENA_X + 5;
-    t.c->goto_y = ARENA_Y;
+    t.c.walk_to(ARENA_X + 5, ARENA_Y);
     CHECK(thinks(t.c, DR_IDLE, 0, 0) == Outcome{DR_IDLE, 0});
     CHECK(t.c->goto_x == ARENA_X + 5);
     CHECK(t.c->status != 0);
     Tile::at(t.c->tox, t.c->toy)->to_ch = 0;
 
-    t.c->goto_x = ARENA_X;
+    t.c.walk_to(ARENA_X, ARENA_Y);
     CHECK(thinks(t.c, DR_IDLE, 0, 0) == done); /* he is there */
-    CHECK(t.c->goto_x == 0);
+    CHECK_FALSE(t.c.is_walking());
 
     for (int dy = -1; dy <= 1; dy++) {
         for (int dx = -1; dx <= 1; dx++) {
             Tile::at(ARENA_X + dx, ARENA_Y + dy)->flags |= MF_MOVEBLOCK;
         }
     }
-    t.c->goto_x = ARENA_X + 5;
+    t.c.walk_to(ARENA_X + 5, ARENA_Y);
     CHECK(thinks(t.c, DR_IDLE, 0, 0) == failed);
-    CHECK(t.c->goto_x == 0);
+    CHECK_FALSE(t.c.is_walking());
+}
+
+TEST_CASE("orders: the map's corner is a place to be sent to like any other: he tries, and finds no way")
+{
+    Doer t;
+
+    t.c.walk_to(0, 0);
+    CHECK(t.c.is_walking());
+    CHECK(thinks(t.c, DR_IDLE, 0, 0) == failed);
+    CHECK_FALSE(t.c.is_walking());
 }
 
 TEST_CASE("orders: he goes on attacking until he cannot any more")
@@ -1459,8 +1467,7 @@ std::string steps_right(Doer &t)
     t.c->toy = Doer::fy;
     Tile::at(Doer::fx, Doer::fy)->to_ch = (unsigned)t.c.nr();
     t.c->attack_cn = 77;
-    t.c->goto_x = 5;
-    t.c->goto_y = 6;
+    t.c.walk_to(5, 6);
     t.c->use_nr = 3;
     t.c->skill_nr = 4;
     t.c->misc_action = DR_DROP;
@@ -1487,7 +1494,7 @@ bool stands_at(Character c, int x, int y)
 /* he has forgotten all he was going to do */
 bool stopped(Character c)
 {
-    return !c->attack_cn && !c->goto_x && !c->goto_y && !c->use_nr && !c->skill_nr && !c->misc_action;
+    return !c->attack_cn && !c.is_walking() && !c->use_nr && !c->skill_nr && !c->misc_action;
 }
 
 } // namespace

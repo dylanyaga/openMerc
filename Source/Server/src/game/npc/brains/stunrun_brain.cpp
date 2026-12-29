@@ -323,8 +323,7 @@ int step_to_first_free(Npc npc, const Step (&steps)[3])
 {
     for (const Step &st : steps) {
         if (npc_check_target(npc->x + st.dx, npc->y + st.dy)) {
-            npc->goto_x = npc->x + st.dx;
-            npc->goto_y = npc->y + st.dy;
+            npc.walk_to(npc->x + st.dx, npc->y + st.dy);
             return 1;
         }
     }
@@ -524,11 +523,9 @@ void walk_to_the_entry(Npc npc)
             StunrunData(npc).set_hometime(globals()->ticker);
         } else {
             if (npc_check_target(264, 317)) {
-                npc->goto_x = 264;
-                npc->goto_y = 317;
+                npc.walk_to(264, 317);
             } else if (npc_check_target(265, 318)) {
-                npc->goto_x = 265;
-                npc->goto_y = 318;
+                npc.walk_to(265, 318);
             }
             if (npc->x > 232) {
                 StunrunData(npc).set_slowtime(globals()->ticker);
@@ -549,8 +546,7 @@ void walk_home(Npc npc)
             StunrunData(npc).set_hometime(globals()->ticker);
             StunrunData(npc).set_runs(StunrunData(npc).runs() + 1);
         } else {
-            npc->goto_x = 217;
-            npc->goto_y = 349;
+            npc.walk_to(217, 349);
         }
     }
 }

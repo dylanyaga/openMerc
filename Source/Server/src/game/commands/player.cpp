@@ -123,7 +123,7 @@ void do_follow(Character cn, char *name)
     if (co == cn) {
         cn.log(1, "Now following no one.\n");
         cn->any.following = 0;
-        cn->goto_x = 0;
+        cn.stop_walking();
         return;
     }
     /* CS, 991127: No #FOLLOW of invisible Imps */

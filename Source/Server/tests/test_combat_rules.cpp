@@ -809,7 +809,7 @@ TEST_CASE("a player's death: what he carried goes into a body, the player is bac
     pl->attack_cn = p.cn.nr();
     pl->enemy[2] = p.cn.nr();
     pl->stunned = 4;
-    pl->goto_x = 7;
+    pl.walk_to(7, ARENA_Y);
     pl->status = 160; /* in the middle of a blow */
     pl->hp[ST_BARE] = 200;
     pl->mana[ST_BARE] = 100;
@@ -838,7 +838,7 @@ TEST_CASE("a player's death: what he carried goes into a body, the player is bac
     CHECK(body->enemy[2] == 0);
     CHECK(body->status < 8); /* standing, not in the middle of the blow */
     CHECK(body->stunned == 0);
-    CHECK(body->goto_x == 0);
+    CHECK_FALSE(body.is_walking());
     CHECK(body.has(CF_UPDATE));
     CHECK(Tile::at(body->x, body->y)->ch == (unsigned)body.nr()); /* it lies where he stood */
     CHECK(holds_well(body));
@@ -860,7 +860,7 @@ TEST_CASE("a player's death: what he carried goes into a body, the player is bac
     CHECK(pl->attack_cn == 0);
     CHECK(pl->enemy[2] == 0);
     CHECK(pl->stunned == 0);
-    CHECK(pl->goto_x == 0);
+    CHECK_FALSE(pl.is_walking());
     /* a tenth of the bare hit points and mana is lost for good (but never below 50) */
     CHECK(pl->hp[ST_BARE] == 180);
     CHECK(pl->mana[ST_BARE] == 90);
@@ -1107,7 +1107,7 @@ TEST_CASE("an NPC's death: it becomes its own body, forgets what it was doing an
 
     npc->flags |= CF_RESPAWN;
     npc->attack_cn = p.cn.nr();
-    npc->goto_x = 9;
+    npc.walk_to(9, ARENA_Y);
     npc->use_nr = 3;
     npc->stunned = 2;
     npc->current_enemy = p.cn.nr();
@@ -1123,7 +1123,7 @@ TEST_CASE("an NPC's death: it becomes its own body, forgets what it was doing an
     CHECK(npc->corpse.was_player == 0);
     CHECK(npc->corpse.age == 0);
     CHECK(npc->attack_cn == 0);
-    CHECK(npc->goto_x == 0);
+    CHECK_FALSE(npc.is_walking());
     CHECK(npc->use_nr == 0);
     CHECK(npc->stunned == 0);
     CHECK(npc->current_enemy == 0);
